@@ -30,6 +30,12 @@
   .tone-track { height: 10px; border-radius: 5px; margin: 2px 0 4px; border: 1px solid var(--border); }
   .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--border); }
   .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .opt .legend { font-size: 13px; margin-bottom: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; min-height: 44px; text-align: center; }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #17191d; display: block; }
+  .card span { font-size: 12px; color: var(--text); }
+  .card[aria-checked="true"] { background: #33405a; border-color: var(--accent); }
   .actions { display: flex; gap: 8px; margin-top: 8px; }
   pre { background: #17191d; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; white-space: pre-wrap; margin: 8px 0 0; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
@@ -70,13 +76,18 @@ const canvas = $('c'), gl = canvas.getContext('webgl', { antialias: true });
 if (!gl) { document.querySelector('main').innerHTML = '<p id="err">WebGL is not available in this browser.</p>'; throw new Error('no webgl'); }
 
 // ---- the model: bind positions, normals, weights; morph targets; bones and clips
-const C = f32(DATA.v), N = C.length / 16;
-const BP = new Float32Array(N * 3), BN = new Float32Array(N * 3), UV = new Float32Array(N * 2), WT = new Float32Array(N * 4), JT = new Uint16Array(N * 4);
-for (let i = 0; i < N; i++) { const o = i * 16;
-  for (let k = 0; k < 3; k++) { BP[i * 3 + k] = C[o + k]; BN[i * 3 + k] = C[o + 3 + k]; }
-  UV[i * 2] = C[o + 6]; UV[i * 2 + 1] = C[o + 7];
-  for (let k = 0; k < 4; k++) { WT[i * 4 + k] = C[o + 8 + k]; JT[i * 4 + k] = Math.round(C[o + 12 + k]); } }
-const MORPH = {}; (DATA.morphs || []).forEach(m => MORPH[m.name] = f32(m.d));
+// a style option swaps the whole mesh (same rig), so the mesh's arrays are rebuilt by loadMesh
+let C, N, BP, BN, UV, WT, JT, MORPH, PP, PN, MP;
+function loadMesh(d) { C = f32(d.v); N = C.length / 16;
+  BP = new Float32Array(N * 3); BN = new Float32Array(N * 3); UV = new Float32Array(N * 2); WT = new Float32Array(N * 4); JT = new Uint16Array(N * 4);
+  for (let i = 0; i < N; i++) { const o = i * 16;
+    for (let k = 0; k < 3; k++) { BP[i * 3 + k] = C[o + k]; BN[i * 3 + k] = C[o + 3 + k]; }
+    UV[i * 2] = C[o + 6]; UV[i * 2 + 1] = C[o + 7];
+    for (let k = 0; k < 4; k++) { WT[i * 4 + k] = C[o + 8 + k]; JT[i * 4 + k] = Math.round(C[o + 12 + k]); } }
+  MORPH = {}; (d.morphs || []).forEach(m => MORPH[m.name] = f32(m.d));
+  PP = new Float32Array(N * 3); PN = new Float32Array(N * 3); MP = new Float32Array(N * 3); }
+const BASE = { v: DATA.v, idx: DATA.idx, morphs: DATA.morphs, tex: DATA.tex, masks: DATA.masks };
+loadMesh(BASE);
 const NB = DATA.bones.length, PAR = DATA.parent, REST = DATA.rest, INV = DATA.inv;
 const ORDER = []; (function () { const seen = new Set(); const visit = i => { if (seen.has(i)) return; const p = PAR[i]; if (p !== null && p >= 0 && p !== i) visit(p); seen.add(i); ORDER.push(i); }; for (let i = 0; i < NB; i++) visit(i); })();
 const CLIPS = {};
@@ -105,8 +116,22 @@ OPTS.forEach(o => VAL[o.id] = o.default);
 function toneAt(o, t) { const r = o.ramp, x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(x)), u = x - i;
   return r[i].map((c, k) => c + (r[i + 1][k] - c) * u); }
 const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+function styleCards(o, d) {                                  // one picture card per choice, a radio group
+  d.innerHTML = `<div class="legend" id="lg_${o.id}">${o.label}</div><div class="cards" role="radiogroup" aria-labelledby="lg_${o.id}"></div>`;
+  const row = d.querySelector('.cards');
+  o.choices.forEach((ch, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'card';
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', VAL[o.id] === i); b.tabIndex = VAL[o.id] === i ? 0 : -1;
+    b.innerHTML = (ch.thumb ? `<img src="${ch.thumb}" alt="">` : '') + `<span>${ch.label}</span>`;
+    b.onclick = () => pickStyle(o, i);
+    b.onkeydown = e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k) { e.preventDefault(); const j = (i + k + o.choices.length) % o.choices.length; pickStyle(o, j); row.children[j].focus(); } };
+    row.appendChild(b); }); }
+function pickStyle(o, i) { VAL[o.id] = i;
+  [...document.querySelectorAll('#opt_' + o.id + ' .card')].forEach((b, j) => { b.setAttribute('aria-checked', j === i); b.tabIndex = j === i ? 0 : -1; });
+  const ch = o.choices[i]; loadMesh(ch.mesh || BASE); uploadMesh(ch.mesh || BASE); refresh(); }
 function buildPanel() { const box = $('opts'); box.innerHTML = '';
   OPTS.forEach(o => { const d = document.createElement('div'); d.className = 'opt'; const id = 'opt_' + o.id;
+    if (o.type === 'style') { d.id = id; styleCards(o, d); box.appendChild(d); return; }
     const lo = o.type === 'tone' ? 0 : o.min, hi = o.type === 'tone' ? 1 : o.max;
     d.innerHTML = `<label for="${id}"><span>${o.type === 'tone' ? '<span class="swatch" id="sw_' + o.id + '"></span>' : ''}${o.label}</span><output id="out_${o.id}"></output></label>`
       + (o.type === 'tone' ? `<div class="tone-track" style="background:linear-gradient(90deg,${o.ramp.map(c => 'rgb(' + c.join(',') + ')').join(',')})"></div>` : '')
@@ -116,14 +141,13 @@ function buildPanel() { const box = $('opts'); box.innerHTML = '';
     box.appendChild(d);
     const inp = d.querySelector('input'); inp.oninput = () => { VAL[o.id] = +inp.value; refresh(); }; });
   refresh(); }
-function refresh() { OPTS.forEach(o => { $('out_' + o.id).textContent = fmt(VAL[o.id]);
+function refresh() { OPTS.forEach(o => { if (o.type === 'style') return; $('out_' + o.id).textContent = fmt(VAL[o.id]);
     if (o.type === 'tone') $('sw_' + o.id).style.background = 'rgb(' + toneAt(o, VAL[o.id]).map(Math.round).join(',') + ')'; });
   $('values').textContent = JSON.stringify(VAL, null, 1); setFrame(); draw(); }
-$('reset').onclick = () => { OPTS.forEach(o => VAL[o.id] = o.default); buildPanel(); };
+$('reset').onclick = () => { OPTS.forEach(o => VAL[o.id] = o.default); OPTS.filter(o => o.type === 'style').forEach(o => { const m = o.choices[o.default].mesh || BASE; loadMesh(m); uploadMesh(m); }); buildPanel(); };
 $('copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(VAL)); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy values', 1200); };
 
 // ---- the pose: morph, then skin (glTF order), every frame
-const PP = new Float32Array(N * 3), PN = new Float32Array(N * 3), MP = new Float32Array(N * 3);
 let clip = '', phase = 0, playing = false, last = 0;
 function setFrame() {
   MP.set(BP);
@@ -188,8 +212,14 @@ const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS))
 const U = n => gl.getUniformLocation(prog, n);
 function buf(data, attr, size, dyn) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
   const l = gl.getAttribLocation(prog, attr); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); return b; }
-const pb = buf(BP, 'p', 3, true), nbuf = buf(BN, 'n', 3, true); buf(UV, 'uv', 2, false);
-const idx = u16(DATA.idx); { const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); }
+const pb = buf(BP, 'p', 3, true), nbuf = buf(BN, 'n', 3, true), uvb = buf(UV, 'uv', 2, false);
+let idx = u16(DATA.idx); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+function uploadMesh(d) {                                     // a style swap: the new mesh's buffers, texture and masks
+  gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, BP, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, nbuf); gl.bufferData(gl.ARRAY_BUFFER, BN, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvb); gl.bufferData(gl.ARRAY_BUFFER, UV, gl.STATIC_DRAW);
+  idx = u16(d.idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  texture(0, d.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, (d.masks || [])[k] || '', [0, 0, 0, 255]); }
 function texture(unit, url, fallback) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fallback));
   const prm = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

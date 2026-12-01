@@ -6,6 +6,9 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
    "ramp": [[r, g, b], ...] palest to darkest, "default": 0..1, optional "sheen" (keeps painted highlights on dark
    tones) and "soften" (0..1: lifts the painted shadows as the tone gets light)}
   {"id", "label", "type": "morph", "min", "max", "default", "below": the morph target used under 0, "above": over 0}
+  {"id", "label", "type": "style", "default": index, "choices": [{"label", "thumb": a PNG for the card, "model": a glTF
+   with the same skeleton (its mesh, texture and tone masks replace the shown ones; omitted: the main model)}]}: a row of
+   picture cards, one per variant of a swappable part (a hairstyle, a helmet), each a whole model sharing the rig
 Optional "clip_blends": [{"clip", "option", "below", "above"}]: a blend space, the clip mixed toward the variant clip
   "below" (the option under 0) or "above" (over 0) by |value|, bone by bone; the variants are left off the clip list
   (the idle's arms rest further from the body as the muscle grows).
@@ -41,9 +44,27 @@ masks = []                                                 # one per tone option
 for o in cfg['options']:
     if o.get('type') == 'tone':
         masks.append(data_url(o['mask'] if os.path.isabs(o['mask']) else os.path.join(mdir, o['mask'])) if o.get('mask') else '')
-tex = tex_path if isinstance(tex_path, str) else (tex_path[0] if tex_path else None)
-if not tex or not os.path.exists(tex or ''):
-    cand = os.path.join(mdir, base + '.png'); tex = cand if os.path.exists(cand) else None
+def find_tex(tp, d, b):
+    t = tp if isinstance(tp, str) else (tp[0] if tp else None)
+    if t and not os.path.isabs(t): t = os.path.join(d, os.path.basename(t))   # beside its own model, not the working folder
+    if not t or not os.path.exists(t or ''):
+        cand = os.path.join(d, b + '.png'); t = cand if os.path.exists(cand) else None
+    return t
+
+
+tex = find_tex(tex_path, mdir, base)
+rel = lambda p_: p_ if os.path.isabs(p_) else os.path.join(mdir, p_)
+for o in cfg['options']:                                   # style choices: each its own mesh, texture and tone masks
+    if o.get('type') != 'style': continue
+    for ch in o['choices']:
+        ch['thumb'] = data_url(rel(ch['thumb'])) if ch.get('thumb') else ''
+        if not ch.get('model'): continue
+        cp_ = rel(ch.pop('model')); cd_ = os.path.dirname(cp_); cb_ = os.path.splitext(os.path.basename(cp_))[0]
+        A2, tp2 = gltf_io.read_gltf(cp_); s2 = A2['subs'][0]
+        if A2['bones'] != A['bones']: raise SystemExit('style choice %s: its skeleton differs from the model' % cp_)
+        ch['mesh'] = {'v': s2['v'], 'idx': s2['i'], 'morphs': s2.get('morphs', []), 'tex': data_url(find_tex(tp2, cd_, cb_)),
+                      'masks': [data_url(os.path.join(cd_, os.path.basename(t['mask']))) if t.get('mask') else ''
+                                for t in cfg['options'] if t.get('type') == 'tone']}
 names = A['bones']; J = rig_parts.joints(A)
 head_y = J[names.index('head')][1] + 0.08 if 'head' in names else None
 data = {'name': A.get('name', base), 'v': sub['v'], 'idx': sub['i'], 'morphs': morphs, 'bones': names, 'parent': A['parent'],
