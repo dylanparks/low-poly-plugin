@@ -152,3 +152,57 @@ context: our renderer also lights the mesh, so aim for the lighter end of each r
 
 The style is small sharp lines inside broad soft shadows. A face with the lines but none of the soft shadows reads flat
 round the eyes, and its whites glare.
+
+## Faces of different populations
+
+A face option shows the player more than one face on the same head. Each face is set from measured means, not from
+impressions, and held to about one standard deviation from the base, so it reads as one ordinary man of that group, not
+a type. The spread inside each group is wider than the gap between their means.
+
+**The measures** (men, mean, mm; Farkas 2005 via Staka 2017 Table 6; Virdi 2019 for the eye fissure and the vermilions):
+
+| Measure | North American White | Indian | Japanese | African (African-American; Kenyan) |
+|---|---|---|---|---|
+| Intercanthal width, en-en | 32.9 | 34.1 | 37.5 | 35.8; 32.2 |
+| Eye fissure length, ex-en | 31.3 | - | shorter | -; 34.0 |
+| Nose width, al-al | 34.7 | 37.9 | 38.2 | 44.1; 43.2 |
+| Nose height, n-sn | 53.0 | 47.2 | 56.9 | 51.9; 51.0 |
+| Mouth width, ch-ch | 53.3 | 51.0 | 48.4 | 54.6; 55.9 |
+| Upper vermilion, ls-sto | 7.8 | thinner than the lower | - | -; 13.7 |
+| Lower vermilion, sto-li | 9.3 | - | - | -; 13.8 |
+| Face width, zy-zy | 137.1 | 135.8 | 147.2 | 138.7; - |
+| Jaw width, go-go | 97.1 | 102.8 | 117.3 | 104.2; - |
+
+Nigerian samples give a nose width of 37-42 mm. For Indian men, a review gives the lid's crease 7-12 mm under the brow
+(Caucasians 10-15) and the brow's peak just outside the eye's outer corner.
+
+**What each face changes** (the first build's Faces 2-4, against a North American White base):
+- **Indian:** a slightly longer almond, the crease nearer the brow; brows thick, dark and low, peaking just outside the
+  eye; the nose 3 mm wider with a rounder tip and a slightly lower bridge; the lower lip fuller than the upper.
+- **Japanese:**
+  - the eyes 4.5 mm further apart;
+  - an epicanthic fold over the inner corner, which hides the tear duct;
+  - a low or absent crease and a shallow socket;
+  - the opening a little lower, rising outward;
+  - brows straighter, finer and higher;
+  - the nasal root about 5 mm lower and the bridge flat;
+  - the mouth 5 mm narrower;
+  - the face wider at the cheekbones' sides.
+- **Nigerian:** the nose 8 mm wider than the base, wider than the gap between the eyes, with a low, broad bridge and
+  flared wings; the eyes 3 mm longer; each vermilion 5-6 mm taller; the lips everted and set forward; the mouth 2-3 mm
+  wider.
+
+**How it is built.**
+- **A profile table.** One entry per face: vertex moves on the existing rings (the eye's corners, the bridge, the
+  sellion, the nose's tip and wings, the lip rows, the cheekbones, the jaw) and paint parameters (the eye's corners and
+  lids, the crease, the fold, the brows, the nose's width, the vermilions' heights). The topology, rig and clips don't
+  change, so each face is a morph target plus a texture (`texture.md`, "Faces and hairstyles as parts").
+- **The paint scales with the mesh.** The nose's painted wings, nostrils and nasolabial fold scale with the nose's
+  width, and the lips' paint with the mouth's width, or the paint sits off its geometry.
+- **Width goes at the cheekbone's side, the zygion, not its front.** A face's 4.5 mm push of the cheek's front point
+  under the eye made a flat wall between the nose and the cheekbone in the 3/4 view. The measured difference is width;
+  the midface reads flatter because the nasal root and the brow are lower.
+- **Check the faces side by side** at one skin tone, front, 3/4 and side, close on the eyes, nose and mouth. A cue that
+  is right by the numbers can still read too faintly: the first pass's 2-4 mm moves barely showed until the cues that
+  tell the groups apart were pushed toward the range's edge (the fold, the nasal root's depth, the nose's width, the
+  vermilions).

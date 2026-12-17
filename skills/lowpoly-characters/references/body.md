@@ -20,12 +20,36 @@
   deltoid's end 11-12 cm deep. At 1.35 the wide, shallow ring read as pointed from above, at 1.9 as an almond. The
   trapezius 1.8, the neck base and neck about 1 (round).
 - **The arm's hole** is the side of the torso between the axilla and shoulder rings. The hole's floor follows the arm about
-  half; its front and back points sit 2.5 cm below its middle, so the armpit's folds (the pectoral in front, the lat behind)
-  slope from the torso down onto the arm. On 35% the folds stayed on the torso: a shelf. Lowering them 4 cm stretched the
-  texture and closed no gap.
+  half, so the armpit's folds (the pectoral in front, the lat behind) slope from the torso down onto the arm. On 35% the
+  folds stayed on the torso: a shelf. Lowering them 4 cm stretched the texture and closed no gap.
+- **The folds' points, placed for the arm hanging.** The hole's front point is the pectoral's lower edge (the anterior
+  axillary fold); its back point is the lat's and teres major's (the posterior fold). Measure them in the standing pose,
+  not the bind:
+  - **The fault.** Built in the A-pose, set 2.5 cm low and 40-50% on the arm, each swung in with the arm as it came
+    down. The front ended 5 mm inside and 14 mm behind the chest's point below it, and the back slid in under the arm.
+    The chest folded back up into them: a slit facing down along the armpit, from the front a vertical slot between the
+    chest and the arm.
+  - **The rule.** Each point lowered only 1.5 cm, set out toward the arm (front +2.0 cm, back +1.6 cm) and toward its own
+    side (front 1.4 cm forward, back 1.2 cm back), and weighted chest 0.45, armpit helper 0.25, arm 0.30. Standing, each
+    then sits just outside the torso's edge, between it and the deltoid (front x 0.163 against the chest's 0.148 on the
+    median build), and the chest and the back run on round onto the arm.
+  - **The back point's offset fades out with muscle.** A bodybuilder's back is already 1.58x deeper: the same offset put it
+    as far out as the rear deltoid and 5 cm behind it, a fin past the arm with a slit beside it.
+- **The lats.** Square torso rings run straight down from the armpit, a slab from behind. The back corners of the axilla,
+  chest and ribs rings come out by 4.5%, 4.0% and 2.0% of their half-width (x0.7 very thin, x0.5 bodybuilder, whose
+  lats are in the body-type table), so seen from behind the back narrows from the armpit to the ribs.
 - **The shoulder.** The trapezius slopes about 20 degrees from the neck to the acromion, and the deltoid, not the torso,
   makes the shoulder's outer point: bideltoid 0.509 against biacromial 0.415. The shoulder ring's outer points ride half
   on the arm, so the deltoid caps the joint in every pose.
+- **The deltoid's cap, judged standing.**
+  - **The fault.** The deltoid ring's top points, 85% on the arm, swung down with it from the A-pose to 5 cm under the
+    shoulder ring's outer point and 7 cm out. From the front the outline ran in one straight 45-degree line from the
+    shoulder to the deltoid, then straight down the arm. The upper arm's ring stood as far out as the deltoid: a square
+    corner, no cap.
+  - **The rule.** The cap's top points ride more on the clavicle (arm 0.55, clavicle 0.45; the rear point 0.70 and 0.30),
+    so the cap stays near the shoulder's height and rounds over. The upper arm's outer side comes in 8 mm, so the deltoid
+    is wider than the arm under it and tapers in at its insertion, a third of the way down. On the median build the front
+    outline widens to 0.264 at y 1.375 (the cap) and narrows to about 0.255 down the arm.
 
 ## Body types: morph targets and the blend of muscle
 
@@ -45,6 +69,11 @@ What each region does, and what the first build found:
   - **Shoulder and arm.** The deltoid's ring grows 1.44 times and the upper arm 1.65; the torso's side 1.30 at the
     axilla and 1.20 at the chest. Grown further (1.80, 1.86, 1.40 and 1.26) the upper arms sank into the torso's sides as
     they hung: 50-59 crossings, judged on the muscular body.
+  - **The rear deltoid.** The back grows 1.58-1.75 times deeper and the deltoid only 1.44, so the hanging arm stood 8 cm
+    in front of the back beside it: a crevice behind the shoulder, a slit where the rear deltoid should be. With muscle
+    only, the deltoid ring's back point goes back 3 cm, its top-back 1.5 cm and the upper arm's back 1.2 cm, so the rear
+    deltoid sits level with the back at the armpit's edge (z -0.125 against -0.124). The arm swings in x and y from the
+    A-pose, so a z offset in the bind holds standing.
   - **Neck.** It grows at the back (the trapezius) and at the front corners (the sternocleidomastoids). The throat stays
     where the larynx and hyoid hold it, so the line under the chin keeps about 4 cm and the cervicomental angle 105-120.
     Grown 32-40% at the front, the throat came 2 cm forward and the chin all but vanished from the side. Squared up
@@ -81,6 +110,9 @@ What each region does, and what the first build found:
   breadth, which is what body.past allows for.
 
 ## The armpit with the arm down
+
+Place and judge everything the arm and the torso share in the standing pose: a point built in the A-pose and weighted
+part to the arm swings in as the arm comes down. The folds' points and the deltoid's cap are above ("The torso").
 
 The arm is built in an A-pose (45 degrees down); hanging, the points shared by the chest and the arm follow it only part
 way. The arm's root swung 1-2 cm inside the chest's side line, its inner face sloping out below: a V-shaped slit from the

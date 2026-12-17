@@ -52,6 +52,24 @@ smooth, interpolated normal and through a soft ramp:
 - **Masks are exactly what was painted, mixed by share.** The brows are in the hair colour's mask, not the skin's. Masks
   mixed one after the other, or a hair mask wider than the brow's paint, left a pale halo round the brows on dark skin.
 - **Hair colour.** Its shadows soften toward the platinum end, and a sheen keeps the highlights on black.
+- **Texels shared by a masked region and an unmasked one.** The GPU blends neighbouring texels, so every edge has
+  part-masked texels. The viewer unmixes them against the blend of both painted references: the unmasked share is the
+  texel less the painted skin's share at the texel's shading. Without that, the unmasked share kept the painted pale
+  skin, a peach line at the collar on dark tones.
+  - Partial texels in the paint itself are fixed where they are made. On cloth, a texel shared by skin and cloth goes
+    wholly to the side that covers most of it.
+  - A mask narrower than its paint is raised to the skin share each texel's colour shows. The first build's skin read
+    1.32 red to green, its shirt 1.05-1.10, and its shaded shirt up to 1.13: start the rule there, at 1.15.
+  - Where a feature is only a few texels wide (an open collar's V, 3-4 texels), nearly every texel is a blend. Take the
+    cloth's share out of the colour of texels that are mostly skin and make them skin, or the cloth's white mixes with
+    the tone into pink.
+- **The eye's opening is not skin.** A face's skin mask must leave out the whites and the iris, or the tone tints them.
+  Cut the mask in from the lids by about a texel, so the texels on the lid's edge, part lid and part eye, stay skin:
+  left out, their painted pale skin showed as a rim on dark tones.
+- **The viewer's light can push a tone past full brightness.** It lights a surface facing up into its sun (a neck's base,
+  an open collar) at about 2.2, the face's front at 1.3. Clipped one channel at a time, red saturates first on brown
+  skin while green and blue keep climbing: (0.46, 0.32, 0.24) x 2.2 came to salmon. The character viewer scales an
+  over-bright colour down whole, keeping its hue, and eases it a little toward white.
 - **Check every option at its extremes:** the darkest skin, the palest and darkest hair, every body type.
 
 ## Hair painted along its flow
@@ -86,3 +104,45 @@ round its root both 0.40 toward the skin's shade.
 
 The first build's hair is rigid. Hair that swings (a ponytail, long locks) takes spring bones baked into the clips:
 `lp bake-springs` (`lowpoly-animals/references/locomotion.md`, the spring bones).
+
+## Faces and hairstyles as parts
+
+When a character has several faces and several hairstyles, build them as parts, not as one whole model per
+combination: every new hairstyle would otherwise cost one model per face.
+- **A face is a morph target plus a texture.** Faces are vertex moves on the same head (`head-and-face.md`, "Faces of
+  different populations"), so each is a morph target on the body, and its paint is its own texture. The face option
+  sets the morph and swaps the texture and masks.
+- **Every face uses the base face's UV layout.** The head's chart is laid out from its geometry, so a face's moves shifted
+  its texels by up to 3 and nothing could be shared between faces. Lay out the base face first, then build each face's
+  geometry on that layout. Copy every row the layout reads, including any sliced copy of a row.
+- **A hairstyle is an attachment plus an overlay.** Its mesh is a separate piece on the same skeleton, with the same morph
+  targets (each built against that face's or body type's head, so the hair follows a wider cheekbone). What it paints on
+  the skin (a feathered hairline, a nape's taper, a skin fade) and its own texels are an RGBA overlay laid over any
+  face's texture, and its masks likewise.
+- **The overlay is exact for blends toward the hair's colour.** Every hair effect on the skin blends toward the hair's
+  colour. From a bare build and a haired build of the same face, each texel's alpha is the blend that turns one into the
+  other, with the colour that makes it exact. The hair's own chart is opaque, padding included: take the chart's whole
+  box, because the build's padding reaches past the texels tagged as hair.
+- **Check the overlay against the full builds.** On the base face the overlay rebuilt the haired texture to within 1
+  level, on two other faces too. On a face that widens the cheekbone beside the sideburn, about 100 texels round the
+  temple differed, and the hair's baked shading by up to 24 levels.
+- **The viewer composites the layers.** It joins the body and the hair into one mesh, applies the face's morph to both,
+  and draws the face's texture, then the hairstyle's overlay, on a canvas (`character_view.py --help`: a style choice's
+  `morph`, `texture`, `masks` and `attach`).
+
+## Matching the skin of two builds
+
+When parts from two builds share a body (a head from one build on another's body), match them like for like, on what
+the player sees:
+- **Compare like with like.** Match the body's skin to the face's lit front planes, not to the head build's own neck. Both
+  builds painted their necks bright and flat, so matching neck to neck left the body brighter than the face.
+- **Give the body's visible skin the head's baked light.** A neck painted flat read 166 on the front and 167 on the
+  sides, against the face's 154 and 129. With the head's light model applied, relative to a front-facing plane, it read
+  151 and 127.
+- **A strip that bridges the two builds gets its own chart.** Under the jaw, a strip textured across the gap between the
+  head's chart and the torso's ran about 5 texels, from the jaw's dark row through padding. On a taller neck that 1-texel
+  jump stretched into a line round the neck. Give it a band of its own, unrolled round the neck, painted as one gradient
+  from the body's colour at the ring to the jaw's at the top. A flat-colour test in the viewer tells paint from shading.
+- **Bake shade where the viewer's light runs hot.** Skin facing up into the sun (lit about 2.2 against the face's 1.3)
+  is darkened by (1.3 / light)^0.75 above the face's light, so it matches the face and still reads lit. Read the
+  rendered pixels to confirm: the collar's V came to (255, 195, 149) against the cheek's (255, 198, 157) at tone 0.3.
