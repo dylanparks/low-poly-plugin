@@ -23,13 +23,13 @@ same construction. `references/races.md` says what to change and what to keep fo
 
 | File | What it holds |
 |---|---|
-| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits and glutes; body types as morph targets |
-| `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, and the era's painted shading |
+| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits, deltoids, lats and glutes, judged standing; body types as morph targets |
+| `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, the era's painted shading, and faces of different populations from measured means |
 | `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
-| `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps, hair painted along its flow, the ear as an attached piece |
+| `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), hair painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
-| `references/case-study-human-male.md` | the first character, round by round: every fault the reviewer found, its cause and the fix |
+| `references/case-study-human-male.md` | the first character, round by round, and a second round grafting a head with face and hairstyle options onto it: every fault the reviewer found, its cause and the fix |
 
 ## 1. The character's references
 
@@ -51,8 +51,10 @@ The reference set and its views are lowpoly-core §1; for a character:
   or a humanoid race; `"biped"` is a two-legged animal (a theropod, an ostrich) and keeps the animal leg rules. `"feet"`
   is `"shod"` in boots or shoes; `"skin"` is what covers most of the body (`"cloth"` when dressed).
 - **`<model>.character.json`**, beside the model, lists what a player can change: tone options (a mask, the painted
-  colour and a ramp), a morph option for the body type, and `"clip_blends"` for the clips that vary with it
-  (`references/texture.md`, `references/joints-and-motion.md`; the format is in `character_view.py --help`).
+  colour and a ramp), a morph option for the body type, `"clip_blends"` for the clips that vary with it, and style
+  options shown as picture cards (a face or a hairstyle: a whole model, or a morph target, a texture and masks, or an
+  attachment with its overlays, which combine across options; `references/texture.md`, "Faces and hairstyles as parts";
+  `references/joints-and-motion.md`; the format is in `character_view.py --help`).
 - **The viewer:** `python lib/lowpoly/tools/character_view.py <model.gltf>` writes `character/character.html`, one
   self-contained page with the options' sliders, the clips and their blends, orbit, pan and zoom. Review every change in
   it at every option's extremes. `lp preview` still gives the six fixed views for a report.
@@ -73,7 +75,8 @@ triangles and 42 bones.
 
 - **Pieces.** One closed skin for the body and head, its clothes painted on it and shaped into its rings
   (`references/body.md`, "Clothes, boots and feet"). The hair and the ears are separate closed pieces whose edges sink
-  into the skin (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through).
+  into the skin (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). With several hairstyles the
+  hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
 - **Where the triangles go.** On the first build the head's skin took 14% of the triangles at 2.5 times the body's
   density, and the hair, a separate piece, another 22%. Move triangles to where the outline turns (the jaw's angle, the cheekbone, a muscle's fullest point) and where
   joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
@@ -142,6 +145,8 @@ In `references/head-and-face.md`. In brief:
   upper half; joined along a broad root, lit with the head's normals.
 - **Paint at the era's level:** sharp dark lines a texel wide (lids, pupil, mouth) inside broad soft shadows (the eye's
   socket, under the nose, under the lower lip); the eye's white never brighter than the cheek (0.65-0.87 of it).
+- **Faces of other populations:** from measured means (Farkas; Virdi), each within about one standard deviation of the
+  base: vertex moves on the same rings plus paint parameters, so a face is a morph target and a texture.
 
 ## 6. Texture
 
@@ -170,7 +175,9 @@ Run lowpoly-core's checklist first (§7 there); then:
 - [ ] Joints folded in every clip with nothing open where tissue meets: knees, elbows, armpits, the fist.
 - [ ] The face against its proportions and profile, the jaw's angle, the ears from the front, side and back.
 - [ ] No seam, sawtooth or stray line where two charts meet (the throat, the hairline, an ear's root); every option's
-      mask checked at its extremes (the darkest skin, the palest hair).
+      mask checked at its extremes (the darkest skin, the palest hair), at the eyes and every skin-to-cloth edge.
+- [ ] With face and hairstyle options: every combination assembled in the viewer, each hairstyle's overlay checked
+      against a full build, and the skin matched from the face to the body at light, mid and dark tones.
 - [ ] The studies written (what was measured, against what, the numbers before and after), so the next character starts
       from them.
 
@@ -192,3 +199,10 @@ Run lowpoly-core's checklist first (§7 there); then:
 | No chin from the side on a muscular build | the throat pushed forward with the neck's growth | the neck grows at the back and sides; the throat stays where the skeleton holds it |
 | The whites of the eyes glared | the white brighter than the skin | the white at 0.65-0.87 of the cheek, in the socket's shadow |
 | The variant clips judged wrong | checked on the average body | judge each variant clip on its own morph body |
+| A slot between the chest and the hanging arm, or a notch at the back of the armpit | the folds' points, built in the A-pose and part on the arm, swung inside the torso as the arm came down | place and weight them for the arm hanging; judge standing |
+| The shoulder a straight slope into a square corner | the deltoid's top swung down with the arm; the upper arm as wide as the deltoid | the cap's top on the clavicle; the upper arm's outside in |
+| A slit at the rear deltoid on a bodybuilder | the back grown deeper than the deltoid | the rear deltoid back with muscle; shared offsets fading with muscle |
+| The eyes' whites or a pale rim tinted by the skin tone | the eye's opening inside the skin mask, or left out to the lid's edge | the mask cut in from the lids by a texel |
+| A peach or pink edge where skin meets cloth on dark tones | part-masked texels keeping the painted pale skin | unmix in the viewer; masks raised to the paint's skin share |
+| Salmon skin on surfaces facing up | the viewer's light past full brightness, clipped per channel | scale the colour whole; bake shade where the light runs hot |
+| A line round the neck where two builds meet | a strip textured across a chart gap, stretched | the strip on its own chart, one gradient |
