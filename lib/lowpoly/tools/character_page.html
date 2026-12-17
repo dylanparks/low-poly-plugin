@@ -77,17 +77,22 @@ if (!gl) { document.querySelector('main').innerHTML = '<p id="err">WebGL is not 
 
 // ---- the model: bind positions, normals, weights; morph targets; bones and clips
 // a style option swaps the whole mesh (same rig), so the mesh's arrays are rebuilt by loadMesh
-let C, N, BP, BN, UV, WT, JT, MORPH, PP, PN, MP;
-function loadMesh(d) { C = f32(d.v); N = C.length / 16;
+let C, N, BP, BN, UV, WT, JT, MORPH, PP, PN, MP, IDX;
+// the model and any attachments (a hairstyle worn over it) joined into one mesh: their vertices one after another, the
+// indices offset, each morph target over all of them (zero on a part that hasn't it)
+function loadMesh(parts) { if (!Array.isArray(parts)) parts = [parts];
+  const Cs = parts.map(d => f32(d.v)); N = Cs.reduce((s, c) => s + c.length / 16, 0); C = new Float32Array(N * 16);
   BP = new Float32Array(N * 3); BN = new Float32Array(N * 3); UV = new Float32Array(N * 2); WT = new Float32Array(N * 4); JT = new Uint16Array(N * 4);
+  let off = 0; const offs = []; Cs.forEach(c => { C.set(c, off * 16); offs.push(off); off += c.length / 16; });
   for (let i = 0; i < N; i++) { const o = i * 16;
     for (let k = 0; k < 3; k++) { BP[i * 3 + k] = C[o + k]; BN[i * 3 + k] = C[o + 3 + k]; }
     UV[i * 2] = C[o + 6]; UV[i * 2 + 1] = C[o + 7];
     for (let k = 0; k < 4; k++) { WT[i * 4 + k] = C[o + 8 + k]; JT[i * 4 + k] = Math.round(C[o + 12 + k]); } }
-  MORPH = {}; (d.morphs || []).forEach(m => MORPH[m.name] = f32(m.d));
+  const Is = parts.map(d => u16(d.idx)); IDX = new Uint16Array(Is.reduce((s, x) => s + x.length, 0));
+  let p = 0; Is.forEach((x, j) => { for (let k = 0; k < x.length; k++) IDX[p++] = x[k] + offs[j]; });
+  MORPH = {}; parts.forEach((d, j) => (d.morphs || []).forEach(m => { if (!MORPH[m.name]) MORPH[m.name] = new Float32Array(N * 3); MORPH[m.name].set(f32(m.d), offs[j] * 3); }));
   PP = new Float32Array(N * 3); PN = new Float32Array(N * 3); MP = new Float32Array(N * 3); }
 const BASE = { v: DATA.v, idx: DATA.idx, morphs: DATA.morphs, tex: DATA.tex, masks: DATA.masks };
-loadMesh(BASE);
 const NB = DATA.bones.length, PAR = DATA.parent, REST = DATA.rest, INV = DATA.inv;
 const ORDER = []; (function () { const seen = new Set(); const visit = i => { if (seen.has(i)) return; const p = PAR[i]; if (p !== null && p >= 0 && p !== i) visit(p); seen.add(i); ORDER.push(i); }; for (let i = 0; i < NB; i++) visit(i); })();
 const CLIPS = {};
@@ -126,9 +131,28 @@ function styleCards(o, d) {                                  // one picture card
     b.onkeydown = e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (k) { e.preventDefault(); const j = (i + k + o.choices.length) % o.choices.length; pickStyle(o, j); row.children[j].focus(); } };
     row.appendChild(b); }); }
+// the mesh for the current picks: a combination's model (style_models) when every pick matches one, else the one
+// non-default choice's own model, else the main model
+const COMBOS = DATA.combos || [];
+function styleMesh() { const S = OPTS.filter(o => o.type === 'style');
+  const c = COMBOS.find(c => S.every(o => (c.pick[o.id] ?? o.default) === VAL[o.id])); if (c) return c.mesh;
+  const own = S.filter(o => VAL[o.id] !== o.default && o.choices[VAL[o.id]].mesh); return own.length === 1 ? own[0].choices[VAL[own[0].id]].mesh : BASE; }
+// what the picks make: the mesh with its attachments, the morph targets the picks set, and the texture and each tone
+// mask as layers (the face's paint, then each attachment's overlay)
+const STYLES = OPTS.filter(o => o.type === 'style'), picked = () => STYLES.map(o => o.choices[VAL[o.id]]);
+function styleParts() { return [styleMesh()].concat(picked().filter(ch => ch.attach).map(ch => ch.attach)); }
+function styleMorphs() { return picked().filter(ch => ch.morph).map(ch => ch.morph); }
+function styleLayers() { const m = styleMesh(); let tex = m.tex, masks = m.masks || [];
+  picked().forEach(ch => { if (ch.texture) tex = ch.texture; if (ch.masks) masks = ch.masks; });
+  const t = [tex], ms = [0, 1].map(k => [masks[k] || '']);
+  picked().forEach(ch => { const a = ch.attach; if (!a) return; if (a.overlay) t.push(a.overlay); (a.mask_overlays || []).forEach((u, k) => { if (u && ms[k]) ms[k].push(u); }); });
+  return { tex: t, masks: ms }; }
+function showStyle() { loadMesh(styleParts()); uploadMesh(); const L = styleLayers();
+  texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
 function pickStyle(o, i) { VAL[o.id] = i;
   [...document.querySelectorAll('#opt_' + o.id + ' .card')].forEach((b, j) => { b.setAttribute('aria-checked', j === i); b.tabIndex = j === i ? 0 : -1; });
-  const ch = o.choices[i]; loadMesh(ch.mesh || BASE); uploadMesh(ch.mesh || BASE); refresh(); }
+  Object.entries(o.choices[i].sets || {}).forEach(([id, v]) => { VAL[id] = v; const inp = $('opt_' + id); if (inp) inp.value = v; });
+  showStyle(); refresh(); }
 function buildPanel() { const box = $('opts'); box.innerHTML = '';
   OPTS.forEach(o => { const d = document.createElement('div'); d.className = 'opt'; const id = 'opt_' + o.id;
     if (o.type === 'style') { d.id = id; styleCards(o, d); box.appendChild(d); return; }
@@ -144,7 +168,7 @@ function buildPanel() { const box = $('opts'); box.innerHTML = '';
 function refresh() { OPTS.forEach(o => { if (o.type === 'style') return; $('out_' + o.id).textContent = fmt(VAL[o.id]);
     if (o.type === 'tone') $('sw_' + o.id).style.background = 'rgb(' + toneAt(o, VAL[o.id]).map(Math.round).join(',') + ')'; });
   $('values').textContent = JSON.stringify(VAL, null, 1); setFrame(); draw(); }
-$('reset').onclick = () => { OPTS.forEach(o => VAL[o.id] = o.default); OPTS.filter(o => o.type === 'style').forEach(o => { const m = o.choices[o.default].mesh || BASE; loadMesh(m); uploadMesh(m); }); buildPanel(); };
+$('reset').onclick = () => { OPTS.forEach(o => VAL[o.id] = o.default); showStyle(); buildPanel(); };
 $('copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(VAL)); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy values', 1200); };
 
 // ---- the pose: morph, then skin (glTF order), every frame
@@ -153,6 +177,7 @@ function setFrame() {
   MP.set(BP);
   OPTS.filter(o => o.type === 'morph').forEach(o => { const v = VAL[o.id], m = v < 0 ? MORPH[o.below] : MORPH[o.above], w = Math.abs(v);
     if (m && w) for (let i = 0; i < N * 3; i++) MP[i] += m[i] * w; });
+  styleMorphs().forEach(nm => { const m = MORPH[nm]; if (m) for (let i = 0; i < N * 3; i++) MP[i] += m[i]; });   // a face's shape
   const Wq = new Array(NB), Wp = new Array(NB);
   for (const b of ORDER) { let q = REST.slice(b * 7, b * 7 + 4), t = REST.slice(b * 7 + 4, b * 7 + 7);
     if (clip) { const k = CLIPS[clip].bones[b]; const r = sample(k.r, phase, 4), p = sample(k.t, phase, 3); if (r) q = r; if (p) t = p;
@@ -180,6 +205,7 @@ function setFrame() {
 }
 
 // ---- drawing: the plugin viewer's lights; the skin tone recolours the masked texels, keeping their painted shading
+loadMesh(styleParts());                                    // the default picks' mesh (the model, and any attachments)
 let cen = [0, 0, 0], size = 1;
 { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < N * 3; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], BP[i + k]); hi[k] = Math.max(hi[k], BP[i + k]); }
   cen = lo.map((v, k) => (v + hi[k]) / 2); size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); }
@@ -195,9 +221,11 @@ void main() { vec3 q = p - cen; float cy = cos(yaw), sy = sin(yaw), cp = cos(pit
 // lifts the painted shadows as the tone gets light (shadows painted for a mid colour read as smudges on platinum)
 const FS = `precision mediump float; varying vec3 vn; varying vec2 vuv; uniform sampler2D tex; uniform sampler2D mask0, mask1;
 uniform vec3 tone0, painted0, tone1, painted1; uniform float sheen0, sheen1, soften0, soften1;
+// c is the texel, painted the colour its shares were painted in (on a shared texel, the blend of both references, so a
+// brow's edge isn't read as hair painted brighter: that lit a pale halo round the brows on dark skin)
 vec3 recolour(vec3 c, vec3 tone, vec3 painted, float sheen, float soften) { float lp = dot(painted, vec3(0.3, 0.59, 0.11)), lc = dot(c, vec3(0.3, 0.59, 0.11));
   float g = 1.0 - soften * smoothstep(0.35, 0.85, dot(tone, vec3(0.3, 0.59, 0.11)));
-  return min(vec3(1.0), pow(max(c / painted, vec3(0.0)), vec3(g)) * tone + sheen * max(0.0, lc - lp) * vec3(1.0)); }
+  return min(vec3(1.0), pow(max(c / max(painted, vec3(0.004)), vec3(0.0)), vec3(g)) * tone + sheen * max(0.0, lc - lp) * vec3(1.0)); }
 void main() { vec3 n = normalize(vn); vec3 nm = vec3(n.x, n.y, -n.z); float h = 0.5 + 0.5 * nm.y;
   vec3 sun = normalize(vec3(3.0, 6.0, -4.0)); float d = max(0.0, dot(nm, sun)); vec3 gr = vec3(68.0, 80.0, 102.0) / 255.0;
   vec3 c0 = texture2D(tex, vuv).rgb; vec3 c = c0;
@@ -205,29 +233,49 @@ void main() { vec3 n = normalize(vn); vec3 nm = vec3(n.x, n.y, -n.z); float h = 
   // other, which left part of the painted skin on every shared texel (a pale halo round the brows on dark skin)
   float m0 = texture2D(mask0, vuv).r, m1 = texture2D(mask1, vuv).r, ms = m0 + m1;
   if (ms > 1.0) { m0 /= ms; m1 /= ms; ms = 1.0; }
-  c = c0 * (1.0 - ms) + recolour(c0, tone0, painted0, sheen0, soften0) * m0 + recolour(c0, tone1, painted1, sheen1, soften1) * m1;
-  gl_FragColor = vec4(min(vec3(1.0), c * (1.2 * (h + (1.0 - h) * gr) + 1.6 * d)), 1.0); }`;
+  // a part-masked texel (the GPU blends a skin texel with its cloth neighbour at the collar) is unmixed: the unmasked
+  // share is the texel less the painted skin's share at the texel's shading, so no painted skin is left showing (a pale
+  // or peach line round the collar on dark tones). A wholly masked texel gives exactly the recolour, an unmasked one c0
+  vec3 pb = painted0 * m0 + painted1 * m1 + c0 * (1.0 - ms);
+  vec3 r = c0 / max(pb, vec3(0.004));
+  c = max(vec3(0.0), recolour(c0, tone0, pb, sheen0, soften0) * m0 + recolour(c0, tone1, pb, sheen1, soften1) * m1
+      + c0 - r * (painted0 * m0 + painted1 * m1));
+  // past full brightness the colour is scaled down whole, keeping its hue, and eased a little toward white: clipped one
+  // channel at a time, red saturated first on brown skin while green and blue climbed, so surfaces facing the sun (a
+  // neck's base, an open collar) turned salmon on mid and dark tones
+  vec3 lit = c * (1.2 * (h + (1.0 - h) * gr) + 1.6 * d); float pk = max(lit.r, max(lit.g, lit.b));
+  if (pk > 1.0) lit = mix(lit / pk, vec3(1.0), 0.35 * (1.0 - 1.0 / pk));
+  gl_FragColor = vec4(lit, 1.0); }`;
 function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 const U = n => gl.getUniformLocation(prog, n);
 function buf(data, attr, size, dyn) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
   const l = gl.getAttribLocation(prog, attr); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); return b; }
 const pb = buf(BP, 'p', 3, true), nbuf = buf(BN, 'n', 3, true), uvb = buf(UV, 'uv', 2, false);
-let idx = u16(DATA.idx); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-function uploadMesh(d) {                                     // a style swap: the new mesh's buffers, texture and masks
+const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IDX, gl.STATIC_DRAW);
+function uploadMesh() {                                      // a style change: the joined mesh's buffers
   gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, BP, gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, nbuf); gl.bufferData(gl.ARRAY_BUFFER, BN, gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, uvb); gl.bufferData(gl.ARRAY_BUFFER, UV, gl.STATIC_DRAW);
-  idx = u16(d.idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-  texture(0, d.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, (d.masks || [])[k] || '', [0, 0, 0, 255]); }
-function texture(unit, url, fallback) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fallback));
-  const prm = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
-  prm(); if (url) { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); prm(); draw(); }; im.src = url; } }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IDX, gl.STATIC_DRAW); }
+// a texture from one image, or from layers drawn in order on a canvas (a face's paint, then a hairstyle's overlay);
+// a later call for the same unit wins over one still loading
+const TEX_GEN = [0, 0, 0];
+function texture(unit, src, fallback) { const urls = (Array.isArray(src) ? src : [src]).filter(u => u), gen = ++TEX_GEN[unit];
+  const up = img => { gl.activeTexture(gl.TEXTURE0 + unit); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fallback));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (img) draw(); };                                      // (the fallback is set at once, before the camera exists)
+  if (!urls.length) { up(null); return; }
+  Promise.all(urls.map(u => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; }))).then(ims => {
+    if (gen !== TEX_GEN[unit]) return; ims = ims.filter(i => i); if (!ims.length) { up(null); return; }
+    if (ims.length === 1) { up(ims[0]); return; }
+    const cv = document.createElement('canvas'); cv.width = ims[0].width; cv.height = ims[0].height; const cx = cv.getContext('2d');
+    ims.forEach(im => cx.drawImage(im, 0, 0, cv.width, cv.height)); up(cv); }); }
 const TONES = OPTS.filter(o => o.type === 'tone').slice(0, 2);
-texture(0, DATA.tex, [180, 180, 180, 255]);
-for (let k = 0; k < 2; k++) texture(1 + k, (DATA.masks || [])[k] || '', [0, 0, 0, 255]);
+{ const L = styleLayers(); texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
 gl.uniform1i(U('tex'), 0); gl.uniform1i(U('mask0'), 1); gl.uniform1i(U('mask1'), 2); gl.enable(gl.DEPTH_TEST);
 const cam = { yaw: 55 * Math.PI / 180, pitch: 10 * Math.PI / 180, dist: size * 1.7 };
 let pan = [0, 0];                                         // a sideways shift of the view, so orbiting stays on the model
@@ -242,7 +290,7 @@ function draw() {
     gl.uniform1f(U('sheen' + k), to ? (to.sheen || 0) : 0); gl.uniform1f(U('soften' + k), to ? (to.soften || 0) : 0); }
   gl.uniform3fv(U('cen'), cen); gl.uniform2fv(U('pan'), pan); gl.uniform1f(U('yaw'), cam.yaw); gl.uniform1f(U('pitch'), cam.pitch); gl.uniform1f(U('dist'), cam.dist);
   gl.uniform1f(U('f'), 1 / Math.tan(FOV / 2)); gl.uniform1f(U('aspect'), canvas.width / canvas.height);
-  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+  gl.drawElements(gl.TRIANGLES, IDX.length, gl.UNSIGNED_SHORT, 0);
 }
 for (const k in CLIPS) { if (VARIANTS.has(k)) continue; const o = document.createElement('option'); o.value = k; o.textContent = k; $('clip').appendChild(o); }
 if (DATA.idle && CLIPS[DATA.idle]) $('clip').value = clip = DATA.idle;

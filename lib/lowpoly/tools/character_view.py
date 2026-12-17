@@ -8,7 +8,17 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
   {"id", "label", "type": "morph", "min", "max", "default", "below": the morph target used under 0, "above": over 0}
   {"id", "label", "type": "style", "default": index, "choices": [{"label", "thumb": a PNG for the card, "model": a glTF
    with the same skeleton (its mesh, texture and tone masks replace the shown ones; omitted: the main model)}]}: a row of
-   picture cards, one per variant of a swappable part (a hairstyle, a helmet), each a whole model sharing the rig
+   picture cards, one per variant of a swappable part (a hairstyle, a helmet), each a whole model sharing the rig. A
+   choice's optional "sets": {option id: value} moves other options when it is picked (a face's usual skin tone).
+   Instead of a whole model, a choice can change parts of it, which combine across options (a face with any hairstyle):
+   "morph": a morph target set to 1 on the model and on every attachment that has it (a face's shape),
+   "texture" and "masks": the model's texture and tone masks replaced (a face's paint),
+   "attach": {"model": a glTF with the same skeleton worn over the model (a hairstyle; its morph targets named as the
+   model's follow them), "overlay": an RGBA PNG laid over the texture (what it paints on the skin, and its own texels),
+   "mask_overlays": RGBA PNGs over each tone mask, in the tone options' order}
+Optional "style_models": [{"pick": {style option id: choice index, ...}, "model": a glTF}]: when two or more style
+  options combine (a face and a hairstyle), the model for each combination; the page shows the one whose picks all match
+  (no match: the main model, or the one non-default choice's own model)
 Optional "clip_blends": [{"clip", "option", "below", "above"}]: a blend space, the clip mixed toward the variant clip
   "below" (the option under 0) or "above" (over 0) by |value|, bone by bone; the variants are left off the clip list
   (the idle's arms rest further from the body as the muscle grows).
@@ -54,22 +64,38 @@ def find_tex(tp, d, b):
 
 tex = find_tex(tex_path, mdir, base)
 rel = lambda p_: p_ if os.path.isabs(p_) else os.path.join(mdir, p_)
+
+
+def embed(path):                                           # a variant model: its mesh, texture and tone masks
+    cp_ = rel(path); cd_ = os.path.dirname(cp_); cb_ = os.path.splitext(os.path.basename(cp_))[0]
+    A2, tp2 = gltf_io.read_gltf(cp_); s2 = A2['subs'][0]
+    if A2['bones'] != A['bones']: raise SystemExit('style variant %s: its skeleton differs from the model' % cp_)
+    return {'v': s2['v'], 'idx': s2['i'], 'morphs': s2.get('morphs', []), 'tex': data_url(find_tex(tp2, cd_, cb_)),
+            'masks': [data_url(os.path.join(cd_, os.path.basename(t['mask']))) if t.get('mask') else ''
+                      for t in cfg['options'] if t.get('type') == 'tone']}
+
+
+def attach(a):                                             # a part worn over the model: its mesh, and its layers
+    cp_ = rel(a['model']); A2, _ = gltf_io.read_gltf(cp_); s2 = A2['subs'][0]
+    if A2['bones'] != A['bones']: raise SystemExit('attachment %s: its skeleton differs from the model' % cp_)
+    return {'v': s2['v'], 'idx': s2['i'], 'morphs': s2.get('morphs', []), 'overlay': data_url(rel(a['overlay'])) if a.get('overlay') else '',
+            'mask_overlays': [data_url(rel(m)) if m else '' for m in a.get('mask_overlays', [])]}
+
+
 for o in cfg['options']:                                   # style choices: each its own mesh, texture and tone masks
     if o.get('type') != 'style': continue
     for ch in o['choices']:
         ch['thumb'] = data_url(rel(ch['thumb'])) if ch.get('thumb') else ''
-        if not ch.get('model'): continue
-        cp_ = rel(ch.pop('model')); cd_ = os.path.dirname(cp_); cb_ = os.path.splitext(os.path.basename(cp_))[0]
-        A2, tp2 = gltf_io.read_gltf(cp_); s2 = A2['subs'][0]
-        if A2['bones'] != A['bones']: raise SystemExit('style choice %s: its skeleton differs from the model' % cp_)
-        ch['mesh'] = {'v': s2['v'], 'idx': s2['i'], 'morphs': s2.get('morphs', []), 'tex': data_url(find_tex(tp2, cd_, cb_)),
-                      'masks': [data_url(os.path.join(cd_, os.path.basename(t['mask']))) if t.get('mask') else ''
-                                for t in cfg['options'] if t.get('type') == 'tone']}
+        if ch.get('model'): ch['mesh'] = embed(ch.pop('model'))
+        if ch.get('texture'): ch['texture'] = data_url(rel(ch['texture']))
+        if ch.get('masks'): ch['masks'] = [data_url(rel(m)) if m else '' for m in ch['masks']]
+        if ch.get('attach'): ch['attach'] = attach(ch['attach'])
+combos = [{'pick': c['pick'], 'mesh': embed(c['model'])} for c in cfg.get('style_models', [])]
 names = A['bones']; J = rig_parts.joints(A)
 head_y = J[names.index('head')][1] + 0.08 if 'head' in names else None
 data = {'name': A.get('name', base), 'v': sub['v'], 'idx': sub['i'], 'morphs': morphs, 'bones': names, 'parent': A['parent'],
         'rest': A['rest'], 'inv': A['inv'], 'clips': A.get('anims', {}), 'idle': A.get('idle', ''), 'tex': data_url(tex),
-        'masks': masks, 'options': cfg['options'], 'head_y': head_y, 'blends': cfg.get('clip_blends', [])}
+        'masks': masks, 'options': cfg['options'], 'head_y': head_y, 'blends': cfg.get('clip_blends', []), 'combos': combos}
 page = open(os.path.join(here, 'character_page.html'), encoding='utf-8').read()
 page = page.replace('__TITLE__', data['name'].replace('<', '')).replace('__DATA__', json.dumps(data))
 os.makedirs(out, exist_ok=True)
