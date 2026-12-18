@@ -74,6 +74,11 @@ smooth, interpolated normal and through a soft ramp:
 
 ## Hair painted along its flow
 
+Hair of any length is now built and painted from a spec (`lowpoly.hair`; a photo drafts the spec with
+`lowpoly.tools.hair_ref`): `references/hair.md`. What follows is the flow-field painting of a hair shell made by hand.
+The rules it shares with the generator: paint along the flow, never across it; a fine streak field with the locks
+separating only toward the ends; one broken highlight band.
+
 - **Build the flow field.**
   - **Whorl.** At the back of the crown, about 2 cm off the midline on the part's side, clockwise in most people (about
     70%).
