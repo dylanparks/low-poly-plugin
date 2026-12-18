@@ -69,8 +69,14 @@ spec's keys are in the module's docstring. How it works:
    - each part is drawn toward its own middle over its lower length (`taper`; a fifth as much in front). This starts
      below the shoulders, so the curtain behind the neck stays as wide as the head.
 
+   Below the shoulders' top each line is also draped onto the body under it, not left where it fell. It lies
+   `shoulder_gap` (6 mm, the slab's centre) off the collarbone, chest, shoulders and back. Only the nape, behind the
+   neck, hangs free. The push looks just under 1 cm ahead and to each side: a wider look holds the hair off the
+   highest point nearby, so it floats 3-4 cm off the chest.
+
    A keep-clear pass then samples each hanging face, so a long straight row's chord does not sink into a rounded back
-   or chest.
+   or chest. Each corner moves by its share of the sunk sample: moving every corner by the deepest shortfall held the
+   whole face a centimetre off.
 6. **The slab is thick only off the skull.** The underside skips rows where the lines run straight. Root, tip and the
    open ends come to an edge, so the piece is closed.
 7. **A clearance pass** pushes out any face whose surface sinks into the skull, sampled across the face.
@@ -131,6 +137,7 @@ spec's keys are in the module's docstring. How it works:
 | The back showing through the curtain on a muscular build | the morph moved only the corners; a long row's chord sank into the bigger back | the morph targets kept clear of each morphed body, sampled across the faces |
 | The hair folding through itself when the head turns | the weights blended from head to chest over 6 cm | the blend over the neck's length, from the ear's lobe to below the chin |
 | From the front: bare temples, a crest on top, two strings beside a narrow jaw | front locks hanging straight from the sideburn; the back tapering from a third of the way down; lift and ridges on the crown | front parts flaring out to the collarbone (`front_x`); the taper starting below the shoulders; a lower temple hairline, less lift and ridge |
+| Hair floating over the shoulders and chest | a 1.2 cm clearance taken from the highest point 3-4 cm around; nothing drew a line back once clear; the keep-clear pass lifting whole faces | lines draped onto the body below the shoulders' top, 6 mm off; the push looks under 1 cm around; corners moved by their share |
 | A colour seam where the underside meets the top | the underside painted from a dark band of its own | the underside shares the top's texels; the light darkens it |
 
 ## Reference photos

@@ -38,7 +38,8 @@ The spec (a dict; spec_from_reference in tools/hair_ref.py drafts one from a pho
               columns' widths are; 'ridge' (m) how far each clump's centre stands out of its edges; 'clear' (m) the least gap between any
               face's middle and the skull; 'under_band' True to paint the underside from the swatch's own dark band
               (a colour seam where it meets the outer surface); 'shoulder_gap' (m) how far lines hanging below the chin keep in
-              front of or behind the body; 'taper' (0..1) how far each part is drawn toward its own middle over its
+              front of or behind the body (the slab's centre: its inner face lies half its thickness nearer); below the
+              shoulders' top they are draped onto it, not left floating; 'taper' (0..1) how far each part is drawn toward its own middle over its
               lower length; 'front_width' (m) how wide a part in front of the shoulder lies across the collarbone, 'front_x' (m) how far
               from the middle it lies there (it flares out to it from the ear down: the face framed in an A); 'split_below' (m)
               how far below the chin a line must end to be split into a front or back part (shorter hair rests on the
@@ -70,7 +71,7 @@ DEFAULT = dict(part='centre', part_x=0.0, sides=0.15, front_fall=0.0, hairline=d
                length=dict(front=0.0, side=-0.2, back=-0.3), tips=16, tip=0.05, notch=0.03, jitter=0.35,
                volume=dict(top=0.012, side=0.009), thick=0.008, comb=0.06, lift=0.0, flare=0.04,
                wave=dict(amp=0.0, period=0.08, start=0.5), tiers=[dict(length=0.0, standoff=0.0, shift=0.0)],
-               rows=10, rows_min=3, bend=30.0, row_len=0.6, ridge=0.005, inner_bend=8.0, clear=0.003, under_band=False, shoulder_gap=0.012, taper=0.0, front_width=0.07, front_x=0.11, split_below=0.15, spacing=0.5, seed=7,
+               rows=10, rows_min=3, bend=30.0, row_len=0.6, ridge=0.005, inner_bend=8.0, clear=0.003, under_band=False, shoulder_gap=0.006, taper=0.0, front_width=0.07, front_x=0.11, split_below=0.15, spacing=0.5, seed=7,
                swatch=dict(clumps=6, locks=3, sway=0.16, sheet=0.35, contrast=0.35, strands=0.45, masses=0.15, highlight=(0.18, 0.10, 0.45), root_dark=0.25,
                            ends=(1.0, 1.0), under=0.5, wave_shade=0.18))
 
@@ -119,6 +120,18 @@ class Body:
             zs = [P[i][2] for f in fs for i in f]; self.zax[b] = (min(zs) + max(zs)) / 2
 
     def y_of(self, u): return self.chin + u * self.unit            # head units to metres
+
+    def drape(self, q, side, gap, reach=0.06):
+        """q kept gap in front of the body (side 1) or behind it (-1). Below the top of the shoulders it is also drawn
+        onto the body when within reach (hair lies on the collarbone, the chest and the back, it does not float over
+        them), and over the shoulders' top from 2 cm below the chin; behind the nape it only keeps clear (it hangs from
+        the head there)"""
+        fr, bk = self.depth(q[0], q[1], 0.006, 0.008)
+        if fr is None: return q
+        t = fr + gap if side > 0 else bk - gap; d = (q[2] - t) * side       # (how far out past the target)
+        lies = q[1] < self.chin - 0.05 or (q[1] < self.chin - 0.02 and abs(q[0]) > 0.05)   # (the nape alone hangs free)
+        if d < 0 or (lies and d < reach): return (q[0], q[1], t)
+        return q
 
     def depth(self, x, y, reach=0.03, look=0.04):
         """the body's frontmost and backmost z near (x, y): over x +- reach and from y down to y - look (so a line
@@ -286,11 +299,7 @@ def trace(body, S, p0, comb, end_u, side=0, rest=False):
             fr, bk = body.depth(q[0], q[1], 0.01, 0.0)
             if fr is not None and bk - 0.004 < q[2] < fr + 0.004: break
         if side and q[1] < body.chin:                            # below the chin: in front of the shoulders or behind them
-            fr, bk = body.depth(q[0], q[1])
-            if fr is not None:
-                g = S['shoulder_gap']
-                if side > 0 and q[2] < fr + g: q = (q[0], q[1], fr + g)
-                if side < 0 and q[2] > bk - g: q = (q[0], q[1], bk - g)
+            q = body.drape(q, side, S['shoulder_gap'])
         if q[1] <= end_y:
             t = (p[1] - end_y) / max(1e-9, p[1] - q[1]); q = add(p, mul(sub(q, p), t)); pts.append(q); break
         dq = sub(q_free, p); l = math.sqrt(dot(dq, dq))           # (the heading from the free step: a push round the
@@ -374,7 +383,7 @@ def sides_of(body, P):
     return out
 
 
-def keep_clear(P, F, body, side, gap, passes=4):
+def keep_clear(P, F, body, side, gap, passes=8):
     """the hanging faces kept gap in front of or behind the body (side per point, from sides_of): each face sampled
     across (a long flat face over a rounded back or chest sinks between its corners), its corners moved forward or
     back by the deepest sample's shortfall. Changes P in place; returns how many corners moved on the first pass"""
@@ -386,17 +395,19 @@ def keep_clear(P, F, body, side, gap, passes=4):
             if not any(sd): continue
             s_ = max(sd, key=abs) if all(x == 0 or x == max(sd, key=abs) for x in sd) else 0
             if not s_: continue
-            a, b, c = P[f[0]], P[f[1]], P[f[2]]; need = 0.0; G = 3
+            a, b, c = P[f[0]], P[f[1]], P[f[2]]; G = 4
             for i in range(G + 1):
                 for j in range(G + 1 - i):
-                    q = add(add(mul(a, i / G), mul(b, j / G)), mul(c, (G - i - j) / G))
+                    l = (i / G, j / G, (G - i - j) / G); q = add(add(mul(a, l[0]), mul(b, l[1])), mul(c, l[2]))
                     if q[1] >= body.chin: continue
                     fr, bk = body.depth(q[0], q[1], 0.005, 0.005)
                     if fr is None: continue
-                    need = max(need, (fr + gap - q[2]) if s_ > 0 else (q[2] - (bk - gap)))
-            if need > 1e-4:
-                for i in f:
-                    if side[i]: moved[i] = max(moved.get(i, 0.0), need)
+                    need = (fr + gap - q[2]) if s_ > 0 else (q[2] - (bk - gap))
+                    if need <= 1e-4: continue
+                    # (each corner moved by its share of the sample: the corner nearest a sunk middle moves most, so a
+                    # face over the chest's curve is lifted where it sinks, not held a centimetre off everywhere)
+                    for k, vi in enumerate(f):
+                        if side[vi]: moved[vi] = max(moved.get(vi, 0.0), need * l[k] / max(l))
         if first is None: first = len(moved)
         if not moved: break
         for i, m in moved.items():
@@ -559,9 +570,7 @@ def build(body, spec):
                     for q in pts:                                # (widening below the jaw: an A, not two strings)
                         tx = xm + sg * slot[i] * S['front_width'] * (0.7 + 0.6 * smooth(body.chin, body.chin - 0.20, q[1]))
                         w = smooth(body.C[1] - 0.01, body.chin - 0.05, q[1]); q = body.push((lerp(q[0], tx, w), q[1], q[2]), 0.004)
-                        if q[1] < body.chin:
-                            fr, bk = body.depth(q[0], q[1])
-                            if fr is not None and q[2] < fr + S['shoulder_gap']: q = (q[0], q[1], fr + S['shoulder_gap'])
+                        if q[1] < body.chin: q = body.drape(q, 1, S['shoulder_gap'])
                         out.append(q)
                     L2.append((out, centre, th))
                 L = L2
@@ -576,12 +585,7 @@ def build(body, spec):
                     for q0, q in zip(pts, pts[1:]):
                         acc += math.dist(q0, q); w = S['taper'] * (0.2 if sd > 0 else 1.0) * smooth(0.55, 1.0, acc / max(1e-6, tot)) * smooth(body.chin - 0.10, body.chin - 0.20, q[1])
                         q = (q[0] + (xm - q[0]) * w, q[1], q[2]); q = body.push(q, 0.004)
-                        if q[1] < body.chin:
-                            fr, bk = body.depth(q[0], q[1])
-                            if fr is not None:
-                                g = S['shoulder_gap']; zm = (fr + bk) / 2
-                                if q[2] > zm and q[2] < fr + g: q = (q[0], q[1], fr + g)
-                                if q[2] <= zm and q[2] > bk - g: q = (q[0], q[1], bk - g)
+                        if q[1] < body.chin: q = body.drape(q, 1 if sd > 0 else -1, S['shoulder_gap'])
                         out.append(q)
                     L2.append((out, centre, th))
                 L = L2
