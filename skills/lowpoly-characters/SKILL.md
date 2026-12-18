@@ -28,6 +28,7 @@ same construction. `references/races.md` says what to change and what to keep fo
 | `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), hair painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
+| `references/hair.md` | hair of any length from a reference photo: what low-poly hair measures (polygons where the surface turns, clump tips, one curtain for long hair, a strand swatch), the generator `lowpoly.hair`, the photo-to-spec tool `lowpoly.tools.hair_ref`, and the faults found building it |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
 | `references/case-study-human-male.md` | the first character, round by round, and a second round grafting a head with face and hairstyle options onto it: every fault the reviewer found, its cause and the fix |
 
@@ -79,7 +80,9 @@ triangles and 42 bones.
   hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
 - **Where the triangles go.** On the first build the head's skin took 14% of the triangles at 2.5 times the body's
   density, and the hair, a separate piece, another 22%. Move triangles to where the outline turns (the jaw's angle, the cheekbone, a muscle's fullest point) and where
-  joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
+  joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan). Hair follows
+  the same rule: about 450-650 triangles for a medium cut, 600-800 for a long one, spent on the turn over the skull and
+  each clump's ridge, few on a straight hanging run (`references/hair.md`).
 - **When the budget is spent,** spend paint before polygons: an ear's antihelix, the mouth's line and the eyes' sockets
   are painted; a rim's thickness or a finger's third joint is what the tier can't buy.
 
@@ -195,6 +198,10 @@ Run lowpoly-core's checklist first (§7 there); then:
 | Lines across the throat | the mouth's paint placed by height alone, landing on the jaw's underside | the face's lines on front-facing skin only |
 | A hair lock clipped through the bridge of the nose | the fringe's long lock swept onto the midline below the brow | the fringe's tips stop above the brows |
 | Hair like wood planks, then marble | stripes and noise with no flow | paint along a flow field from the whorl and the part, clumps big, medium and small |
+| Hair like a helmet; long hair impossible | a ring shell from the crown to the hairline | clump columns traced from the hairline with `lowpoly.hair` (`references/hair.md`) |
+| Polygons on flat runs, holes over the curve | rows spaced evenly by length | rows where each line bends, about 20-30 degrees a row; a clearance pass over the skull |
+| Long hair through the shoulders and armpits; a cape-like hem | one sheet over the shoulder's top, arms left out of the collision; as wide as the shoulders to the hem | two parts, in front of and behind the shoulders, clear of every body shape; each tapering to uneven tips |
+| Front strands like noodles; zebra stripes | separate ribbons; locks and waves painted the whole length | the curtain's own sides falling forward; fine streaks, locks only toward the ends |
 | The lower face heavy, the line under the chin long | the jaw's lower edge at 14 degrees, near level | about 25 degrees to the Frankfort line |
 | No chin from the side on a muscular build | the throat pushed forward with the neck's growth | the neck grows at the back and sides; the throat stays where the skeleton holds it |
 | The whites of the eyes glared | the white brighter than the skin | the white at 0.65-0.87 of the cheek, in the socket's shadow |
