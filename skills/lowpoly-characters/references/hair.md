@@ -23,6 +23,15 @@ triangles with a 128 x 128 texture:
   at the hairline. One sheet across the top of the shoulder cuts through it, and through the arm in the armpit. Each
   part narrows toward its tips: a part that hangs as wide as the shoulders down to a straight hem reads as a cape.
   The front locks are a few clumps wide across the chest, never a string.
+- **From the front, long hair frames the face in an A.** Measured on long reference meshes, in head heights
+  (chin to the top of the hair):
+  - width at the temples 0.68-0.74: close to the skull, a smooth dome, no crest;
+  - at the eyes 0.84-0.93;
+  - at the chin 0.89-1.16, as wide as at the eyes or wider;
+  - half a head below the chin about 1.0-1.1.
+
+  The hair beside the face is one continuous mass from the temple past the jaw. It flares out to the front of the
+  shoulders, with the curtain behind the neck showing as wide as the head. No skin wedge shows at the temples.
 - **The texture is a strand swatch in flow space:** v root to tip, u across the clumps, one swatch reused round the
   head.
   - **Streaks:** fine, soft and dense, 4-8 texels apart on a 128 texture, sd / mean 0.10-0.70.
@@ -55,8 +64,10 @@ spec's keys are in the module's docstring. How it works:
    - the sheet is cut between neighbouring lines that go opposite ways; one line shared by both parts would lie on
      itself down to the chin (a seam and flicker), while the half-column gap at the root sits over scalp painted the
      roots' colour;
-   - the front parts are laid `front_width` across the collarbone;
-   - each part is drawn toward its own middle over its lower length (`taper`; half as much in front).
+   - the front parts flare from ear height down to `front_x` from the middle, over the collarbone. They are
+     `front_width` across there, widening below the jaw;
+   - each part is drawn toward its own middle over its lower length (`taper`; a fifth as much in front). This starts
+     below the shoulders, so the curtain behind the neck stays as wide as the head.
 
    A keep-clear pass then samples each hanging face, so a long straight row's chord does not sink into a rounded back
    or chest.
@@ -119,6 +130,7 @@ spec's keys are in the module's docstring. How it works:
 | Front locks thrown forward off the chest | the push round the shoulder kept as the line's heading | the heading from the free step: a push moves the line, it does not aim it |
 | The back showing through the curtain on a muscular build | the morph moved only the corners; a long row's chord sank into the bigger back | the morph targets kept clear of each morphed body, sampled across the faces |
 | The hair folding through itself when the head turns | the weights blended from head to chest over 6 cm | the blend over the neck's length, from the ear's lobe to below the chin |
+| From the front: bare temples, a crest on top, two strings beside a narrow jaw | front locks hanging straight from the sideburn; the back tapering from a third of the way down; lift and ridges on the crown | front parts flaring out to the collarbone (`front_x`); the taper starting below the shoulders; a lower temple hairline, less lift and ridge |
 | A colour seam where the underside meets the top | the underside painted from a dark band of its own | the underside shares the top's texels; the light darkens it |
 
 ## Reference photos

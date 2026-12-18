@@ -39,7 +39,8 @@ The spec (a dict; spec_from_reference in tools/hair_ref.py drafts one from a pho
               face's middle and the skull; 'under_band' True to paint the underside from the swatch's own dark band
               (a colour seam where it meets the outer surface); 'shoulder_gap' (m) how far lines hanging below the chin keep in
               front of or behind the body; 'taper' (0..1) how far each part is drawn toward its own middle over its
-              lower length; 'front_width' (m) how wide a part in front of the shoulder lies across the collarbone; 'split_below' (m)
+              lower length; 'front_width' (m) how wide a part in front of the shoulder lies across the collarbone, 'front_x' (m) how far
+              from the middle it lies there (it flares out to it from the ear down: the face framed in an A); 'split_below' (m)
               how far below the chin a line must end to be split into a front or back part (shorter hair rests on the
               shoulders: a line that reaches one ends there)
   swatch      painting: 'clumps' across (one per column), 'locks' per clump, 'sheet' (v where the locks start to
@@ -69,7 +70,7 @@ DEFAULT = dict(part='centre', part_x=0.0, sides=0.15, front_fall=0.0, hairline=d
                length=dict(front=0.0, side=-0.2, back=-0.3), tips=16, tip=0.05, notch=0.03, jitter=0.35,
                volume=dict(top=0.012, side=0.009), thick=0.008, comb=0.06, lift=0.0, flare=0.04,
                wave=dict(amp=0.0, period=0.08, start=0.5), tiers=[dict(length=0.0, standoff=0.0, shift=0.0)],
-               rows=10, rows_min=3, bend=30.0, row_len=0.6, ridge=0.005, inner_bend=8.0, clear=0.003, under_band=False, shoulder_gap=0.012, taper=0.0, front_width=0.07, split_below=0.15, spacing=0.5, seed=7,
+               rows=10, rows_min=3, bend=30.0, row_len=0.6, ridge=0.005, inner_bend=8.0, clear=0.003, under_band=False, shoulder_gap=0.012, taper=0.0, front_width=0.07, front_x=0.11, split_below=0.15, spacing=0.5, seed=7,
                swatch=dict(clumps=6, locks=3, sway=0.16, sheet=0.35, contrast=0.35, strands=0.45, masses=0.15, highlight=(0.18, 0.10, 0.45), root_dark=0.25,
                            ends=(1.0, 1.0), under=0.5, wave_shade=0.18))
 
@@ -550,12 +551,14 @@ def build(body, spec):
                 # a part in front of the shoulder lies across it, front_width wide, its lines (stacked up the sideburn
                 # at the root) spread over the collarbone: the lowest root nearest the neck
                 xm = sum(pts[-1][0] for pts, _, _ in L) / len(L); sg = 1.0 if xm > 0 else -1.0
+                if S['front_x'] > 0: xm = sg * S['front_x']          # (over the collarbone: flaring out from the ear down)
                 order = sorted(range(len(L)), key=lambda i: L[i][0][0][1]); slot = {i: k / max(1, len(L) - 1) - 0.5 for k, i in enumerate(order)}
                 L2 = []
                 for i, (pts, centre, th) in enumerate(L):
-                    tx = xm + sg * slot[i] * S['front_width']; out = []
-                    for q in pts:
-                        w = smooth(body.chin + 0.02, body.chin - 0.06, q[1]); q = body.push((lerp(q[0], tx, w), q[1], q[2]), 0.004)
+                    out = []
+                    for q in pts:                                # (widening below the jaw: an A, not two strings)
+                        tx = xm + sg * slot[i] * S['front_width'] * (0.7 + 0.6 * smooth(body.chin, body.chin - 0.20, q[1]))
+                        w = smooth(body.C[1] - 0.01, body.chin - 0.05, q[1]); q = body.push((lerp(q[0], tx, w), q[1], q[2]), 0.004)
                         if q[1] < body.chin:
                             fr, bk = body.depth(q[0], q[1])
                             if fr is not None and q[2] < fr + S['shoulder_gap']: q = (q[0], q[1], fr + S['shoulder_gap'])
@@ -563,14 +566,15 @@ def build(body, spec):
                     L2.append((out, centre, th))
                 L = L2
             # each part tapers: its lines drawn together over their lower length toward the part's own middle, so the
-            # hem is narrower than where it leaves the shoulders (a part hanging as wide as the shoulders reads as a cape)
+            # hem is narrower than where it leaves the shoulders (a part hanging as wide as the shoulders reads as a cape);
+            # the narrowing starts below the shoulders: above them the curtain behind the neck is as wide as the head
             if S['taper'] > 0:
                 ends = [pts[-1] for pts, _, _ in L]; xm = sum(p[0] for p in ends) / len(ends)
                 L2 = []
                 for pts, centre, th in L:
                     tot, acc, out = _length(pts), 0.0, [pts[0]]
                     for q0, q in zip(pts, pts[1:]):
-                        acc += math.dist(q0, q); w = S['taper'] * (0.5 if sd > 0 else 1.0) * smooth(0.35, 1.0, acc / max(1e-6, tot)) * smooth(body.chin, body.chin - 0.08, q[1])
+                        acc += math.dist(q0, q); w = S['taper'] * (0.2 if sd > 0 else 1.0) * smooth(0.55, 1.0, acc / max(1e-6, tot)) * smooth(body.chin - 0.10, body.chin - 0.20, q[1])
                         q = (q[0] + (xm - q[0]) * w, q[1], q[2]); q = body.push(q, 0.004)
                         if q[1] < body.chin:
                             fr, bk = body.depth(q[0], q[1])
