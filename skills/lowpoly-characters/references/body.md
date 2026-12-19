@@ -86,6 +86,59 @@ What each region does, and what the first build found:
 - **Every bone-led part keeps its size**: the skull, the jaw's angle on a thin build (it shows more, it doesn't shrink),
   the hands' length, the feet.
 
+**How far +1 goes: cap it from real anatomy, belly by belly.** A fantasy race may carry a fully grown man's muscle on a
+small body, within reason. Set the cap from measured girths, as a share of the stature, and grow each vertex only over
+the muscle belly under it:
+- **The ladder.** Competitive bodybuilders before weigh-in (J Sports Sci Med 18:772, 2019: 1.73 m) sit at the natural
+  limit, a fat-free mass index about 24-25; elite strongmen (Kraemer et al. 2020) at about 33.6. A heavy off-season man
+  (index 29-30, about 1.19x the bodybuilders' lean mass) is "within reason" for a brute; girth goes as the square root
+  of cross-section, so about +9% on the bellies that grow most (deltoid, arm, quads, trapezius), less on the chest and
+  calf, nothing on bone. Bodybuilders differ from weightlifters mainly in shoulder, chest, biceps and forearm girth
+  (Katch et al. 1980).
+- **Targets at that cap** (girth over stature): upper arm 0.27, forearm 0.20, chest 0.70, neck 0.25, thigh 0.40, calf
+  0.245, the waist at most 0.50 (the V-taper; chest over waist 1.42-1.45). On a big-headed race use an effective
+  stature (the shoulder height times the human's stature-to-shoulder ratio): the head would otherwise hide a sixth of
+  the body's girth.
+- **Grow only the bellies, at their fullest point:** each ring vertex moves out from the ring's centre by its own factor
+  (the deltoid's cap 1.10-1.14, the triceps' long head 1.15, the vastus lateralis' sweep at mid-thigh 1.18-1.20, the
+  vastus medialis' teardrop above the knee 1.16, the lats' flare 1.10, the gastrocnemius' medial head 1.08). Bone,
+  tendon and hollows stay at 1.00: the clavicle and sternum, the acromion, the epicondyles and olecranon, the wrist's
+  tendons, the iliac crest and greater trochanter, the femoral triangle, the patella and IT band, the tibia's crest and
+  face, the malleoli, the linea alba, the armpit's hollow. A factor linear in Muscle above 0 and nothing below leaves
+  the median and thin bodies byte-identical.
+- **The armpit on a heavy body:** the pectoral and latissimus insert 5-8 cm down the humerus, so the torso's skin runs
+  further down the arm before it turns. Grown about the shoulder joint (1.44x), the arm root's inner points went 1-4 cm
+  inside the chest wall (12 bind crossings); sliding them 5 cm down the arm at full muscle, not grown (0.85-0.88),
+  brought it to 4. A 6.5 cm slide cleared the bind but stretched the armpit 2.9x with the arm overhead.
+- **The inner thigh is clamped at the midline:** a heavy man's thighs touch; growth there only crosses the other leg.
+- On the test build the raised cap took the main skin's worst muscular crossings down in most clips (bind 12 -> 4, the
+  idles 24-38 -> 12-30) and left `lp check` motion.crossings unchanged. Layers over a growing muscle need
+  `layers.morph_clear` (`outfits-and-layers.md`).
+
+## Height: per-segment allometry, not a uniform scale
+
+A Height option (`lowpoly/stature.py`, `lp height`) varies stature the way adults of one sex vary: each segment by its
+own allometric exponent (segment = k x stature^e): thigh 1.2 and shin 1.3 (the legs carry most of the variation), trunk
+and neck 0.9, upper arm 0.95 and forearm 0.9, hand 0.75 and foot 0.85, the head 0.3 (it hardly changes), shoulder and
+pelvis breadth 0.55, girths 0.5. The spread is the survey's: SD 4.0% of the median (ANSUR II men 1756 mm, SD 69), the
+slider from -2.5 SD to +2.5 SD (about the 0.6th to 99.4th percentile). The exponents are calibrated per end so the
+measured stature lands exactly on median x (1 +- 2.5 x 0.04): a big-headed race needs a little more from the rest of
+the body (factor 1.03-1.04).
+- **Below the median, the limbs between creases keep their girth-to-length ratio.** At the anatomical girth exponent a
+  short body's elbows and knees are relatively thicker and fold into themselves (elbow 6 -> 10 crossing triangles in a
+  run, knee 0 -> 5).
+- **Weapon mounts scale uniformly** with the stature: kept rigid, a short character's planted staff went 8 cm into the
+  ground.
+- **The viewer applies it live, before skinning** (a `skeleton` option): every clip, morph target and worn layer follows;
+  child joints follow their parent's map, keyed translations go through it, the root's keyed offsets scale with the hip
+  height, and the soles stay on the ground. `lp height --bake` writes the same into a model for engines and checks (the
+  page and the bake agree within a micrometre in the bind and 1.4 mm in clips).
+- **Classes by height** come from real variation: a runt at -2.5 SD and a brute at +2 SD stand at 0.83 of each other,
+  both inside the adult range. An Outfit choice can set Height with Muscle.
+- Check both ends: every set baked at -1 and +1, `lp check --stage motion`, the layer check and `lp anchors` (on the
+  test build nothing failed, the feet stayed planted, anchors held on all 24 bakes; the short end added 0-4 skin
+  crossings per body).
+
 ## Limbs
 
 - **Rings at the masses.** The upper arm: the deltoid ring deep front to back (it wraps the joint), the biceps' fullest
@@ -101,7 +154,8 @@ What each region does, and what the first build found:
 
 - **Clothes are the skin's surface.** A shirt, trousers and boots are painted on the one skin and shaped into its rings
   (a belt's ridge, a rolled cuff, a boot's top); they are not separate layers. The body is measured over them, so girths
-  may run 8% over the survey's. Layered outfits and swappable pieces are not covered yet.
+  may run 8% over the survey's. For outfits a player swaps (armour, robes, helmets, weapons) the base is built bare and
+  every garment is a layer over it: `outfits-and-layers.md`.
 - **Where cloth ends and skin shows** (the neck, the forearms under rolled sleeves, the hands) is a mask edge in the
   paint: the skin-tone option recolours only the bare skin's texels (`texture.md`).
 - **The foot** (`"feet": "shod"`): an ankle ring, a mid-foot ring and a flat sole at the ground, the heel behind the

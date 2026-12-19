@@ -105,6 +105,20 @@ person. Game and concept art supply shape language only, named as convention.
   - **Body.** The trunk long against short legs; the limbs thin.
   - **Ears and nose.** Large (`head-and-face.md`, ears: a larger `length`, `breadth` and `protrusion`, a long `tip`).
 - **Goblin convention:** a big head and ears, thin limbs (no design source states it: a design choice).
+- **What a first goblin build settled** (re-proportioned bone by bone from the human male: each bone a length and a
+  girth scale, the vertices following the blend of their bones' maps so the joints stay smooth):
+  - stature 0.655 of the man (1.15 m target, 1.19 with the ears), about 6 heads; limb girth 0.52 of the man's against
+    0.62-0.67 for length; hands and feet 0.82 of the man's; the trunk adult-like (trunk and head about 0.53 of the
+    stature), not a child's 0.6+;
+  - ears 0.6-0.7 of the head's height, long broad leaves swept out and back (about 9-20 degrees above level, 36-43
+    behind straight out): steeper, they read as horns;
+  - a hooked nose hanging below the subnasal, a heavy brow ridge 15 mm forward as a ledge over the eyes, a receding
+    chin; the mouth closed in the bind with tusks over the upper lip (`head-and-face.md`, "A snarling mouth"); bald,
+    the scalp painted with form (broad lumps, temple hollows, the occipital shelf, warts), and a crown ring added: with
+    the hair gone the skull read as a peaked roof;
+  - hostile glowing eyes (`lowpoly-core/references/temperament.md`), a crouched combat idle and a low scuttling run;
+  - the same base wears every outfit as layers (`outfits-and-layers.md`), and Height (`body.md`) separates a runt from a
+    brute without a second model.
 
 ## Ogre (analog: gigantism and acromegaly, the heaviest strongmen)
 

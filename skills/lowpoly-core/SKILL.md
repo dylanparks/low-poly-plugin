@@ -280,6 +280,9 @@ The texture does most of the work.
 - **Continuity: no hard line anywhere.** Cross-faded painters, patches that match the pelt at their seams (painting every
   texel from its 3D point does this by construction), the back unrolled. **The check:** seam jumps, median at or below about
   0.10, worst 10% at or below about 0.25 (`references/texture-method.md`, "Continuity").
+- **Supersample the painters.** Painted once per texel centre, every line edge is a staircase; resample the texels where a
+  neighbour differs at 4 x 4 points over their footprint and average in linear light (`references/texture-method.md`,
+  "Supersample painted lines"; `lib/lowpoly/layers.py` does it).
 - **Judge colours as the engine shades them,** in `lp preview` or `lit_view.py` (sRGB to linear, Lambert, the viewer's
   hemisphere and sun), then confirm in the real viewer with fresh files. A preview lit too brightly once had a coat darkened
   until it was muddy (`references/common-failures.md`).
@@ -329,7 +332,9 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
 - [ ] `lp overlay` against every view: nothing over ~5%, the table quoted; after every big change, re-measured in every view.
 - [ ] A budget tier chosen and met, or a very large model spending the extra where the camera looks (§2).
 - [ ] One closed, consistently wound skin; cards only where declared; holes and bridges, no caps, capsules or buried tubes;
-      thin parts grown from their joints; no loose pieces (§3).
+      thin parts grown from their joints; no loose pieces (§3). Anything worn or attached (clothing, armour, spikes,
+      feathers, a helmet) is a layer over the bare model, fitted to the skin and seated where it attaches, `lp anchors`
+      clean (`lowpoly-characters/references/outfits-and-layers.md`).
 - [ ] Rings only at joints and outline changes; no sliver over aspect 10; mirrored pairs alike on both sides (§3).
 - [ ] Joint rings blended 50/50, the limb joins blended, blended corners in range for the size (§4).
 - [ ] Surface types named per region; a mirrored pelt with painted light and form; own patches for stretched faces; seams
