@@ -91,7 +91,10 @@ for root, ankle, bones_, kind in LIMBS:
         # the bending plane: the leg's own, through the three joints (a straight joint takes the side-view plane)
         u = [a[q] - b[q] for q in range(3)]; v = [c[q] - b[q] for q in range(3)]
         nrm = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-        if math.sqrt(sum(x * x for x in nrm)) < 1e-9: nrm = (1.0, 0.0, 0.0)
+        # straight within float noise (sin under 1e-5, 0.0006 deg): the side-view plane. An absolute 1e-9 let float32
+        # noise in a straight elbow's joints (a re-proportioned arm) pick a random plane, and the clips' ordinary elbow
+        # bends were then judged hyperextended in 1082 frames
+        if math.sqrt(sum(x * x for x in nrm)) < 1e-5 * math.dist(a, b) * math.dist(b, c): nrm = (1.0, 0.0, 0.0)
         joints.append({'k': k, 'bone': chain[k], 'hinge': hinge, 'bind': ang, 'normal': nrm, 'straight': straight})
     vs = [i for i in range(len(C)) if sum(w for b, w in WS[i] if b in bones_) >= 0.5]
     LEGS.append({'root': root, 'chain': chain, 'joints': joints, 'verts': vs, 'name': names[root], 'kind': kind})

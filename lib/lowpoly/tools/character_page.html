@@ -121,6 +121,52 @@ OPTS.forEach(o => VAL[o.id] = o.default);
 function toneAt(o, t) { const r = o.ramp, x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(x)), u = x - i;
   return r[i].map((c, k) => c + (r[i + 1][k] - c) * u); }
 const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+// ---- skeleton options (a Height slider): per bone a linear map in the bind pose, its length along the bone and its girth
+// across (Mb at the option's min, Ma at its max, 9 floats a bone, row-major), blended from the identity by the value and
+// multiplied over the options. Applied before skinning: a vertex goes to J'_b + F_b (p - J_b) for each of its bones, a
+// child's joint follows its parent's map, keyed translations go through it, the root's keyed offsets scale with the hip
+// height, and the body is lifted so its soles stay where they were (lowpoly/stature.py bakes the same arithmetic)
+const SKEL = OPTS.filter(o => o.type === 'skeleton');
+const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const m3v = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const m3mul = (a, b) => { const o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]); return o; };
+function m3invT(m) { const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C;
+  return [A / det, B / det, C / det, (c * h - b * i) / det, (a * i - c * g) / det, (b * g - a * h) / det, (b * f - c * e) / det, (c * d - a * f) / det, (a * e - b * d) / det]; }
+const conj = q => [-q[0], -q[1], -q[2], q[3]];
+const IQ = [], JB = [];                                    // each bone's inverse-bind rotation, and its joint in the bind pose
+for (let b = 0; b < NB; b++) { const iq = INV.slice(b * 7, b * 7 + 4), r = qrot(conj(iq), INV.slice(b * 7 + 4, b * 7 + 7)); IQ.push(iq); JB.push([-r[0], -r[1], -r[2]]); }
+const ROOTS = []; for (let b = 0; b < NB; b++) if (PAR[b] === null || PAR[b] < 0 || PAR[b] === b) ROOTS.push(b);
+const GROUND = (() => { const c = f32(DATA.v), n = c.length / 16, P = [], W = [], Jt = []; let lo = 1e9;   // the bare body sets the ground
+  for (let i = 0; i < n; i++) { const o = i * 16; P.push([c[o], c[o + 1], c[o + 2]]); W.push([c[o + 8], c[o + 9], c[o + 10], c[o + 11]]);
+    Jt.push([c[o + 12], c[o + 13], c[o + 14], c[o + 15]].map(Math.round)); lo = Math.min(lo, c[o + 1]); }
+  return { P, W, Jt, lo }; })();
+let SK = null, SK_KEY = '';
+function skeleton() {                                      // the maps, the moved joints, the lift and the root's scale; null at the identity
+  const key = SKEL.map(o => VAL[o.id]).join(); if (key === SK_KEY) return SK; SK_KEY = key;
+  if (!SKEL.some(o => VAL[o.id])) return SK = null;
+  const F = [];
+  for (let b = 0; b < NB; b++) { let m = I3;
+    SKEL.forEach(o => { const v = VAL[o.id]; if (!v) return; const E = v < 0 ? o.Mb : o.Ma, w = Math.min(1, Math.abs(v));
+      if (E) m = m3mul(m, E.slice(b * 9, b * 9 + 9).map((x, k) => I3[k] + (x - I3[k]) * w)); });
+    F.push(m); }
+  const Jn = new Array(NB);
+  for (const b of ORDER) { const p = PAR[b];
+    if (p === null || p < 0 || p === b) Jn[b] = JB[b].slice();
+    else { const d = m3v(F[p], [JB[b][0] - JB[p][0], JB[b][1] - JB[p][1], JB[b][2] - JB[p][2]]); Jn[b] = [Jn[p][0] + d[0], Jn[p][1] + d[1], Jn[p][2] + d[2]]; } }
+  let lo = 1e9; const G = GROUND;
+  for (let i = 0; i < G.P.length; i++) { let y = 0; const p = G.P[i];
+    for (let k = 0; k < 4; k++) { const w = G.W[i][k]; if (!w) continue; const b = G.Jt[i][k];
+      y += w * (Jn[b][1] + m3v(F[b], [p[0] - JB[b][0], p[1] - JB[b][1], p[2] - JB[b][2]])[1]); }
+    lo = Math.min(lo, y); }
+  const lift = G.lo - lo, S = {};
+  ROOTS.forEach(r => S[r] = Math.abs(JB[r][1]) > 1e-3 ? (JB[r][1] + lift) / JB[r][1] : 1);
+  return SK = { F, Fi: F.map(m3invT), Jn, lift, S }; }
+// a translation (rest or keyed) of bone b with the skeleton maps: through its parent's map, in the parent's frame; the
+// root's offset from its rest position scaled by the hip height, the rest position lifted
+function skelT(sk, b, t) { const p = PAR[b];
+  if (p === null || p < 0 || p === b) { const r = REST.slice(b * 7 + 4, b * 7 + 7), s = sk.S[b];
+    return [JB[b][0] + s * (t[0] - r[0]), JB[b][1] + sk.lift + s * (t[1] - r[1]), JB[b][2] + s * (t[2] - r[2])]; }
+  return qrot(IQ[p], m3v(sk.F[p], qrot(conj(IQ[p]), t))); }
 function styleCards(o, d) {                                  // one picture card per choice, a radio group
   d.innerHTML = `<div class="legend" id="lg_${o.id}">${o.label}</div><div class="cards" role="radiogroup" aria-labelledby="lg_${o.id}"></div>`;
   const row = d.querySelector('.cards');
@@ -148,9 +194,14 @@ function styleLayers() { const m = styleMesh(); let tex = m.tex, masks = m.masks
   picked().forEach(ch => { const a = ch.attach; if (!a) return; if (a.overlay) t.push(a.overlay); (a.mask_overlays || []).forEach((u, k) => { if (u && ms[k]) ms[k].push(u); }); });
   return { tex: t, masks: ms }; }
 function showStyle() { loadMesh(styleParts()); uploadMesh(); const L = styleLayers();
+  // every style option's cards marked from the values: a choice's 'sets' (an Outfit picking every slot) moves them too
+  STYLES.forEach(s => [...document.querySelectorAll('#opt_' + s.id + ' .card')].forEach((b, j) => {
+    b.setAttribute('aria-checked', j === VAL[s.id]); b.tabIndex = j === VAL[s.id] ? 0 : -1; }));
   texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
 function pickStyle(o, i) { VAL[o.id] = i;
   [...document.querySelectorAll('#opt_' + o.id + ' .card')].forEach((b, j) => { b.setAttribute('aria-checked', j === i); b.tabIndex = j === i ? 0 : -1; });
+  const pc = o.choices[i].clip;                              // a choice's 'clip' (an outfit class's idle) starts playing
+  if (pc && CLIPS[pc]) { clip = pc; $('clip').value = pc; phase = 0; $('phase').value = 0; showPhase(); }
   Object.entries(o.choices[i].sets || {}).forEach(([id, v]) => { VAL[id] = v; const inp = $('opt_' + id); if (inp) inp.value = v; });
   showStyle(); refresh(); }
 function buildPanel() { const box = $('opts'); box.innerHTML = '';
@@ -160,12 +211,15 @@ function buildPanel() { const box = $('opts'); box.innerHTML = '';
     d.innerHTML = `<label for="${id}"><span>${o.type === 'tone' ? '<span class="swatch" id="sw_' + o.id + '"></span>' : ''}${o.label}</span><output id="out_${o.id}"></output></label>`
       + (o.type === 'tone' ? `<div class="tone-track" style="background:linear-gradient(90deg,${o.ramp.map(c => 'rgb(' + c.join(',') + ')').join(',')})"></div>` : '')
       + `<input id="${id}" type="range" min="${lo}" max="${hi}" step="0.01" value="${VAL[o.id]}">`
-      + `<div class="ends"><span>${o.min_label || (o.type === 'tone' ? 'palest' : 'very thin')}</span><span>${o.max_label || (o.type === 'tone' ? 'darkest' : 'bodybuilder')}</span></div>`
+      + `<div class="ends"><span>${o.min_label || (o.type === 'tone' ? 'palest' : o.type === 'skeleton' ? 'short' : 'very thin')}</span><span>${o.max_label || (o.type === 'tone' ? 'darkest' : o.type === 'skeleton' ? 'tall' : 'bodybuilder')}</span></div>`
       + (o.note ? `<p class="note">${o.note}</p>` : '');
     box.appendChild(d);
     const inp = d.querySelector('input'); inp.oninput = () => { VAL[o.id] = +inp.value; refresh(); }; });
   refresh(); }
+function readout(o, v) { const s = o.scale, x = v < 0 ? s[1] + (s[0] - s[1]) * Math.min(1, -v / Math.abs(o.min || 1)) : s[1] + (s[2] - s[1]) * Math.min(1, v / Math.abs(o.max || 1));
+  return x.toFixed(o.digits ?? 2) + (o.unit || ''); }
 function refresh() { OPTS.forEach(o => { if (o.type === 'style') return; $('out_' + o.id).textContent = fmt(VAL[o.id]);
+    if (o.scale) $('out_' + o.id).textContent = readout(o, VAL[o.id]);
     if (o.type === 'tone') $('sw_' + o.id).style.background = 'rgb(' + toneAt(o, VAL[o.id]).map(Math.round).join(',') + ')'; });
   $('values').textContent = JSON.stringify(VAL, null, 1); setFrame(); draw(); }
 $('reset').onclick = () => { OPTS.forEach(o => VAL[o.id] = o.default); showStyle(); buildPanel(); };
@@ -178,7 +232,7 @@ function setFrame() {
   OPTS.filter(o => o.type === 'morph').forEach(o => { const v = VAL[o.id], m = v < 0 ? MORPH[o.below] : MORPH[o.above], w = Math.abs(v);
     if (m && w) for (let i = 0; i < N * 3; i++) MP[i] += m[i] * w; });
   styleMorphs().forEach(nm => { const m = MORPH[nm]; if (m) for (let i = 0; i < N * 3; i++) MP[i] += m[i]; });   // a face's shape
-  const Wq = new Array(NB), Wp = new Array(NB);
+  const Wq = new Array(NB), Wp = new Array(NB), sk = skeleton();
   for (const b of ORDER) { let q = REST.slice(b * 7, b * 7 + 4), t = REST.slice(b * 7 + 4, b * 7 + 7);
     if (clip) { const k = CLIPS[clip].bones[b]; const r = sample(k.r, phase, 4), p = sample(k.t, phase, 3); if (r) q = r; if (p) t = p;
       // a blend space: the clip mixed toward its variant for an option's value (the idle's arms rest further out as
@@ -189,6 +243,7 @@ function setFrame() {
           if (r2) { const s = q[0] * r2[0] + q[1] * r2[1] + q[2] * r2[2] + q[3] * r2[3] < 0 ? -1 : 1;
             const m = q.map((c, i) => c + (s * r2[i] - c) * w), l = Math.hypot(...m); q = m.map(c => c / l); }
           if (p2) t = t.map((c, i) => c + (p2[i] - c) * w); } } }
+    if (sk) t = skelT(sk, b, t);
     const pa = PAR[b];
     if (pa === null || pa < 0 || pa === b) { Wq[b] = q; Wp[b] = t; } else { Wq[b] = qmul(Wq[pa], q); const r = qrot(Wq[pa], t); Wp[b] = [Wp[pa][0] + r[0], Wp[pa][1] + r[1], Wp[pa][2] + r[2]]; } }
   const Sq = new Array(NB), Sp = new Array(NB);                    // bone b's skinning transform: world * inverse bind
@@ -197,8 +252,11 @@ function setFrame() {
   for (let i = 0; i < N; i++) { let px = 0, py = 0, pz = 0, nx = 0, ny = 0, nz = 0;
     const v = [MP[i * 3], MP[i * 3 + 1], MP[i * 3 + 2]], n = [BN[i * 3], BN[i * 3 + 1], BN[i * 3 + 2]];
     for (let k = 0; k < 4; k++) { const w = WT[i * 4 + k]; if (!w) continue; const b = JT[i * 4 + k];
-      const r = qrot(Sq[b], v), rn = qrot(Sq[b], n);
-      px += w * (r[0] + Sp[b][0]); py += w * (r[1] + Sp[b][1]); pz += w * (r[2] + Sp[b][2]); nx += w * rn[0]; ny += w * rn[1]; nz += w * rn[2]; }
+      let r, rn;
+      if (sk) { r = qrot(Sq[b], m3v(sk.F[b], [v[0] - JB[b][0], v[1] - JB[b][1], v[2] - JB[b][2]])); r[0] += Wp[b][0]; r[1] += Wp[b][1]; r[2] += Wp[b][2];
+        rn = qrot(Sq[b], m3v(sk.Fi[b], n)); }
+      else { r = qrot(Sq[b], v); r[0] += Sp[b][0]; r[1] += Sp[b][1]; r[2] += Sp[b][2]; rn = qrot(Sq[b], n); }
+      px += w * r[0]; py += w * r[1]; pz += w * r[2]; nx += w * rn[0]; ny += w * rn[1]; nz += w * rn[2]; }
     PP[i * 3] = px; PP[i * 3 + 1] = py; PP[i * 3 + 2] = pz; PN[i * 3] = nx; PN[i * 3 + 1] = ny; PN[i * 3 + 2] = nz; }
   gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PP);
   gl.bindBuffer(gl.ARRAY_BUFFER, nbuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PN);
@@ -304,7 +362,8 @@ const vb = [];
 [['front', 90, 0], ['3/4 front', 55, 8], ['side', 0, 0], ['3/4 rear', -35, 8], ['rear', -90, 0], ['face', 70, 4]].forEach(([label, yaw, pitch]) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', 'false');
   b.onclick = () => { cam.yaw = yaw * Math.PI / 180; cam.pitch = pitch * Math.PI / 180; cam.dist = size * (label === 'face' ? 0.45 : 1.7);
-    if (label === 'face') cen = [0, DATA.head_y || cen[1], 0]; else cen = [cen0[0], cen0[1], cen0[2]];
+    const hi = DATA.bones.indexOf('head'), sk = skeleton();     // the face follows the head up or down with the Height
+    if (label === 'face') cen = [0, (DATA.head_y || cen[1]) + (sk && hi >= 0 && DATA.head_y ? sk.Jn[hi][1] + sk.lift - JB[hi][1] : 0), 0]; else cen = [cen0[0], cen0[1], cen0[2]];
     pan = [0, 0];
     vb.forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
   vb.push(b); $('views').appendChild(b); });

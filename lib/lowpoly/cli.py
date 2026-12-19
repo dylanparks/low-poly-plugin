@@ -21,6 +21,22 @@
       Bakes secondary motion into the clips: chains of spring bones (a tail, primaries, ears) that lag, swing and droop
       under stiffness, drag and gravity, kept out of collision spheres, written back as rotation keys. Prints how far each
       bone turns from the animation and how well each loop closes. The springs.json format: lp bake-springs --help.
+  lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]
+      Attachments that float (lowpoly/anchor.py): for every anchor the layer build declared in the sidecar (default
+      <model>.anchors.json), each base vertex's signed distance to its parent surface (the skin or another piece) must be
+      <= 0.5 mm at the bind and in N frames (12) of every clip; and every connected component of every part must be
+      grounded: linked to the skin (or a declared anchored part, or a held part's grip) by a chain of components each
+      within 2 mm of the next, or it is named as floating. Writes anchors_report.json and .md; exits 1 on a fail.
+  lp height <model.gltf> [--bake -1..1 --out out.gltf] [--character file.json] [--option id] [--ground model.gltf]
+      An anatomical Height option (lowpoly/stature.py): every segment scaled by its own allometric exponent (legs most,
+      the head least), calibrated so the stature lands on median x (1 +- 2.5 SD x 4%). Without --bake, prints the option
+      JSON for <model>.character.json; with --bake, writes the model re-proportioned at that slider value (from the
+      character file's option when given) with every clip, morph target and weight carried, and prints its stature.
+  lp layers-selftest <base.gltf> <out dir>
+      Builds one of each kind of layer (lowpoly/layers.py: a paint layer, a shell, a hanging flap rigid on the pelvis,
+      an anchored spike, a hair-hiding cap, body variants, viewer options) on any skinned character and checks them in
+      code, including the anchor check; writes only into the out dir; exits 1 on a failed check. Needs Pillow, so it
+      runs layers.py in a plain (not isolated) Python.
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
@@ -802,8 +818,11 @@ def main(argv):
 
 
 OPTIONS = {'check': ('spec', 'stage', 'out'), 'render': ('out', 'clip'), 'preview': ('out', 'clip', 'phase', 'refs'),
-           'overlay': ('out', 'threshold'), 'bake-springs': (), 'export-viewer': (), 'contract': ('out',), 'waste': ()}
-ARGS = {'check': 1, 'render': 1, 'preview': 1, 'overlay': 2, 'bake-springs': 3, 'export-viewer': 3, 'contract': 1, 'waste': 1}
+           'overlay': ('out', 'threshold'), 'bake-springs': (), 'export-viewer': (), 'contract': ('out',), 'waste': (),
+           'anchors': ('sidecar', 'frames', 'out'), 'height': ('bake', 'out', 'character', 'option', 'ground'),
+           'layers-selftest': ()}
+ARGS = {'check': 1, 'render': 1, 'preview': 1, 'overlay': 2, 'bake-springs': 3, 'export-viewer': 3, 'contract': 1, 'waste': 1,
+        'anchors': 1, 'height': 1, 'layers-selftest': 2}
 
 
 def run(argv):
@@ -812,7 +831,11 @@ def run(argv):
         from lowpoly import spring_bake; print(spring_bake.__doc__); return 0
     if cmd in ('overlay', 'preview') and rest[:1] in (['-h'], ['--help']):     # the tool's own usage: the refs.json format and more
         print(run_tool('measure_overlay' if cmd == 'overlay' else 'preview', '--help')); return 0
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd == 'anchors' and rest[:1] in (['-h'], ['--help']):
+        from lowpoly import anchor; print(anchor.__doc__); return 0
+    if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
+        from lowpoly import stature; print(stature.__doc__); return 0
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, bake-springs or export-viewer; lp --help for more)' % cmd)
     opts, pos, i = {}, [], 0
     while i < len(rest):
         if rest[i].startswith('--'):
@@ -835,6 +858,36 @@ def run(argv):
         if opts.get('out'): open(opts['out'], 'w', encoding='utf-8').write(md); print('wrote', opts['out'])
         else: sys.stdout.write(md)
         return 0
+    if cmd == 'anchors':
+        from lowpoly import anchor
+        read_model(pos[0])
+        sc = opts.get('sidecar') or os.path.splitext(pos[0])[0] + '.anchors.json'
+        if not os.path.isfile(sc): raise UsageError('anchors sidecar not found: %s (the layer build writes it beside the joined model)' % sc)
+        args = [pos[0], '--sidecar', sc] + sum([['--' + k, opts[k]] for k in ('frames', 'out') if k in opts], [])
+        return anchor.main(args)
+    if cmd == 'height':
+        from lowpoly import stature
+        read_model(pos[0]); A, tex = gltf_io.read_gltf(pos[0])
+        if opts.get('character'):
+            if not os.path.isfile(opts['character']): raise UsageError('character file not found: %s' % opts['character'])
+            cfg = json.load(open(opts['character'], encoding='utf-8')); oid = opts.get('option', 'height')
+            opt = next((o for o in cfg.get('options', []) if o.get('id') == oid), None)
+            if opt is None: raise UsageError('no option %r in %s' % (oid, opts['character']))
+        else: opt = stature.height_option(A)
+        if 'bake' not in opts:
+            print(json.dumps(opt, indent=1)); return 0
+        if not opts.get('out'): raise UsageError('lp height --bake needs --out out.gltf')
+        try: val = float(opts['bake'])
+        except ValueError: raise UsageError('--bake takes a number from -1 to 1')
+        ground = gltf_io.read_gltf(opts['ground'])[0] if opts.get('ground') else None
+        B = stature.bake(A, stature.option_maps(A, opt, val), ground=ground)
+        os.makedirs(os.path.dirname(os.path.abspath(opts['out'])), exist_ok=True)
+        gltf_io.write_gltf(B, opts['out'], tex if isinstance(tex, str) or tex is None else tex[0])
+        print('baked %s at %+.2f: stature %.3f m -> %s' % (pos[0], val, stature.measure(B), opts['out'])); return 0
+    if cmd == 'layers-selftest':
+        read_model(pos[0])
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'layers.py'), '--selftest', pos[0], pos[1]])
+        return r.returncode
     if cmd == 'waste':
         read_model(pos[0]); sys.stdout.write(run_tool('topo_study', pos[0], '--waste')); return 0
     if cmd == 'render':
