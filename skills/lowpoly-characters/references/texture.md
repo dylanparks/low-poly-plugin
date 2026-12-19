@@ -93,6 +93,26 @@ smooth, interpolated normal and through a soft ramp:
   - **Standoff.** Each edge vertex is set a few mm off the real skin: 2.5 mm, 5 at the nape.
   - **Clearances.** The fringe's tips stop above the brows. The edge over the ears clears the helix's top.
 
+## Painted muscle and worn paint
+
+**Muscle is painted as form, not lines.** Abs drawn as dark grooves (a six-pack of soot bars, lines a texel wide) read as
+hand-drawn marks on the skin. What reads as part of the model is each mass lit and shaded: per block a lit top, a soft
+shadow under it, soft grooves fading at the rectus' edge; the linea alba and linea semilunaris as soft shade; the
+pectorals lit across their upper middle and turning under into shade at the lower edge, with the shadow they cast on the
+ribs; the serratus' digitations slanting down toward the front; the obliques a soft roll over the hip. Paint it in
+neutral warm light and shade at partial alpha (about 0.34 light, 0.56 shade) so it works on any skin tone, and keep those
+texels IN the tone recolour: only cloth and pigment clear the tone masks. Place it from the body's measured landmarks
+(the tendinous intersections' heights, the pectoral's lower edge, the rectus' lateral edge), anatomy first.
+
+**War paint and pigment are rubbed on by hand** (`layers.worn_pigment`, `layers.smudged`): a ragged, fingered edge;
+uneven loading; dry-brush streaks along the stroke; patches rubbed off; worn thin on the high points of the painted form
+and thinner in the creases; smudged along a drag direction; darker and a little cracked where it lies thick. A clean
+signed-distance shape at full alpha read as a decal. Handprints, claw marks, bands round the arms, a band across the
+eyes, stripes on the cheeks all take the same treatment.
+
+**Supersample every painter** (lowpoly-core `references/texture-method.md`): without it each line edge is a hard
+staircase of texels, which the reviewer read as "drawn in an old paint program".
+
 ## Attached pieces: the ear
 
 The general method (blend the piece's normals with the skin's, a broad root, the root painted in the skin's shaded

@@ -9,13 +9,23 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
   {"id", "label", "type": "style", "default": index, "choices": [{"label", "thumb": a PNG for the card, "model": a glTF
    with the same skeleton (its mesh, texture and tone masks replace the shown ones; omitted: the main model)}]}: a row of
    picture cards, one per variant of a swappable part (a hairstyle, a helmet), each a whole model sharing the rig. A
-   choice's optional "sets": {option id: value} moves other options when it is picked (a face's usual skin tone).
+   choice's optional "sets": {option id: value} moves other options when it is picked (a face's usual skin tone; an
+   Outfit choice moving every slot option, Muscle and Height: the moved options' cards and sliders follow), and its
+   optional "clip" (a clip the model has) starts playing from phase 0 (an outfit class's own idle).
    Instead of a whole model, a choice can change parts of it, which combine across options (a face with any hairstyle):
    "morph": a morph target set to 1 on the model and on every attachment that has it (a face's shape),
    "texture" and "masks": the model's texture and tone masks replaced (a face's paint),
    "attach": {"model": a glTF with the same skeleton worn over the model (a hairstyle; its morph targets named as the
    model's follow them), "overlay": an RGBA PNG laid over the texture (what it paints on the skin, and its own texels),
    "mask_overlays": RGBA PNGs over each tone mask, in the tone options' order}
+  {"id", "label", "type": "skeleton", "min", "max", "default", "below": {bone or base name: [length, girth]} at the min,
+   "above": the same at the max, optional "scale": [value at min, at 0, at max] and "unit", "digits" for the readout}: a
+   slider that re-proportions the skeleton (a Height option, written by lowpoly/stature.py's height_option from the
+   segments' allometry). Each named bone gets a linear map in the bind pose, its length along the bone (toward its main
+   child) and its girth across; a bone not named takes its parent's map; the value blends each map from the identity.
+   The page applies the maps before skinning, so every clip, morph target and attachment follows; child joints follow
+   their parent's map, keyed translations go through it, the root's keyed offsets scale with the hip height, and the
+   soles are put back where they were. stature.bake() writes the same into a model.
 Optional "style_models": [{"pick": {style option id: choice index, ...}, "model": a glTF}]: when two or more style
   options combine (a face and a hairstyle), the model for each combination; the page shows the one whose picks all match
   (no match: the main model, or the one non-default choice's own model)
@@ -30,7 +40,7 @@ if __name__ == '__main__' and (len(_sys.argv) < 2 or _sys.argv[1] in ('-h', '--h
 import base64, json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(here)))
-from lowpoly import gltf_io, rig_parts  # noqa: E402
+from lowpoly import gltf_io, rig_parts, stature  # noqa: E402
 
 model = sys.argv[1]
 mdir = os.path.dirname(os.path.abspath(model)); base = os.path.splitext(os.path.basename(model))[0]
@@ -91,6 +101,10 @@ for o in cfg['options']:                                   # style choices: each
         if ch.get('masks'): ch['masks'] = [data_url(rel(m)) if m else '' for m in ch['masks']]
         if ch.get('attach'): ch['attach'] = attach(ch['attach'])
 combos = [{'pick': c['pick'], 'mesh': embed(c['model'])} for c in cfg.get('style_models', [])]
+for o in cfg['options']:                                   # skeleton options: each end's per-bone maps, row-major 3x3 per bone
+    if o.get('type') != 'skeleton': continue
+    for end, key in (('below', 'Mb'), ('above', 'Ma')):
+        o[key] = [round(x, 6) for m in stature.maps(A, {n: tuple(f) for n, f in o.get(end, {}).items()}) for x in m]
 names = A['bones']; J = rig_parts.joints(A)
 head_y = J[names.index('head')][1] + 0.08 if 'head' in names else None
 data = {'name': A.get('name', base), 'v': sub['v'], 'idx': sub['i'], 'morphs': morphs, 'bones': names, 'parent': A['parent'],

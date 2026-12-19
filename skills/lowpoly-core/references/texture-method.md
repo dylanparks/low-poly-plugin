@@ -73,6 +73,17 @@ pupils) is in `lowpoly-animals/references/texture.md`.
   dull and brown in the viewer and had to be brought back up. Take the final colour decision from the real renderer.
   Reload the texture with the model: a viewer that caches textures by name shows the old texture on new geometry, which
   once made freshly painted claws look unpainted.
+- **Supersample painted lines.** A painter called once per texel centre draws every line edge as a hard staircase (a
+  stripe or a handprint read as drawn in an old paint program). Paint each texel once at its centre, then again at 4 x 4
+  points across its footprint on its own triangle (a sheared grid, every sample its own row and column, so a near-level
+  edge still gets 16 levels) wherever one of its 8 neighbours' centres differs by more than about 6 levels in any
+  channel, and average them in linear light, alpha weighted (a cover edge gets a soft alpha too). It anti-aliases every
+  line without touching the painters and costs little, since only edge texels are resampled (a four-outfit layer pass:
+  430 s -> 470 s). `lib/lowpoly/layers.py` does it for paint layers and pieces (`AA`, `AA_EDGE`; `aa=1` turns it off).
+  Two details: **clamp a texel's barycentrics onto its triangle and renormalise them** (a texel centre just outside its
+  triangle extrapolated the paint attributes and painted a wrong colour along chart edges); and **repaint squashed UV
+  triangles from their own surface** (a face whose chart is under a texel high, such as a long nose's front, otherwise
+  shows a neighbour's paint through bilinear sampling).
 - **Sample a patch's base colour at the point's true position, not at one fixed coordinate.** A patch painted over the skin by
   sampling the pelt at a constant z came out streaked in horizontal bands, because the scales' pattern then varies only with
   height; take z from the patch's own mapping.

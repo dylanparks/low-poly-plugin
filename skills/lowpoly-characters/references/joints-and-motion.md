@@ -86,6 +86,10 @@ it. Judged on the average body, a thin idle's arms cut into the median hips that
   65 on the back swing. A first run swung the arms with the elbow nearly fixed (a 20 degree range) and the hands low:
   accurate enough, and lifeless. A second pass took the turn and the pump to the top of what runners measure; the
   reference game's run goes further still (twice the bounce), which on these proportions would bound.
+- **Keep the bounce modest on a low run.** A crouched scuttle (a 1.19 m race, the pelvis 11 cm lower than standing,
+  0.52 s a stride pair) with the pelvis bobbing 7.0 cm peak to peak (5.9% of the stature) and the trunk and head nodding
+  0.03 rad read as bouncy to the reviewer; 4.6 cm (3.9%) and 0.02 rad, the stride and contacts unchanged, settled it.
+  Ease the bob and the nod by the same share.
 - **The feet's track** is 5.5 cm either side of the midline, the swing foot 2 cm wider, and 7.7 cm on the muscular
   build: at the 2-4 cm measured on runners the swing foot passed through the standing shin.
 - **Planted means no sliding.** Whatever is on the ground (heel, flat foot, ball) moves at one ground speed. The stance

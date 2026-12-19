@@ -1,6 +1,6 @@
 ---
 name: lowpoly-characters
-description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf or elf) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Load lowpoly-core first (the reference set, budgets, topology, weights, the texture method and the checks); this skill adds measuring a body against a survey, the torso and limbs built from muscle, body types as morph targets and blend spaces, the head's planes, ears, eyes, brows and mouth, hands and thumbs, joints that fold with soft tissue meeting, the texture charts and recolour masks of a character, hair, and how to change proportions for other races.
+description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf or elf) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Load lowpoly-core first (the reference set, budgets, topology, weights, the texture method and the checks); this skill adds measuring a body against a survey, the torso and limbs built from muscle, body types as morph targets and blend spaces, the head's planes, ears, eyes, brows and mouth, hands and thumbs, joints that fold with soft tissue meeting, the texture charts and recolour masks of a character, hair, painted muscle and worn paint, outfits, armour, helmets and weapons as layers over a bare base (conforming fit, hanging flaps, anchored attachments, body hiding), muscle caps and a Height option from real anatomy, and how to change proportions for other races.
 ---
 
 # Low-poly humanoid characters (late-90s RPG style)
@@ -23,11 +23,12 @@ same construction. `references/races.md` says what to change and what to keep fo
 
 | File | What it holds |
 |---|---|
-| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits, deltoids, lats and glutes, judged standing; body types as morph targets |
+| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits, deltoids, lats and glutes, judged standing; body types as morph targets; the muscle cap from real girths; Height by per-segment allometry |
 | `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, the era's painted shading, and faces of different populations from measured means |
 | `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), hair painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
+| `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
 | `references/case-study-human-male.md` | the first character, round by round, and a second round grafting a head with face and hairstyle options onto it: every fault the reviewer found, its cause and the fix |
 
@@ -51,7 +52,9 @@ The reference set and its views are lowpoly-core §1; for a character:
   or a humanoid race; `"biped"` is a two-legged animal (a theropod, an ostrich) and keeps the animal leg rules. `"feet"`
   is `"shod"` in boots or shoes; `"skin"` is what covers most of the body (`"cloth"` when dressed).
 - **`<model>.character.json`**, beside the model, lists what a player can change: tone options (a mask, the painted
-  colour and a ramp), a morph option for the body type, `"clip_blends"` for the clips that vary with it, and style
+  colour and a ramp), a morph option for the body type, `"clip_blends"` for the clips that vary with it, a Height
+  option (`lp height <model>` prints it, `lowpoly/stature.py height_option`; `references/body.md`, "Height": a `skeleton` option, each segment scaled by its allometric exponent, legs
+  most and the head least, so one rig, its clips and every worn layer serve every height), and style
   options shown as picture cards (a face or a hairstyle: a whole model, or a morph target, a texture and masks, or an
   attachment with its overlays, which combine across options; `references/texture.md`, "Faces and hairstyles as parts";
   `references/joints-and-motion.md`; the format is in `character_view.py --help`).
@@ -77,6 +80,10 @@ triangles and 42 bones.
   (`references/body.md`, "Clothes, boots and feet"). The hair and the ears are separate closed pieces whose edges sink
   into the skin (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). With several hairstyles the
   hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
+- **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer),
+  thin clothing is paint over its UVs, and only what leaves the silhouette is a mesh, fitted to the skin and seated where
+  it attaches (`references/outfits-and-layers.md`). A hero outfit stays at or under about 2.2x the bare base's
+  triangles.
 - **Where the triangles go.** On the first build the head's skin took 14% of the triangles at 2.5 times the body's
   density, and the hair, a separate piece, another 22%. Move triangles to where the outline turns (the jaw's angle, the cheekbone, a muscle's fullest point) and where
   joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
@@ -154,7 +161,8 @@ In `references/texture.md`. A character's texture is one chart per region, each 
 both sides (the head mirrored, the hair a full wrap of its own), the head and hair at twice the body's density. Every
 option a player can change (skin tone, hair colour) is a mask of the texels it recolours plus a tone ramp; shading stays
 in the paint, so the recolour keeps it. A strip that mixes two regions' vertices goes wholly to one chart, with the two
-paints made to agree on the ring where the seam sits.
+paints made to agree on the ring where the seam sits. Muscle is painted as lit and shaded form, war paint as worn,
+hand-rubbed pigment, and every painter is supersampled (`references/texture.md`, "Painted muscle and worn paint").
 
 ## 7. Animation
 
@@ -178,6 +186,13 @@ Run lowpoly-core's checklist first (§7 there); then:
       mask checked at its extremes (the darkest skin, the palest hair), at the eyes and every skin-to-cloth edge.
 - [ ] With face and hairstyle options: every combination assembled in the viewer, each hairstyle's overlay checked
       against a full build, and the skin matched from the face to the body at light, mid and dark tones.
+- [ ] Every attached part (spikes, feathers, trinkets, clasps, straps) declared as an anchor and seated; `lp anchors` clean on
+      every outfit and body: no anchor off its parent in any frame, no floating component.
+- [ ] With outfits: every worn piece fitted (gap median <= 6 mm, p90 <= 12; fur and pads median <= 10) and passing the
+      layer check on every body's own clips (no new crossings, stretch <= 1.35); nothing spans both thighs below the
+      crotch; one physical object one mesh; the hair rule of every head layer checked on every hairstyle.
+- [ ] With a Height option: every set baked at both ends (`lp height --bake -1` and `+1`) and checked in motion, with
+      the layer check and `lp anchors`.
 - [ ] The studies written (what was measured, against what, the numbers before and after), so the next character starts
       from them.
 
@@ -205,4 +220,11 @@ Run lowpoly-core's checklist first (§7 there); then:
 | The eyes' whites or a pale rim tinted by the skin tone | the eye's opening inside the skin mask, or left out to the lid's edge | the mask cut in from the lids by a texel |
 | A peach or pink edge where skin meets cloth on dark tones | part-masked texels keeping the painted pale skin | unmix in the viewer; masks raised to the paint's skin share |
 | Salmon skin on surfaces facing up | the viewer's light past full brightness, clipped per channel | scale the colour whole; bake shade where the light runs hot |
+| Floating attachments: a spike beside the arm wrap it should sit in, feathers and a trinket hovering over a headdress band | each part placed by its own rule (a lift off the skin, a ray, an offset), nothing tying it to what it sits on, so a refit of the band or wrap left it behind | declare and seat (`lib/lowpoly/anchor.py`): the part names its parent (the skin, another piece, or a sub-part of its own piece) and ALL its base vertices, every contact group of a strap or clasp; `seat`, run after the parent is final, sinks each base vertex 1.5 mm into the parent along its normal, copies the parent's weights and every morph delta there and carries the rest of the part with it. Check with `lp anchors <joined.gltf>`: every base vertex within 0.5 mm of its parent at the bind and in every frame of every clip, on every body; every component grounded: linked to the skin (or an anchored part, or a held weapon's grip) by a chain of components each within 2 mm of the next; the rest named as floating |
+| Clothing hovering off the body: fins of skirt, a collar ring, a band over the scalp | clearances of 2-5 cm added to stop crossings in motion | fit, don't clear: each vertex on the skin plus 3-6 mm (fur 6-10), with the skin's weights and morph deltas (`references/outfits-and-layers.md`, "The fit") |
+| A loincloth or fur panel torn by the thighs or swallowed into the groin in a run | a sheet spanning both thighs below the crotch, its rows shared between them; no weight split fixes it | a narrow flap rigid on the pelvis that the thighs pass beside (`layers.hang_rigid`); measure the thighs' sweep in the pelvis's frame first |
+| A hood or cape read as long hair from the front | the cape's front columns hanging past the face to the chest | end the cape at the collarbone; a cloth weave and a rolled lit lip at the face edge |
+| A helmet's snout or horns looked stuck on | built as blocks abutting the dome | one closed mesh with one chart: snout lofted from the cranium, orbits as sunk cone sockets, horns swelling from a boss |
+| The mouth read as permanently gaping | the bind built open and the clips only opening it further | close the mouth in the bind (lips meeting at a seam), open it in the clips; never below 0 |
+| A glowing eye's socket smeared dark onto the brow | the socket drawn as tall above the glow as below | the socket's upper half tight (0.70 of the glow's depth), the brow shadow on the glow's top doing the work above |
 | A line round the neck where two builds meet | a strip textured across a chart gap, stretched | the strip on its own chart, one gradient |

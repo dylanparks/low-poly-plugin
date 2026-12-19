@@ -134,6 +134,25 @@ the cheek: under about 15 degrees. The nasolabial fold is painted, lightly; a de
 - **Front faces only.** Paint the mouth's lines and shadows only where the skin faces forward. Placed by height alone,
   they landed on the jaw's underside as lines across the throat.
 
+**Nose.** Paint it as skin read by its form, not as a coloured cap: a lit ridge and a lit top to the bulb, the side
+planes shaded, the underside only a soft shade, the nostrils dark, a faint warmth at the very tip, and the nose's cast
+shadow on the upper lip (on the lip only, not on the nose's own underside). A red-brown tip over a dark underside read
+as a beak. A long nose's front face (ridge to tip) can land on a UV sliver under a texel high; it then shows the
+underside's dark through bilinear sampling as a notch at the tip. Repaint such squashed UV triangles from their own
+surface (lowpoly-core `references/texture-method.md`, "Supersample painted lines").
+
+**A hostile race's eyes** (a goblin, an orc mob): the glowing eye of lowpoly-core `references/temperament.md`, on a
+humanoid face; its size, its socket and the brow are there.
+
+**A snarling mouth: close it in the bind.** A mouth built open in the bind (3.7-4 cm at the midline) and only opened
+further by the clips read as permanently gaping. Build the bind with the lips meeting at a seam (the lower inner lip a
+millimetre over the upper and in front of it, so no ray reaches the cavity from above), the teeth behind them
+interleaved like real teeth (the lower row in front; tusks may stand proud of the upper lip), and let the clips open it:
+an idle at most about 1 degree at rest (lips parted under 1 mm) with twitchy snarls to 10-11, the attack to about 30.
+No clip may go below 0: closing past the seam pressed the lips through each other (10 crossings at -1 degree). Check
+in code: the lip-against-lip crossings over the jaw's whole range, the teeth against the lips, and rays from each
+tooth's exposed half toward the camera's directions (how many teeth show at each angle).
+
 ## The era's level of painted detail
 
 Measured on the reference game's young male faces (twelve skins on one head layout), as brightness against the cheek. Era

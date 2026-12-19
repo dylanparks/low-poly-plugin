@@ -32,7 +32,8 @@ that game is part of this plugin.
 ## Commands
 
 `bin/lp` (and `bin/lp.cmd` on Windows) runs `lib/lowpoly/cli.py`. Python 3.8 or newer; nothing else, except Pillow for
-reading JPEG references in `silhouette_measure.py`. `lp --help` has the full usage.
+reading JPEG references in `silhouette_measure.py` and for the layer library (`lib/lowpoly/layers.py`, `lp
+layers-selftest`). `lp --help` has the full usage.
 
 | Command | What it does |
 |---|---|
@@ -43,6 +44,9 @@ reading JPEG references in `silhouette_measure.py`. `lp --help` has the full usa
 | `lp render <model> [--clip c] [--out dir]` | The head textured and lit, the hindquarters and the walk |
 | `lp overlay <model> <refs.json> [--threshold 5] [--out dir]` | The model's landmarks and outlines against each reference's, aligned on two landmarks (optionally rotated), errors in metres and as a share of the span |
 | `lp bake-springs <model> <springs.json> <out.gltf>` | Secondary motion (tails, feathers, ears, hair) baked into the clips as rotation keys: spring bones with stiffness, drag, gravity, colliders and the ground; per-clip settings and key counts |
+| `lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]` | Attachments that float: every declared anchor's base vertices within 0.5 mm of their parent at the bind and in every frame of every clip, and every component of every layer grounded (linked to the skin, an anchored part or a held grip by gaps of at most 2 mm); exits 1 on a fail |
+| `lp height <model> [--bake -1..1 --out out.gltf] [--character file] [--option id]` | An anatomical Height option (per-segment allometry, calibrated to the model's stature): prints the option for `<model>.character.json`, or bakes the model at a slider value with its clips, morphs and weights |
+| `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 
 The spec (`lp --help`) says what the model is, so only the checks that apply run: body plan (a `flyer` skips the standing
@@ -65,6 +69,17 @@ checks fail instead of warn.
 - `lib/lowpoly/animate.py`: building blocks for clips that read as alive: quaternions, a two-bone limb solved in three
   dimensions (a pelvis that turns and shifts over planted, pivoting or stepping feet), and timing curves (ease, overshoot,
   a damped settle, a lag down a chain). `python -m lowpoly.animate` runs its self-test.
+- `lib/lowpoly/layers.py`: outfits, armour, gear and weapons as layers over one bare skinned character (paint layers in
+  the base's UVs with mask overlays, skin-following shells, free pieces in a shared atlas with contact-point packing,
+  body hiding as body variants, the viewer's Outfit and slot options, supersampled painting), the fit helpers
+  (`conform`, `morph_clear`, `hang_rigid`, `rigid_morph`, `trunk_strap_weights`), worn-pigment paint helpers and the
+  layer motion check. Needs Pillow. `python lib/lowpoly/layers.py --selftest <base.gltf> <out dir>` (or `lp
+  layers-selftest`) runs its self-test. The rules: `skills/lowpoly-characters/references/outfits-and-layers.md`.
+- `lib/lowpoly/anchor.py`: attachments declared and seated at every base point (`anchor`, `seat`: sunk 1.5 mm into the
+  parent with its weights and morph deltas) and the anchor and orphan check behind `lp anchors`. Standard library only;
+  `layers.py` re-exports it.
+- `lib/lowpoly/stature.py`: the Height option behind `lp height` and the viewer's skeleton slider: per-segment allometry
+  from adult survey data (legs most, the head least), calibrated per end to the model's stature.
 - `lib/lowpoly/mesh_tidy.py`: removes slivers without changing the shape (welds, quad diagonals, mirrored stitching).
 - `lib/lowpoly/targets.json`: every measured range the checks use, with its stage, level, what it applies to and the
   reference that explains it.
@@ -77,7 +92,7 @@ checks fail instead of warn.
 | References | `measure_overlay.py` (behind `lp overlay`), `ref_overlay.py` (draws a side view over a reference), `silhouette_measure.py` (dense outline measurements from a dead-on reference image) |
 | Mesh and motion | `self_cross.py` (parts passing through each other, `--where`), `visible_area.py`, `thin_triangles.py`, `edge_angles.py`, `limb_widths.py`, `foot_study.py`, `stand_study.py`, `rig_study.py`, `topo_study.py` (behind `lp waste`: rendered vertices, triangle shares by part, mirrored construction, edges that shape nothing), `jaw_study.py` (the gape in every clip, modelled or painted teeth), `rear_study.py` (the haunch outline from behind: bulge, notch, corner), `leg_bend_study.py` (joints bent backwards, joint rings pinching, skin stretching along the legs, paired legs in lockstep, in every clip), `motion_quality.py` (whether each clip moves as a body with weight: parts all peaking at once, chains out of order, still bones, a head fixed to the trunk, feet that never shift or that slide, dead holds, mirrored limbs, the pelvis and chest in a gait; `--detail` lists every bone; behind `lp check`'s liveliness checks) |
 | Texture | `uv_study.py`, `uv_reuse.py`, `body_study.py`, `skin_study.py`, `region_detail.py`, `eye_study.py`, `nose_study.py`, `ear_study.py`, `head_detail.py`, `foot_detail.py` |
-| Characters | `body_measure.py` (a humanoid measured as a person against a survey table; behind `lp check`'s body.* checks), `character_view.py` (the character viewer: tone and morph options, clip blend spaces, orbit, pan and zoom; reads `<model>.character.json`) |
+| Characters | `body_measure.py` (a humanoid measured as a person against a survey table; behind `lp check`'s body.* checks), `character_view.py` (the character viewer: tone, morph and skeleton options, style options as picture cards whose choices can move other options and start a clip (an Outfit), clip blend spaces, orbit, pan and zoom; reads `<model>.character.json`) |
 
 ## Checks, by stage
 
@@ -150,3 +165,9 @@ checks fail instead of warn.
   is the `lowpoly-characters` skill's case study (`skills/lowpoly-characters/references/case-study-human-male.md`), and
   drove the character tier, the `humanoid` body plan, the body.* checks, `body_measure.py`, `character_view.py`, the
   helper bones where soft tissue meets, and judging variant clips on their own morph body.
+- **The goblin (2026-12-17 to 18, thirteen rounds):** a hostile humanoid race re-proportioned from the human base, with
+  four outfit classes (a scout, a berserker, a shaman, a runt) built as layers over one bare body. It drove
+  `lib/lowpoly/layers.py`, `anchor.py` and `lp anchors`, `stature.py` and `lp height`, the Outfit choice that moves every
+  slot and starts the class's idle, and the lessons in `skills/lowpoly-characters/references/outfits-and-layers.md`
+  (the conforming fit, hanging flaps and the legs, anchors, one object one mesh, skull helms), `body.md` (the muscle cap
+  and Height), `texture.md` (painted muscle, worn pigment), the closed-mouth snarl and the humanoid glow eye.

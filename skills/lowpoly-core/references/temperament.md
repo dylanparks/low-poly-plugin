@@ -75,6 +75,12 @@ gorilla (about 0.12 of its head's width, a 37 mm almond) and the Komodo dragon (
 the Kodiak bear's broad, short face (0.40 m wide) a 48 mm glow, 0.12, read a little big, and the user had it brought down to
 42 mm, about 0.105. Aim at 0.10-0.12 and judge it on the rendered face. A reptile takes the glow too (the Komodo dragon's, approved by the user); keep a slit pupil only when the contract asks for it. The eye
 checks' catchlight and rim thresholds come from pupil eyes; for a glow, report them as not applying.
+**On a humanoid face** (a goblin, 2026-12): the same glare, sized to the face, not the head. A 16-18 mm glow on a
+0.143 m face (0.11-0.13 of its width) read as amber dots at the 3/4 game camera; the user asked for larger, and 25 mm
+(about 0.17 of the face's width) read lit. Three things carry it at that distance: a near-white centre in the yellow
+core, a faint orange halo on the lids and socket round it, and the glow left out of the skin-tone mask and unshaded.
+`lp check` eye.size judges against an animal's threshold (1.2% of the height) and warns on a humanoid's: report it as
+not applying.
 
 **Ask for it with the profile, not a sentence.** A hostile silverback gorilla shipped a docile brown eye with a catchlight:
 its colour profile said "dark brown, small and deep-set", its eye kind (`eyes/forward`) asked for a catchlight and a rim, and
@@ -111,6 +117,10 @@ animal that keeps a real pupil on purpose (a reptile's slit) sets `"eyes": "pupi
   Keep the socket and the under-eye dark off the snout: a socket stretched along the slant carries its low inner end down
   the side of the muzzle, and on the Kodiak it read as a streak of black paint under each eye (the user, 2026-11-24).
   Tighten the socket toward the nose and below the glow, and fade the under-eye shade to nothing at the inner corner.
+  **Keep the socket's top tight too.** The socket is an ellipse round the glow in its slanted frame; drawn as tall above
+  the glow as below (1.15 x the glow's depth), its dark ran 11 mm up onto the brow ridge's mesh and smeared the lit brow
+  (the user, 2026-12-18). The upper half at 0.70 x the depth, the lower at 0.95, ends the dark about 4 mm above the glow:
+  the heavy brow shadow lying right on the glow's top does the work above it, and the halo shrinks with the socket.
 - **Paint the face by position, not by facing.** Snout terms that switched on each face's normal (a lit bridge, a shaded
   side) drew a hard line along the edge between the bridge's faces and the side's, right past the eye's inner corner.
   (Position chooses what is painted where. The smooth, interpolated normal may shade it or fade it through a soft ramp,
