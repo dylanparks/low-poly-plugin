@@ -7,9 +7,10 @@ exponent e (segment = k * stature^e, the slope of log segment on log stature, = 
   - the trunk and neck fall between (about 0.9), the arms near 1, hands and feet a little under (0.75-0.85);
   - breadths scale less than lengths (biacromial and hip breadth about 0.55), and limb and trunk girths, with weight
     going about as stature squared (BMI independent of stature), about 0.5.
-SEGMENTS below holds these per bone (by base name, the _L / _R stripped); the derivation and the sources are in the
-characters' study/height.md. A bone not named takes its parent's map (muscle helpers); GEAR bones (weapon mounts) scale
-uniformly with the stature, gear made to its wielder's size: not stretched with the hand's own proportions, and a staff
+SEGMENTS below holds these per bone (by base name, the _L / _R stripped); the rules and the survey numbers are in
+skills/lowpoly-characters/references/body.md, "Height". A bone not named takes its parent's map
+(muscle helpers); GEAR bones (weapon mounts) scale uniformly with the stature, gear made to its wielder's size:
+not stretched with the hand's own proportions, and a staff
 planted on the ground still reaches it from a fist that is lower or higher (kept rigid, the short shaman's staff went 8 cm
 into the ground).
 
@@ -36,7 +37,7 @@ import base64, json, math, os, struct
 
 CV = 0.040             # adult male stature SD / mean (ANSUR II men 1756 mm, SD 69: 3.9 %; NHANES 2015-18 men: 4.3 %)
 SD_RANGE = 2.5         # the slider's ends: about the 0.6th and 99.4th percentiles
-# per bone base name: (length exponent, girth exponent); see the module docstring and study/height.md
+# per bone base name: (length exponent, girth exponent); see the module docstring and lowpoly-characters body.md
 SEGMENTS = {
     'root': (0.90, 0.55), 'spine': (0.90, 0.50), 'chest': (0.90, 0.50), 'neck': (0.90, 0.50),
     'head': (0.30, 0.30), 'jaw': (0.30, 0.30),

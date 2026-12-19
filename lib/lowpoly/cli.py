@@ -835,6 +835,10 @@ def run(argv):
         from lowpoly import anchor; print(anchor.__doc__); return 0
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
+    if cmd == 'layers-selftest' and rest[:1] in (['-h'], ['--help']):     # the command's block of lp --help
+        doc = __doc__.splitlines(); k = next(i for i, l in enumerate(doc) if l.startswith('  lp layers-selftest'))
+        n = next(i for i in range(k + 1, len(doc)) if not doc[i].startswith('      '))
+        print('\n'.join(doc[k:n])); return 0
     if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, bake-springs or export-viewer; lp --help for more)' % cmd)
     opts, pos, i = {}, [], 0
     while i < len(rest):
@@ -863,6 +867,8 @@ def run(argv):
         read_model(pos[0])
         sc = opts.get('sidecar') or os.path.splitext(pos[0])[0] + '.anchors.json'
         if not os.path.isfile(sc): raise UsageError('anchors sidecar not found: %s (the layer build writes it beside the joined model)' % sc)
+        if 'frames' in opts and not (opts['frames'].isdigit() and int(opts['frames']) > 0):
+            raise UsageError('--frames takes a whole number of frames per clip (12 by default), got %r' % opts['frames'])
         args = [pos[0], '--sidecar', sc] + sum([['--' + k, opts[k]] for k in ('frames', 'out') if k in opts], [])
         return anchor.main(args)
     if cmd == 'height':
