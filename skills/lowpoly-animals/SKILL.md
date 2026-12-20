@@ -284,7 +284,9 @@ before you build it", with the findings under "Death"):
   turn the body about where it touches the ground, never about the root, or the feet slide.
 - **Flying insects:** one side's wings fail first, so it rolls and spirals down toward that side, lands on its back,
   kicks weakly and curls its legs. Wings the species cannot fold (a dragonfly's) stay spread.
-- **Length by role:** longer for heavier and higher-tier creatures, never scaled down by a tier's speed factor.
+- **Length by level:** every creature at one game level dies in about the same time, stepping up from level to level, and
+  never scaled down by a tier's speed factor (`lp check` motion.death_length, with the spec's `"level"` and the game's
+  `"levels"` file, or its `"role"`).
 
 For all of these, compare against footage of the species (lowpoly-core §6): soles flat at y = 0 in the stance, lift, duty,
 stride and joint angles in range, and the joint edges stretching without tearing.

@@ -276,6 +276,22 @@ speed factor made the heaviest wolf of a set die fastest. **[ours]** Each tier k
 of its own (a defiant lift of the head before the forelegs go, a failed attempt to rise, a convulsion, a dissolve with no
 body left).
 
+**Every creature at one level dies in about the same time,** and the time steps up from one level to the next, so a
+player reads a creature's rank from how it dies. Give the game one levels file that every creature's spec points to, and
+each creature its level:
+
+```json
+{"level": 2, "levels": "../levels.json"}
+```
+
+where `levels.json` holds one band per level, `{"death_length": {"1": [0.8, 1.0], "2": [1.1, 1.3], "3": [1.4, 1.7]}}`,
+set from the research for that game. `lp check` motion.death_length judges the main death clip (`"death_clip"` in the
+spec, else the clip named death, die or dying, else the only death) against the creature's level, and notes a level
+whose band does not step up from the one below. Without a levels file, `"role": "fodder"`, `"elite"` or `"boss"` judges it
+against the table above. Variants (an overkill drop, a stumble) are not judged: they are shorter or longer by design.
+The level and the role are the creature's place in the game; the spec's `"tier"` is its size on screen, a different
+thing.
+
 **Reading from a top-down game camera:**
 - A hit flash of 2-3 frames; hitstop only for elites and bosses (0.03-0.08 s). **[craft]**
 - One pose change that reads from above (a body on its side shows belly and splayed legs; an insect on its back shows
@@ -310,6 +326,7 @@ spar, guard, stance...; walk, run, trot, fly, swim...; anything else is an actio
 | motion.action_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | action |
 | motion.death_pin | how far a foot that starts on the ground moves before its own leg starts to fold (hip or shoulder within 90% of its starting reach to the ankle) | at most 1.5% of height | death |
 | motion.death_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | death |
+| motion.death_length | the main death clip's length | the game's band for the spec's level, else fodder 0.5-1.0 s, elite 1.2-1.6, boss 2-3 | death |
 | motion.gait_bounce | rise and fall of the skin's mean point | at least 0.8% of height | gait |
 | motion.pelvis_yaw, motion.pelvis_roll | the pelvis's turn and side tilt | at least 4 and 3 degrees | gait, humanoid |
 | motion.counter | correlation of the pelvis's turn with the chest's turn against it | at most -0.5 | gait, humanoid |

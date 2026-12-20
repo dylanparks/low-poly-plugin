@@ -149,8 +149,8 @@ apart by the subagent's name.
   `limbs.hind_knee`, warnings), after the T. rex and the fox were both built with the mass at the knee. 42 checks. Later still: the measuring overlay against the builder's references (`measure_overlay.py`:
   `overlay.landmarks`, `overlay.outline`, warnings), after the agent trial. 44 checks. Since then (2026-11-22 to 23), from the bat, alicorn and housecat rounds: `mesh.loose`, `motion.crossings`, `texture.limb_detail` and `texture.limb_brightness`, `refs.views`, `refs.parts` and `refs.detail`, with the spec's `cards`, `eyes: glow`, `ref_parts` and `hero`, and flyers skipping the standing checks. 51 checks. On 2026-12-20, after a researched wolf death showed its feet
   sliding 16% of its height as the body rolled about its middle: death clips read as their own kind
-  (`lib/lowpoly/clip_kinds.py`), `motion.death_pin` and `motion.death_slide` (warnings), and a death's still end left out
-  of `motion.hold`.
+  (`lib/lowpoly/clip_kinds.py`), `motion.death_pin`, `motion.death_slide` and `motion.death_length` (warnings; the length judged against
+  a game's shared levels file or the spec's role), and a death's still end left out of `motion.hold`. 94 checks.
 - **What the spec must give:** the eye's texel position (and its half-width and half-height for an almond eye). Without it
   the eye checks are skipped, never guessed. A wrong position silently measures fur, so phase 2 should derive it from
   the build.

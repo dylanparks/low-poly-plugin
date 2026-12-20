@@ -322,7 +322,7 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
   a head steadied by the neck, an overshoot and settle after a fast move, and left and right on their own timing
   (`lib/lowpoly/animate.py`). `lp check` warns on the measurable signs (`motion_quality.py`): motion.sync, motion.order,
   motion.static, motion.hold, motion.twin, motion.head_follow, motion.head_fixed, motion.head_travel, motion.feet_shift,
-  motion.action_slide, motion.death_pin, motion.death_slide, motion.gait_bounce and, for humanoids, motion.pelvis_yaw,
+  motion.action_slide, motion.death_pin, motion.death_slide, motion.death_length, motion.gait_bounce and, for humanoids, motion.pelvis_yaw,
   motion.pelvis_roll and motion.counter.
 
 ## 7. Checklist (before calling it done)

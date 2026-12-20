@@ -23,7 +23,8 @@ that game is part of this plugin.
 ## Tests
 
 `python3 -m unittest discover -s tests` from this folder: the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
-checks (motion.death_pin, motion.death_slide, a death's held end) on a box-built quadruped written to glTF on the fly.
+checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
+box-built quadruped written to glTF on the fly.
 
 ## Plans
 
@@ -42,7 +43,7 @@ layers-selftest`). `lp --help` has the full usage.
 
 | Command | What it does |
 |---|---|
-| `lp check <model> [--spec spec.json] [--stage mesh\|rig\|texture\|motion\|all] [--out dir]` | Runs the tools that apply to the spec and judges 93 checks against `lib/lowpoly/targets.json`; writes `report.json`, `report.md` and each tool's raw output; exits 1 on a check at the "fail" level |
+| `lp check <model> [--spec spec.json] [--stage mesh\|rig\|texture\|motion\|all] [--out dir]` | Runs the tools that apply to the spec and judges 94 checks against `lib/lowpoly/targets.json`; writes `report.json`, `report.md` and each tool's raw output; exits 1 on a check at the "fail" level |
 | `lp waste <model>` | How the model spends its polygons: rendered vertices per position, each part's share of the triangles against its share of the surface, mirrored construction, and every edge that could be collapsed with almost no change. Run on the untextured blockout (gate 1) |
 | `lp contract <spec.json> [--out brief.md]` | Resolves a style contract: the shared profiles in `lib/lowpoly/profiles/` (style, muzzle and eye kinds, species, colour, scale, temperament) layered under the model's own parts, palette and rules; prints the brief every part builder works from (`skills/lowpoly-core/references/contracts.md`) |
 | `lp preview <model> [--clip c] [--phase p] [--out dir] [--refs refs.json]` | Six fixed views (3/4 front, 3/4 rear, side, front, rear, top) shaded as the viewer shades them, with a ground line and scale bar; `preview.html` to turn it round and play clips; with `--refs`, `compare.html` sets each view beside its references |
