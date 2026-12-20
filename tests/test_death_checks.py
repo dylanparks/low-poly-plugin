@@ -141,6 +141,10 @@ class DeathLength(unittest.TestCase):
     def test_boss_band(self):
         r, rep = self.check({'level': 2, 'levels': 'levels.json', 'role': 'boss'})
         self.assertEqual((r['status'], r['min'], r['max']), ('warn', 2.0, 2.6))  # its own band, not level 2's
+        self.assertFalse([n for n in rep['notes'] if n.startswith('levels')], rep['notes'])  # a "boss" row is not a bad level
+        r, rep = self.check({'level': 3, 'levels': 'levels.json'})                # the boss row leaves the levels alone
+        self.assertEqual((r['min'], r['max']), (1.4, 1.7))
+        self.assertFalse([n for n in rep['notes'] if n.startswith('levels')], rep['notes'])
         r, _ = self.check({'level': 2, 'role': 'boss'})                          # no levels file: the default boss band
         self.assertEqual((r['min'], r['max']), (2.0, 3.0))
         with open(os.path.join(self.tmp, 'levels_lowboss.json'), 'w', encoding='utf-8') as fh:
