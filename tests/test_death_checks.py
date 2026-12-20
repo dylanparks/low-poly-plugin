@@ -114,7 +114,7 @@ class DeathLength(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()
         cls.model = bq.write(os.path.join(cls.tmp, 'box.gltf'), {'death': fold, 'death_drop': fold, 'walk': lunge}, dur=1.2)
         with open(os.path.join(cls.tmp, 'levels.json'), 'w', encoding='utf-8') as fh:
-            json.dump({'death_length': {'1': [0.5, 1.0], '2': [1.1, 1.3], '3': [1.4, 1.7]}}, fh)
+            json.dump({'death_length': {'1': [0.5, 1.0], '2': [1.1, 1.3], '3': [1.4, 1.7], 'boss': [2.0, 2.6]}}, fh)
         with open(os.path.join(cls.tmp, 'levels_down.json'), 'w', encoding='utf-8') as fh:
             json.dump({'death_length': {'1': [0.9, 1.1], '2': [0.6, 0.8]}}, fh)
 
@@ -137,6 +137,16 @@ class DeathLength(unittest.TestCase):
         r, _ = self.check({'level': 2, 'levels': 'levels.json', 'role': 'fodder'})
         self.assertEqual((r['status'], r['min'], r['max']), ('pass', 1.1, 1.3))  # the game's level wins over the role
         self.assertEqual(self.check({'level': 1, 'levels': 'levels.json'})[0]['status'], 'warn')
+
+    def test_boss_band(self):
+        r, rep = self.check({'level': 2, 'levels': 'levels.json', 'role': 'boss'})
+        self.assertEqual((r['status'], r['min'], r['max']), ('warn', 2.0, 2.6))  # its own band, not level 2's
+        r, _ = self.check({'level': 2, 'role': 'boss'})                          # no levels file: the default boss band
+        self.assertEqual((r['min'], r['max']), (2.0, 3.0))
+        with open(os.path.join(self.tmp, 'levels_lowboss.json'), 'w', encoding='utf-8') as fh:
+            json.dump({'death_length': {'1': [0.5, 1.0], '2': [1.1, 1.3], 'boss': [0.9, 1.2]}}, fh)
+        _, rep = self.check({'level': 1, 'levels': 'levels_lowboss.json'})
+        self.assertTrue(any('boss band' in n for n in rep['notes']), rep['notes'])
 
     def test_table_must_step_up(self):
         _, rep = self.check({'level': 1, 'levels': 'levels_down.json'})

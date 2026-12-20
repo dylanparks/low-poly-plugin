@@ -57,7 +57,8 @@ spec.json (all optional) says what the model is, so that only the checks that ap
    elite|boss" is the creature's place in the game (not its size tier), and motion.death_length judges its main death clip
    ("death_clip", default: the clip named death, die or dying, or the only death) against that role's band; "level": 3
    with "levels": "../levels.json" (a table every creature of the game shares, {"death_length": {"1": [0.8, 1.0], ...}})
-   judges it against the game's own band for that level instead, so creatures at one level die in the same time; refs, relative to the spec: the overlay's landmarks, judged at the mesh stage; cards: how many
+   judges it against the game's own band for that level instead, so creatures at one level die in the same time; a
+   "role": "boss" is judged against the boss band instead of its level's (the table's "boss" entry, else 2-3 s); refs, relative to the spec: the overlay's landmarks, judged at the mesh stage; cards: how many
    open edges the design has on purpose, such as a membrane wing's free outline, so mesh.closed passes at that many and
    fails on one more. body_plan flyer skips the standing checks: the feet's ground metrics and motion.balance; body_plan
    humanoid (a person or a humanoid race; biped is a two-legged animal such as a theropod) skips the animal leg rules
@@ -140,12 +141,14 @@ def read_levels(spec, path):
     spec['_levels'] = table
     for name, bands in table.items():
         if not isinstance(bands, dict): continue
-        try: rows = sorted((int(k), v) for k, v in bands.items())
+        try: rows = sorted((int(k), v) for k, v in bands.items() if k != 'boss')
         except ValueError:
-            notes.append('levels %s: the levels must be whole numbers' % name); continue
+            notes.append('levels %s: the levels must be whole numbers (and "boss")' % name); continue
         for (a, ba), (b, bb) in zip(rows, rows[1:]):
             if not (bb[0] >= ba[0] and bb[1] >= ba[1]):
                 notes.append('levels %s: level %d %s does not step up from level %d %s' % (name, b, bb, a, ba))
+        if 'boss' in bands and rows and not (bands['boss'][0] >= rows[-1][1][0] and bands['boss'][1] >= rows[-1][1][1]):
+            notes.append('levels %s: the boss band %s does not step up from the top level %d %s' % (name, bands['boss'], rows[-1][0], rows[-1][1]))
         if isinstance(spec.get('level'), int) and str(spec['level']) not in bands:
             notes.append('levels %s: the table has no level %d' % (name, spec['level']))
     return notes
@@ -627,7 +630,10 @@ def judge(check, value, targets, spec):
         lo, hi = tier[check['tier']]
     if 'roles' in check:                                  # a range per game level or role, never per size tier
         table = ((spec.get('_levels') or {}).get(check.get('levels_key', '')) or {})
-        band = table.get(str(spec.get('level'))) if isinstance(spec.get('level'), int) else None
+        if spec.get('role') == 'boss':                    # a boss has its own band, whatever its level: the game's, else the default
+            band = table.get('boss') or check['roles']['boss']
+        else:
+            band = table.get(str(spec.get('level'))) if isinstance(spec.get('level'), int) else None
         if band: lo, hi = band                            # the game's own table: same level, same band on every creature
         else:
             band = check['roles'].get(spec.get('role', ''))

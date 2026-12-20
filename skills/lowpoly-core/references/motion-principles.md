@@ -284,10 +284,12 @@ each creature its level:
 {"level": 2, "levels": "../levels.json"}
 ```
 
-where `levels.json` holds one band per level, `{"death_length": {"1": [0.8, 1.0], "2": [1.1, 1.3], "3": [1.4, 1.7]}}`,
-set from the research for that game. `lp check` motion.death_length judges the main death clip (`"death_clip"` in the
+where `levels.json` holds one band per level and one for bosses, `{"death_length": {"1": [0.8, 1.0], "2": [1.1, 1.3],
+"3": [1.4, 1.7], "boss": [2.0, 3.0]}}`, set from the research for that game. A boss (`"role": "boss"`) takes the boss band
+whatever its level, because a boss's death is a longer reward than its level's fodder or elites get; the boss band starts
+at or above the top level's. `lp check` motion.death_length judges the main death clip (`"death_clip"` in the
 spec, else the clip named death, die or dying, else the only death) against the creature's level, and notes a level
-whose band does not step up from the one below. Without a levels file, `"role": "fodder"`, `"elite"` or `"boss"` judges it
+whose band does not step up from the one below (or a boss band below the top level's). Without a levels file, `"role": "fodder"`, `"elite"` or `"boss"` judges it
 against the table above. Variants (an overkill drop, a stumble) are not judged: they are shorter or longer by design.
 The level and the role are the creature's place in the game; the spec's `"tier"` is its size on screen, a different
 thing.

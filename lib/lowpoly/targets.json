@@ -767,7 +767,7 @@
     ]
    },
    "level": "warn",
-   "note": "the main death clip's length, seconds, against the spec's role, so every creature of one role dies in about the same time and the time steps up between roles: fodder 0.5-1.0 (throwaway sprite deaths run 0.33-0.5 s; 3D needs a little longer to sell weight), elite 1.2-1.6 (room for one extra beat), boss 2-3 plus effects (a long death is a reward kept for special kills). No studio publishes these for horde games: they are starting points from craft sources, and a game sets its own: a levels file shared by all its creatures (the spec's \"levels\" and \"level\") gives each game level one band, used in place of the role's, and lp notes a level whose band does not step up from the one below. Skipped without a level or a role",
+   "note": "the main death clip's length, seconds, against the spec's role, so every creature of one role dies in about the same time and the time steps up between roles: fodder 0.5-1.0 (throwaway sprite deaths run 0.33-0.5 s; 3D needs a little longer to sell weight), elite 1.2-1.6 (room for one extra beat), boss 2-3 plus effects (a long death is a reward kept for special kills). No studio publishes these for horde games: they are starting points from craft sources, and a game sets its own: a levels file shared by all its creatures (the spec's \"levels\" and \"level\") gives each game level one band, used in place of the role's, and a boss (\"role\": \"boss\") takes the boss band whatever its level (the file's \"boss\" entry, else 2-3), and lp notes a level whose band does not step up from the one below. Skipped without a level or a role",
    "ref": "lowpoly-core/references/motion-principles.md",
    "levels_key": "death_length"
   },
