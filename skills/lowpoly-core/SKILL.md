@@ -24,7 +24,7 @@ model, texture or file of that game is part of this skill. Where a rule rests on
 | `references/measuring.md` | turning the request into search subjects (colour words, fantasy parts), the overlay, `lp overlay`, using the reference set, filling gaps from the wider web, dead-on views measured densely, every view needing a reference, re-measuring after a change |
 | `references/texture-method.md` | continuity and seams, the engine's lights, texel density, faces the projection stretches, limb detail on large models, pale surfaces painted as form |
 | `references/temperament.md` | docile against hostile: what makes a model read as threatening (eyes, mouth, silhouette, motion) |
-| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), the build order, numbers for idles, gaits and strikes, the liveliness checks |
+| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), researching a clip's real motion before building it, the build order, numbers for idles, gaits, strikes and deaths, the liveliness checks |
 | `references/common-failures.md` | failures that are not about one kind of model, and the habits that catch them |
 | `references/contracts.md` | style contracts: shared profiles (style, muzzle and eye kinds, species, colour), parts with budgets, `lp contract`, the parts.* checks |
 
@@ -133,7 +133,7 @@ request into search subjects"). Then gather the set; nothing below starts withou
 | **Skeleton** | Side, front (or rear) and top, plus the special parts: the skull, a foot, a hand or wing | The joints, the bone lengths, the stance and the widths of the skull, ribcage, pelvis and tail |
 | **Muscle** and the outline over the skeleton | The same views: an anatomy plate, a muscle reconstruction, or life art with the skeleton showing through | How deep and how wide the muscle makes each part. Where the outline stands far from the bones, muscle fills it |
 | **The outside** | Photos or art of the subject in several poses, and close-ups of each surface region | The surface, colours, markings, the head and the extremities |
-| **Motion** | Footage or a frame sheet | The animation (§6) |
+| **Motion** | Footage or a frame sheet; for a death, a hit reaction, a fall or any clip without measured numbers, a written study of the real event | The animation (§6) |
 
 Where to look: public-domain anatomy plates drawn for artists (on Wikimedia Commons) cover many subjects in side and front
 views, skeleton and muscle together. A plate of a close relative stands in when the subject has none: say so, and let the
@@ -290,6 +290,11 @@ The texture does most of the work.
 ## 6. Motion: checks every clip needs
 
 The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for any model:
+- **Research the real motion before building a clip the plugin has no numbers for** (a death, a hit reaction, a fall,
+  getting up, a species' own attack): name the real event and the animals that stand in for it, find footage and
+  measured accounts, and write the beat sheet (order, timing, what stays on the ground, the end pose, the length per tier)
+  before the first key (`references/motion-principles.md`, "Research the motion before you build it"; the findings for
+  deaths are under "Death"). The first quadruped death built from an idea of one went down front first and slid its feet.
 - **Compare against frame-by-frame reference,** then check in code: render the clip at the footage's phases as silhouettes
   (`walk_sheet.py`) and compare contact, the limbs' outlines, how the joints fold and the head's carriage. Numbers in range
   don't prove the shapes are right.
@@ -341,6 +346,8 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
       in range; colours judged under the engine's lights and confirmed in the viewer (§5).
 - [ ] Every clip checked for crossings (each one a crease or a contact, none a part through a part); standing clips
       balanced; motion compared with reference frames (§6).
+- [ ] Every clip without measured numbers here (a death, a hit reaction, a fall) was researched first: its beat sheet,
+      sources and style choices are in the build's notes, and the clip was compared with it (§6).
 - [ ] No joint bent backwards, no joint ring pinched or band of skin stretched, paired limbs independent in action clips (§6).
 - [ ] Every clip built from the ground up and viewed as a contact sheet and in motion: nothing arriving all at once, the
       weight shifting before the feet, the head following the trunk, no twins, no dead hold; each liveliness warning

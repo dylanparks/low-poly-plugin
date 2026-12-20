@@ -3,7 +3,9 @@
 Read this before writing any clip. A clip can pass every anatomy check (no joint bent backwards, nothing crossing, the
 feet planted) and still look like a machine. What makes it look alive is weight, order and variance, and each can be
 measured. `lp check` judges them at the motion stage (the motion.* checks listed under "The checks"), from
-`lib/lowpoly/tools/motion_quality.py`; `lib/lowpoly/animate.py` has the building blocks.
+`lib/lowpoly/tools/motion_quality.py`; `lib/lowpoly/animate.py` has the building blocks. A clip this file has no
+numbers for (a death, a hit reaction, a fall) is researched from the real event before it is built ("Research the
+motion before you build it").
 
 Tags on the numbers: **[measured]** from a study of people or animals; **[craft]** an animator's rule of thumb;
 **[ours]** a value from a build here. Frame counts in craft sources are at 24 fps; they are given here in seconds.
@@ -61,6 +63,35 @@ idle 19% still, twin 0.43. **[ours]**
 11. **Arcs, eased, but not everywhere.** Limbs travel on arcs with eased ends. A reach has a bell-shaped speed that
     peaks near the middle (peak about 1.75-1.9 times the mean). **[measured]** A strike is the exception: slow out of
     the hold, fastest at contact.
+
+## Research the motion before you build it
+
+The numbers in this file cover idles, gaits, strikes and four-legged walks. Any other clip of something a real animal or
+person does (a death, a hit reaction, a fall, a stumble, getting up, lying down, a species' own attack, a flyer losing a
+wing) starts with a written study of the real event, finished before the first key. A clip built from an idea of the
+event comes out wrong in ways no check sees: the first quadruped death here folded its forelegs first and rolled the body
+about its middle, the opposite of how dogs and deer go down, and its feet slid sideways as the body turned. **[ours]**
+
+1. **Name the real event and its stand-ins.** What ends or interrupts the creature in the game (a wound, a blow to the
+   head, exhaustion, a wing failing), and which real animals stand in for it, recorded like the reference translation
+   (lowpoly-core §1): a wolf is studied through dogs and deer; a mosquito-dragonfly hybrid through dragonflies, flies,
+   bees and mosquitoes. A fantasy beat (a ghost dissolving, a rotting body convulsing) borrows the nearest real one.
+2. **Look in this order.** Footage or a frame sheet of the event, where one can be found (`walk_sheet.py` compares a
+   clip with it); then measured accounts: physiology and veterinary sources (PubMed Central papers, euthanasia and
+   humane-slaughter guidance), wildlife and hunting field reports, flight and biomechanics papers; then animation and
+   game craft for timing and readability. Prefer a source that describes the order of events over one that only names
+   them. Read each page itself, not a search summary.
+3. **Write the beat sheet before animating.** For each beat: its share of the clip and its seconds, what moves first
+   and what follows, which feet or parts stay on the ground and until when, what the body turns about, and the end pose
+   as the game's camera sees it. Then the length for each tier or size, and any variants (a kill while running, an
+   overkill). Tag each beat **[measured]**, **[craft]** or **[ours]** with its source, and mark what no source describes
+   as a style choice, so a reviewer knows which beats are evidence and which are taste.
+4. **Read the current clip against it,** if one exists, and list where it differs before changing anything.
+5. **Keep the study beside the build** (the asset's notes), so the review checks the clip against the beat sheet and
+   not against a memory of it.
+
+Build only once the beat sheet exists. The findings that carry across creatures are kept below (Death); a study for one
+species adds its own beats on top of them.
 
 ## Building a clip
 
@@ -175,6 +206,81 @@ sum two periods where a cycle would otherwise repeat exactly.
 - **Not found:** head bob or spine motion measured on dogs or cats. Use footage (`walk_sheet.py`).
 - Gait timing, duty factors and what each leg joint does: `lowpoly-animals/references/locomotion.md`.
 
+### Death
+
+Researched for a quadruped (from dogs, deer and other mammals) and for winged insects; the rest of a study is the
+species' own (see "Research the motion before you build it").
+
+**Beats every death has:** the hit (a jolt away from the hit, 0.05-0.1 s), the part that fails first, the collapse running
+along the body from that part, the landing (a squash and one small rebound), the settle (involuntary movement that fades)
+and the hold. Nothing goes down all at once except an instant kill (below). **[craft, from the measured accounts]**
+
+**Four-legged animals:**
+- **The hind end fails first.** In dogs with cataplexy the weakness "began with a weakening of the hind legs and
+  advanced to the forelimbs"; a partial collapse is a slow sit with the forelegs straight and the head up.
+  **[measured]** Sinking onto the chest and then tipping onto the side fits that order, but no source describes it step
+  by step. **[ours]**
+- **Brain or spine hits drop the animal in place,** then a rigid phase (head extended, hind legs drawn up) before the
+  legs relax and paddle. **[measured]** This is the overkill variant: everything folds at once, about 0.6 s. **[ours]**
+- **Killed while running:** the animal may kick out its hind legs, veer or turn abruptly and slow just before it drops.
+  **[measured, deer]** Keep some forward travel into the collapse. A cartwheel or a nose-first skid has no source; it is
+  style.
+- **No tone in the neck, jaw or tail:** the head is "loose and floppy", the jaw slack, the tongue out, the eyes usually
+  open; the tail drops partway, then fully. **[measured]** The head landing after the body follows from a neck with no
+  tone. **[ours]**
+- **After landing,** weak kicking or paddling of the hind legs that fades, and a few deep breaths. **[measured]**
+
+**Planted feet stay planted while the body falls** (rule 10 applies to a death as to anything else):
+- Keep each foot on the walk's IK, pinned where it stood, until its own leg's fold lifts it; only then blend that leg
+  toward its limp pose. **[ours]**
+- Turn the body about the line where it touches the ground (on a quadruped, the downhill elbow to the downhill hip),
+  not about the root: rotate, then move the root so that line does not travel. A body rotated about its own middle
+  swings its feet sideways across the ground, which is a slide. **[ours]**
+- Roll no further than lying on the side (80-90 degrees) plus a slump of the spine. **[ours]**
+
+**Flying insects:**
+- **One side fails first.** A fly with a damaged wing rolls toward it and only stays level by beating that wing harder
+  and the other softer; damaged bumblebees lose pitch and roll stability; dragonflies that lose hindwing area lose
+  about half their upward acceleration, and some cannot stop a fall. **[measured]** A dying flyer cannot correct, so it
+  rolls and spirals down toward the failing side, and its landing spot drifts that way. **[ours]**
+- **Wings that cannot fold stay spread.** Dragonflies cannot fold their wings back over the body; mosquitoes, flies and
+  bees fold theirs with a muscle, so a dead one's lie loosely back or askew. **[measured]** Fold only what the species
+  can fold.
+- **Legs curl and the body ends on its back.** Without muscle tone the legs settle into flexion, which can tip the
+  insect onto its back, and a dying insect on its back cannot right itself; poisoned insects fall and kick on their
+  backs before the kicks weaken. **[measured]** Beats: fall, land on the back, two to four kicks each weaker and slower,
+  legs curl. The hemolymph explanation for curled legs belongs to spiders, not insects.
+- **Weight changes the fall:** a blood meal can nearly double a mosquito's weight, a fair reason for a fed or
+  sac-heavy body to drop faster. **[measured]**
+- **Not found in any source read:** how dragonflies glide or crash, and any abdomen curling or pumping at death. Treat
+  both as style.
+
+**Length by role, not by speed.** No studio publishes death lengths for horde games; these are starting points to tune.
+
+| Role | Death clip | Note |
+|---|---|---|
+| Fodder | 0.5-1.0 s to the ground | throwaway sprite deaths run 0.33-0.5 s; 3D needs a little longer to sell weight **[craft]** |
+| Elite | 1.2-1.6 s | room for one extra beat of character **[craft]** |
+| Boss | 2-3 s plus effects | a long death is a reward kept for special kills **[craft]** |
+| Measured reference animal | 2.00 s | from `lowpoly-animals/references/reference-measurements.md` **[measured]** |
+
+A heavier or higher-tier creature dies at least as long as a lighter one. Scaling a death by a tier's gait or attack
+speed factor made the heaviest wolf of a set die fastest. **[ours]** Each tier keeps the same base beats and adds one beat
+of its own (a defiant lift of the head before the forelegs go, a failed attempt to rise, a convulsion, a dissolve with no
+body left).
+
+**Reading from a top-down game camera:**
+- A hit flash of 2-3 frames; hitstop only for elites and bosses (0.03-0.08 s). **[craft]**
+- One pose change that reads from above (a body on its side shows belly and splayed legs; an insect on its back shows
+  curled legs over a pale underside) reads better than small limb motion. **[craft]**
+- Fall away from the hit, and let the game turn the clip to face away from the killing blow. **[craft]**
+- A flyer falls onto its shadow: keep the shadow on the ground, small while the body is high. **[craft]**
+- The corpse leaves the threat layer: darkened or desaturated, lingering 1-3 s, then sinking or fading over 0.3-0.5 s,
+  so players tell corpses from live enemies at a glance. **[craft]**
+
+**A death ends still.** Rule 7 (a held pose keeps moving) is for the living; after the last fading kick a corpse holds.
+motion.hold will warn on that held end: say so in the build's notes rather than adding motion to a corpse.
+
 ## The checks
 
 `lp check --stage motion` runs `motion_quality.py` over every clip and judges the worst clip of each kind. All are
@@ -196,6 +302,12 @@ the spec's `standing_clips`, `walk_clip` and `"clip_kinds": {"prowl": "gait"}` o
 | motion.gait_bounce | rise and fall of the skin's mean point | at least 0.8% of height | gait |
 | motion.pelvis_yaw, motion.pelvis_roll | the pelvis's turn and side tilt | at least 4 and 3 degrees | gait, humanoid |
 | motion.counter | correlation of the pelvis's turn with the chest's turn against it | at most -0.5 | gait, humanoid |
+
+**Deaths and other falls in the checks.** A clip named death or die is an action, so motion.action_slide judges its
+feet while they are down: a body turned about its root shows up there. `lp check` reports only the worst action clip,
+so a death's slide can hide behind a worse attack; run `motion_quality.py model.gltf death` on the death alone. A
+variant named for a gait (`death_run`) is read as a gait and its slide is not measured: name it `death_stumble`, or set
+`"clip_kinds": {"death_run": "action"}`. The held end of a death trips motion.hold on purpose (see "Death").
 
 `python lib/lowpoly/tools/motion_quality.py model.gltf [clip ...] --detail` prints each bone's range and the moment it
 moves fastest, which is how to find what is crowding a sync or breaking an order.
@@ -248,6 +360,26 @@ Measured (PMC numbers are PubMed Central articles):
 - Quiet standing: PMC10170532; weight shifts in long standing: Duarte & Zatsiorsky 1999 (abstract).
 - Horse head, withers and pelvis at walk and trot: PMC9657284.
 - Proximal-to-distal sequencing: Putnam 1993.
+
+Deaths and falls (opened and read December 2026):
+- Hind-first collapse and a limp head and neck in dogs (narcolepsy and cataplexy): PMC2391078.
+- Immediate collapse, a rigid phase, paddling and agonal breaths: AVMA Guidelines for the Euthanasia of Animals (2020);
+  Humane Slaughter Association, "Percussive stunning: physiology".
+- A floppy head, a limp tail and kicking while unconscious: Grandin, "Recommended signs of insensibility".
+- Eyes open and twitching after death; large animals dropping suddenly: Cornell University College of Veterinary
+  Medicine, facts about euthanasia (small and large animals).
+- Deer hit while running (hind kick, slowing and turning before the drop, the tail): Bowhunter, "Deer reactions";
+  Gun Digest, "What happens between shot and down"; South Carolina DNR deer study.
+- Flies rolling toward a damaged wing: Muijres et al. 2017 (Caltech). Bumblebee wing damage: Gagliardi and Combes
+  (SICB abstract); PMC4938054.
+- Dragonfly hindwing loss and falls: Combes, Crall and Mukherjee 2010; arXiv 2507.00713 (force lost by damage location).
+- Dragonflies cannot fold their wings: Royal Entomological Society (Palaeoptera); UCMP Berkeley (Odonata).
+- Insect legs settling into flexion, landing on the back: Indiana University, "A Moment of Science"; Live Science, "Why
+  do dead bugs lie on their backs"; knockdown signs: Bloomquist, "Insecticides" (University of Minnesota).
+- A blood meal nearly doubling a mosquito's weight: Live Science, mosquito takeoff.
+- Game readability and timing: GameDev.net (hit flash; pooling enemies); SmashWiki (hitlag); PC Gamer, "The dark art of
+  creating gorgeous death animations"; GamesBeat, Diablo III corpses; Game Developer, Dead Cells art and the 12
+  principles in games; yal.cc, top-down height and shadows; a Dev.to note on sprite frame counts.
 
 Read only as abstracts or search summaries, so treat as approximate: step width, contact time, the anticipatory
 adjustment and step-initiation timings, the weight-shift size in long standing, the thorax-pelvis antiphase in running.

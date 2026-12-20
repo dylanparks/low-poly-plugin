@@ -230,7 +230,8 @@ legs cycling under a rigid spine, chest and head: the hips, the chest and the he
 timing, and an attack runs from the hind legs through the spine to the head and forepaws.
 
 **Clips in the measured models** (from their names):
-- **Everyone:** default stand, idle fidgets (graze, look around, scratch, several variants), walk, run, die.
+- **Everyone:** default stand, idle fidgets (graze, look around, scratch, several variants), walk, run, die (see Death
+  below).
 - **Some animals:** attack, sit down and up, lie down and up, fly, glide.
 
 Walk cycle length scales with size: pig 0.67 s, dog 0.75 s, bear 1.33 s, cow and deer 1.5 s.
@@ -275,6 +276,15 @@ pose's feet; fix it in the standing clips with the walk's own IK (`references/lo
   the hover needs a recovery of a flap or two before the next. A winged quadruped's takeoff, hover and tucked forelegs:
   `references/locomotion.md`, "Flying on a winged quadruped".
 - **Insects:** wing flaps on a couple of bones. **Many-legged animals:** alternate legs in groups, feet planted as above.
+
+**Death** (research it for the species first: `lowpoly-core/references/motion-principles.md`, "Research the motion
+before you build it", with the findings under "Death"):
+- **Four legs:** the hind end gives way first, then the forelegs, the chest lands and the body tips onto its side with
+  the head last; an instant kill drops everything at once. Keep each foot on the walk's IK until its own leg folds, and
+  turn the body about where it touches the ground, never about the root, or the feet slide.
+- **Flying insects:** one side's wings fail first, so it rolls and spirals down toward that side, lands on its back,
+  kicks weakly and curls its legs. Wings the species cannot fold (a dragonfly's) stay spread.
+- **Length by role:** longer for heavier and higher-tier creatures, never scaled down by a tier's speed factor.
 
 For all of these, compare against footage of the species (lowpoly-core §6): soles flat at y = 0 in the stance, lift, duty,
 stride and joint angles in range, and the joint edges stretching without tearing.
@@ -328,6 +338,9 @@ Run lowpoly-core's checklist first; then, for an animal:
 **Motion:**
 - [ ] Planted feet, IK legs including the body's motion, per-leg-kind settings and values from the group's range.
 - [ ] Locomotion compared phase by phase with reference frames of the species.
+- [ ] The death (and any other clip without measured numbers) built from a beat sheet researched for the species:
+      the order the body fails in, feet pinned until their legs fold, the end pose read from the game's camera, the
+      length set by role (§7, Death).
 
 ## Common failures
 
