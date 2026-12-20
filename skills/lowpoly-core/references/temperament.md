@@ -138,6 +138,9 @@ animal that keeps a real pupil on purpose (a reptile's slit) sets `"eyes": "pupi
     family's, before animating, and cite it: a gape past it reads as a broken jaw, not a threat.
   - **The threat uses most of it:** a hostile attack or roar near the maximum, the idle's snarl a third to a half of it.
   - **At rest and on the move** the mouth is shut, unless the species pants or the contract asks for a snarl.
+  - **In a death** the jaw goes slack and hangs partly open with the tongue out, inside the same limit: a jaw with no tone,
+    not a held snarl (`motion-principles.md`, "Death"). The measured reference animal's death opens 19-60 degrees
+    (`lowpoly-animals/references/reference-measurements.md`); a dying cry at full gape is a style choice.
   - **The head follows the bite:** lift the head as the jaw opens until the chin clears the chest (motion.crossings), as the
     gorilla's threat needed; how high comes from the species' own footage, not another model.
   - Snapping bites (open, shut within a few frames, open again) are an animation style of the reference game's era: use them

@@ -673,7 +673,7 @@
    "measure": "life.hold_max",
    "max": 0.15,
    "level": "warn",
-   "note": "the longest stretch, seconds, in which nothing moves at all: a held pose keeps drifting (a moving hold)",
+   "note": "the longest stretch, seconds, in which nothing moves at all: a held pose keeps drifting (a moving hold); in a death, the corpse's stillness that runs to the clip's end is not counted (a death ends still), but a stop before it is",
    "ref": "lowpoly-core/references/motion-principles.md"
   },
   {
@@ -727,7 +727,25 @@
    "measure": "life.action_slide_max",
    "max": 1.5,
    "level": "warn",
-   "note": "how far the lowest foot bone slides while it stays on the ground in an action clip, % of the height: a planted foot pivots on the spot; it does not skate. A first punch's feet swung with the pelvis; rebuilt 0.5. A pounce that drags its paws back to the start reads high (a mountain lion's 17.8)",
+   "note": "how far the lowest foot bone slides while it stays on the ground in an action clip, % of the height: a planted foot pivots on the spot; it does not skate. A first punch's feet swung with the pelvis; rebuilt 0.5. A pounce that drags its paws back to the start reads high (a mountain lion's 17.8). Deaths are judged on their own (motion.death_slide, motion.death_pin), so a sliding death is not hidden behind a worse attack",
+   "ref": "lowpoly-core/references/motion-principles.md"
+  },
+  {
+   "id": "motion.death_pin",
+   "stage": "motion",
+   "measure": "life.death_pin_max",
+   "max": 1.5,
+   "level": "warn",
+   "note": "how far a foot moves over the ground in a death clip before its own leg starts to fold (hip or shoulder within 90% of its starting reach to the ankle), % of the height, the worst death: a collapsing body keeps each foot where it stood until that leg gives way, and turns about where it touches the ground, not about its root. A death that rolls the body about its middle swings the feet across the ground first. Feet that start in the air (a flyer) are not counted",
+   "ref": "lowpoly-core/references/motion-principles.md"
+  },
+  {
+   "id": "motion.death_slide",
+   "stage": "motion",
+   "measure": "life.death_slide_max",
+   "max": 1.5,
+   "level": "warn",
+   "note": "how far the lowest foot bone slides while it stays on the ground in a death clip, % of the height, the worst death (the same measure as motion.action_slide, judged on deaths alone): a foot left on the ground as the body falls drags only if the body pulls it",
    "ref": "lowpoly-core/references/motion-principles.md"
   },
   {

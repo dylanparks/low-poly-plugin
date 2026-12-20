@@ -9,7 +9,8 @@ while it touches the ground. The slide is the largest horizontal move of a sole 
 still within the contact band, in % of the animal's height: a foot lifted and set down again (a step) is anchored afresh where it
 lands, so only drift while it stays down counts: a foot dragged by a parent
 bone that breathes or sways does (a housecat's breathing chest swung its forelegs 3.6 mm, 1% of its height).
-Usage: python -I stand_study.py <model.gltf> - [clip names, comma-separated; default: the idle clip and any clip named idle or stand]
+Usage: python -I stand_study.py <model.gltf> - [clip names, comma-separated; default: the idle clip and any clip named idle or stand,
+  but not a death]
 Only clips where the animal stands still on planted feet belong here: a walk, a run, a lunge onto one foot or a fall is
 off balance for moments by design (momentum carries it). List a planted-feet attack explicitly to include it."""
 import sys as _sys  # _usage_guard: too few arguments, or -h / --help, prints the usage above
@@ -71,7 +72,10 @@ def slide(P0, frames):
                 d = ((P[i][0] - anchor[i][0]) ** 2 + (P[i][2] - anchor[i][2]) ** 2) ** 0.5
                 if d > worst[0]: worst = (d, fi)
     return worst
-names = CLIPS or [n for n in A['anims'] if n == A.get('idle') or 'idle' in n.lower() or 'stand' in n.lower()]
+sys.path.insert(0, os.path.dirname(os.path.dirname(here)))
+from lowpoly.clip_kinds import DEATH  # noqa: E402
+# a death is never a standing clip, whatever its name (death_stand falls by design: lowpoly/clip_kinds.py)
+names = CLIPS or [n for n in A['anims'] if (n == A.get('idle') or 'idle' in n.lower() or 'stand' in n.lower()) and not DEATH.search(n.lower())]
 print('== %s: standing balance (centre of mass over the ground contact; contact from %s)' % (A['name'], 'the feet in the rig' if FEET else 'all the skin'))
 mb, cb, gb = margin(skin(world(rest)))
 print('   %-10s worst margin front-back %+.2f, side-side %+.2f | centre of mass z %.2f | contact z %.2f..%.2f'

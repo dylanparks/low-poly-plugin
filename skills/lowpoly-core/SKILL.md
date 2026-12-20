@@ -1,6 +1,6 @@
 ---
 name: lowpoly-core
-description: The shared method for building or critiquing any low-poly, game-ready 3D model (an animal, a creature, a character) in the style of late-90s/early-2000s RPGs. Use whenever a low-poly model is generated in code, built from photos or a description, textured, rigged, animated or reviewed, before any skill for one kind of model (load lowpoly-animals after it for animals, lowpoly-characters for people and humanoid races). Covers the reference set and measuring the model against it in every view, budgets scaled to size and camera distance, one-skin topology (holes and bridges, rings at landmarks, winding, normals, bind pose), rigs and skin weights, the painted mirrored texture (continuity and seams, density, stretched faces, lighting judged as the engine shades it), docile against hostile temperament, secondary motion and parts crossing in motion, the lp check pipeline, and the failures that recur in every build.
+description: The shared method for building or critiquing any low-poly, game-ready 3D model (an animal, a creature, a character) in the style of late-90s/early-2000s RPGs. Use whenever a low-poly model is generated in code, built from photos or a description, textured, rigged, animated or reviewed, before any skill for one kind of model (load lowpoly-animals after it for animals, lowpoly-characters for people and humanoid races). Covers the reference set and measuring the model against it in every view, budgets scaled to size and camera distance, one-skin topology (holes and bridges, rings at landmarks, winding, normals, bind pose), rigs and skin weights, the painted mirrored texture (continuity and seams, density, stretched faces, lighting judged as the engine shades it), docile against hostile temperament, researching a clip's real motion before building it (deaths, hit reactions, falls), secondary motion and parts crossing in motion, the lp check pipeline, and the failures that recur in every build.
 ---
 
 # Low-poly game models: the shared method (late-90s RPG style)
@@ -322,7 +322,8 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
   a head steadied by the neck, an overshoot and settle after a fast move, and left and right on their own timing
   (`lib/lowpoly/animate.py`). `lp check` warns on the measurable signs (`motion_quality.py`): motion.sync, motion.order,
   motion.static, motion.hold, motion.twin, motion.head_follow, motion.head_fixed, motion.head_travel, motion.feet_shift,
-  motion.action_slide, motion.gait_bounce and, for humanoids, motion.pelvis_yaw, motion.pelvis_roll and motion.counter.
+  motion.action_slide, motion.death_pin, motion.death_slide, motion.gait_bounce and, for humanoids, motion.pelvis_yaw,
+  motion.pelvis_roll and motion.counter.
 
 ## 7. Checklist (before calling it done)
 
@@ -350,7 +351,7 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
       sources and style choices are in the build's notes, and the clip was compared with it (§6).
 - [ ] No joint bent backwards, no joint ring pinched or band of skin stretched, paired limbs independent in action clips (§6).
 - [ ] Every clip built from the ground up and viewed as a contact sheet and in motion: nothing arriving all at once, the
-      weight shifting before the feet, the head following the trunk, no twins, no dead hold; each liveliness warning
+      weight shifting before the feet, the head following the trunk, no twins, no dead hold (a death's still end aside); each liveliness warning
       fixed or explained (§6, `references/motion-principles.md`).
 - [ ] Seen at game distance from a 3/4 angle, the subject is obvious without labels.
 

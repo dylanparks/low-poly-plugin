@@ -27,7 +27,8 @@ idle 19% still, twin 0.43. **[ours]**
 ## The rules, in the order they pay
 
 1. **Nothing starts or arrives together.** A move runs along the body: each part starts and stops a little after the
-   one that carries it. Everything arriving in one instant is the commonest fault. **[craft]**
+   one that carries it. Everything arriving in one instant is the commonest fault. **[craft]** The one exception is an
+   instant kill, which drops every part at once ("Death").
    - Delays between neighbours: trunk to shoulders 0.04-0.08 s, shoulder to elbow 0.08-0.12 s, elbow to hand
      0.08-0.12 s; stops offset by 0.08-0.17 s. Heavier parts lag further and stop slower. **[craft]**
    - A fast strike compresses these: the punch here runs drive, pelvis, spine, chest, shoulder, elbow at 0.02-0.035 s
@@ -42,13 +43,16 @@ idle 19% still, twin 0.43. **[ours]**
 4. **Weight shows in the up and down.** The body drops onto a landing leg, which bends, and is pushed up off it. The
    lowest point is just after contact, the highest at push-off or in flight. **[craft]**
 5. **Anticipation, then the move, then a recovery longer than both.** A strike that bursts to full speed from rest
-   looks weightless; the wind-up is small and opposite. Recovery is the longest phase. **[craft]**
+   looks weightless; the wind-up is small and opposite. Recovery is the longest phase. **[craft]** A hit reaction or a
+   death has no wind-up of its own (the blow comes unannounced); its jolt is the start, and its settle is the recovery.
 6. **A fast move overshoots and settles.** The arriving part runs a little past its pose and comes back; the parts it
    carries settle after it (soft tissue 0.04-0.12 s, hair 0.17-0.33 s). **[craft]** No sourced size for the overshoot:
    the builds here use 8-12% of the move, damped within 0.3 s. **[ours]**
 7. **A held pose keeps moving.** Breath, drift in the direction of the last move, the head settling: never a frame
-   range in which nothing changes. **[craft]**
+   range in which nothing changes. **[craft]** A corpse is the exception: a death ends still, after its last fading
+   kick ("Death"); motion.hold leaves that end out and still judges every stop before it.
 8. **The head is carried by the trunk and steadied by the neck.** It is neither fixed in space nor bolted to the chest.
+   Once a death takes the neck's tone, the head is carried and nothing steadies it: it lags, flops and lands last.
    - Running: head pitch runs opposite to the head's rise and fall (about 180 degrees out of phase), keeping the gaze on
      a point ahead. **[measured]**
    - Turning: gaze first, head next, body last (walking into a turn, the head leads the path by about 11 degrees and
@@ -80,7 +84,8 @@ about its middle, the opposite of how dogs and deer go down, and its feet slid s
    clip with it); then measured accounts: physiology and veterinary sources (PubMed Central papers, euthanasia and
    humane-slaughter guidance), wildlife and hunting field reports, flight and biomechanics papers; then animation and
    game craft for timing and readability. Prefer a source that describes the order of events over one that only names
-   them. Read each page itself, not a search summary.
+   them. Read each page itself, not a search summary. Footage and frames follow the reference set's rules (lowpoly-core
+   §1): check the licence and ask before downloading.
 3. **Write the beat sheet before animating.** For each beat: its share of the clip and its seconds, what moves first
    and what follows, which feet or parts stay on the ground and until when, what the body turns about, and the end pose
    as the game's camera sees it. Then the length for each tier or size, and any variants (a kill while running, an
@@ -237,6 +242,8 @@ and the hold. Nothing goes down all at once except an instant kill (below). **[c
   not about the root: rotate, then move the root so that line does not travel. A body rotated about its own middle
   swings its feet sideways across the ground, which is a slide. **[ours]**
 - Roll no further than lying on the side (80-90 degrees) plus a slump of the spine. **[ours]**
+- `lp check` motion.death_pin measures this: how far each foot that starts on the ground moves before its own leg starts
+  to fold.
 
 **Flying insects:**
 - **One side fails first.** A fly with a damaged wing rolls toward it and only stays level by beating that wing harder
@@ -279,35 +286,43 @@ body left).
   so players tell corpses from live enemies at a glance. **[craft]**
 
 **A death ends still.** Rule 7 (a held pose keeps moving) is for the living; after the last fading kick a corpse holds.
-motion.hold will warn on that held end: say so in the build's notes rather than adding motion to a corpse.
+motion.hold does not count the stillness that runs to a death's end, so leave it still rather than adding motion to a
+corpse. A stop before the end (a body frozen in mid-fall) still counts.
 
 ## The checks
 
 `lp check --stage motion` runs `motion_quality.py` over every clip and judges the worst clip of each kind. All are
 warnings: each one is a place to look, and a clip may break one on purpose (a stiff golem, a statue's idle). A clip's
-kind is read from its name (idle, stand, rest, sleep, spar, guard, stance...; walk, run, trot, fly, swim...; anything else is an action);
-the spec's `standing_clips`, `walk_clip` and `"clip_kinds": {"prowl": "gait"}` override it.
+kind is read from its name (`lib/lowpoly/clip_kinds.py`: death, dying, dead, die first; then idle, stand, rest, sleep,
+spar, guard, stance...; walk, run, trot, fly, swim...; anything else is an action); the spec's `standing_clips`,
+`walk_clip` and `"clip_kinds": {"prowl": "gait"}` override it, and motion.lockstep reads clips the same way.
 
 | Check | Measure | Range | Clips |
 |---|---|---|---|
-| motion.sync | share of moving parts whose fastest moment is within 12 ms of three others' (a hand or foot counts once; a gait's legs are left out) | at most 0.5 | action, gait |
+| motion.sync | share of moving parts whose fastest moment is within 12 ms of three others' (a hand or foot counts once; a gait's legs are left out) | at most 0.5 | action, gait, death |
 | motion.order | along pelvis-to-hand and pelvis-to-head chains, share of neighbours peaking in order, nearer first (needs three pairs) | at least 0.6 | action |
 | motion.static | share of skinned bones that never turn half a degree | at most 0.25 | all |
-| motion.hold | longest stretch in which nothing moves | at most 0.15 s | all |
-| motion.twin | left and right limbs as mirror images in the same instant | at most 0.85 | idle, action |
+| motion.hold | longest stretch in which nothing moves (in a death, before the corpse's still end) | at most 0.15 s | all |
+| motion.twin | left and right limbs as mirror images in the same instant | at most 0.85 | idle, action, death |
 | motion.head_follow, motion.head_fixed | the head's turn over the upper trunk's, where the trunk turns over 10 degrees | 0.2 to 0.95 | action |
 | motion.head_travel | how far the head's joint travels | at least 1.5% of height | action |
 | motion.feet_shift | a foot's travel where the body's mass travels over 3% of height | at least 1% of height | action |
 | motion.action_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | action |
+| motion.death_pin | how far a foot that starts on the ground moves before its own leg starts to fold (hip or shoulder within 90% of its starting reach to the ankle) | at most 1.5% of height | death |
+| motion.death_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | death |
 | motion.gait_bounce | rise and fall of the skin's mean point | at least 0.8% of height | gait |
 | motion.pelvis_yaw, motion.pelvis_roll | the pelvis's turn and side tilt | at least 4 and 3 degrees | gait, humanoid |
 | motion.counter | correlation of the pelvis's turn with the chest's turn against it | at most -0.5 | gait, humanoid |
 
-**Deaths and other falls in the checks.** A clip named death or die is an action, so motion.action_slide judges its
-feet while they are down: a body turned about its root shows up there. `lp check` reports only the worst action clip,
-so a death's slide can hide behind a worse attack; run `motion_quality.py model.gltf death` on the death alone. A
-variant named for a gait (`death_run`) is read as a gait and its slide is not measured: name it `death_stumble`, or set
-`"clip_kinds": {"death_run": "action"}`. The held end of a death trips motion.hold on purpose (see "Death").
+**Deaths in the checks.** A clip whose name has death, dying, dead or die in it is a death (`lib/lowpoly/clip_kinds.py`),
+read before any other kind, so `death_run` and `death_stand` are deaths too; any other name takes `"clip_kinds":
+{"collapse": "death"}` in the spec. A death is judged on its own feet (motion.death_pin, motion.death_slide), so a
+sliding death is not hidden behind a worse attack, and with the actions where the living rules still hold (motion.sync,
+motion.static, motion.hold up to the corpse's own stillness, motion.twin, motion.lockstep). It is left out of
+motion.order (a collapse runs from the part that fails, not from the hips outward), motion.head_follow and
+motion.head_fixed (a head with no tone is not steadied by the neck), motion.feet_shift (its feet stay planted rather
+than stepping) and the standing checks (it falls by design). An instant-kill variant drops every part at once, so
+motion.sync and motion.lockstep warn on it on purpose: say so in the build's notes.
 
 `python lib/lowpoly/tools/motion_quality.py model.gltf [clip ...] --detail` prints each bone's range and the moment it
 moves fastest, which is how to find what is crowding a sync or breaking an order.

@@ -51,8 +51,9 @@ spec.json (all optional) says what the model is, so that only the checks that ap
    "feet": "paw|clawed|long-toed|hoof|hand|shod|none", "tier": "large|medium|small|tiny|swarm|very-large|character",
    "eye": {"u": 307, "v": 34, "half_width": 4, "half_height": 3}, "walk_clip": "walk",
    "standing_clips": ["idle", "stand"], "refs": "refs.json", "cards": 16}   (standing_clips default: the idle clip and any
-   clip named idle or stand; "clip_kinds": {"prowl": "gait", "roar": "action", "doze": "idle"} says what a clip is for the
-   motion.* liveliness checks when its name does not (default: read from the name); refs, relative to the spec: the overlay's landmarks, judged at the mesh stage; cards: how many
+   clip named idle or stand, never a death; "clip_kinds": {"prowl": "gait", "roar": "action", "doze": "idle", "collapse": "death"} says
+   what a clip is for the motion.* liveliness checks and motion.lockstep when its name does not (default: read from the
+   name, lowpoly/clip_kinds.py; a name with death, dying, dead or die in it is a death, even death_run); refs, relative to the spec: the overlay's landmarks, judged at the mesh stage; cards: how many
    open edges the design has on purpose, such as a membrane wing's free outline, so mesh.closed passes at that many and
    fails on one more. body_plan flyer skips the standing checks: the feet's ground metrics and motion.balance; body_plan
    humanoid (a person or a humanoid race; biped is a two-legged animal such as a theropod) skips the animal leg rules
@@ -77,7 +78,7 @@ import math, json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, 'tools')
 sys.path.insert(0, os.path.dirname(HERE))
-from lowpoly import gltf_io, contract  # noqa: E402
+from lowpoly import clip_kinds, gltf_io, contract  # noqa: E402
 
 class UsageError(Exception):
     """a mistake in the command line or the inputs: reported as one line, exit code 2"""
@@ -374,16 +375,14 @@ def measure_life(model, A, spec, out):
     instant, a chain that does not run from the hips outward, bones that never move, a head fixed to the trunk, feet that
     never shift or that slide, a dead hold, mirrored limbs, and a gait without the body's rise and fall or, on a humanoid,
     the pelvis's turn and the shoulders' turn against it. Each measure is the worst clip of its kind, with that clip named"""
-    kinds = {c: 'idle' for c in (spec.get('standing_clips') or [])}
-    if spec.get('walk_clip'): kinds[spec['walk_clip']] = 'gait'
-    kinds.update(spec.get('clip_kinds') or {})
+    kinds = clip_kinds.spec_kinds(spec)
     a = [model]
     if kinds:
         kp = os.path.join(out, 'clip_kinds.json'); json.dump(kinds, open(kp, 'w', encoding='utf-8')); a += ['--kinds', kp]
     t = run_tool('motion_quality', *a)
     f = lambda x: None if x == 'nan' else float(x)
     keys = ('sync', 'order', 'static', 'head_travel', 'head_turn', 'trunk_turn', 'mass_x', 'mass_y', 'mass_z', 'feet_travel', 'feet_turn',
-            'hold', 'twin', 'loop', 'pelvis_yaw', 'pelvis_roll', 'counter', 'head_pitch', 'trunk_pitch', 'slide')
+            'hold', 'twin', 'loop', 'pelvis_yaw', 'pelvis_roll', 'counter', 'head_pitch', 'trunk_pitch', 'slide', 'pin')
     rows = []
     for l in re.findall(r'^clip \S+ \[\w+\]: sync .*$', t, re.M):
         g = re.match(r'clip (\S+) \[(\w+)\]: (.*)', l)
@@ -398,11 +397,15 @@ def measure_life(model, A, spec, out):
             w = pick(c, key=lambda x: x[0]); m['life.' + name] = round(w[0], 2); m['life.%s_clip' % name] = w[1]
 
     follow = lambda r: r['head_turn'] / r['trunk_turn'] if r['head_turn'] is not None and (r['trunk_turn'] or 0) > 10 else None
-    worst('sync_max', 'sync', max, ('action', 'gait'))
+    # a death is judged with the actions where the living rules still hold (nothing arriving at once, no bones that never
+    # move, no dead hold before the corpse's own, no mirrored twins) and on its own where they do not: its collapse runs from
+    # the part that fails, not from the hips outward (order), a head with no tone is not steadied by the neck (head_follow),
+    # its feet stay planted rather than stepping (feet_shift), and its feet are judged by the death's own pin and slide
+    worst('sync_max', 'sync', max, ('action', 'gait', 'death'))
     worst('order_min', 'order', min, ('action',))
-    worst('static_max', 'static', max, ('idle', 'gait', 'action'))
-    worst('hold_max', 'hold', max, ('idle', 'gait', 'action'))
-    worst('twin_max', 'twin', max, ('idle', 'action'))
+    worst('static_max', 'static', max, ('idle', 'gait', 'action', 'death'))
+    worst('hold_max', 'hold', max, ('idle', 'gait', 'action', 'death'))
+    worst('twin_max', 'twin', max, ('idle', 'action', 'death'))
     worst('action_head_travel_min', 'head_travel', min, ('action',))
     # the head against the upper trunk, where the trunk turns enough to tell: 0 a head fixed in space, 1 a head fixed to the chest
     worst('head_follow_min', None, min, ('action',), follow)
@@ -410,6 +413,8 @@ def measure_life(model, A, spec, out):
     # feet that never shift under a body that travels
     worst('action_feet_min', None, min, ('action',), lambda r: r['feet_travel'] if max(r['mass_x'], r['mass_z']) > 3 else None)
     worst('action_slide_max', 'slide', max, ('action',))
+    worst('death_slide_max', 'slide', max, ('death',))      # its own worst, so a death's slide is not hidden by a worse attack
+    worst('death_pin_max', 'pin', max, ('death',))
     worst('gait_bounce_min', 'mass_y', min, ('gait',))
     worst('gait_pelvis_yaw_min', 'pelvis_yaw', min, ('gait',))
     worst('gait_pelvis_roll_min', 'pelvis_roll', min, ('gait',))
@@ -417,24 +422,21 @@ def measure_life(model, A, spec, out):
     return m, t
 
 
-GAIT = re.compile(r'walk|trot|run|gallop|canter|bound|hop|swim|fly|crawl', re.I)
-
-
 def measure_legs(model, A, spec):
     """how the legs bend through the clips (lowpoly/tools/leg_bend_study.py): the narrowest ring of leg skin against the
     bind pose (linear blend skinning pinches a joint's ring as it folds), the most an edge along a leg stretches or
     shrinks, the frames a knee, elbow or hock bends backwards, and the most a pair of legs moves in lockstep in an action
-    clip (an attack, a roar: not the walk, a gait or a standing clip, where pairs move in phase or counterphase by design)"""
+    clip or a death (an attack, a roar, a collapse: not the walk, a gait or a standing clip, where pairs move in phase or
+    counterphase by design). A clip's kind is read as motion.* reads it (lowpoly/clip_kinds.py, with the spec's overrides)"""
     t = run_tool('leg_bend_study', model)
     rows = re.findall(r'^clip (\S+): ring ([\d.]+) \| stretch ([\d.]+)\.\.([\d.]+) \| hyperextended (\d+) \| lockstep (\S+)', t, re.M)
     if not rows: return {}, t
-    anims = A.get('anims') or {}
-    standing = set(spec.get('standing_clips') or [c for c in anims if c == A.get('idle') or re.search(r'idle|stand', c, re.I)])
-    walk = spec.get('walk_clip', 'walk')
+    kinds = clip_kinds.spec_kinds(spec)
+    if A.get('idle') and A['idle'] not in kinds: kinds[A['idle']] = 'idle'
     m = {'legs.ring_min': min(float(r[1]) for r in rows), 'legs.stretch_min': min(float(r[2]) for r in rows),
          'legs.stretch_max': max(float(r[3]) for r in rows), 'legs.hyperextended': sum(int(r[4]) for r in rows)}
     m['legs.ring_clip'] = min(rows, key=lambda r: float(r[1]))[0]
-    act = [(r[0], float(r[5])) for r in rows if r[5] != '-' and r[0] not in standing and r[0] != walk and not GAIT.search(r[0])]
+    act = [(r[0], float(r[5])) for r in rows if r[5] != '-' and clip_kinds.kind_of(r[0], kinds) in ('action', 'death')]
     if act:
         w = max(act, key=lambda r: r[1]); m['legs.lockstep_max'] = w[1]; m['legs.lockstep_clip'] = w[0]
     return m, t

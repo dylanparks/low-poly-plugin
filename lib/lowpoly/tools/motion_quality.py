@@ -2,9 +2,10 @@
 balance and joint check and still read as robotic: every joint on one timing curve, the head nailed in space, the feet
 nailed to the floor, the weight never moving, mirrored limbs moving as one, stretches where nothing moves at all.
 Usage: python -I motion_quality.py <model.gltf|.glb> [clip ...] [--kinds kinds.json] [--detail]
-  kinds.json, optional: {"clip name": "idle|gait|action"}; otherwise a clip's kind is read from its name (stand, idle,
-  breathe, rest, sleep, sit: idle; walk, run, trot, gallop, canter, jog, sprint, fly, swim, crawl: gait; anything else:
-  action). --detail lists every moving bone's range, peak time and lag.
+  kinds.json, optional: {"clip name": "idle|gait|action|death"}; otherwise a clip's kind is read from its name
+  (lowpoly/clip_kinds.py: death, dying, dead, die: death, read first; stand, idle, breathe, rest, sleep, sit: idle; walk,
+  run, trot, gallop, canter, jog, sprint, fly, swim, crawl: gait; anything else: action). --detail lists every moving
+  bone's range, peak time and lag.
 The legs, arms and head are read from the rig (lowpoly/rig_parts.py), not from bone names. Each clip is sampled 60 times a
 second (at least 48 samples) and posed as the viewer poses it. Per clip:
   - moving: a bone that carries skin and turns more than 2 degrees over the clip; static: one that turns less than 0.5 (the
@@ -21,7 +22,13 @@ second (at least 48 samples) and posed as the viewer poses it. Per clip:
   - feet: each ankle's travel and each foot's turn about the vertical; in an action clip, feet that neither travel nor
     turn are nailed. slide: the furthest a foot's lowest joint moves over the ground while it is down (within 0.6% of the
     height of its lowest point), not counted in a gait, which runs in place;
+  - pin (death clips): each leg whose foot starts on the ground, how far that foot's lowest joint moves over the ground
+    before the leg starts to fold (the hip or shoulder joint comes within 90% of its starting distance from the ankle).
+    A collapsing body keeps its feet where they stood until each leg gives way; a body rolled about its own middle swings
+    them across the ground first. Feet that start in the air (more than 2% of the height above where they stand in the
+    bind pose: a flyer) are not counted;
   - hold: the longest stretch in which no bone turns faster than 2 degrees a second and nothing translates (a dead hold);
+    in a death clip, the stillness that runs to the clip's end is the corpse's hold and is not counted;
   - twin: for each left-right pair of limbs, how alike their mirrored motion is (1: mirror images moving as one);
   - loop: for a clip whose last pose matches its first, the jump in speed across the join;
   - gait clips also: the pelvis's turn about the vertical (yaw), its side tilt (roll) and its pitch range; the upper
@@ -29,7 +36,7 @@ second (at least 48 samples) and posed as the viewer poses it. Per clip:
 Ends with one line per clip that lp check reads:
   clip <name> [<kind>]: sync <share> | order <share> | static <share> | head <travel %H> <turn deg> trunk <turn deg> |
       mass <x> <y> <z> %H | feet <travel %H> <turn deg> | hold <s> | twin <worst> | loop <jump> | pelvis <yaw> <roll> deg |
-      counter <corr> | headpitch <head> <trunk> | slide <%H>
+      counter <corr> | headpitch <head> <trunk> | slide <%H> | pin <%H>
 Standard library only."""
 import sys as _sys  # _usage_guard: too few arguments, or -h / --help, prints the usage above
 if __name__ == '__main__' and (len(_sys.argv) < 2 or _sys.argv[1] in ('-h', '--help')):
@@ -37,7 +44,7 @@ if __name__ == '__main__' and (len(_sys.argv) < 2 or _sys.argv[1] in ('-h', '--h
 import base64, json, math, os, re, struct, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(here)))
-from lowpoly import gltf_io, rig_parts  # noqa: E402
+from lowpoly import clip_kinds, gltf_io, rig_parts  # noqa: E402
 from lowpoly.spring_bake import decode_clip, sample, qmul, qrot, qconj  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
@@ -152,11 +159,7 @@ def yaw_roll_pitch(q):
 
 
 def kind_of(name):
-    if name in KINDS: return KINDS[name]
-    n = name.lower()
-    if re.search(r'stand|idle|breath|rest|sleep|sit|graze|perch|hover|spar|guard|stance|ready', n): return 'idle'
-    if re.search(r'walk|run|trot|gallop|canter|jog|sprint|fly|flap|glide|swim|crawl|slither|stalk|prowl', n): return 'gait'
-    return 'action'
+    return clip_kinds.kind_of(name, KINDS)
 
 
 def lag_of(a, b, dt, loop):
@@ -291,6 +294,18 @@ for clip, src in A['anims'].items():
                     if start is None: start = q_
                     slide = max(slide, math.hypot(q_[0] - start[0], q_[2] - start[2]) / H * 100)
                 else: start = None
+    # ---- a death's feet: pinned where they stood until their own leg starts to fold
+    pin = float('nan')
+    if kind == 'death' and legs:
+        for L in legs:
+            gp = [F[f][2][L['low']][1] for f in range(m)]
+            if gp[0][1] > J0[L['low']][1] + 0.02 * H: continue  # this foot starts in the air (a flyer): nothing to pin
+            reach = [math.dist(F[f][2][L['root']][1], F[f][2][L['ankle']][1]) for f in range(m)]
+            fold = next((f for f in range(m) if reach[f] < 0.9 * reach[0]), m)
+            pin = 0.0 if pin != pin else pin
+            for f in range(fold):
+                if gp[f][1] > gp[0][1] + 0.006 * H: break     # lifted off before the fold: from here it is not on the ground
+                pin = max(pin, math.hypot(gp[f][0] - gp[0][0], gp[f][2] - gp[0][2]) / H * 100)
     # ---- dead holds
     speed = []
     for f in range(m - (0 if loop else 1)):
@@ -300,6 +315,11 @@ for clip, src in A['anims'].items():
     run_ = best = 0
     for sp in speed + (speed if loop else []):
         run_ = run_ + 1 if sp < 2.0 else 0; best = max(best, run_)
+    if kind == 'death':                                       # a corpse holds still: the stillness that ends the clip is not a dead hold
+        run_ = best = 0
+        for sp in speed:
+            if sp < 2.0: run_ += 1
+            else: best = max(best, run_); run_ = 0
     hold = min(best, len(speed)) * dt
     jump = float('nan')
     if loop and len(speed) > 3:
@@ -340,8 +360,9 @@ for clip, src in A['anims'].items():
             print('      %-12s range %5.1f deg  peak %s' % (names[i], rng[i], ('%5.0f ms' % (peaks[i] * 1000)) if i in peaks else '(stride)'))
     print('   head travel %s %%H, turn %s deg; upper trunk turn %s deg; head pitch %s, trunk pitch %s' % (f2(hd[0]), f2(hd[1]), f2(hd[2]), f2(hpitch), f2(tpitch)))
     print('   mass: side %.2f, up %.2f, fore-aft %.2f %%H; feet: travel %.2f %%H, turn %.1f deg, slide %.2f %%H' % (mass + (ft_travel, ft_turn, slide)))
+    if kind == 'death': print('   death: feet moved %s %%H over the ground before their legs folded (pin)' % f2(pin))
     print('   dead hold %.2f s; twin %.2f; loop jump %s; pelvis yaw %.1f roll %.1f deg; counter %s' % (hold, twin, f2(jump), pyaw, proll, f2(counter)))
-    lines.append('clip %s [%s]: sync %s | order %s | static %.2f | head %s %s trunk %s | mass %.2f %.2f %.2f | feet %.2f %.1f | hold %.2f | twin %.2f | loop %s | pelvis %.1f %.1f | counter %s | headpitch %s %s | slide %.2f' % (
-        clip, kind, f2(sync), f2(order), len(static) / max(1, len(body)), f2(hd[0]), f2(hd[1]), f2(hd[2]), mass[0], mass[1], mass[2], ft_travel, ft_turn, hold, twin, f2(jump), pyaw, proll, f2(counter), f2(hpitch), f2(tpitch), slide))
+    lines.append('clip %s [%s]: sync %s | order %s | static %.2f | head %s %s trunk %s | mass %.2f %.2f %.2f | feet %.2f %.1f | hold %.2f | twin %.2f | loop %s | pelvis %.1f %.1f | counter %s | headpitch %s %s | slide %.2f | pin %s' % (
+        clip, kind, f2(sync), f2(order), len(static) / max(1, len(body)), f2(hd[0]), f2(hd[1]), f2(hd[2]), mass[0], mass[1], mass[2], ft_travel, ft_turn, hold, twin, f2(jump), pyaw, proll, f2(counter), f2(hpitch), f2(tpitch), slide, f2(pin)))
 print()
 for l in lines: print(l)
