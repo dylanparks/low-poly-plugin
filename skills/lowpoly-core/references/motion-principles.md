@@ -325,7 +325,7 @@ spar, guard, stance...; walk, run, trot, fly, swim...; anything else is an actio
 | motion.head_follow, motion.head_fixed | the head's turn over the upper trunk's, where the trunk turns over 10 degrees | 0.2 to 0.95 | action |
 | motion.head_travel | how far the head's joint travels | at least 1.5% of height | action |
 | motion.feet_shift | a foot's travel where the body's mass travels over 3% of height | at least 1% of height | action |
-| motion.action_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | action |
+| motion.action_slide | slide of the lowest foot bone while it is on the ground (on the floor: a foot in the air, a flyer's or one kicking on its back, never counts) | at most 1.5% of height | action |
 | motion.death_pin | how far a foot that starts on the ground moves before its own leg starts to fold (hip or shoulder within 90% of its starting reach to the ankle) | at most 1.5% of height | death |
 | motion.death_slide | slide of the lowest foot bone while it is on the ground | at most 1.5% of height | death |
 | motion.death_length | the main death clip's length | the game's band for the spec's level, else fodder 0.5-1.0 s, elite 1.2-1.6, boss 2-3 | death |

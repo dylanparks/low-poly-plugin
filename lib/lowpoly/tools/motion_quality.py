@@ -21,7 +21,9 @@ second (at least 48 samples) and posed as the viewer poses it. Per clip:
   - mass: the travel of the skin's mean point (a centre-of-mass proxy) sideways, up and down, and fore and aft;
   - feet: each ankle's travel and each foot's turn about the vertical; in an action clip, feet that neither travel nor
     turn are nailed. slide: the furthest a foot's lowest joint moves over the ground while it is down (within 0.6% of the
-    height of its lowest point), not counted in a gait, which runs in place;
+    height of its lowest point, and on the floor: within the foot's own sole depth and 2% of the height of the bind pose's
+    lowest point, so a foot kicking in the air, an insect on its back, never counts), not counted in a gait, which runs in
+    place;
   - pin (death clips): each leg whose foot starts on the ground, how far that foot's lowest joint moves over the ground
     before the leg starts to fold (the hip or shoulder joint comes within 90% of its starting distance from the ankle).
     A collapsing body keeps its feet where they stood until each leg gives way; a body rolled about its own middle swings
@@ -102,6 +104,10 @@ for L in legs:
     lowj = min(sub(L['ankle']), key=lambda b: J0[b][1]); top = lowj if parent(lowj) in (None, L['ankle']) or lowj == L['ankle'] else parent(lowj)
     for b in sub(top): hand_of[b] = top
     L['foot'] = top; L['low'] = lowj
+# how far each foot's sole hangs below its lowest joint in the bind pose: a foot touches the ground when its lowest joint is
+# within that much (and 2% of the height) of the bind pose's floor, so a foot kicking in the air is never "down"
+for L, fc in zip(legs, rig_parts.foot_corners(R) or []):
+    L['sole'] = J0[L['low']][1] - min((C[c][1] for c in fc), default=J0[L['low']][1])
 # the pelvis: the legs' common parent (else the rig's root); the upper trunk: the last bone the head and the arms share
 def midline_above(b):
     p = parent(b)
@@ -289,8 +295,9 @@ for clip, src in A['anims'].items():
         ft_turn = max(ft_turn, max(abs((y - yw[0] + 180) % 360 - 180) for y in yw))
         if kind != 'gait':                                    # a gait runs in place: its feet are meant to travel
             gp = [F[f][2][L['low']][1] for f in range(m)]; y0 = min(q_[1] for q_ in gp); start = None
+            floor = R['ymin'] + L.get('sole', 0.0) + 0.02 * H         # above this the foot is in the air, whatever it does
             for q_ in gp + [None]:
-                if q_ is not None and q_[1] < y0 + 0.006 * H:
+                if q_ is not None and q_[1] < y0 + 0.006 * H and q_[1] < floor:
                     if start is None: start = q_
                     slide = max(slide, math.hypot(q_[0] - start[0], q_[2] - start[2]) / H * 100)
                 else: start = None

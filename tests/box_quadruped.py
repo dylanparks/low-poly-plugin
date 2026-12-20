@@ -19,9 +19,10 @@ for side, x in (('l', 0.15), ('r', -0.15)):
 IDENT = (0.0, 0.0, 0.0, 1.0)
 
 
-def local(i):
-    p = PARENT[i]; j = JOINT[BONES[i]]
-    return j if p is None else tuple(a - b for a, b in zip(j, JOINT[BONES[p]]))
+def local(i, rig=None):
+    bones, parent, joint = (rig or (BONES, PARENT, JOINT))[:3]
+    p = parent[i]; j = joint[bones[i]]
+    return j if p is None else tuple(a - b for a, b in zip(j, joint[bones[p]]))
 
 
 def box(lo, hi):
@@ -44,15 +45,18 @@ def boxes():
     return out
 
 
-def write(path, clips, dur=1.2, samples=25):
-    """clips: {name: fn(u) -> {bone name: (rotation or None, position or None)}}"""
-    nb = len(BONES)
+def write(path, clips, dur=1.2, samples=25, rig=None):
+    """clips: {name: fn(u) -> {bone name: (rotation or None, position or None)}}; rig: (bones, parents, joints, boxes) for
+    another body than the quadruped's"""
+    rig = rig or (BONES, PARENT, JOINT, boxes)
+    BONES_, PARENT_, JOINT_, boxes_ = rig
+    nb = len(BONES_)
     rest = []; inv = []
     for i in range(nb):
-        rest += list(IDENT) + list(local(i)); inv += list(IDENT) + [-c for c in JOINT[BONES[i]]]
+        rest += list(IDENT) + list(local(i, rig)); inv += list(IDENT) + [-c for c in JOINT_[BONES_[i]]]
     corners = []; tris = []
-    for name, (v, f) in boxes():
-        b = BONES.index(name); base = len(corners)
+    for name, (v, f) in boxes_():
+        b = BONES_.index(name); base = len(corners)
         for p in v: corners.append(p + (0.0, 1.0, 0.0, 0.5, 0.5, 1.0, 0.0, 0.0, 0.0, float(b), 0.0, 0.0, 0.0))
         tris += [tuple(base + k for k in t) for t in f]
     vraw = b''.join(struct.pack('<16f', *c) for c in corners)
@@ -64,11 +68,11 @@ def write(path, clips, dur=1.2, samples=25):
         for i in range(nb):
             rk, pk = [], []
             for k, fr in enumerate(frames):
-                u = k / (samples - 1); r, p = fr.get(BONES[i], (None, None))
-                rk.append((u,) + tuple(r or IDENT)); pk.append((u,) + tuple(p or local(i)))
+                u = k / (samples - 1); r, p = fr.get(BONES_[i], (None, None))
+                rk.append((u,) + tuple(r or IDENT)); pk.append((u,) + tuple(p or local(i, rig)))
             keys.append((rk, pk))
         anims[name] = {'d': dur, 'k': encode_clip(keys)}
-    A = {'id': 'box', 'name': 'box quadruped', 'tex': [''], 'bones': BONES, 'parent': [p if p is not None else -1 for p in PARENT],
+    A = {'id': 'box', 'name': 'box model', 'tex': [''], 'bones': BONES_, 'parent': [p if p is not None else -1 for p in PARENT_],
          'rest': rest, 'inv': inv, 'anims': anims, 'idle': '',
          'subs': [{'v': base64.b64encode(vraw).decode(), 'i': base64.b64encode(iraw).decode(), 'r': [[0, 0, len(tris)]]}]}
     gltf_io.write_gltf(A, path)

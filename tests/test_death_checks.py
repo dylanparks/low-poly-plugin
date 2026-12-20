@@ -158,5 +158,58 @@ class DeathLength(unittest.TestCase):
         self.assertEqual(r['status'], 'skip')
 
 
+def run_mq(model):
+    out = subprocess.run([sys.executable, '-I', os.path.join(LIB, 'lowpoly', 'tools', 'motion_quality.py'), model],
+                         capture_output=True, text=True)
+    text = out.stdout + out.stderr
+    rows = {n: dict(kind=k, slide=float(re.search(r'slide ([\d.]+)', r).group(1)))
+            for n, k, r in re.findall(r'^clip (\S+) \[(\w+)\]: (.*)$', text, re.M)}
+    return text, rows
+
+
+class HoverRig(unittest.TestCase):
+    """an insect bound in a hover: its abdomen lowest, its legs dangling. The legs are read from the rig all the same, and a
+    foot kicking in the air (the insect dead on its back) is not sliding, while a foot dragged over the floor is"""
+    @classmethod
+    def setUpClass(cls):
+        import box_insect as bi
+        cls.tmp = tempfile.mkdtemp()
+
+        def kicks(u):
+            d = {'root': (bq.qz(math.pi * bq.ramp(u, 0.0, 0.5)), (0.0, 0.8 - 0.62 * bq.ramp(u, 0.0, 0.5), 0.0))}
+            for n in '123':
+                for s in 'LR':
+                    d['leg%s_tib_%s' % (n, s)] = (bq.qx(0.8 * math.sin(2 * math.pi * 3 * u + int(n))), None)
+                    d['leg%s_fem_%s' % (n, s)] = (None, None)
+            return d
+
+        def drag(u):
+            return {'root': (None, (0.25 * u, 0.8 - 0.33, 0.0))}       # landed, feet on the floor, dragged sideways
+        cls.model = bq.write(os.path.join(cls.tmp, 'insect.gltf'), {'death': kicks, 'shove': drag}, dur=1.2, rig=bi.RIG)
+        cls.text, cls.rows = run_mq(cls.model)
+
+    def test_legs_found(self):
+        self.assertIn('6 legs', self.text)
+
+    def test_air_kicks_are_not_a_slide(self):
+        self.assertLess(self.rows['death']['slide'], 0.5)
+
+    def test_dragged_feet_still_slide(self):
+        self.assertGreater(self.rows['shove']['slide'], 1.5)
+
+
+@unittest.skipUnless(os.environ.get('LOWPOLY_SKEWERWING_DIR'), 'set LOWPOLY_SKEWERWING_DIR to a Skewerwing checkout to run')
+class RealHoverRigs(unittest.TestCase):
+    """the same on real hover-bound insect rigs, read from a checkout that is not part of this repo"""
+    def test_rigs(self):
+        import glob
+        files = sorted(glob.glob(os.path.join(os.environ['LOWPOLY_SKEWERWING_DIR'], '*', '*.gltf')))
+        self.assertTrue(files)
+        for f in files:
+            text, rows = run_mq(f)
+            self.assertIn('6 legs', text, f)
+            self.assertLess(rows['death']['slide'], 1.5, f)
+
+
 if __name__ == '__main__':
     unittest.main()

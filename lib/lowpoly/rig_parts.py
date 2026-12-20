@@ -9,6 +9,9 @@ agent trial bent their models to suit those rules. This module reads the same pa
   limbs  A limb's top bone is one whose chain reaches the ground on one side only, while its parent's chain reaches both
          sides (the hips over two hind legs, the chest over two forelegs, a scorpion's body over eight legs). A chain reaches
          the ground where the skin its bones carry touches it (not where a joint is: a sprawling ankle stands high).
+         A rig bound in a hover (an insect with its abdomen lowest and its legs dangling) has legs that touch nothing: there
+         a leg is a mirrored chain of three or more bones off the midline that drops at least 15% of the height, taken when
+         no limb reaches the ground, or when it hangs from the same bone as one that does (rule 'hanging').
   feet   In each limb, the ankle is the lowest joint of the chain that stands clear of the ground (above 8% of the height):
          toe and paw joints lying on the ground are part of the foot below it. The foot is the ankle bone and everything
          below it, so a knee, however low, belongs to the leg.
@@ -100,7 +103,33 @@ def parts(A, V):
         while k > 1 and not any(b in set(sub(chain[k])) for b in owner): k -= 1
         ankle = chain[k]
         limbs.append({'root': r, 'side': 1 if J[r][0] > 0 else -1, 'ankle': ankle, 'bones': set(sub(r)),
-                      'foot_bones': set(sub(ankle))})
+                      'foot_bones': set(sub(ankle)), 'rule': 'ground'})
+    # legs that hang in the bind pose: a flyer bound in a hover (its abdomen lowest, its legs dangling) or a creature with
+    # only some legs reaching the ground. A hanging leg is a chain of three or more bones, off the midline, whose parent is
+    # on the midline, that drops at least 15% of the height from its root to its tip and has a mirror twin on the other side.
+    # It is a limb when the rig shows no grounded limb at all, or when it hangs from the same bone as a grounded one (an
+    # insect whose back legs alone reach the ground: its other legs are legs too). Wings (one or two bones, spread level),
+    # fangs and tails (on the midline) are not
+    found = {l['root'] for l in limbs}; girdle = {parent(l['root']) for l in limbs}
+    def hanging(r):
+        p = parent(r)
+        if p is None or abs(J[r][0]) < 0.01 * H or abs(J[p][0]) >= 0.01 * H: return None
+        chain, i = [r], r
+        while kids[i]:
+            i = min(kids[i], key=lambda k: min(J[b][1] for b in sub(k))); chain.append(i)
+        if len(chain) < 3 or J[r][1] - J[chain[-1]][1] < 0.15 * H: return None
+        return chain
+    hang = {r: c for r in range(nb) if r not in found for c in [hanging(r)] if c}
+    def twin(r):
+        return any(abs(J[k][0] + J[r][0]) < 0.02 * H and abs(J[k][1] - J[r][1]) < 0.02 * H and abs(J[k][2] - J[r][2]) < 0.02 * H
+                   for k in list(hang) + list(found) if k != r)
+    for r, chain in sorted(hang.items()):
+        if not twin(r) or (found and parent(r) not in girdle): continue
+        if any(r in sub(k) for k in hang if k != r): continue     # a chain inside another hanging chain
+        k = len(chain) - 1                                        # the ankle: the last joint whose bone carries skin
+        while k > 1 and not any(b in set(sub(chain[k])) for b in owner): k -= 1
+        limbs.append({'root': r, 'side': 1 if J[r][0] > 0 else -1, 'ankle': chain[k], 'bones': set(sub(r)),
+                      'foot_bones': set(sub(chain[k])), 'rule': 'hanging'})
     limb_bones = set().union(*(l['bones'] for l in limbs)) if limbs else set()
     # the head: a midline bone outside the limbs that carries skin, the furthest forward by its vertices' mean
     cen = {}
