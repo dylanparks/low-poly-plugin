@@ -1,6 +1,6 @@
 ---
 name: lowpoly-core
-description: The shared method for building or critiquing any low-poly, game-ready 3D model (an animal, a creature, a character) in the style of late-90s/early-2000s RPGs. Use whenever a low-poly model is generated in code, built from photos or a description, textured, rigged, animated or reviewed, before any skill for one kind of model (load lowpoly-animals after it for animals, lowpoly-characters for people and humanoid races). Covers the reference set and measuring the model against it in every view, budgets scaled to size and camera distance, one-skin topology (holes and bridges, rings at landmarks, winding, normals, bind pose), rigs and skin weights, the painted mirrored texture (continuity and seams, density, stretched faces, lighting judged as the engine shades it), docile against hostile temperament, secondary motion and parts crossing in motion, the lp check pipeline, and the failures that recur in every build.
+description: The shared method for building or critiquing any low-poly, game-ready 3D model (an animal, a creature, a character) in the style of late-90s/early-2000s RPGs. Use whenever a low-poly model is generated in code, built from photos or a description, textured, rigged, animated or reviewed, before any skill for one kind of model (load lowpoly-animals after it for animals, lowpoly-characters for people and humanoid races). Covers the reference set and measuring the model against it in every view, budgets scaled to size and camera distance, one-skin topology (holes and bridges, rings at landmarks, winding, normals, bind pose), rigs and skin weights, the painted mirrored texture (continuity and seams, density, stretched faces, lighting judged as the engine shades it), docile against hostile temperament, researching a clip's real motion before building it (deaths, hit reactions, falls), secondary motion and parts crossing in motion, the lp check pipeline, and the failures that recur in every build.
 ---
 
 # Low-poly game models: the shared method (late-90s RPG style)
@@ -24,7 +24,7 @@ model, texture or file of that game is part of this skill. Where a rule rests on
 | `references/measuring.md` | turning the request into search subjects (colour words, fantasy parts), the overlay, `lp overlay`, using the reference set, filling gaps from the wider web, dead-on views measured densely, every view needing a reference, re-measuring after a change |
 | `references/texture-method.md` | continuity and seams, the engine's lights, texel density, faces the projection stretches, limb detail on large models, pale surfaces painted as form |
 | `references/temperament.md` | docile against hostile: what makes a model read as threatening (eyes, mouth, silhouette, motion) |
-| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), the build order, numbers for idles, gaits and strikes, the liveliness checks |
+| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), researching a clip's real motion before building it, the build order, numbers for idles, gaits, strikes and deaths, the liveliness checks |
 | `references/common-failures.md` | failures that are not about one kind of model, and the habits that catch them |
 | `references/contracts.md` | style contracts: shared profiles (style, muzzle and eye kinds, species, colour), parts with budgets, `lp contract`, the parts.* checks |
 
@@ -133,7 +133,7 @@ request into search subjects"). Then gather the set; nothing below starts withou
 | **Skeleton** | Side, front (or rear) and top, plus the special parts: the skull, a foot, a hand or wing | The joints, the bone lengths, the stance and the widths of the skull, ribcage, pelvis and tail |
 | **Muscle** and the outline over the skeleton | The same views: an anatomy plate, a muscle reconstruction, or life art with the skeleton showing through | How deep and how wide the muscle makes each part. Where the outline stands far from the bones, muscle fills it |
 | **The outside** | Photos or art of the subject in several poses, and close-ups of each surface region | The surface, colours, markings, the head and the extremities |
-| **Motion** | Footage or a frame sheet | The animation (§6) |
+| **Motion** | Footage or a frame sheet; for a death, a hit reaction, a fall or any clip without measured numbers, a written study of the real event | The animation (§6) |
 
 Where to look: public-domain anatomy plates drawn for artists (on Wikimedia Commons) cover many subjects in side and front
 views, skeleton and muscle together. A plate of a close relative stands in when the subject has none: say so, and let the
@@ -290,6 +290,11 @@ The texture does most of the work.
 ## 6. Motion: checks every clip needs
 
 The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for any model:
+- **Research the real motion before building a clip the plugin has no numbers for** (a death, a hit reaction, a fall,
+  getting up, a species' own attack): name the real event and the animals that stand in for it, find footage and
+  measured accounts, and write the beat sheet (order, timing, what stays on the ground, the end pose, the length per tier)
+  before the first key (`references/motion-principles.md`, "Research the motion before you build it"; the findings for
+  deaths are under "Death"). The first quadruped death built from an idea of one went down front first and slid its feet.
 - **Compare against frame-by-frame reference,** then check in code: render the clip at the footage's phases as silhouettes
   (`walk_sheet.py`) and compare contact, the limbs' outlines, how the joints fold and the head's carriage. Numbers in range
   don't prove the shapes are right.
@@ -317,7 +322,8 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
   a head steadied by the neck, an overshoot and settle after a fast move, and left and right on their own timing
   (`lib/lowpoly/animate.py`). `lp check` warns on the measurable signs (`motion_quality.py`): motion.sync, motion.order,
   motion.static, motion.hold, motion.twin, motion.head_follow, motion.head_fixed, motion.head_travel, motion.feet_shift,
-  motion.action_slide, motion.gait_bounce and, for humanoids, motion.pelvis_yaw, motion.pelvis_roll and motion.counter.
+  motion.action_slide, motion.death_pin, motion.death_slide, motion.death_length, motion.gait_bounce and, for humanoids, motion.pelvis_yaw,
+  motion.pelvis_roll and motion.counter.
 
 ## 7. Checklist (before calling it done)
 
@@ -341,9 +347,11 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
       in range; colours judged under the engine's lights and confirmed in the viewer (§5).
 - [ ] Every clip checked for crossings (each one a crease or a contact, none a part through a part); standing clips
       balanced; motion compared with reference frames (§6).
+- [ ] Every clip without measured numbers here (a death, a hit reaction, a fall) was researched first: its beat sheet,
+      sources and style choices are in the build's notes, and the clip was compared with it (§6).
 - [ ] No joint bent backwards, no joint ring pinched or band of skin stretched, paired limbs independent in action clips (§6).
 - [ ] Every clip built from the ground up and viewed as a contact sheet and in motion: nothing arriving all at once, the
-      weight shifting before the feet, the head following the trunk, no twins, no dead hold; each liveliness warning
+      weight shifting before the feet, the head following the trunk, no twins, no dead hold (a death's still end aside); each liveliness warning
       fixed or explained (§6, `references/motion-principles.md`).
 - [ ] Seen at game distance from a 3/4 angle, the subject is obvious without labels.
 

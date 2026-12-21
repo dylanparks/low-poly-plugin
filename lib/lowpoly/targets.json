@@ -673,7 +673,7 @@
    "measure": "life.hold_max",
    "max": 0.15,
    "level": "warn",
-   "note": "the longest stretch, seconds, in which nothing moves at all: a held pose keeps drifting (a moving hold)",
+   "note": "the longest stretch, seconds, in which nothing moves at all: a held pose keeps drifting (a moving hold); in a death, the corpse's stillness that runs to the clip's end is not counted (a death ends still), but a stop before it is",
    "ref": "lowpoly-core/references/motion-principles.md"
   },
   {
@@ -727,8 +727,49 @@
    "measure": "life.action_slide_max",
    "max": 1.5,
    "level": "warn",
-   "note": "how far the lowest foot bone slides while it stays on the ground in an action clip, % of the height: a planted foot pivots on the spot; it does not skate. A first punch's feet swung with the pelvis; rebuilt 0.5. A pounce that drags its paws back to the start reads high (a mountain lion's 17.8)",
+   "note": "how far the lowest foot bone slides while it stays on the ground in an action clip, % of the height: a planted foot pivots on the spot; it does not skate. A first punch's feet swung with the pelvis; rebuilt 0.5. A pounce that drags its paws back to the start reads high (a mountain lion's 17.8). Deaths are judged on their own (motion.death_slide, motion.death_pin), so a sliding death is not hidden behind a worse attack. A foot counts only on the floor (within its sole's depth and 2% of the height of the bind pose's lowest point): a flyer's feet in the air, or an insect's kicking on its back, are not sliding (a hovering giant bat's attack once read 29.7)",
    "ref": "lowpoly-core/references/motion-principles.md"
+  },
+  {
+   "id": "motion.death_pin",
+   "stage": "motion",
+   "measure": "life.death_pin_max",
+   "max": 1.5,
+   "level": "warn",
+   "note": "how far a foot moves over the ground in a death clip before its own leg starts to fold (hip or shoulder within 90% of its starting reach to the ankle), % of the height, the worst death: a collapsing body keeps each foot where it stood until that leg gives way, and turns about where it touches the ground, not about its root. A death that rolls the body about its middle swings the feet across the ground first. Feet that start in the air (a flyer) are not counted",
+   "ref": "lowpoly-core/references/motion-principles.md"
+  },
+  {
+   "id": "motion.death_slide",
+   "stage": "motion",
+   "measure": "life.death_slide_max",
+   "max": 1.5,
+   "level": "warn",
+   "note": "how far the lowest foot bone slides while it stays on the ground in a death clip, % of the height, the worst death (the same measure as motion.action_slide, judged on deaths alone): a foot left on the ground as the body falls drags only if the body pulls it. A foot counts only on the floor (within its sole's depth and 2% of the height of the bind pose's lowest point): a flyer's feet in the air, or an insect's kicking on its back, are not sliding (a hovering giant bat's attack once read 29.7)",
+   "ref": "lowpoly-core/references/motion-principles.md"
+  },
+  {
+   "id": "motion.death_length",
+   "stage": "motion",
+   "measure": "life.death_length",
+   "roles": {
+    "fodder": [
+     0.5,
+     1.0
+    ],
+    "elite": [
+     1.2,
+     1.6
+    ],
+    "boss": [
+     2.0,
+     3.0
+    ]
+   },
+   "level": "warn",
+   "note": "the main death clip's length, seconds, against the spec's role, so every creature of one role dies in about the same time and the time steps up between roles: fodder 0.5-1.0 (throwaway sprite deaths run 0.33-0.5 s; 3D needs a little longer to sell weight), elite 1.2-1.6 (room for one extra beat), boss 2-3 plus effects (a long death is a reward kept for special kills). No studio publishes these for horde games: they are starting points from craft sources, and a game sets its own: a levels file shared by all its creatures (the spec's \"levels\" and \"level\") gives each game level one band, used in place of the role's, and a boss (\"role\": \"boss\") takes the boss band whatever its level (the file's \"boss\" entry, else 2-3), and lp notes a level whose band does not step up from the one below. Skipped without a level or a role",
+   "ref": "lowpoly-core/references/motion-principles.md",
+   "levels_key": "death_length"
   },
   {
    "id": "motion.gait_bounce",

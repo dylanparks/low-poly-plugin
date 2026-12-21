@@ -76,7 +76,7 @@ Each agent preloads only the references for its stage (the `skills` field), work
 | `anatomy-measurer` | §1, `proportions.md` | Read, `lp overlay` | the joint and proportion tables in `spec.json` | every joint and width has a source and a value |
 | `mesh-builder` | §2-§5, `feet.md`, `heads.md` | Read, Edit (`spec.json` and the species' custom code only), `lp build`, `lp check` | the geometry and rig parts of the spec | the mesh and rig checks pass |
 | `texture-painter` | §7, `texture.md`, `skin-types.md` | Read, Edit (the texture part of the spec), `lp build`, `lp check`, `lp render` | colours, form lines, flow regions, skin regions | the texture checks pass, and the renders were looked at |
-| `rig-animator` | §8, `locomotion.md` | Read, Edit (the motion part of the spec), `lp build`, `lp check` | the gait settings | the motion checks pass |
+| `rig-animator` | §8, `locomotion.md`, `motion-principles.md` | Read, Edit (the motion part of the spec), WebSearch and web reading for clips with no measured numbers, `lp build`, `lp check` | the gait settings; for a death, a hit reaction or a fall, the beat sheet from the real motion, with its sources, before the clip | the motion checks pass, and every clip without measured numbers has a sourced beat sheet it was built from |
 | `qa-reviewer` | the checklist and common failures | Read, `lp check --stage all`, `lp render`; **no Edit or Write** | `review.md`: the failed checks, plus what the pictures show that the numbers don't | always runs last, and hands the findings back |
 
 **Why separate agents help:**
@@ -147,7 +147,10 @@ apart by the subagent's name.
   `stand_study.py`). It fails a T. rex whose standing clips kept the bind pose's feet (-1.28), and passes the fixed one (0.74),
   the fox (0.96), the cat (0.99) and the measured bear's idle. 40 checks in all. Later: where the hind legs are widest from the front (`limb_widths.py`: `limbs.hind_peak`,
   `limbs.hind_knee`, warnings), after the T. rex and the fox were both built with the mass at the knee. 42 checks. Later still: the measuring overlay against the builder's references (`measure_overlay.py`:
-  `overlay.landmarks`, `overlay.outline`, warnings), after the agent trial. 44 checks. Since then (2026-11-22 to 23), from the bat, alicorn and housecat rounds: `mesh.loose`, `motion.crossings`, `texture.limb_detail` and `texture.limb_brightness`, `refs.views`, `refs.parts` and `refs.detail`, with the spec's `cards`, `eyes: glow`, `ref_parts` and `hero`, and flyers skipping the standing checks. 51 checks.
+  `overlay.landmarks`, `overlay.outline`, warnings), after the agent trial. 44 checks. Since then (2026-11-22 to 23), from the bat, alicorn and housecat rounds: `mesh.loose`, `motion.crossings`, `texture.limb_detail` and `texture.limb_brightness`, `refs.views`, `refs.parts` and `refs.detail`, with the spec's `cards`, `eyes: glow`, `ref_parts` and `hero`, and flyers skipping the standing checks. 51 checks. On 2026-12-20, after a researched wolf death showed its feet
+  sliding 16% of its height as the body rolled about its middle: death clips read as their own kind
+  (`lib/lowpoly/clip_kinds.py`), `motion.death_pin`, `motion.death_slide` and `motion.death_length` (warnings; the length judged against
+  a game's shared levels file or the spec's role), and a death's still end left out of `motion.hold`. 94 checks.
 - **What the spec must give:** the eye's texel position (and its half-width and half-height for an almond eye). Without it
   the eye checks are skipped, never guessed. A wrong position silently measures fur, so phase 2 should derive it from
   the build.
