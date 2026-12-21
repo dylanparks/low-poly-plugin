@@ -134,6 +134,25 @@ the drawn-back hand closes to about 117 degrees where the others reach 127-132) 
 the thin build tucks 2 degrees closer. The feet, legs, trunk, head and timing are untouched. Write the offsets once (a
 table per build) and apply them to every fighting arm pose, so a new attack gets its variants for free.
 
+**The push-out is a clearance, not a fixed turn.** A muscled arm moves out because the lats and the chest are in its way,
+so it needs the push only as far as its own pose leaves it near the trunk. Fade the build's push-out with how far the
+pose's own upper arm already stands out from straight down (in the body's front view): the whole push for an arm that
+hangs, none once the arm is clear. Added in full to every pose, a push sized for hanging arms stacks on stances whose
+arms are already out and on arms raised overhead, where no lat is near:
+- **Measured.** On a heavy dual-wield stance, upper arms 37 degrees out on the average body, a constant push (sized
+  so the muscular arms cleared the lats when hanging) put the muscular arms 20 degrees further out. The fists were
+  69 cm apart against 49, and the stance read as too wide. Fading the push from 15 degrees out (full) to 45 (none)
+  brought it to 5 degrees further out, the fists 59 cm apart.
+- **What it cost.** The upper arm's lower half stayed 2.5 cm off the trunk (5.5 on the average body). The muscular
+  idle's main-skin crossings went 14 -> 26, all at the armpit's hollow where the lat meets the arm's root. The worst
+  clip of the set barely moved (56 -> 57).
+- **What didn't help.** Pulling the arm back instead of out, raising or protracting the clavicle, and an armpit
+  helper that pressed harder with muscle. Each left the armpit crossings where they were or made them worse.
+- **Keep the thin build's tuck as it is.** It's small, and a thin arm has no bulk to clear.
+- **Check it per stance.** Measure the upper arm's out-angle and the fists' spread on each body, next to the arm-to-trunk
+  gap and `self_cross` on the muscular body, so a clearance that's too small shows up as crossings and one that's too
+  big shows up as width.
+
 ## A combat stance, and the attack from it
 
 Moves start from the pose they belong to. A fighter does not punch from hanging arms: the character has a combat-ready

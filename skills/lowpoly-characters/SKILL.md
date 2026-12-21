@@ -219,6 +219,7 @@ Run lowpoly-core's checklist first (§7 there); then:
 | A slot between the chest and the hanging arm, or a notch at the back of the armpit | the folds' points, built in the A-pose and part on the arm, swung inside the torso as the arm came down | place and weight them for the arm hanging; judge standing |
 | The shoulder a straight slope into a square corner | the deltoid's top swung down with the arm; the upper arm as wide as the deltoid | the cap's top on the clavicle; the upper arm's outside in |
 | A slit at the rear deltoid on a bodybuilder | the back grown deeper than the deltoid | the rear deltoid back with muscle; shared offsets fading with muscle |
+| A muscled character's arms far wider than the average body's in an arms-out stance | the build's arm push-out added in full to a pose whose arms already stand clear of the trunk | fade the push-out with the pose's own out-angle (`references/joints-and-motion.md`, blend spaces) |
 | The eyes' whites or a pale rim tinted by the skin tone | the eye's opening inside the skin mask, or left out to the lid's edge | the mask cut in from the lids by a texel |
 | A peach or pink edge where skin meets cloth on dark tones | part-masked texels keeping the painted pale skin | unmix in the viewer; masks raised to the paint's skin share |
 | Salmon skin on surfaces facing up | the viewer's light past full brightness, clipped per channel | scale the colour whole; bake shade where the light runs hot |
