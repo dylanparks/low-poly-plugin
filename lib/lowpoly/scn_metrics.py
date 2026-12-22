@@ -17,11 +17,11 @@ WHAT THE NUMBERS ARE
   texture: clear (alpha 0), fringe (partly transparent), of all texels; hue (weighted by saturation), saturation, value: means over alpha >= 128;
     matte_off (distance, 0 to 441, of the clear texels' colour from the visible mean)
 Numbers inside their range say a piece is not absurd. They never say it looks right."""
-import colorsys, math, os, statistics, sys
+import colorsys, math, os, statistics, struct, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw  # noqa: E402
-from lowpoly import gltf_io, scenery, scn_render, scn_textures  # noqa: E402
+from lowpoly import fx, gltf_io, scenery, scn_render, scn_textures  # noqa: E402
 from lowpoly.fx import _sub, _cross, _len  # noqa: E402
 from lowpoly.fx_metrics import _off  # noqa: E402
 
@@ -155,7 +155,10 @@ def seeds(M, tex, size=90):
 
 def _model(path):
     """a static glTF as (mesh, image, cutoff, surface, extras)"""
-    S = gltf_io.read_scene(path); m = gltf_io.scene_flat(S); mats = S['materials']; k = mats[m['M'][0]] if mats and m['M'] and m['M'][0] is not None else {}; im = Image.open(k['png']).convert('RGBA') if k.get('png') else Image.new('RGBA', (8, 8), (150, 150, 150, 255))
+    try: S = gltf_io.read_scene(path); m = gltf_io.scene_flat(S)
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, struct.error) as e: raise fx.FxError('could not read %s as glTF: %s' % (path, e or type(e).__name__))
+    if not m['T']: raise fx.FxError('%s has no triangles' % path)
+    mats = S['materials']; k = mats[m['M'][0]] if mats and m['M'] and m['M'][0] is not None else {}; im = Image.open(k['png']).convert('RGBA') if k.get('png') else Image.new('RGBA', (8, 8), (150, 150, 150, 255))
     e = ((S.get('extras') or {}).get('lowpoly') or {}).get('scenery') or {}
     return m, im, k.get('alphaCutoff', 0.5), {'MASK': 'mask', 'BLEND': 'blend'}.get(k.get('alphaMode'), 'opaque'), e, len(set(m['M']))
 
@@ -181,7 +184,7 @@ def gather(what, n=12, set=None, spec=None):
     """what the scn.* checks read. *_off: how far outside its range, as a factor (1 = inside)"""
     F = measure(what, n, set); d = None
     if isinstance(what, str) and what.lower().endswith(('.gltf', '.glb')):
-        kind, style = (spec or {}).get('kind') or F['kind'] or 'prop', (spec or {}).get('style') or F['style'] or 'classic'; rg = scenery._merged({'kind': kind, 'style': style})[1]['ranges']; flags = (spec or {}).get('flags') or []
+        kind, style = (spec or {}).get('kind') or F['kind'] or 'prop', (spec or {}).get('style') or F['style'] or scenery.SPECIES['style'][1]; rg = scenery._merged({'kind': kind, 'style': style})[1]['ranges']; flags = (spec or {}).get('flags') or []
     else:
         d, info = scenery.resolve(scenery.load(what) if isinstance(what, str) else what); kind, style, rg = d['kind'], d['style'], info['ranges']; flags = list(d['flags'] or []) + list(((d['textures']['sets'].get(set) or {}).get('flags') or []) if set else [])
     F['kind'], F['style'], F['ranges'] = kind, style, rg; m, t, S = F['median'], F['texture'], F['seeds']; notes, M = [], {'scn.errors': 0, 'scn.materials': F['materials'], 'scn.floating': len(F['floating'])}

@@ -129,6 +129,7 @@ def check(path, out=None, n=12, set=None, spec=None):
     else:
         sp = scenery.load(path); errs = scenery.validate(sp); M, notes = {'scn.errors': len(errs)}, list(errs)
         if not errs: M, notes, full = scn_metrics.gather(path, n, set)
+        elif not isinstance(sp, dict): sp = {}
     results = []
     for c in targets['checks']:
         if c['stage'] != 'scn': continue

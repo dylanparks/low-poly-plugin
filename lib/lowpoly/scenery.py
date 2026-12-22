@@ -298,7 +298,7 @@ def validate(species):
         if not _check(REGION, r, w, err): continue
         q = r.get('rect')
         if not q or len(q) != 4 or not (0 <= q[0] < q[2] <= 1 and 0 <= q[1] < q[3] <= 1): err.append('%s.rect: [u0, v0, u1, v1] inside 0 to 1, u0 < u1, v0 < v1' % w)
-        if not r.get('motif'): err.append('%s: needs a "motif"' % w)
+        if not isinstance(r.get('motif'), str) or not r['motif']: err.append('%s: needs a "motif"' % w)
         elif not tx.get('file') and r['motif'] not in scn_textures.MOTIFS: err.append('%s.motif: no motif %r%s' % (w, r['motif'], _near(r['motif'], scn_textures.MOTIFS)))
         elif not tx.get('file') and isinstance(r.get('args'), dict):
             has = scn_textures.MOTIFS[r['motif']]['args']; err += ['%s.args.%s: %s has %s' % (w, k, r['motif'], ', '.join(has) or 'no arguments') for k in r['args'] if k not in has] + ['%s.args.%s: a number' % (w, k) for k, v in r['args'].items() if k in has and (isinstance(v, bool) or not isinstance(v, (int, float)))]
@@ -307,16 +307,17 @@ def validate(species):
     for w, pal in [('textures.regions.%s.palette' % n, r['palette']) for n, r in regions.items() if isinstance(r, dict) and isinstance(r.get('palette'), dict)] + [('textures.palette', tx.get('palette') or {})] + [('textures.sets.%s.palette' % n, s['palette']) for n, s in (tx.get('sets') or {}).items() if isinstance(s, dict) and isinstance(s.get('palette'), dict)]:
         for k, v in pal.items():
             if k == 'from':
-                if v not in scn_textures.PALETTES: err.append('%s.from: no palette %r%s' % (w, v, _near(str(v), scn_textures.PALETTES)))
+                if not isinstance(v, str) or v not in scn_textures.PALETTES: err.append('%s.from: no palette %r%s' % (w, v, _near(str(v), scn_textures.PALETTES)))
             elif not (isinstance(v, str) and fx._iscol(v)): err.append('%s.%s: "#rrggbb", got %s' % (w, k, json.dumps(v)[:40]))
     ins = sp.get('instance') or {}
-    if ins.get('scale') is not None and span(ins['scale'])[0] <= 0 or ins.get('width') is not None and span(ins['width'])[0] <= 0: err.append('instance: scale and width over 0')
+    if ins.get('scale') is not None and min(span(ins['scale'])) <= 0 or ins.get('width') is not None and min(span(ins['width'])) <= 0: err.append('instance: scale and width over 0')
     for k in ('lean_share', 'tint_value', 'tint_warm'):
         if ins.get(k) is not None and not 0 <= ins[k] <= 1: err.append('instance.%s: 0 to 1' % k)
     cam = sp.get('camera') or {}
     if cam.get('fade_alpha') is not None and not 0 <= cam['fade_alpha'] <= 255: err.append('camera.fade_alpha: 0 to 255')
     if sp.get('detail_min') is not None and not 0 <= sp['detail_min'] <= 1: err.append('detail_min: 0 to 1')
     if not 0 <= (sp.get('variants') if sp.get('variants') is not None else 6) <= 64: err.append('variants: 0 to 64')
+    sound = {n: r if not any(e.startswith('textures.regions.%s' % n) for e in err) else {} for n, r in regions.items()}      # a faulty region is named once, not by every piece on it
     has = {}                                                     # group -> where its sockets are
     for owner, tab, what in [(b, BASE, 'bases.%s' % n) for n, b in bases.items()] + [(p, PART, 'parts.%s' % n) for n, p in parts.items()]:
         if not isinstance(owner, dict): err.append('%s: must be an object' % what); continue
@@ -330,10 +331,10 @@ def validate(species):
         for i, p in enumerate(_pieces(owner)):
             w = '%s.pieces[%d]' % (what, i) if not inline else what
             if not isinstance(p, dict): err.append('%s: must be an object' % w); continue
-            if p.get('shape') not in SHAPES: err.append('%s.shape: no shape %r%s' % (w, p.get('shape'), _near(p.get('shape'), SHAPES))); continue
+            if not isinstance(p.get('shape'), str) or p['shape'] not in SHAPES: err.append('%s.shape: no shape %r%s' % (w, p.get('shape'), _near(p.get('shape'), SHAPES))); continue
             tab2 = dict(ANY, **SHAPES[p['shape']][1])
             if not _check(tab2, p, '%s (%s)' % (w, p['id']), err): continue
-            _piece_faults(p, '%s (%s)' % (w, p['id']), regions, tubes, err, ids)
+            _piece_faults(p, '%s (%s)' % (w, p['id']), sound, tubes, err, ids)
             if p['id'] in ids: err.append('%s: the id %r is used twice' % (w, p['id']))
             ids.append(p['id'])
             if p['shape'] == 'tube': tubes.append(p['id'])
@@ -360,7 +361,7 @@ def validate(species):
         if not pool: err.append('%s: needs a "pool"' % w); continue
         for j, e in enumerate(pool):
             if not isinstance(e, dict) or set(e) - {'part', 'weight', 'max', 't'}: err.append('%s.pool[%d]: {"part", "weight", "max", "t"}' % (w, j)); continue
-            if e.get('part') not in parts: err.append('%s.pool[%d]: no part %r%s' % (w, j, e.get('part'), _near(e.get('part'), parts)))
+            if not isinstance(e.get('part'), str) or e['part'] not in parts: err.append('%s.pool[%d]: no part %r%s' % (w, j, e.get('part'), _near(e.get('part'), parts)))
             if not _isnum(e.get('weight', 1)) or e.get('weight', 1) <= 0: err.append('%s.pool[%d].weight: over 0' % (w, j))
             if 'max' in e and (not isinstance(e['max'], int) or e['max'] < 1): err.append('%s.pool[%d].max: a whole number from 1' % (w, j))
             if 't' in e and (fx._bad('vec2', e['t']) or e['t'][0] > e['t'][1]): err.append('%s.pool[%d].t: [from, to]' % (w, j))
@@ -368,9 +369,9 @@ def validate(species):
             if d.get(k) is not None and not 0 <= d[k] <= 1: err.append('%s.%s: 0 to 1' % (w, k))
         f = d.get('fill')
         if f is not None and not 0 <= span(f)[0] <= span(f)[1] <= 1: err.append('%s.fill: 0 to 1, low then high' % w)
-        if d.get('size') is not None and span(d['size'])[0] <= 0: err.append('%s.size: over 0' % w)
+        if d.get('size') is not None and min(span(d['size'])) <= 0: err.append('%s.size: over 0' % w)
         if d.get('shift_m') is not None and span(d['shift_m']) != (0, 0):
-            if any(not o.startswith('bases.') or bases[o[6:]]['sockets'][g].get('layout') not in ('scatter', 'points') for o in has.get(g, [])): err.append('%s.shift_m: only for sockets on the ground (scatter, points); it would lift a part off what holds it' % w)
+            if any(not o.startswith('bases.') or not isinstance(bases[o[6:]]['sockets'][g], dict) or bases[o[6:]]['sockets'][g].get('layout') not in ('scatter', 'points') for o in has.get(g, [])): err.append('%s.shift_m: only for sockets on the ground (scatter, points); it would lift a part off what holds it' % w)
     for g in has:
         if g not in groups: err.append('groups: nothing fills the sockets %r (of %s)' % (g, ', '.join(has[g])))
     if err: return err
@@ -381,6 +382,8 @@ def validate(species):
         for g in b.get('sockets') or {}:
             for e in groups[g]['pool']:
                 if not err and depth(e['part'], ()) > 3: err.append('parts.%s: parts on parts go two levels deep at most' % e['part'])
+    for n, b in bases.items():                                   # seeds that grow nothing at all would reach the engine as an empty mesh
+        if not b.get('pieces') and all(int(span(groups[g].get('fill') if groups[g].get('fill') is not None else 1)[0] * (s.get('count') or len(s.get('points') or []) or 1) * (s.get('per_node') or 1) + 0.5) < 1 and not groups[g].get('min') for g, s in (b.get('sockets') or {}).items()): err.append('bases.%s: no pieces, and every group on it may come out empty: give one a "min" or a higher "fill"' % n)
     if err: return err
     try: Species(species, check=False)
     except ScnError as e: err += e.errors
@@ -393,6 +396,7 @@ def _piece_faults(p, w, regions, tubes, err, have=()):
             if need: err.append('%s: needs a "%s"' % (w, k))
         elif p[k] not in regions: err.append('%s.%s: no region %r%s' % (w, k, p[k], _near(p[k], regions)))
     from lowpoly import scn_textures
+    if any(p.get(k) is not None and not isinstance(p[k], str) for k in ('region', 'cap_region', 'gills')): return      # the table check has said so
     reg('region', True); reg('cap_region', False); reg('gills', False); f = _fill(dict(ANY, **SHAPES[p['shape']][1]), p); s = p['shape']
     if f['on'] is not None and f['on'] not in tubes: err.append('%s.on: %r is not an earlier tube%s' % (w, f['on'], _near(f['on'], tubes)))
     if s in ('roots', 'skirt') and f['on'] is None: err.append('%s: %s need%s "on", the trunk' % (w, s, '' if s == 'roots' else 's'))
@@ -401,7 +405,7 @@ def _piece_faults(p, w, regions, tubes, err, have=()):
     if fr and (fr == 'corner') != (s == 'strip' and f['fold'] == 'kite'): err.append('%s: %s' % (w, 'the motif %s grows from corner to corner: a strip with "fold": "kite"' % regions[p['region']]['motif'] if fr == 'corner' else 'a kite needs a motif that grows from corner to corner (%s)' % ', '.join(k for k, m in scn_textures.MOTIFS.items() if m['frame'] == 'corner')))
     if not 0 <= f['t'] <= 1: err.append('%s.t: 0 to 1' % w)
     for k in ('length_m', 'radius_m', 'width_m', 'height_m', 'thick_m', 'tile_m', 'hollow_m', 'size_m' if s == 'patch' else 'tile_m', 'long_m', 'reach'):
-        if k in f and f[k] is not None and k not in ('points',) and span(f[k])[0] <= 0 and not (s == 'tuft' and k == 'radius_m' and f[k] == 0): err.append('%s.%s: over 0' % (w, k))
+        if k in f and f[k] is not None and k not in ('points',) and min(span(f[k])) <= 0 and not (s == 'tuft' and k == 'radius_m' and f[k] == 0): err.append('%s.%s: over 0' % (w, k))
     lo = {'tube': 3, 'fan': 3, 'cap': 4, 'shelf': 2, 'shard': 3, 'lathe': 3, 'skirt': 4}
     if 'sides' in f and not lo[s] <= f['sides'] <= 24: err.append('%s.sides: %d to 24' % (w, lo[s]))
     for k in ('segments', 'planes', 'count'):
@@ -427,7 +431,7 @@ def _fill(tab, d): return fx._fill(tab, d)
 
 def _merged(species):
     """(the species with its profiles' "set" under its own keys, info)"""
-    names = ['scn/kind-' + str(species.get('kind')), 'scn/style-' + str(species.get('style') or 'classic')] + (['scn/biome-' + species['biome']] if species.get('biome') else []) + list(species.get('profiles') or [])
+    names = ['scn/kind-' + str(species.get('kind')), 'scn/style-' + str(species.get('style') or SPECIES['style'][1])] + (['scn/biome-' + species['biome']] if species.get('biome') else []) + list(species.get('profiles') or [])
     try: L = contract.layers(names)
     except contract.ContractError as e: raise ScnError(str(e))
     sets, ranges, rules, kind = {}, {}, [], species.get('kind')
@@ -916,7 +920,7 @@ class Species:
         self.src = species; self.d, self.info = resolve(species, check); d = self.d; size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
         self.bases = {n: Built(d, n, b, regs, True) for n, b in d['bases'].items()}; self.parts = {n: Built(d, n, p, regs, False) for n, p in d['parts'].items()}; self.groups = list(d['groups'].items())
         for n, b in list(self.bases.items()) + list(self.parts.items()):
-            if any(not all(map(math.isfinite, p)) for p in b.mesh.P): raise ScnError('%s: its geometry is not finite' % n)
+            if any(not all(abs(c) < 1e4 for c in p) for p in b.mesh.P + [s.pos for s in b.sockets]): raise ScnError('%s: its geometry is not finite, or over 10 km across' % n)
 
 
 # ------------------------------------------------------------------ the assembler

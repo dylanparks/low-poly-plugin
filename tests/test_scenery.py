@@ -127,6 +127,24 @@ class Validation(unittest.TestCase):
                            ('sides', lambda d: F(d)['pieces'][0].update(sides=2)), ('0 to 255', lambda d: d.update(camera={'fade_alpha': 300})), ('biome', lambda d: d.update(biome='moon')), ('inside 0 to 1', lambda d: d['textures']['regions']['bark'].update(rect=[0, 0, 0, 1]))): self.bad(word, edit)
         self.bad('hold itself', lambda d: d['parts']['leaf'].update(sockets={'leaves': {'layout': 'ring'}}), 'herb'); self.assertTrue(scenery.validate([]) and scenery.validate({})); self.assertRaises(scenery.ScnError, scenery.load, 'nowhere.json')
 
+    def test_broken_values_are_faults_not_crashes(self):
+        """any value of any key put somewhere it does not belong is answered with words"""
+        def paths(o, p=()):
+            for k, v in o.items() if isinstance(o, dict) else enumerate(o) if isinstance(o, list) else (): yield p + (k,); yield from paths(v, p + (k,))
+        for n in ('herb', 'mushroom', 'example'):
+            P = list(paths(ALL[n]))
+            for junk in ([1, 2], {'a': 1}, 10 ** 400, float('nan'), True, '', -1):
+                for p in P[P.index(('bases',)) % 3::3]:
+                    d = copy.deepcopy(ALL[n]); o = d
+                    for k in p[:-1]: o = o[k]
+                    o[p[-1]] = junk; self.assertIsInstance(scenery.validate(d), list)
+
+    def test_empty_and_backward(self):
+        self.bad('may come out empty', lambda d: d['groups']['foot'].update(fill=[0, .05]), 'grass'); self.bad('size: over 0', lambda d: d['groups']['foot'].update(size=[1, -1]), 'grass'); self.bad('10 km', lambda d: d['parts']['card'].update(length_m=1e9), 'grass')
+
+    def test_style_left_out_is_the_default_one(self):
+        d = {k: v for k, v in ALL['herb'].items() if k != 'style'}; a, i = scenery.resolve(d); b, j = scenery.resolve(dict(d, style=scenery.SPECIES['style'][1])); self.assertEqual((a, i), (b, j)); self.assertEqual(i['layers'][1], 'scn/style-' + a['style'])
+
     def test_schema_lists_every_key(self):
         t = scenery.schema_md()
         for tab in (scenery.SPECIES, scenery.GROUP, scenery.SOCKETS, scenery.PART, scenery.BASE, scenery.ANY) + tuple(s[1] for s in scenery.SHAPES.values()):
@@ -285,6 +303,7 @@ class Command(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             self.assertEqual(self.lp('scn', 'validate', EXAMPLE)[0], 0); g = os.path.join(t, 'a.gltf'); self.assertEqual(self.lp('scn', 'build', EXAMPLE, g, '--seed', '4')[0], 0); c, out = self.lp('check', g, '--out', t); self.assertEqual(c, 0, out); self.assertIn('scn.orphans', out); self.assertNotIn('mesh.mirror', out)
             c, out = self.lp('scn', 'validate', os.path.join(t, 'no.json')); self.assertEqual(c, 2); self.assertIn('species not found', out); self.assertEqual(self.lp('scn', 'render', EXAMPLE, '--sizes', '3')[0], 2)
+            f = os.path.join(t, 'f.gltf'); open(f, 'w').close(); c, out = self.lp('scn', 'metrics', f); self.assertEqual(c, 2, out); self.assertIn('could not read', out)
 
 
 KNOWN = {'stream': [2166136261, 3826002220, 1548858633], 'parts': [('socket.top.00', 'fan_wide'), ('socket.top.01', 'fan_deep'), ('socket.tier.00', 'fan_deep'), ('socket.tier.01', 'fan_deep'), ('socket.tier.02', 'fan_deep'), ('socket.side.01', 'fan_small'), ('socket.side.03', 'fan_small'), ('socket.side.04', 'fan_small')],
