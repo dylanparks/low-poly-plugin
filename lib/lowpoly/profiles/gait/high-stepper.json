@@ -1,0 +1,11 @@
+{
+ "about": "A light high-stepping walk, measured on the deer: the feet lift higher and stay down for less of the cycle than a dog's, bear's, cow's or pig's.",
+ "ref": "lowpoly-animals/references/locomotion.md",
+ "checks": {
+  "motion.duty": {"min": 0.56, "max": 0.67},
+  "motion.lift": {"min": 9, "max": 21.4}
+ },
+ "rules": [
+  "Each foot is down 0.56-0.67 of the cycle and lifts 9-21% of the height; the front wrist folds about 100 degrees in the swing, the hoof flipping back. Only for a species that walks this way: a cat tuned to the deer high-stepped."
+ ]
+}

@@ -92,6 +92,25 @@ class Skills(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+class Contracts(unittest.TestCase):
+    def test_hostile_replaces_the_pupil_eye(self):
+        """No species or eye kind leaves a pupil eye's rule beside the glow, and every rule a profile replaces still exists."""
+        sys.path.insert(0, os.path.join(ROOT, 'lib'))
+        from lowpoly import contract
+        names = ['/'.join(re.split(r'[\\/]', p)[-2:])[:-5] for p in glob.glob(os.path.join(contract.PROFILES, '*', '*.json'))]
+        rules = [r for n in names for r in contract.load_profile(n).get('rules', [])]
+        for n in names:
+            for pre in contract.load_profile(n).get('supersedes', []):
+                self.assertTrue(any(r.startswith(pre) for r in rules), '%s replaces a rule that is gone: %s' % (n, pre))
+        for n in [x for x in names if x.split('/')[0] in ('species', 'eyes', 'colour')]:
+            with self.subTest(n):
+                spec, res = contract.resolve({'profiles': ['temperament/hostile', n]})
+                self.assertEqual(spec['eyes'], 'glow')
+                left = [r for s, r in res['rules'] if not s.startswith('temperament/') and 'temperament/hostile' not in r
+                        and re.search(r'catchlight|pupil|\blids?\b|eye is', r, re.I)]
+                self.assertEqual(left, [])
+
+
 class Repository(unittest.TestCase):
     def test_json(self):
         for f in tracked():
