@@ -155,6 +155,15 @@ class Validation(unittest.TestCase):
         self.bad(one(movers={'a': {'from': 'b', 'to': 'chest', 'travel_s': 1}, 'b': {'orbit': 'a'}}), 'depends on itself'); self.bad(one(stages=[{'name': 'b', 'after': 'a'}, {'name': 'a'}]), 'not an earlier stage')
         self.bad(one({'shape': {'kind': 'ring', 'even': True}, 'emit': {'rate': 9}}, loop='until_stopped'), 'needs "steps"')
 
+    def test_wrong_types(self):
+        """a value of the wrong type is a fault in the list, never a crash"""
+        mv = {'from': 'hand_r', 'to': 'target', 'travel_s': 1}
+        self.bad(one({'socket': ''}), 'a socket name'); self.bad(one(profiles=[3]), 'a list of names'); self.bad(one(movers={'a': dict(mv, to=['target'])}), 'movers.a.to'); self.bad(one(movers={'a': 5}), 'movers.a')
+        self.bad(one(movers={'a': 'x'}, stages=[{'name': 'b', 'until': 'a'}]), 'movers.a'); self.bad(one(stages=[4]), 'stages[0]'); self.bad(one(events=[{'name': 'e', 'stage': ['main']}]), 'no stage')
+        for k, v in {'target': 'far', 'target_2': [1, 2], 'move': 3, 'swing': [1], 'figure': 'left', 'times': ['a'], 'stop_s': 'x', 'camera': {'width_m': 0}}.items(): self.bad(one(preview={k: v}), 'preview.' + (k if k != 'camera' else 'camera.width_m'))
+        self.bad(one(preview={'camera': [1]}), 'preview.camera'); self.bad(one(preview={'tarket': [0, 0, 1]}), "did you mean 'target'?")
+        self.assertEqual(fx.validate(one(preview={'target': [0, 1, 3], 'figure': False, 'times': [0, 1], 'swing': [0, 1], 'camera': {'yaw': 20}})), [])
+
     def test_profiles(self):
         d = os.path.join(HERE, '..', 'lib', 'lowpoly', 'profiles', 'fx'); have = {f[:-5] for f in os.listdir(d)}
         self.assertEqual({'effect-' + f for f in fx.FAMILIES}, {h for h in have if h.startswith('effect-')})
@@ -251,6 +260,13 @@ class Help(unittest.TestCase):
             r = subprocess.run([sys.executable, '-I', cli] + c.split() + ['--help'], capture_output=True, text=True, encoding='utf-8')
             self.assertEqual(r.returncode, 0, c); self.assertTrue(len(r.stdout) > 60, c)
             if c in ('check', 'contract', 'export-viewer', 'render', 'waste', 'fx render'): self.assertIn('lp ' + c + ' ', r.stdout.splitlines()[0])
+
+    @unittest.skipUnless(PIL, 'needs Pillow')
+    def test_bad_options(self):
+        cli = os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')
+        for a in (['--width', '-3'], ['--width', '0'], ['--at', 'nan'], ['--at', 'x'], ['--seed', '1.5'], ['--stop', 'inf'], ['--model', os.path.abspath(__file__)]):
+            r = subprocess.run([sys.executable, '-I', cli, 'fx', 'render', SAMPLE] + a, capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(r.returncode, 2, a); self.assertIn(a[0], r.stderr + r.stdout); self.assertNotIn('Traceback', r.stderr)
 
 
 if __name__ == '__main__': unittest.main()

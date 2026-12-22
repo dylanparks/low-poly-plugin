@@ -266,7 +266,7 @@ EFFECT = {
     'ambient': ('bool', False, 'scenery or idle dressing, which needs desync and detail_min; combat effects are not'),
     'duration_s': ('num', None, 'once: when the effect is over, everything gone (required)'),
     'prewarm_s': ('num', 0, 'the effect starts as if it had run this long (a torch that is already burning)'),
-    'profiles': ('list', [], 'more profiles/fx layers under the family\'s'),
+    'profiles': ('strs', [], 'more profiles/fx layers under the family\'s'),
     'stages': ('list', None, 'charge, cast, travel, hit...: see Stage. Default: one stage, "main"'),
     'movers': ('dict', {}, 'named moving anchors (a projectile, an orbiting mote): see Mover. Layers use the name as a socket'),
     'desync': ({'first_delay': ('range', 0, 'seconds before a layer first fires, drawn per layer and seed, so a row of torches never pulses in step'),
@@ -277,6 +277,11 @@ EFFECT = {
     'textures': ('dict', {}, 'written by lp fx export: {id: {"file", "size", "class", "tiles"}}'),
     'meshes': ('dict', {}, 'written by lp fx export: the debris shapes used, {name: {"verts", "faces"}}'),
     'preview': ('dict', {}, 'how lp fx render shows it: {"target": [x, y, z], "target_2", "target_3", "swing": [t0, t1], "move": [vx, vy, vz], "figure": false or [x, y, z] to stand it aside, "times": [...], "stop_s", "camera": {"yaw", "pitch", "width_m", "look_at"}}'),
+}
+PREVIEW = {                                             # checked on its own, not written out: a preview says only what it changes
+    'target': ('vec3', None, ''), 'target_2': ('vec3', None, ''), 'target_3': ('vec3', None, ''), 'swing': ('vec2', None, ''), 'move': ('vec3', None, ''), 'figure': ('aside', None, ''),
+    'times': ('nums', None, ''), 'stop_s': ('num', None, ''),
+    'camera': ({'yaw': ('num', None, ''), 'pitch': ('num', None, ''), 'width_m': ('num', None, ''), 'look_at': ('vec3', None, '')}, None, ''),
 }
 STAGE = {
     'name': ('str', None, 'the name layers use (required)'),
@@ -416,8 +421,9 @@ def _bad(typ, v):
     test, want = {
         'num': (_isnum, 'a number'), 'int': (lambda x: isinstance(x, int) and not isinstance(x, bool), 'a whole number'),
         'bool': (lambda x: isinstance(x, bool), 'true or false'), 'str': (lambda x: isinstance(x, str), 'text'),
-        'socket': (lambda x: isinstance(x, str), 'a socket name'), 'tex': (lambda x: isinstance(x, str), 'a sprite id or null'),
-        'list': (lambda x: isinstance(x, list), 'a list'), 'dict': (lambda x: isinstance(x, dict), 'an object'),
+        'socket': (lambda x: isinstance(x, str) and x != '', 'a socket name'), 'tex': (lambda x: isinstance(x, str), 'a sprite id or null'),
+        'list': (lambda x: isinstance(x, list), 'a list'), 'strs': (lambda x: isinstance(x, list) and all(isinstance(v, str) for v in x), 'a list of names'),
+        'nums': (lambda x: isinstance(x, list) and all(map(_isnum, x)), 'a list of numbers'), 'aside': (lambda x: isinstance(x, bool) or _bad('vec3', x) is None, 'false or [x, y, z]'), 'dict': (lambda x: isinstance(x, dict), 'an object'),
         'range': (rng, 'a number or [low, high]'), 'life': (lambda x: x == 'hold' or rng(x), 'seconds, [low, high] or "hold"'),
         'vec2': (lambda x: isinstance(x, (list, tuple)) and len(x) == 2 and all(map(_isnum, x)), '[a, b]'),
         'vec3': (lambda x: isinstance(x, (list, tuple)) and len(x) == 3 and all(map(_isnum, x)), '[x, y, z]'),
@@ -450,13 +456,18 @@ def validate(effect):
         if not effect.get(k): err.append('effect: %r is required' % k)
     if effect.get('fx_version', 1) != FX_VERSION: err.append('effect: fx_version %r, this plugin reads %d' % (effect['fx_version'], FX_VERSION))
     if err: return err
+    _check(PREVIEW, effect.get('preview') or {}, 'preview', err)
+    cam = (effect.get('preview') or {}).get('camera')
+    if isinstance(cam, dict) and _isnum(cam.get('width_m')) and cam['width_m'] <= 0: err.append('preview.camera.width_m: over 0')
+    for n, m in (effect.get('movers') or {}).items(): _check(MOVER, m, 'movers.%s' % n, err)
+    for i, s in enumerate(effect.get('stages') or []): _check(STAGE, s, 'stages[%d]' % i, err)
+    if err: return err                                           # the rest reads these as what they should be
     loop = effect.get('loop', 'once') == 'until_stopped'
     if not loop and not (_isnum(effect.get('duration_s')) and effect['duration_s'] > 0): err.append('effect: "duration_s" is required (over 0) when loop is once')
     movers = effect.get('movers') or {}
     for n, m in movers.items():
-        w = 'movers.%s' % n; _check(MOVER, m, w, err)
+        w = 'movers.%s' % n
         if n in SOCKETS: err.append('%s: the name is a socket\'s; choose another' % w)
-        if not isinstance(m, dict): continue
         if m.get('orbit'): continue
         if not (m.get('from') and m.get('to')): err.append('%s: needs "from" and "to", or "orbit"' % w)
         if bool(m.get('speed_ms')) == bool(m.get('travel_s')): err.append('%s: needs one of "speed_ms" and "travel_s"' % w)
@@ -466,18 +477,16 @@ def validate(effect):
         near = difflib.get_close_matches(name, list(SOCKETS) + list(movers), 1)
         err.append('%s: no socket or mover %r%s (sockets: %s, weapon_pt1..n, bone:<name>)' % (where, name, ', did you mean %r?' % near[0] if near else '', ', '.join(SOCKETS)))
     for n, m in movers.items():
-        if isinstance(m, dict):
-            for k in ('from', 'to', 'orbit'):
-                if m.get(k): sock(m[k], 'movers.%s.%s' % (n, k))
+        for k in ('from', 'to', 'orbit'):
+            if m.get(k): sock(m[k], 'movers.%s.%s' % (n, k))
     def loops(n, seen=()):
         if n in seen: return True
-        m = movers.get(n); return isinstance(m, dict) and any(loops(m[k], seen + (n,)) for k in ('from', 'to', 'orbit') if m.get(k))
+        m = movers.get(n); return m is not None and any(loops(m[k], seen + (n,)) for k in ('from', 'to', 'orbit') if m.get(k))
     for n in movers:
         if loops(n): err.append('movers.%s: it depends on itself' % n)
     names, stages = [], effect.get('stages') or [{'name': 'main'}]
     for i, s in enumerate(stages):
-        w = 'stages[%d]' % i; _check(STAGE, s, w, err)
-        if not isinstance(s, dict): continue
+        w = 'stages[%d]' % i
         if not s.get('name'): err.append('%s: needs a "name"' % w)
         if s.get('name') in names or s.get('name') == 'stop': err.append('%s: the name %r is taken' % (w, s['name']))
         if s.get('after') and s['after'] != 'stop' and s['after'] not in names: err.append('%s: "after" %r is not an earlier stage' % (w, s['after']))
@@ -488,7 +497,7 @@ def validate(effect):
     for key in ('shake', 'events'):
         for i, s in enumerate(effect.get(key) or []):
             if not isinstance(s, dict): err.append('%s[%d]: must be an object' % (key, i)); continue
-            if s.get('stage') and s['stage'] not in names: err.append('%s[%d]: no stage %r' % (key, i, s['stage']))
+            if s.get('stage') and (not isinstance(s['stage'], str) or s['stage'] not in names): err.append('%s[%d]: no stage %r' % (key, i, s['stage']))
             for k in (('strength_m', 'duration_s') if key == 'shake' else ('at_s',)):
                 if not _isnum(s.get(k, 0)): err.append('%s[%d].%s: must be a number' % (key, i, k))
             if key == 'events' and not s.get('name'): err.append('events[%d]: needs a "name"' % i)

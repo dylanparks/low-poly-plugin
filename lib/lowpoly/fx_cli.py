@@ -21,7 +21,7 @@
   lp fx-textures <out> [--check]
       Writes every generated sprite as <out>/<id>.png. --check measures the files in <out> (falloff, softness, border, unevenness, seams, painted
       shading) against each sprite's target range and prints the table; what is not in <out> is written first; exit 1 on a miss."""
-import json, os, re, sys
+import json, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if sys.path and os.path.abspath(sys.path[0] or '.') == HERE: sys.path[0] = os.path.dirname(HERE)      # run as a script: its folder must not shadow packages
@@ -142,10 +142,19 @@ def run(argv):
         else: pos.append(rest[i]); i += 1
     if len(pos) != ARGS[cmd] and not (cmd == 'view' and len(pos) > 2): raise UsageError('lp fx %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
     def num(k, d, cast=float):
-        try: return cast(o[k]) if k in o else d
-        except ValueError: raise UsageError('--%s takes a number, got %r' % (k, o[k]))
+        if k not in o: return d
+        try:
+            v = cast(o[k])
+            if math.isfinite(v): return v
+        except ValueError: pass
+        raise UsageError('--%s takes a %s, got %r' % (k, 'whole number' if cast is int else 'number', o[k]))
     for k in ('textures', 'model'):
         if k in o and not os.path.exists(o[k]): raise UsageError('--%s not found: %s' % (k, o[k]))
+    if 'width' in o and num('width', None) <= 0: raise UsageError('--width takes metres over 0, got %r' % o['width'])
+    if 'model' in o:
+        from lowpoly import gltf_io
+        try: gltf_io.read_gltf(o['model'])
+        except Exception as e: raise UsageError('--model %s cannot be read as a glTF: %s' % (o['model'], e))
     if cmd == 'view':
         from lowpoly.tools import fx_view
         print('wrote', fx_view.build(pos[:-1], pos[-1], o.get('textures'), o.get('title', 'Effects'))); return 0
@@ -158,7 +167,8 @@ def run(argv):
     if cmd == 'render':
         from lowpoly import fx_render
         try: at = [float(x) for x in o['at'].split(',')] if 'at' in o else None
-        except ValueError: raise UsageError('--at takes times in seconds, 0,0.1,0.25')
+        except ValueError: at = [math.nan]
+        if at and not all(map(math.isfinite, at)): raise UsageError('--at takes times in seconds, 0,0.1,0.25')
         gr = tuple(o.get('grounds', 'dark,mid,light').split(','))
         if not all(g in fx_render.GROUNDS for g in gr): raise UsageError('--grounds takes some of %s' % ','.join(fx_render.GROUNDS))
         r = fx_render.sheet(fx.load(pos[0]), o.get('out') or tag + '_fx', at, max(1, num('frames', 12, int)), max(32, num('size', 256, int)), gr, o.get('textures'), num('seed', 0, int),
@@ -167,7 +177,7 @@ def run(argv):
     if cmd == 'metrics':
         from lowpoly import fx_metrics
         m = json.dumps(fx_metrics.measure(fx.load(pos[0]), num('seed', 0, int), o.get('textures'), stop_s=num('stop', None), size=max(32, num('size', 128, int)), frames=max(4, num('frames', 48, int))), indent=1)
-        if 'out' in o: _write(o['out'], m); print('wrote', o['out'])
+        if 'out' in o: os.makedirs(os.path.dirname(os.path.abspath(o['out'])), exist_ok=True); _write(o['out'], m); print('wrote', o['out'])
         else: print(m)
         return 0
     if cmd == 'check':

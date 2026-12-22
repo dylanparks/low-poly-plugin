@@ -89,6 +89,16 @@ tip; at the hit a star, 46 sparks thrown the blade's way. *Fails as* a decal: a 
 
 **Rank gained, arrival.** Haze and thin flames at the feet 0.5 s, a wreath of vapour climbing at 2.4 m/s, then a flash with rays, 80 vapours opening overhead, 150 points, petals that fall for 2 s.
 
+**Water.** Water is matter lit by the scene, not light: a jet is kind `water` with a `mist` sprite (190/s, up 5.5-7.8 m/s in a 6 degree cone, 0.35-0.5 m growing by half, tint 0.42 0.6 0.72,
+alpha 0.3-0.5, stretched along its flight), 340 drops a second round it on wider arcs, thin `streak` sparks (160/s) for the shine, slow mist at the foot, two or three ripples, a wet
+stain that outlasts it. *Fails as* a white-hot blaze: a column of `vapour` adds up to white, and the checks do not see it.
+
+**Ward, shell.** A sphere with `web` scrolled slowly, 2 m across at alpha 0.14 (tubes and shells never over 0.3), a puff ring at the feet at 0.15-0.3, points drifting on the skin; it opens and
+closes with `scale_s`, and a burst of points leaves the skin when it drops. *Fails as* a cage: the net brighter than the body in it. "Covers too much" is the shell's size, whichever layer the note names.
+
+**Curse.** Dark first, light second: smoke of tint 0.1 drawn in along the floor (80/s from 1.6-2.2 m), closing to a coil that climbs the legs (60/s, turning at 3 rad/s), then a small vapour light
+through it at the chest, one flash, flakes when it lets go. *Fails as* a glow with soot: keep the light under a third of the smoke's width.
+
 ## Forces by job
 
 Drips -9.8. Blood -10 to -30. Sparks -12. Debris -6. Smoke and fire +0.5 to +2.5. Drag 1 to 12 per second, often only in a late

@@ -178,7 +178,7 @@ def _off(v, rng):
 
 def gather(effect, textures=None, seed=0, model=None, clip=None):
     """({measure: value} for the fx.* checks of targets.json, notes, the measures). A list-like measure takes its worst layer and names it"""
-    E, info = fx.resolve(effect); m = measure(effect, seed, textures, model=model, clip=clip); M, notes = {'fx.errors': 0}, []; tex = fx_render.Textures(textures); er = info['effect']['ranges']
+    E, info = fx.resolve(effect); sim = fx_render.make_sim(effect, seed, 1.0, None, model, clip); m = measure(effect, seed, textures, sim=sim); M, notes = {'fx.errors': 0}, []; tex = fx_render.Textures(textures); er = info['effect']['ranges']
     def worst(key, rows, high=True):
         rows = [r for r in rows if r[0] is not None]
         if not rows: return
@@ -206,6 +206,8 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
     if er.get('layers'): M['fx.layers_off'] = round(_off([len(L)], er['layers']), 3); M['fx.layers_off'] > 1 and notes.append('%d layers; the %s family has %s' % (len(L), E['family'], er['layers']))
     if E['loop'] == 'once':
         M['fx.overrun_s'] = round((eff['duration_s'] or 0) - E['duration_s'], 3)
+        if M['fx.overrun_s'] > 0.02:
+            who = max(sim.layers, key=lambda l: l.last()); notes.append('%s lives to %g s, past duration_s %g: a shorter life, an earlier start, or a longer effect' % (who.d['id'], round(who.last(), 3), E['duration_s']))
         if er.get('duration_s'): M['fx.duration_off'] = round(_off([E['duration_s']], er['duration_s']), 3)
         if eff['duration_s'] and eff['duration_s'] < 0.75 * E['duration_s']: notes.append('duration_s says %g s, but the last instance is gone at %g s' % (E['duration_s'], eff['duration_s']))
     ch = [s['duration_s'] for s in E['stages'] if s['name'] == 'charge' and s['duration_s']]
