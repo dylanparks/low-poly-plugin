@@ -92,6 +92,7 @@ MOTIFS = {
     'sprig_narrow': _m('corner', True, 'broadleaf', 'the same with narrow leaves: willow, ash, olive', _L, leaves=.95, leaf=.115, twigs=8, fruit=0),
     'sprig_bloom': _m('corner', True, 'flower', 'a twig under blossom, few leaves', _L + ' petal eye', target={'clear': [.42, .75], 'contrast': [.26, .70], 'grain': [.05, .21], 'lump': [.42, .96]}, leaves=.45, leaf=.075, twigs=9, fruit=0, blooms=1),
     'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
+    'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15),
     # spray: for strips, crosses, tufts and folded cards
     'spray': _m('spray', True, 'broadleaf', 'a twig with leaves both sides', _L, _S, leaves=16, leaf=.16),
     'bough': _m('spray', True, 'conifer', 'one needled bough', _N, _S, {'clear': [.30, .72]}),
@@ -121,6 +122,7 @@ MOTIFS = {
     'stone_cracked': _m('solid', False, 'stone', 'angular blocks parted by dark cracks', _K, blocks=4, moss=0),
     'stone_layered': _m('solid', False, 'stone', 'ledges lying across: light tops, dark undercuts', _K, layers=7, moss=0),
     'masonry': _m('solid', False, 'stone', 'rough courses of fieldstone: dry walls, wells, ruins', _K + ' soil', rows=5, moss=.1),
+    'needle_shade': _m('solid', False, 'conifer', 'the dark inside of an evergreen: the closed core behind the boughs', _N, target={'clear': [0, 0], 'fringe': [0, 0], 'rim': [0, 1], 'value': [.05, .30], 'saturation': [.06, .50], 'top': [.08, .60], 'contrast': [.05, .40], 'grain': [.01, .17]}),
     'crystal': _m('solid', False, 'gem', 'glassy planes with pale edges, light at the tip; alpha under 1 for surface blend', 'crystal crystal_light', _S, alpha=1),
 }
 # The ranges of a class. clear, fringe: shares of the picture. contrast: the 10th to the 90th percentile of the brightness of the visible texels. grain: the mean step from one
@@ -406,6 +408,19 @@ def _bough(A, x, y, t, L, bend, pairs, wide=.30, lift=0.0, inside=None):
 
 def _needles(A, a):
     w, h = A.w, A.h; g = 1.2; t = math.atan2(-h, w); D = math.hypot(w, h); b = A.R.uniform(-.16, .16); _bough(A, 0, h, t - b / 2, D * .93, b, max(6, int(a['twigs'] * min(1, D / 100))), .40, .0, lambda x, y: g < x < w - g and g < y < h - g); _corner(A, A.path(0, h, t - b / 2, D * .2, n=2), A.wood(.25)); return A.finish(sharp=95, grain=.30)
+
+
+def _needles_dense(A, a):
+    """boughs laid from the back (dark) to the front (pale), fanned out of the corner; each stops at an uneven line inside the picture, so that no edge is straight"""
+    w, h, R = A.w, A.h, A.R; t = math.atan2(-h, w); D = math.hypot(w, h); n = max(5, int(a['boughs'])); Q = [R.uniform(.01, .07) + .13 * R.random() ** 2 for _ in range(64)]
+    def ok(x, y):
+        k = lambda z, o: Q[int(_clip(z) * 15.9) + o]
+        return w * k(y / h, 0) * _clip(1.6 - 1.6 * y / h) + 1.2 < x < w - w * k(y / h, 16) and h * k(x / w, 32) < y < h - 1.2 - h * k(x / w, 48) * _clip(1.6 * x / w)
+    for i in range(n):
+        z = i / float(n - 1); f = ((i * .618) % 1 - .5) * 1.9 * (1 - .55 * z); s = R.uniform(0, .42) * (1 - .4 * z); L = D * (.98 - s) / (1 + .55 * abs(f)); x, y = math.cos(t + f * .4) * D * s, h + math.sin(t + f * .4) * D * s
+        while L > D * .2 and not ok(x + math.cos(t + f) * L * 1.02, y + math.sin(t + f) * L * 1.02): L *= .94
+        _bough(A, x, y, t + f, L, R.uniform(-.1, .1), max(6, int(L / 9)), .34, -.16 + .22 * z, ok)
+    _corner(A, A.path(0, h, t, D * .2, n=2), A.wood(.2)); return A.finish(sharp=95, grain=.30)
 
 
 def _pine(A, a):
@@ -796,6 +811,12 @@ def _masonry(w, h, R, pal, a, tr):
     return _dress(w, h, R, pal, _level(_lit(w, h, H, .50), .03, .92), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.38, over=[(J, _mix(pal['soil'], (0, 0, 0), .5))])
 
 
+def _needle_shade(w, h, R, pal, a, tr):
+    """short dark strokes over near black: nothing to look at, only no hole"""
+    f, g = _noise(R, w, h, max(3, w / 5.0), max(3, h / 9.0), 2), _noise(R, w, h, w / 1.6, h / 3.0, 1); T = [.17 + .24 * f[i] + .22 * (g[i] - .5) for i in range(w * h)]; r = _tones(pal, 'needle', deep=.6)
+    return _image(w, h, T, r)
+
+
 def _crystal(w, h, R, pal, a, tr):
     """glass: a few long straight-edged planes, each with its own tone and slope, some edges pale; faint veins inside, lighter to the tip"""
     n, k = 3, max(2, int(round(1.3 * h / w))); Q = [((i + .5 + R.uniform(-.40, .40)) / n, (j + .5 + (.5 if i % 2 else 0) + R.uniform(-.35, .35)) / k * h / w * .30, _clip(.40 + R.uniform(-.13, .13) + (-.17, .14, -.02)[(i + j) % 3]), R.uniform(-.5, .5), R.uniform(-.2, .9), R.random() < .5) for j in range(-1, k + 1) for i in range(n)]
@@ -812,12 +833,12 @@ def _crystal(w, h, R, pal, a, tr):
 _CUT = {
     'cluster': lambda A, a: _cluster(A, a, 'oval', .52), 'cluster_round': lambda A, a: _cluster(A, a, 'round', .78), 'cluster_lobed': lambda A, a: _cluster(A, a, 'lobed', .74),
     'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .27, .7), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss, 'roots': _roots,
-    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles,
+    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense,
     'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'lance', (1.40, .85), .62, .10, .55, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .46, .34, .45, .30),
     'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }
 _FLAT = {'bark': _bark, 'bark_plates': _bark_plates, 'bark_smooth': _bark_smooth, 'bark_fibre': _bark_fibre, 'palm_trunk': _palm_trunk, 'plank': _plank, 'stem': _stem, 'hollow': _hollow, 'rings': _rings, 'cap': _cap, 'gills': _gills, 'stone': _stone,
-         'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal}
+         'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal, 'needle_shade': _needle_shade}
 
 
 # ------------------------------------------------------------------ the interface

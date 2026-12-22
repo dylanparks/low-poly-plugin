@@ -78,6 +78,8 @@ In this order, for the first two cost no triangles:
 4. **Then bigger cards,** 5 to 10%, until `scn.texel` objects. For a conifer, keep the top boughs at a third of the lowest ones or more.
 
 `scn.outline` warns under 0.36 for a `rich` tree. A crown thin by nature (a palm) says so with `"flags": ["open"]`.
+A thick evergreen is `"flags": ["dense"]`: a slim closed core (`tube` with `points`, motif `needle_shade`) along the trunk, 50 to 60 `needles_dense` cards on a spiral ON the core
+(137.5 degrees, one a node), hung 35 to 50 degrees down so that each covers the root of the one below. About 200 triangles; the core must never show at game distance.
 
 ## Faults that recur
 
