@@ -12,7 +12,7 @@ WHAT THE NUMBERS ARE
   outline, from four sides at eye level and one from the game camera: fill (share of its box), solid (area / its hull's area: 1 a blob, 0.5 a branchy thing),
     rough (perimeter / the hull's perimeter: 1 smooth, 2 and up leafy), aspect (height / width), gaps (sky seen inside the outline, share)
   slope: degrees between a card's face and level, median.   solid_texel, stretch: on faces without holes, pixels a metre along the thinner way, and how much denser the other way
-    is, medians by area: over 3 the picture is smeared into stripes
+    is, medians by area: over 3 the picture is smeared into stripes.   leaves(species, instances): the same for the foliage, picture by picture
   texel: pixels a metre, median by area.   up: corners of flat cards whose normal has y > 0.5.   doubled: faces repeated the other way round
   texture: clear (alpha 0), fringe (partly transparent), of all texels; hue (weighted by saturation), saturation, value: means over alpha >= 128;
     matte_off (distance, 0 to 441, of the clear texels' colour from the visible mean)
@@ -109,6 +109,29 @@ def _thin(p, u, size):
     if h < 1e-6: return None
     a = [(u[1][j] - u[0][j]) * size[j] / l for j in (0, 1)]; b = [((u[2][j] - u[0][j]) * size[j] - dx * a[j]) / h for j in (0, 1)]; E, G, F = a[0] ** 2 + a[1] ** 2, b[0] ** 2 + b[1] ** 2, a[0] * b[0] + a[1] * b[1]; q = math.sqrt((E - G) ** 2 + 4 * F * F)
     return math.sqrt((E + G + q) / 2), math.sqrt(max(0.0, (E + G - q) / 2)), l * h / 2
+
+
+def leaves(sp, inst):
+    """the foliage pictures on the cards the groups place: {region: (how much denser one way than the other, median by area; how far their scale varies inside one plant, 90th
+    over 10th percentile, median of the seeds; wide over tall of a texel in metres)}. A leaf is drawn true to shape in its region, so both should stay near 1"""
+    size = sp.d['textures']['size']; R = sp.d['textures']['regions']; C, out = {}, {}
+    for n, b in sp.parts.items():
+        m = b.mesh
+        for t, c in zip(m.T, m.cut):
+            if not c: continue
+            u = [m.UV[i] for i in t]; x, y = (sum(q[j] for q in u) / 3 for j in (0, 1)); r = next((k for k, g in R.items() if g['rect'][0] <= x <= g['rect'][2] and g['rect'][1] <= y <= g['rect'][3]), None); p = [m.P[i] for i in t]; d = _thin(p, u, size)
+            if r is None or not d or d[1] < 1e-3: continue
+            a, b_, e, f = u[1][0] - u[0][0], u[2][0] - u[0][0], u[1][1] - u[0][1], u[2][1] - u[0][1]; k = (a * f - b_ * e) or 1e-9; P, Q = _sub(p[1], p[0]), _sub(p[2], p[0])
+            wide = _len([(f * v - e * w) / k for v, w in zip(P, Q)]) / size[0]; tall = _len([(a * w - b_ * v) / k for v, w in zip(P, Q)]) / size[1]; C.setdefault(n, []).append((r, d[0] / d[1], math.sqrt(d[0] * d[1]), d[2], wide / max(tall, 1e-9)))
+    use, vary = {}, {}
+    for i in inst:
+        seen = {}
+        for q in i.placements:
+            if q.group is None: continue
+            for r, s, dens, ar, w in C.get(q.part, ()): use.setdefault(r, []).append((s, ar * q.s ** 2, w)); seen.setdefault(r, []).append(dens / q.s)
+        for r, v in seen.items(): v.sort(); n = len(v) - 1; vary.setdefault(r, []).append(v[int(n * .9)] / v[int(math.ceil(n * .1))] if n > 3 else 1.0)
+    for r, L in use.items(): out[r] = (round(_heavy([(s, a) for s, a, _ in L]), 2), round(statistics.median(vary[r]), 2), round(_heavy([(w, a) for _, a, w in L]), 2))
+    return out
 
 
 def _heavy(L):
@@ -224,6 +247,12 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
     if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is bare (more leaves in the picture first, then bigger and more folded cards), over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')
     off('scn.solid_texel_off', [m['solid_texel']], 'solid_texel', 'pixels a metre on solid faces, the thinner way', ': leave out tile_m, or give the bark a wider region')
     if m['stretch'] and F['surface'] != 'blend': M['scn.stretch'] = m['stretch']
+    if d and kind in VEG and F['surface'] == 'mask':
+        Q = leaves(sp, inst or [scenery.assemble(sp, s) for s in range(24)]); F['leaves'] = Q
+        if Q: M['scn.leaf_stretch'] = max(v[0] for v in Q.values()); M['scn.leaf_size'] = max(v[1] for v in Q.values())
+        for r, (s, v, w) in sorted(Q.items()):
+            if s > 1.4: notes.append('leaves in the picture %r come out %.1f times too %s: make its cards %s, or its region %s' % (r, s, 'wide' if w > 1 else 'narrow', 'narrower' if w > 1 else 'wider', 'shorter' if w > 1 else 'narrower'))
+            if v > 2.2: notes.append('leaves in the picture %r vary %.1f times in size inside one plant: a narrower "size" and "by_height", and a smaller picture of its own for the small cards' % (r, v))
     off('scn.texture_px_off', t['size'], 'texture_px', 'texture side'); cut = F['surface'] == 'mask'
     if m['cards']:
         off('scn.cards_off', [m['cards']], 'cards', 'cut-out cards')

@@ -285,6 +285,14 @@ class Measures(unittest.TestCase):
     def test_texel_and_cards(self):
         m = {'P': [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)]}; im = Image.new('RGBA', (64, 64), (90, 90, 60, 0)); im.paste((90, 90, 60, 255), (8, 8, 56, 56)); r = scn_metrics.mesh(m, im); self.assertEqual((r['texel'], r['cards'], r['flat'], r['up'], r['doubled']), (32, 1, 1, 1, 0))
 
+    def test_leaves_keep_their_shape(self):
+        """a card as wide for its length as its region is in pixels: true; half as wide: twice too narrow"""
+        def one(w):
+            d = {'scn_version': 1, 'name': 'T', 'kind': 'bush', 'style': 'rich', 'textures': {'size': [256, 256], 'regions': {'a': {'rect': [0, 0, 1, 1], 'motif': 'leaf_pad'}}}, 'bases': {'b': {'sockets': {'x': {'layout': 'scatter', 'count': 8, 'radius_m': .5}}}},
+                 'parts': {'p': {'shape': 'strip', 'region': 'a', 'length_m': 1.0, 'width_m': w}}, 'groups': {'x': {'pool': [{'part': 'p'}], 'size': [1, 1]}}}
+            sp = scenery.Species(d); return scn_metrics.leaves(sp, [scenery.assemble(sp, s) for s in range(3)])['a']
+        s, v, w = one(1.0); self.assertAlmostEqual(s, 1, 1); self.assertAlmostEqual(v, 1, 2); s, v, w = one(.5); self.assertAlmostEqual(s, 2, 1); self.assertLess(w, .6)
+
     def test_stretched_picture(self):
         im = Image.new('RGBA', (64, 64), (90, 90, 60, 255)); sq = lambda w: {'P': [(0, 0, 0), (w, 0, 0), (w, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)], 'cut': [False, False]}
         a, b = scn_metrics.mesh(sq(2), im), scn_metrics.mesh(sq(.25), im); self.assertAlmostEqual(a['stretch'], 1, 2); self.assertAlmostEqual(b['stretch'], 8, 1)

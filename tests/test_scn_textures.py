@@ -46,6 +46,12 @@ class Textures(unittest.TestCase):
                     q = [al.getpixel((x, y)) > 127 for x in range(192) for y in range(192) if lo <= math.hypot(x - 95.5, y - 95.5) / 192 < hi]; C.append(sum(q) / len(q))
                 self.assertGreater(C[0], .9, (m, s)); self.assertTrue(.35 < C[1] < .9, (m, s, C)); self.assertTrue(.03 < C[2] < .4, (m, s, C))
 
+    def test_a_dense_bough_ends_in_sprigs(self):
+        """thick in the middle; along the two outer edges sprigs with gaps between them, not a line"""
+        for s in range(4):
+            al = T.paint('needles_dense', (192, 192), seed=s).getchannel('A'); on = lambda x0, x1, y0, y1: sum(al.getpixel((x, y)) > 127 for x in range(x0, x1) for y in range(y0, y1)) / float((x1 - x0) * (y1 - y0))
+            self.assertGreater(on(60, 130, 70, 140), .95, s); self.assertTrue(.05 < on(40, 175, 14, 26) < .75, (s, on(40, 175, 14, 26))); self.assertTrue(.05 < on(166, 178, 20, 150) < .75, (s, on(166, 178, 20, 150)))
+
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new('RGBA', (128, 128), (60, 200, 40, 255)).save(os.path.join(d, 'cluster.png'))                                        # a flat, bright, solid square

@@ -1819,6 +1819,24 @@
    "ref": "lowpoly-scenery/references/families.md"
   },
   {
+   "id": "scn.leaf_stretch",
+   "stage": "scn",
+   "measure": "scn.leaf_stretch",
+   "max": 1.4,
+   "level": "warn",
+   "note": "how much denser the worst foliage picture is one way than the other, median by area over 24 seeds (1 = leaves keep the shape they were drawn in): a card as wide for its length as its region is in pixels",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.leaf_size",
+   "stage": "scn",
+   "measure": "scn.leaf_size",
+   "max": 2.2,
+   "level": "warn",
+   "note": "how far leaves of one picture vary in size inside one plant, 90th over 10th percentile, median over 24 seeds: a card shrunk for the top of a tree shrinks its leaves too",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
    "id": "scn.fade",
    "stage": "scn",
    "measure": "scn.fade_wrong",

@@ -98,16 +98,16 @@ MOTIFS = {
     'leaf_pad': _m('radial', True, 'broadleaf', 'a loose round pad of small leaves with ragged edge and holes; light .3 for its underside, .7 for its top', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.10, bunches=8, fringe=17, twigs=5, light=.6),
     'leaf_pad_lobed': _m('radial', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.11, bunches=8, fringe=17, twigs=5, light=.6),
     'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
-    'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15),
+    'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15, fringe=15, twigs=4),
     # spray: for strips, crosses, tufts and folded cards
     'spray': _m('spray', True, 'broadleaf', 'a twig with leaves both sides', _L, _S, leaves=16, leaf=.16),
     'bough': _m('spray', True, 'conifer', 'one needled bough', _N, _S, {'clear': [.30, .72]}),
     'frond': _m('spray', True, 'frond', 'a fern leaf: toothed leaflets, widest below the middle', _L, _S, pairs=24),
     'palm': _m('spray', True, 'frond', 'a palm leaf: many narrow leaflets swept to the tip', _L, _S, {'fringe': [.04, .39]}, pairs=30),
     'leaf': _m('spray', True, 'big_leaf', 'one broad leaf with veins', _L, _S, {'lump': [.58, .95]}, veins=7),
-    'blades': _m('spray', True, 'grass', 'grass blades standing across the card, pale at the tips', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=38, spread=.8, dry=.25),
+    'blades': _m('spray', True, 'grass', 'grass blades standing across the card, pale at the tips', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=38, spread=.8, dry=.25, fine=1.0),
     'reeds': _m('spray', True, 'grass', 'tall stiff blades with brown seed heads', 'leaf leaf_dark leaf_light leaf_alt straw seed', _S, {'lump': [.55, .97], 'grain': [.04, .13]}, blades=9, heads=3),
-    'seedgrass': _m('spray', True, 'grass', 'fine meadow grass: low blades, thin stalks with loose plumes of seed', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=20, heads=6, dry=.3),
+    'seedgrass': _m('spray', True, 'grass', 'fine meadow grass: low blades, thin stalks with loose plumes of seed', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=20, heads=6, dry=.3, fine=1.0),
     'bloom': _m('spray', True, 'flower', 'leafy stalks with a blossom on each', _L + ' petal eye', _S, stalks=3, petals=7),
     'twig': _m('spray', True, 'twig', 'a bare forking branch', 'twig bark_dark bark_light', _S),
     'vine': _m('spray', True, 'ivy', 'a strand of ivy; hang it by its bottom edge', _L, _S, leaf=.26),
@@ -458,15 +458,24 @@ def _needles(A, a):
 
 
 def _needles_dense(A, a):
-    """boughs laid from the back (dark) to the front (pale), fanned out of the corner; each stops at an uneven line inside the picture, so that no edge is straight"""
+    """boughs laid from the back (dark) to the front (pale), fanned out of the corner; the thick of them stops well inside the picture, and thin sprigs run on past it to uneven lengths, so that no edge is straight or hard"""
     w, h, R = A.w, A.h, A.R; t = math.atan2(-h, w); D = math.hypot(w, h); n = max(5, int(a['boughs'])); Q = [R.uniform(.01, .07) + .13 * R.random() ** 2 for _ in range(64)]
-    def ok(x, y):
-        k = lambda z, o: Q[int(_clip(z) * 15.9) + o]
+    def ok(x, y, m=0.0):                                                                   # m: how far the thick part keeps off the two outer edges
+        k = lambda z, o: Q[int(_clip(z) * 15.9) + o] + (m if o in (16, 32) else 0)
         return w * k(y / h, 0) * _clip(1.6 - 1.6 * y / h) + 1.2 < x < w - w * k(y / h, 16) and h * k(x / w, 32) < y < h - 1.2 - h * k(x / w, 48) * _clip(1.6 * x / w)
+    core = lambda x, y: ok(x, y, .13); N = int(a['fringe'])
+    for i in range(N):                                                                     # the sprigs: narrow, each its own length
+        f = (i + R.uniform(.1, .9)) / N * 1.7 - .85; s = R.uniform(.34, .50) * (1 - .25 * abs(f)); x, y = math.cos(t + f * .75) * D * s, h + math.sin(t + f * .75) * D * s; d = t + f + R.uniform(-.2, .2); L = D * R.uniform(.34, .60)
+        while L > D * .1 and not ok(x + math.cos(d) * L, y + math.sin(d) * L): L *= .95
+        _bough(A, x, y, d, L, R.uniform(-.2, .2), max(5, int(L / 7)), .17, R.uniform(-.06, .06), ok)
     for i in range(n):
+        if i == int(n * .55):                                                              # the wood that carries them, seen between the boughs
+            for k in range(int(a['twigs'])):
+                e = t + ((k + R.uniform(.2, .8)) / a['twigs'] - .5) * 1.25; P = A.path(0, h, e, D * R.uniform(.48, .64), R.choice((-1, 1)) * R.uniform(.35, .75), n=8); P = [q for q in P if core(*q)] or P[:2]
+                if len(P) > 1: A.line([(u + 1, v + 1.2) for u, v in P], max(1.5, D * .010), 1.0, A.wood(.08)); A.line(P, max(1.1, D * .007), .8, A.wood(.48))
         z = i / float(n - 1); f = ((i * .618) % 1 - .5) * 1.9 * (1 - .55 * z); s = R.uniform(0, .42) * (1 - .4 * z); L = D * (.98 - s) / (1 + .55 * abs(f)); x, y = math.cos(t + f * .4) * D * s, h + math.sin(t + f * .4) * D * s
-        while L > D * .2 and not ok(x + math.cos(t + f) * L * 1.02, y + math.sin(t + f) * L * 1.02): L *= .94
-        _bough(A, x, y, t + f, L, R.uniform(-.1, .1), max(6, int(L / 9)), .34, -.16 + .22 * z, ok)
+        while L > D * .2 and not core(x + math.cos(t + f) * L * 1.02, y + math.sin(t + f) * L * 1.02): L *= .94
+        _bough(A, x, y, t + f, L, R.uniform(-.1, .1), max(6, int(L / 9)), .34, -.16 + .22 * z, core)
     _corner(A, A.path(0, h, t, D * .2, n=2), A.wood(.2)); return A.finish(sharp=95, grain=.30)
 
 
@@ -631,7 +640,7 @@ def _leaf(A, a):
 
 
 def _blades(A, a):
-    R, w, h = A.R, A.w, A.h; n = max(4, min(a['blades'], int(w * a['spread'] / 3.0))); W = max(2.4, min(w * .04, h * .032)); g = _tones(A.pal, 'leaf')
+    R, w, h = A.R, A.w, A.h; n = max(4, min(a['blades'], int(w * a['spread'] / 3.0))); W = max(1.5, max(2.4, min(w * .04, h * .032)) * a['fine']); g = _tones(A.pal, 'leaf')
     for k in sorted(range(n), key=lambda k: (k * 7) % 3):
         lay = (k * 7) % 3; x = w / 2.0 + w * a['spread'] * ((k + R.uniform(.1, .9)) / n - .5) * .92; f = (x - w / 2.0) / w; L = h * (.98 - .20 * lay) * R.uniform(.62, 1.0) * (1 - .5 * f * f); dry = R.random() < a['dry']
         t = UP + f * .45 + R.uniform(-.13, .13); b = R.uniform(.1, .75) * (1 if R.random() < .5 + f else -1); t, b = A.kept(x, h, t, L, b); A.blade(x, h + 1, t, L, W * R.uniform(.8, 1.2), .39 + .16 * lay + R.uniform(-.12, .12), 'blade', bend=b, rim=.4, slope=.85, half=.06, ramp=_ramp([g(0), g(.3), _mix(g(.6), A.pal['straw'], .7), _mix(A.pal['straw'], (255, 255, 240), .12)]) if dry else g, alt=.35 * R.random())
@@ -640,11 +649,11 @@ def _blades(A, a):
 
 def _seedgrass(A, a):
     """fine blades low down and thin stalks over them, each ending in a loose nodding plume of seeds"""
-    R, w, h = A.R, A.w, A.h; g = _tones(A.pal, 'leaf'); W = max(2.2, min(w * .032, h * .026)); n = a['blades']; m = a['heads']; sd = _ramp([_mix(A.pal['straw'], (0, 0, 0), .55), A.pal['straw'], _mix(A.pal['straw'], (255, 250, 230), .35)])
+    R, w, h = A.R, A.w, A.h; g = _tones(A.pal, 'leaf'); W = max(1.5, max(2.2, min(w * .032, h * .026)) * a['fine']); n = a['blades']; m = a['heads']; sd = _ramp([_mix(A.pal['straw'], (0, 0, 0), .55), A.pal['straw'], _mix(A.pal['straw'], (255, 250, 230), .35)])
     for k in sorted(range(n), key=lambda k: (k * 7) % 3):
         lay = (k * 7) % 3; f = (k + R.uniform(.1, .9)) / n - .5; x = w / 2.0 + w * .64 * f; t, b = A.kept(x, h, UP + f * .7 + R.uniform(-.1, .1), h * R.uniform(.42, .72), f * 1.2); A.blade(x, h + 1, t, h * R.uniform(.42, .72), W, .38 + .16 * lay + R.uniform(-.1, .1), 'blade', bend=b, rim=.35, slope=.8, half=.06, ramp=_ramp([g(0), g(.35), _mix(g(.6), A.pal['straw'], .6), A.pal['straw']]) if R.random() < a['dry'] else g, alt=.3 * R.random())
     for k in range(m):
-        f = (k + R.uniform(.25, .75)) / m - .5; x = w / 2.0 + w * .44 * f; L = h * R.uniform(.74, .95); t, b = A.kept(x, h, UP + f * .55, L, f * .9 + R.uniform(-.15, .15)); P = A.path(x, h + 1, t, L, b, n=12); A.line(P, 1.8, 1.3, _mix(g(.2), A.pal['straw'], .25)); A.line(P, 1.1, .8, _mix(g(.7), A.pal['straw'], .5)); q = max(3.4, h * .042)
+        f = (k + R.uniform(.25, .75)) / m - .5; x = w / 2.0 + w * .44 * f; L = h * R.uniform(.74, .95); t, b = A.kept(x, h, UP + f * .55, L, f * .9 + R.uniform(-.15, .15)); P = A.path(x, h + 1, t, L, b, n=12); A.line(P, 1.8, 1.3, _mix(g(.2), A.pal['straw'], .25)); A.line(P, 1.1, .8, _mix(g(.7), A.pal['straw'], .5)); q = max(2.8, min(w * .040, h * .042) * (.45 + .55 * a['fine']))
         for j in range(16):
             u = .66 + .34 * j / 15.0; i = min(len(P) - 2, int(u * (len(P) - 1))); v = u * (len(P) - 1) - i; px, py = P[i][0] + (P[i + 1][0] - P[i][0]) * v, P[i][1] + (P[i + 1][1] - P[i][1]) * v; e = math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]); z = 1 - .55 * (j / 15.0)
             A.blade(px, py, e + (.80 if j % 2 else -.80) * z + R.uniform(-.25, .25), q * (.9 + z) * .72, max(1.5, q * .30), .35 + .4 * j / 15.0 + R.uniform(-.12, .12), 'oval', rim=.4, half=.14, ramp=sd)
