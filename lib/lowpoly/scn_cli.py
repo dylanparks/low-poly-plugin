@@ -19,6 +19,9 @@
       For an engine: <name>_v00.gltf ... (merged, unposed), their _lod1 and _lod2 where groups have lod_drop, <name>.png and one picture per texture
       set, <name>.trunk.gltf and <name>.parts.gltf (the authoring form: bases with their sockets as empty nodes, parts), <name>.scn.json (the
       sidecar: every range an assembler needs) and golden.json (known answers to test a port of the contract in lowpoly/scenery.py).
+  lp scn view <species.json | export folder | folder | pattern ...> <out dir> [--title text]
+      scenery.html: one self-contained page that grows the pieces live, any seed, alone or as a grove, parts on and off, sockets, wind, and the figure
+      walking behind while the piece fades (tools/scn_view.py).
   lp scn schema
       Every key of the descriptor, its type, default and meaning, as Markdown.
   lp scn-textures <out> [--check]
@@ -33,8 +36,8 @@ from lowpoly.cli import UsageError, judge, to_md  # noqa: E402
 from lowpoly.fx_cli import _plain, _write  # noqa: E402
 
 OPTIONS = {'validate': (), 'schema': (), 'build': ('seed', 'lod', 'set', 'posed'), 'render': ('out', 'seeds', 'size', 'set', 'yaw', 'pitch', 'posed', 'flip'),
-           'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb')}
-ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'grove': 2, 'metrics': 1, 'check': 1, 'export': 2}
+           'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb'), 'view': ('title',)}
+ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'grove': 2, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2}
 GOLDEN_SEEDS = (0, 1, 7, 2026, 4294967295)
 
 
@@ -173,7 +176,10 @@ def run(argv):
                 i += 1; val = rest[i]
             o[n] = val; i += 1
         else: pos.append(rest[i]); i += 1
-    if len(pos) != ARGS[cmd] and not (cmd == 'grove' and len(pos) > 2): raise UsageError('lp scn %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
+    if len(pos) != ARGS[cmd] and not (cmd in ('grove', 'view') and len(pos) > 2): raise UsageError('lp scn %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
+    if cmd == 'view':
+        from lowpoly.tools import scn_view
+        print('wrote', scn_view.build(pos[:-1], pos[-1], o.get('title', 'Scenery'))); return 0
     def num(k, d, cast=float, lo=None, hi=None):
         if k not in o: return d
         try:

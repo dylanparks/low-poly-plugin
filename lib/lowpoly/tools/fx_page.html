@@ -90,9 +90,11 @@ __SIM__
 <script>
 'use strict';
 const DATA = __DATA__;
+// <<< util: scn_page.html has this part too, by scn_view.py
 const F = FxSim, { add, sub, mul, dot, cross, len, lerp, norm, basis, turn, TAU } = F, $ = id => document.getElementById(id);
 const fail = m => { $('err').hidden = false; $('err').textContent = m; };
 const el = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o || {}); e.append(...kids); return e; };
+// >>> util
 
 // ------------------------------------------------------------------ state
 const st = { i: -1, e: null, sim: null, rig: null, t: 0, head: 0, stopAt: null, playing: true, ground: 'dark', skip: new Set(), solo: -1, cam: null, dirty: true, items: [] };
@@ -173,6 +175,7 @@ function camera() {
 
 // ------------------------------------------------------------------ WebGL
 let progFx, progScene, bufFx, bufScene, white; const texs = new Map();
+// <<< gl: scn_page.html has this part too, by scn_view.py
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
@@ -181,6 +184,7 @@ function program(vs, fs) {
   for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES) || 0); i++) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); }
   return { p, u, a };
 }
+// >>> gl
 function init() {
   progFx = program(`attribute vec3 p; attribute vec2 uv; attribute vec4 c; attribute vec3 r; uniform mat4 vp; varying vec2 u; varying vec4 k; varying vec3 e; void main() { u = uv; k = c; e = r; gl_Position = vp * vec4(p, 1.0); }`,
     // add samples a premultiplied image (T.rgb * T.a), add_hot and alpha a straight one; the frame buffer clamps, as the contract's blends do
@@ -277,12 +281,14 @@ function geometry(it, cam) {
 }
 
 // ---- the figure and the ground
+// <<< figure: scn_page.html has this part too, by scn_view.py
 let S = [];
 function capsule(a, b, r, n = 12, m = 4) {
   const d = norm(sub(b, a)), [e1, , e2] = basis(d), rows = [];
   for (let i = 0; i <= 2 * m + 1; i++) { const top = i > m, q = (top ? i - 1 : i) / (2 * m) * Math.PI - Math.PI / 2, o = []; for (let k = 0; k <= n; k++) { const f = TAU * k / n, nn = add(mul(d, Math.sin(q)), mul(add(mul(e1, Math.cos(f)), mul(e2, Math.sin(f))), Math.cos(q))); o.push([add(top ? b : a, mul(nn, r)), nn]); } rows.push(o); }
   for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) for (const [x, y] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const v = rows[i + x][k + y]; S.push(...v[0], ...v[1]); }
 }
+// >>> figure
 function scene(cam, lights) {
   const g = DATA.grounds[st.ground], P = progScene, at0 = st.sim.socket('origin', st.t)[0], look = st.cam.look, u = P.u, pv = st.e.preview || {}, groups = []; S = [];
   const start = () => S.length / 6, close = (a, o) => groups.push(Object.assign({ a, n: start() - a }, o)), up = [0, 1, 0]; let a = 0;
@@ -303,10 +309,12 @@ function scene(cam, lights) {
     gl.uniform3fv(u.base, o.base); gl.uniform1f(u.ground, o.ground || 0); gl.drawArrays(o.lines ? gl.LINES : gl.TRIANGLES, o.a, o.n); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 }
+// <<< attribs: scn_page.html has this part too, by scn_view.py
 function attribs(P, list, stride) {
   for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
   for (const [n, k, o] of list) if (P.a[n] !== undefined) { gl.enableVertexAttribArray(P.a[n]); gl.vertexAttribPointer(P.a[n], k, gl.FLOAT, false, stride, o); }
 }
+// >>> attribs
 
 function draw() {
   const r = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -358,6 +366,7 @@ for (const id of ['figure', 'grid', 'cut', 'shake']) $(id).onchange = () => { st
 $('view').onclick = resetView; $('find').oninput = e => effectList(e.target.value);
 for (const [g, n] of [['dark', 'Dark'], ['mid', 'Mid'], ['light', 'Light']]) { const b = el('button', { type: 'button', textContent: n, onclick: () => ground(g) }); b.dataset.g = g; $('grounds').append(b); }
 
+// <<< controls: scn_page.html has this part too, by scn_view.py
 const orbit = (dx, dy) => { st.cam.yaw -= dx; st.cam.pitch = Math.max(2, Math.min(89, st.cam.pitch + dy)); st.dirty = true; }, zoom = k => { st.cam.width = Math.max(0.4, Math.min(80, st.cam.width * k)); st.dirty = true; };
 const held = new Map(); let pinch = 0;
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; };
@@ -370,6 +379,7 @@ cv.onpointermove = e => {
 };
 cv.oncontextmenu = e => e.preventDefault(); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 cv.onkeydown = e => { const k = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key]; if (k) orbit(...k); else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14); else return; e.preventDefault(); };
+// >>> controls
 addEventListener('keydown', e => {
   const t = e.target.tagName, typing = (t === 'INPUT' && !['checkbox', 'range'].includes(e.target.type)) || t === 'SELECT'; if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === ' ') { if (t === 'BUTTON' || e.target.type === 'checkbox') return; setPlaying(!st.playing); }

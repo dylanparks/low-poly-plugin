@@ -38,7 +38,8 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
    cards, 256 px) and `biome`. Name it. Do not lay it out after any one existing game object: take ranges, never an arrangement.
 2. Write one base. `lp scn validate`, then `lp scn render` with the groups' fill at 0 if the trunk itself is in doubt. Fix the bare form first.
 3. Add the pool and groups, the biggest masses first. Put a part on every branch end (`tips`), always filled, so no bare stub sticks out.
-4. `lp scn render`: **look at the sheet**, at six seeds, turned round, from above and at eye level. Then `lp scn grove`, where repetition shows.
+4. `lp scn render`: **look at the sheet**, at six seeds, turned round, from above and at eye level. Then `lp scn grove`, where repetition shows. `lp scn view <pieces> <out dir>` is the same live:
+   any seed, each part alone, sockets, wind, grounds, and the figure walking behind while the piece fades.
 5. `lp scn check`. A warning is a question; answer it or say why it stands. Passing says it is not absurd, never that it looks right.
 6. `lp scn export <species.json> <folder>`.
 

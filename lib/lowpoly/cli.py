@@ -40,7 +40,7 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
-  lp scn validate|build|render|grove|metrics|check|export|schema ...        lp scn-textures <out>
+  lp scn validate|build|render|grove|metrics|check|export|view|schema ...   lp scn-textures <out>
       Scenery as data (lowpoly/scenery.py): trees, bushes, grass, mushrooms, rocks, crystals, logs, props. A seed picks and poses hand-shaped
       parts on a base's sockets; each instance is one mesh and one texture. lp scn --help has each command. Needs Pillow. A model whose spec
       has body_plan "scenery" (or that lp scn wrote) goes from lp check to these checks, never to the creatures'.
