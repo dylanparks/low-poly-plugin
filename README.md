@@ -22,7 +22,7 @@ that game is part of this plugin.
 
 ## Tests
 
-`python3 -m unittest discover -s tests` from this folder: the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
+`python3 -m unittest discover -s tests` from this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
 checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
 box-built quadruped written to glTF on the fly.
 
