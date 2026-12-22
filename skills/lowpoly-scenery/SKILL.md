@@ -90,12 +90,12 @@ so shape and branching tell species apart more than leaf count. By eye:
 | Evergreen | one stem | boughs hung on the trunk itself, below | .50 to .92 |
 
 A **leaf clump** is one part of three cards (6 triangles) laid through one another about its middle: a light one near level on top, darker ones 60 degrees up and 50 down (`references/formats.md`, radial). Many
-small clumps, never a few big balls: fork each limb into 2 or 3 side branches with a clump on every end, sizes .75 to 1.2, so that sky, dark gaps and bare limbs part them. Hanging leaves: narrower cards, 60 to 70 degrees
+small clumps, never a few big balls: fork each limb into 2 or 3 side branches with a clump on every end, sizes .75 to 1.2, parted by sky, dark gaps and bare limbs. Hanging leaves: narrower cards, 60 to 70 degrees
 down, and a clump halfway along the branch too, or they look like balls on sticks.
 
-**Age is anatomy too, not scale.** A young tree is 4 to 8 m, leafed low. A full-grown one is a species file of its own with `"flags": ["grown"]` (11 to 32 m, 100 to 420 triangles, 512 px): a forest conifer 19 to 28 m,
-trunk about 1 m thick, bare for the lowest 35 to 47% but for dead stubs; an oak 13 to 16 m and as wide, its trunk 1.5 m; a birch 15 to 19 m, bare for 38%. A forest is full-grown trees over young ones over shrubs. The camera
-looks down on their crowns, so they must fade when they hide the player.
+**Age is anatomy too, not scale.** A young tree is 4 to 8 m, leafed low; a full-grown one is its own species file with `"flags": ["grown"]` (11 to 32 m, 100 to 420 triangles, 512 px): a forest conifer 19 to 28 m,
+trunk about 1 m thick, bare for the lowest 35 to 47% but for dead stubs; an oak 13 to 16 m and as wide, its trunk 1.5 m; a birch 15 to 19 m, bare for 38%. A forest is full-grown trees over young ones over shrubs;
+the tall ones must fade when they hide the player.
 
 A thick evergreen is `"flags": ["dense"]`: 35 to 45 `needles_dense` cards on a spiral on the trunk (137.5 degrees, one a node), hung 35 to 50 degrees down, their pitch, swing and size
 uneven by 20 degrees and a fifth. Not sealed: the trunk runs to the tip and, with 5 to 8 short bare limbs (3-sided tubes, hung like the boughs), shows in small gaps: about 1% of the tree at eye level. Never put a dark solid inside: it shows as a black block. Below the
