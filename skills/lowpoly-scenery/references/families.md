@@ -23,6 +23,11 @@ yaw, a lean of 1 to 4 degrees on about one in ten, and a wider scale than one ex
 
 ## The jobs
 
+**Leaves true to shape and size, on every seed** (`scn.leaf_stretch` under 1.4, `scn.leaf_size` under 2.2). A card is as wide for its length as its region is in pixels: a leaf squeezed on
+the card looks wrong however well it is drawn, and if it then looks too fat, draw it finer. Size draws stay near 0.85 to 1.15, for parts and for the whole plant, because a scaled card scales its
+leaves. Where a plant needs small cards (a conifer's top), give them a part with a smaller region of its own, chosen by height with the pool's `t`. A full-grown tree's leaves are about as big as the
+young one's: a smaller `leaf` and more `leaves` in its picture, not the same picture enlarged.
+
 **Tree.** A trunk that tapers and is not straight; a foot that meets the ground (flare or roots); limbs or none; a mass at the top that hides where the trunk ends;
 masses under it that differ in size and tilt, with gaps. Classic: 4 to 12 fans of 3 to 8 triangles, 1 to 4 m in radius. Rich: 15 to 65 cards of 0.5 to 3 m folded on
 the diagonal (`fold` `kite`, `fold_deg` 20 to 38: each half's slope, so the crease opens about twice that; 10 to 20 looks bare from the side), 14 to 45 degrees from level (`flat` 0.5 to 0.9), 0.1 to 0.6 m apart.
