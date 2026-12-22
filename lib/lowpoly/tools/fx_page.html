@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root { color-scheme: dark; --bg: #15171b; --panel: #1d2025; --raised: #282c33; --text: #e4e7ec; --muted: #a3aab6; --accent: #7db0ff; --on: #2d3a50; --border: #353a43; --control: #667080; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  body { display: grid; grid-template: minmax(0, 1fr) auto / 232px minmax(0, 1fr) 268px; grid-template-areas: "list stage side" "list bar side"; }
+  h1 { font-size: 15px; margin: 0; } h2 { font-size: 13px; margin: 0 0 8px; font-weight: 600; } h3 { font-size: 12px; margin: 14px 8px 4px; font-weight: 500; color: var(--muted); }
+  h3::first-letter { text-transform: uppercase; }
+  button, select, input[type=number], input[type=search] { font: inherit; font-size: 13px; color: var(--text); background: var(--raised); border: 1px solid var(--control); border-radius: 6px; padding: 4px 10px; min-height: 30px; }
+  button, select { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: none; cursor: pointer; }
+  nav { grid-area: list; background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 14px 8px; }
+  nav h1 { padding: 0 8px 8px; }
+  nav input { width: calc(100% - 16px); margin: 0 8px; }
+  nav button { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 5px 8px; overflow-wrap: anywhere; }
+  nav button[aria-current=true] { background: var(--on); border-color: var(--accent); }
+  main { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; } canvas:focus-visible { outline-offset: -3px; }
+  .chip { position: absolute; background: #15171bd9; border-radius: 6px; padding: 5px 10px; pointer-events: none; }
+  #title { left: 12px; top: 12px; max-width: calc(100% - 24px); } #title b { font-weight: 600; } #title span { color: var(--muted); }
+  #count { right: 12px; bottom: 12px; font-variant-numeric: tabular-nums; } #scale { left: 12px; bottom: 12px; color: var(--muted); font-size: 12px; }
+  #err { position: absolute; inset: 0; padding: 32px; color: #ffb0a6; background: var(--bg); }
+  .bar { grid-area: bar; background: var(--panel); border-top: 1px solid var(--border); padding: 10px 14px 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .row label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .track { flex: 1 1 220px; min-width: 0; }
+  #stages { position: relative; height: 18px; margin: 0 8px; font-size: 11px; line-height: 16px; color: var(--muted); }
+  #stages div { position: absolute; top: 0; height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 5px; background: var(--raised); border-left: 2px solid var(--control); border-radius: 0 3px 3px 0; }
+  #stages i { position: absolute; top: 0; width: 7px; height: 7px; margin: 5px 0 0 -4px; background: var(--accent); transform: rotate(45deg); }
+  #scrub { width: 100%; display: block; margin: 2px 0 8px; height: 20px; }
+  #time { font-variant-numeric: tabular-nums; min-width: 112px; }
+  #play { min-width: 68px; } #seed { width: 84px; }
+  aside { grid-area: side; background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 14px; }
+  aside section { margin-bottom: 22px; }
+  .layer { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 0 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .layer label { min-width: 0; cursor: pointer; } .layer small { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+  .layer output { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; min-width: 24px; text-align: right; }
+  .layer button { padding: 2px 7px; min-height: 26px; font-size: 12px; } .layer button[aria-pressed=true], .seg button[aria-pressed=true] { background: var(--on); border-color: var(--accent); }
+  .sw { width: 10px; height: 26px; border-radius: 3px; border: 1px solid var(--border); }
+  .seg { display: flex; gap: 4px; margin-bottom: 12px; } .seg button { flex: 1; }
+  .opt { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; cursor: pointer; }
+  p { margin: 0 0 8px; } .muted { color: var(--muted); font-size: 13px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 12px; color: var(--muted); } dd { margin: 0; } kbd { font: inherit; color: var(--text); }
+  @media (max-width: 900px) {
+    html, body { height: auto; } body { display: block; } main { height: 50vh; min-height: 280px; } nav, aside { border: 0; border-bottom: 1px solid var(--border); } nav { max-height: 24vh; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Effects"><h1>__TITLE__</h1><input id="find" type="search" placeholder="Find an effect" aria-label="Find an effect" hidden><div id="list"></div></nav>
+<main>
+  <canvas id="c" tabindex="0" role="img" aria-label="The effect, playing. Drag to orbit, wheel to zoom; or arrow keys, plus and minus"></canvas>
+  <div class="chip" id="title"><b></b> <span></span></div>
+  <div class="chip" id="scale"></div><div class="chip" id="count"></div><div id="err" role="alert" hidden></div>
+</main>
+<div class="bar" role="group" aria-label="Playback">
+  <div class="track"><div id="stages" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time"></div>
+  <div class="row">
+    <button id="play" type="button">Play</button><span id="time"></span><button id="again" type="button">Restart</button><button id="stop" type="button">Stop effect</button>
+    <label>Speed <select id="speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <label>Seed <input id="seed" type="number" min="0" max="4294967295" step="1" value="0"></label><button id="reseed" type="button">New seed</button>
+  </div>
+</div>
+<aside aria-label="Layers and view">
+  <section><h2>Layers</h2><div id="layers"></div></section>
+  <section><h2>View</h2>
+    <div class="seg" role="group" aria-label="Ground" id="grounds"></div>
+    <label class="opt"><input type="checkbox" id="figure" checked> Figure, 1.8 m tall</label>
+    <label class="opt"><input type="checkbox" id="grid" checked> Grid, 1 m squares</label>
+    <label class="opt"><input type="checkbox" id="cut" checked> Ground hides what is below it</label>
+    <label class="opt"><input type="checkbox" id="shake" checked> Camera shake</label>
+    <button id="view" type="button">Reset view</button>
+  </section>
+  <section id="aboutbox"><h2>About</h2><p class="muted" id="about"></p></section>
+  <section><h2>Keys</h2><dl><dt><kbd>Space</kbd></dt><dd>play or pause</dd><dt><kbd>, .</kbd></dt><dd>back or on one frame (1/30 s)</dd><dt><kbd>r</kbd></dt><dd>restart</dd><dt><kbd>[ ]</kbd></dt><dd>previous or next effect</dd><dt><kbd>1 2 3</kbd></dt><dd>dark, mid, light ground</dd><dt><kbd>0</kbd></dt><dd>reset view</dd><dt>Drag</dt><dd>orbit; right or shift drag pans; wheel zooms</dd></dl></section>
+</aside>
+<script>
+__SIM__
+</script>
+<script>
+'use strict';
+const DATA = __DATA__;
+const F = FxSim, { add, sub, mul, dot, cross, len, lerp, norm, basis, turn, TAU } = F, $ = id => document.getElementById(id);
+const fail = m => { $('err').hidden = false; $('err').textContent = m; };
+const el = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o || {}); e.append(...kids); return e; };
+
+// ------------------------------------------------------------------ state
+const st = { i: -1, e: null, sim: null, rig: null, t: 0, head: 0, stopAt: null, playing: true, ground: 'dark', skip: new Set(), solo: -1, cam: null, dirty: true, items: [] };
+const loops = () => st.e.loop === 'until_stopped';
+
+function rebuild() {
+  st.sim = new F.Sim(st.e, { seed: +$('seed').value || 0, sockets: (n, t) => st.rig.get(n, t), stop: st.stopAt === null ? Infinity : st.stopAt });
+  st.end = st.sim.end(); $('stop').hidden = !loops(); $('stop').disabled = st.stopAt !== null; st.dirty = true; stages();
+}
+function restart() { st.t = 0; st.head = 0; if (st.stopAt !== null) { st.stopAt = null; rebuild(); } st.dirty = true; stages(); }
+function setPlaying(p) { if (p && st.t >= st.end) restart(); st.playing = p; $('play').textContent = p ? 'Pause' : 'Play'; }
+function pick(i) {
+  const d = DATA.effects[i]; if (!d) return;
+  st.i = i; st.e = d.effect; const pv = d.effect.preview || {};
+  st.rig = new F.StandRig({ target: pv.target, swing: pv.swing, move: pv.move, at: DATA.stand.at, reach: DATA.stand.reach });
+  const text = JSON.stringify([d.effect.layers, d.effect.movers]); st.uses = (...n) => n.some(x => text.includes('"' + x + '"'));
+  st.usesTarget = st.uses('target', 'target_ground'); st.usesWeapon = !!pv.swing || st.uses('weapon_base', 'weapon_tip', 'weapon_pt1');
+  st.t = st.head = 0; st.stopAt = null; st.skip = new Set(); st.solo = -1;
+  rebuild(); resetView(); layerList();
+  $('title').children[0].textContent = d.effect.name; $('title').children[1].textContent = d.effect.family + (loops() ? ', runs until stopped' : ', ' + d.effect.duration_s + ' s');
+  $('about').textContent = d.effect.about; $('aboutbox').hidden = !d.effect.about;
+  for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-current', +b.dataset.i === i);
+  const b = $('list').querySelector('[aria-current=true]'); if (b) b.scrollIntoView({ block: 'nearest' });
+  try { history.replaceState(null, '', '#' + d.slug); } catch (e) { /* a sandboxed page has no history */ }
+}
+
+// ------------------------------------------------------------------ panels
+function effectList(q) {
+  const box = $('list'); box.textContent = ''; let last = null, n = 0;
+  DATA.effects.map((d, i) => [d, i]).filter(([d]) => !q || (d.effect.name + ' ' + d.effect.family).toLowerCase().includes(q.toLowerCase())).forEach(([d, i]) => {
+    if (d.effect.family !== last) box.append(el('h3', { textContent: last = d.effect.family }));
+    const b = el('button', { type: 'button', textContent: d.effect.name, onclick: () => pick(i) }); b.dataset.i = i; b.setAttribute('aria-current', i === st.i); box.append(b); n++;
+  });
+  if (!n) box.append(el('p', { className: 'muted', textContent: 'No effect has that name or family.', style: 'padding:8px' }));
+}
+const css = c => 'rgb(' + c.map(x => Math.round(255 * Math.min(1, x))).join(',') + ')';
+function layerList() {
+  const box = $('layers'); box.textContent = '';
+  st.e.layers.forEach((l, i) => {
+    const on = el('input', { type: 'checkbox', checked: true, id: 'l' + i }), sw = el('span', { className: 'sw' }), solo = el('button', { type: 'button', textContent: 'Solo' }), c = l.colour;
+    sw.style.background = Array.isArray(c[0]) ? 'linear-gradient(' + c.map(k => css(k[1]) + ' ' + 100 * k[0] + '%').concat(c.length < 2 ? [css(c[0][1])] : []).join(',') + ')' : css(c);
+    solo.setAttribute('aria-pressed', 'false'); solo.setAttribute('aria-label', 'Solo ' + l.id);
+    on.onchange = () => { if (on.checked) st.skip.delete(i); else st.skip.add(i); unsolo(); st.dirty = true; };
+    solo.onclick = () => { const was = st.solo === i; unsolo(); st.skip.clear(); if (!was) { st.solo = i; solo.setAttribute('aria-pressed', 'true'); st.e.layers.forEach((_, k) => k !== i && st.skip.add(k)); } st.e.layers.forEach((_, k) => { $('l' + k).checked = !st.skip.has(k); }); st.dirty = true; };
+    const what = (l.kind && l.kind !== l.primitive ? l.kind + ' ' : '') + l.primitive + ', ' + l.stage;
+    box.append(el('div', { className: 'layer' }, on, sw, el('label', { htmlFor: 'l' + i }, l.id, el('small', { textContent: what })), el('output', { id: 'n' + i }), solo));
+  });
+}
+function unsolo() { st.solo = -1; for (const b of $('layers').querySelectorAll('button')) b.setAttribute('aria-pressed', 'false'); }
+/** what the time bar spans: the whole effect, or the last 10 s of one that has no end */
+function range() { return st.end < Infinity ? [0, Math.max(0.01, st.end)] : [Math.max(0, st.head - 10), Math.max(10, st.head)]; }
+let drawn = '';
+function stages() {
+  const [a, b] = range(), key = [st.i, a, b, st.stopAt].join(); if (key === drawn) return; drawn = key;
+  const box = $('stages'), x = t => Math.max(0, Math.min(100, 100 * (t - a) / (b - a))); box.textContent = '';
+  for (const n in st.sim.stages) {
+    const [s, z] = st.sim.stages[n]; if (!(s < b) || z < a) continue;
+    const d = el('div', { textContent: n }); d.style.left = x(s) + '%'; d.style.width = Math.max(0.4, x(Math.min(b, z)) - x(s)) + '%'; box.append(d);
+  }
+  for (const c of st.sim.cues()) if (c.type === 'event' && c.t >= a && c.t <= b) { const m = el('i', { title: c.name }); m.style.left = x(c.t) + '%'; box.append(m); }
+  $('scrub').min = a; $('scrub').max = b;
+}
+
+// ------------------------------------------------------------------ camera: the sheets' (fx_render.Camera), so a frame here is framed as there
+const cv = $('c'); let gl;
+function resetView() { const c = DATA.effects[st.i].camera; st.cam = { yaw: c.yaw, pitch: c.pitch, width: c.width_m, look: c.look_at.slice() }; st.dirty = true; }
+function camera() {
+  const c = st.cam, y = c.yaw * Math.PI / 180, p = c.pitch * Math.PI / 180, back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)];
+  const right = norm(cross([0, 1, 0], back), [1, 0, 0]), up = cross(back, right), dist = Math.max(14, c.width * 1.2); let look = c.look;
+  if ($('shake').checked) for (const s of st.sim.cues()) if (s.type === 'shake' && st.t >= s.t && st.t < s.t + s.duration_s) {
+    const x = st.t - s.t, k = s.strength_m * (1 - x / s.duration_s), w = TAU * (s.hz || 12) * x; look = add(look, add(mul(right, k * Math.sin(w)), mul(up, k * Math.sin(1.31 * w + 1))));
+  }
+  const W = cv.width, H = cv.height, k = Math.min(W, H) / c.width * dist, near = Math.max(0.2, dist - 60), far = dist + 90, eye = add(look, mul(back, dist)), sx = 2 * k / W, sy = 2 * k / H;
+  const A = -(far + near) / (far - near), B = -2 * far * near / (far - near), row = (v, s) => [v[0] * s, v[1] * s, v[2] * s, -dot(v, eye) * s], X = row(right, sx), Y = row(up, sy), Z = row(back, 1);
+  const vp = new Float32Array(16); for (let i = 0; i < 4; i++) { vp[4 * i] = X[i]; vp[4 * i + 1] = Y[i]; vp[4 * i + 2] = A * Z[i] + (i === 3 ? B : 0); vp[4 * i + 3] = -Z[i]; }
+  return { eye, back, right, up, vp, depth: q => -dot(sub(q, eye), back) };
+}
+
+// ------------------------------------------------------------------ WebGL
+let progFx, progScene, bufFx, bufScene, white; const texs = new Map();
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); const u = {}, a = {};
+  for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
+  for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES) || 0); i++) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); }
+  return { p, u, a };
+}
+function init() {
+  progFx = program(`attribute vec3 p; attribute vec2 uv; attribute vec4 c; uniform mat4 vp; varying vec2 u; varying vec4 k; void main() { u = uv; k = c; gl_Position = vp * vec4(p, 1.0); }`,
+    // add samples a premultiplied image (T.rgb * T.a), add_hot and alpha a straight one; the frame buffer clamps, as the contract's blends do
+    `precision highp float; uniform sampler2D t; uniform float solid; varying vec2 u; varying vec4 k;
+     void main() { vec4 T = texture2D(t, u); gl_FragColor = solid > 0.5 ? vec4(T.rgb * k.rgb, T.a * k.a) : vec4(T.rgb * k.rgb * k.a, 0.0); }`);
+  progScene = program(`attribute vec3 p; attribute vec3 n; uniform mat4 vp; varying vec3 w; varying vec3 m; void main() { w = p; m = n; gl_Position = vp * vec4(p, 1.0); }`,
+    `precision highp float; uniform vec3 base; uniform vec3 sky; uniform float ground; uniform vec4 L[8]; uniform vec3 C[8]; uniform vec3 look; varying vec3 w; varying vec3 m;
+     void main() {
+       vec3 c = ground > 0.5 ? base : base * (0.6 + 0.4 * max(0.0, dot(normalize(m), vec3(0.458, 0.814, 0.356))));
+       for (int i = 0; i < 8; i++) { vec3 d = L[i].xyz - w; float f = max(0.0, 1.0 - length(d) / max(0.001, L[i].w)); f *= f;
+         c += C[i] * f * (ground > 0.5 ? 0.12 + 0.9 * base : vec3(0.6 * (0.45 + 0.55 * max(0.0, dot(normalize(m), normalize(d + vec3(0.0001))))))); }
+       if (ground > 0.5) c = mix(c, sky, smoothstep(18.0, 48.0, distance(w.xz, look.xz)));
+       gl_FragColor = vec4(c, 1.0); }`);
+  bufFx = gl.createBuffer(); bufScene = gl.createBuffer(); texs.clear();
+  white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+}
+/** the GL texture of an image, uploaded the way its blend wants it; repeats in an axis only where it tiles or the layer runs it past its edge */
+function texture(id, blend, frame, d) {
+  if (!id) return white;
+  const key = DATA.effects[st.i].textures[id + (d.flipbook ? '#' + d.flipbook.cols + 'x' + d.flipbook.rows : '')], T = DATA.textures[key]; if (!T) return white;
+  const run = k => d.uv_scroll[k] !== 0 || (['ring', 'tube', 'sphere'].includes(d.primitive) && d.uv_repeat[k] > 1) || (d.primitive === 'beam' && k === 0 && d.beam.repeat_m > 0);
+  const ru = T.tiles[0] || run(0), rv = T.tiles[1] || run(1), src = T.images[d.flipbook ? frame % T.images.length : 0], pre = blend === 'add', name = [key, frame || 0, pre, ru, rv].join(); let g = texs.get(name);
+  if (g) return g.ready ? g.t : null;
+  g = { t: gl.createTexture(), ready: false }; texs.set(name, g); const im = new Image();
+  im.onload = () => {
+    if (texs.get(name) !== g) return;            // the context was lost meanwhile
+    gl.bindTexture(gl.TEXTURE_2D, g.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, ru ? gl.REPEAT : gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, rv ? gl.REPEAT : gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    g.ready = true; st.dirty = true;
+  };
+  im.src = src; return null;
+}
+
+// ---- effect geometry: nine floats a vertex (position, uv, colour, alpha)
+let V = new Float32Array(9 * 6 * 2048), vn = 0;
+function vert(p, u, v, c, a) {
+  if (vn + 9 > V.length) { const n = new Float32Array(V.length * 2); n.set(V); V = n; }
+  V[vn++] = p[0]; V[vn++] = p[1]; V[vn++] = p[2]; V[vn++] = u; V[vn++] = v; V[vn++] = c[0]; V[vn++] = c[1]; V[vn++] = c[2]; V[vn++] = a;
+}
+function quad(q, uv, c, a) { for (const i of [0, 1, 2, 0, 2, 3]) vert(q[i], uv[i][0], uv[i][1], c, Array.isArray(a) ? a[i] : a); }
+const UNIT = [[0, 0], [1, 0], [1, 1], [0, 1]], SUN = norm([0.45, 0.8, 0.35]);
+const shift = (it, uv) => it.uv_offset ? uv.map(p => [p[0] + it.uv_offset[0], p[1] + it.uv_offset[1]]) : uv;
+function billboard(it, C, x, y, w, h) { const a = mul(x, w / 2), b = mul(y, h / 2), p = it.pos; quad([add(sub(p, a), b), add(add(p, a), b), sub(add(p, a), b), sub(sub(p, a), b)], shift(it, UNIT), it.colour, it.alpha); }
+function flat(it, axis, w, h, lift) {
+  const [e1, d, e2] = basis(axis), x = add(mul(e1, Math.cos(it.angle)), mul(e2, Math.sin(it.angle))), y = cross(x, d), p = lift ? add(it.pos, [0, lift, 0]) : it.pos;
+  quad([[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => add(p, add(mul(x, sx * w / 2), mul(y, -sy * h / 2)))), shift(it, UNIT), it.colour, it.alpha);
+}
+function strip(it, cam) {
+  const P = it.points, n = P.length, off = it.uv_offset || [0, 0], W = it.widths || P.map(() => 1), A = (it.alphas || P.map(() => 1)).map(a => a * it.alpha), L = [], R = []; let us;
+  if (it.edge) for (let i = 0; i < n; i++) { L.push(lerp(it.edge[i], P[i], W[i])); R.push(it.edge[i]); }
+  else for (let i = 0; i < n; i++) {
+    const along = sub(P[Math.min(n - 1, i + 1)], P[Math.max(0, i - 1)]), s = mul(norm(cross(sub(cam.eye, P[i]), along), cam.up), it.size * W[i] / 2); L.push(add(P[i], s)); R.push(sub(P[i], s));
+  }
+  if (it.primitive === 'ribbon') us = it.shares.map(s => 1 - s);
+  else if (it.repeat_m) { us = [0]; for (let i = 1; i < n; i++) us.push(us[i - 1] + len(sub(P[i], P[i - 1])) / it.repeat_m); }
+  else us = P.map((_, i) => i / (n - 1));
+  for (let i = 0; i < n - 1; i++) quad([L[i], L[i + 1], R[i + 1], R[i]], [[us[i] + off[0], off[1]], [us[i + 1] + off[0], off[1]], [us[i + 1] + off[0], 1 + off[1]], [us[i] + off[0], 1 + off[1]]], it.colour, [A[i], A[i + 1], A[i + 1], A[i]]);
+}
+function round(it) {
+  const [e1, d, e2] = basis(it.axis), n = it.segments || 14, [ru, rv] = it.uv_repeat, [ou, ov] = it.uv_offset || [0, 0]; let rows;
+  if (it.primitive === 'ring') rows = [[it.r_out, 0, 0], [it.r_in, 0, 1]];
+  else if (it.primitive === 'tube') rows = [[it.r_bottom, it.bottom, 0], [it.r_top, it.top, 1]];
+  else rows = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => [it.size / 2 * Math.sin(Math.PI * k / 8), it.size / 2 * Math.cos(Math.PI * k / 8), k / 8]);
+  const pts = rows.map(([r, h]) => { const o = []; for (let k = 0; k <= n; k++) { const a = it.angle + TAU * k / n; o.push(add(add(it.pos, mul(d, h)), add(mul(e1, r * Math.cos(a)), mul(e2, r * Math.sin(a))))); } return o; });
+  for (let j = 0; j + 1 < rows.length; j++) {
+    let va = rows[j][2], vb = rows[j + 1][2]; if (it.uv_flip) { va = 1 - va; vb = 1 - vb; } va = va * rv + ov; vb = vb * rv + ov;
+    for (let k = 0; k < n; k++) { const a = ru * k / n + ou, b = ru * (k + 1) / n + ou; quad([pts[j][k], pts[j][k + 1], pts[j + 1][k + 1], pts[j + 1][k]], [[a, va], [b, va], [b, vb], [a, vb]], it.colour, it.alpha); }
+  }
+}
+function solid(it, cam) {
+  const M = DATA.meshes[it.file ? 'chunk' : it.shape] || DATA.meshes.chunk, [e1, d, e2] = basis(it.axis), P = M.verts.map(v => { v = it.spin_axis ? turn(v, it.spin_axis, it.angle) : v; return add(it.pos, mul(add(add(mul(e1, v[0]), mul(d, v[1])), mul(e2, v[2])), it.size)); });
+  M.faces.map(f => [f, f.reduce((s, i) => s + cam.depth(P[i]), 0)]).sort((a, b) => b[1] - a[1]).forEach(([f]) => {
+    const n = norm(cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]]))); if (dot(n, sub(cam.eye, P[f[0]])) <= 0) return;
+    const c = mul(it.colour, 0.45 + 0.65 * Math.max(0, dot(n, SUN))).map(x => Math.min(1, x)); for (const i of f) vert(P[i], 0, 0, c, it.alpha);
+  });
+}
+function geometry(it, cam) {
+  const p = it.primitive;
+  if (p === 'mesh') { if (it.size > 0) solid(it, cam); }
+  else if (p === 'beam' || p === 'ribbon') strip(it, cam);
+  else if (p === 'disc') flat(it, it.axis, it.size, it.size);
+  else if (p === 'decal') flat(it, [0, 1, 0], it.size, it.size, 0.01);
+  else if (p !== 'sprite') round(it);
+  else if (it.align === 'ground') flat(it, [0, 1, 0], it.size, it.height);
+  else {
+    let a = it.angle, h = it.height;                       // along its velocity or axis: as long on screen as that vector looks from here
+    if (it.align !== 'camera') { const d = mul(norm(it.align === 'velocity' ? it.velocity : it.axis), h), x = dot(d, cam.right), y = dot(d, cam.up), l = Math.hypot(x, y); a = l > 1e-6 ? -Math.atan2(x, y) : 0; h = Math.max(l, it.size * 0.5); }
+    const c = Math.cos(a), s = Math.sin(a); billboard(it, cam, add(mul(cam.right, c), mul(cam.up, s)), add(mul(cam.up, c), mul(cam.right, -s)), it.size, h);
+  }
+}
+
+// ---- the figure and the ground
+let S = [];
+function capsule(a, b, r, n = 12, m = 4) {
+  const d = norm(sub(b, a)), [e1, , e2] = basis(d), rows = [];
+  for (let i = 0; i <= 2 * m + 1; i++) { const top = i > m, q = (top ? i - 1 : i) / (2 * m) * Math.PI - Math.PI / 2, o = []; for (let k = 0; k <= n; k++) { const f = TAU * k / n, nn = add(mul(d, Math.sin(q)), mul(add(mul(e1, Math.cos(f)), mul(e2, Math.sin(f))), Math.cos(q))); o.push([add(top ? b : a, mul(nn, r)), nn]); } rows.push(o); }
+  for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) for (const [x, y] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const v = rows[i + x][k + y]; S.push(...v[0], ...v[1]); }
+}
+function scene(cam, lights) {
+  const g = DATA.grounds[st.ground], P = progScene, at0 = st.sim.socket('origin', st.t)[0], look = st.cam.look, u = P.u, pv = st.e.preview || {}, groups = []; S = [];
+  const start = () => S.length / 6, close = (a, o) => groups.push(Object.assign({ a, n: start() - a }, o)), up = [0, 1, 0]; let a = 0;
+  for (const [x, z] of [[-60, -60], [60, -60], [60, 60], [-60, -60], [60, 60], [-60, 60]]) S.push(look[0] + x, 0, look[2] + z, ...up); close(0, { base: g.ground, ground: 1, floor: 1 });
+  if ($('grid').checked) { a = start(); const cx = Math.round(look[0]), cz = Math.round(look[2]); for (let k = -24; k <= 24; k++) S.push(cx + k, 0, cz - 24, ...up, cx + k, 0, cz + 24, ...up, cx - 24, 0, cz + k, ...up, cx + 24, 0, cz + k, ...up); close(a, { base: g.line, ground: 1, lines: 1 }); }
+  if ($('figure').checked && pv.figure !== false) {
+    a = start(); const at = Array.isArray(pv.figure) ? add(at0, pv.figure) : at0; let parts = DATA.stand.figure.map(p => p.map(q => q)); 
+    if (st.usesWeapon) { const [h, w0, w1] = ['hand_r', 'weapon_base', 'weapon_tip'].map(n => sub(st.sim.socket(n, st.t)[0], at0)); parts[3] = [[-0.24, 1.36, 0], h, 0.06]; parts.push([w0, w1, 0.022]); }
+    for (const [p, q, r] of parts) capsule(add(at, p), add(at, q), r); close(a, { base: g.figure });
+    if (st.usesTarget) { a = start(); const t = st.sim.socket('target_ground', st.t)[0]; for (const [p, q, r] of DATA.stand.dummy) capsule(add(t, p), add(t, q), r); close(a, { base: g.figure.map(x => 0.8 * x) }); }
+  }
+  gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufScene); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(S), gl.STREAM_DRAW); attribs(P, [['p', 3, 0], ['n', 3, 12]], 24);
+  gl.uniformMatrix4fv(u.vp, false, cam.vp); gl.uniform3fv(u.sky, g.sky); gl.uniform3fv(u.look, look);
+  const L = new Float32Array(32), C = new Float32Array(24); lights.sort((p, q) => q.alpha - p.alpha).slice(0, 8).forEach((l, i) => { L.set([...l.pos, l.size / 2], 4 * i); C.set(l.colour.map(c => Math.min(1.5, c) * l.alpha), 3 * i); });
+  gl.uniform4fv(u.L, L); gl.uniform3fv(u.C, C); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  for (const o of groups) {                                // the ground is pushed back a hair, so that what lies on it at height 0 shows
+    if (o.floor) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 16); } gl.depthMask(!o.ground || (!!o.floor && $('cut').checked));
+    gl.uniform3fv(u.base, o.base); gl.uniform1f(u.ground, o.ground || 0); gl.drawArrays(o.lines ? gl.LINES : gl.TRIANGLES, o.a, o.n); gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+}
+function attribs(P, list, stride) {
+  for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+  for (const [n, k, o] of list) if (P.a[n] !== undefined) { gl.enableVertexAttribArray(P.a[n]); gl.vertexAttribPointer(P.a[n], k, gl.FLOAT, false, stride, o); }
+}
+
+function draw() {
+  const r = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const cam = camera(), items = st.items = st.sim.state(st.t, st.skip), sky = DATA.grounds[st.ground].sky; let i = 0;
+  gl.viewport(0, 0, W, H); gl.clearColor(...sky, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  scene(cam, items.filter(it => it.primitive === 'light' && it.alpha > 0));
+  const todo = [];                                         // draw order is the items'; inside an alpha layer far to near
+  while (i < items.length) { let j = i; while (j < items.length && items[j].layer === items[i].layer) j++; const g = items.slice(i, j); if (g[0].blend === 'alpha') g.forEach(it => { it.z = cam.depth(it.pos); }), g.sort((a, b) => b.z - a.z); todo.push(...g); i = j; }
+  vn = 0; const runs = [];
+  for (const it of todo) {
+    if (it.alpha <= 0.002 || it.primitive === 'light') continue;
+    const T = it.primitive === 'mesh' ? white : texture(it.texture, it.blend, it.frame, st.e.layers[it.layer]); if (!T) continue;
+    const a = vn / 9, last = runs[runs.length - 1]; geometry(it, cam); const n = vn / 9 - a;
+    if (last && last.T === T && last.solid === (it.blend === 'alpha')) last.n += n; else runs.push({ T, solid: it.blend === 'alpha', a, n });
+  }
+  const P = progFx; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufFx); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, vn), gl.STREAM_DRAW); attribs(P, [['p', 3, 0], ['uv', 2, 12], ['c', 4, 20]], 36);
+  gl.uniformMatrix4fv(P.u.vp, false, cam.vp); gl.uniform1i(P.u.t, 0); gl.enable(gl.BLEND); gl.depthMask(false);
+  for (const g of runs) { gl.bindTexture(gl.TEXTURE_2D, g.T); gl.uniform1f(P.u.solid, g.solid ? 1 : 0); if (g.solid) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, g.a, g.n); }
+  readout();
+}
+function readout() {
+  const n = new Array(st.e.layers.length).fill(0); for (const it of st.items) n[it.layer]++;
+  n.forEach((k, i) => { $('n' + i).textContent = st.skip.has(i) ? 'off' : k; });
+  $('count').textContent = st.items.length + ' live'; $('scale').textContent = 'frame ' + st.cam.width.toFixed(1) + ' m';
+  stages(); $('scrub').value = st.t; const total = st.end < Infinity ? ' / ' + st.end.toFixed(2) + ' s' : ' s'; $('time').textContent = st.t.toFixed(2) + total; $('scrub').setAttribute('aria-valuetext', st.t.toFixed(2) + ' seconds');
+}
+
+// ------------------------------------------------------------------ playing
+let before = 0;
+function tick(now) {
+  const dt = Math.min(0.1, (now - before) / 1000); before = now;
+  if (st.playing) {
+    st.t += dt * +$('speed').value; st.dirty = true;
+    if (st.t >= st.end) { if ($('loop').checked) restart(); else { st.t = st.end; setPlaying(false); } }
+  }
+  st.head = Math.max(st.head, st.t);
+  if (st.dirty && !gl.isContextLost()) { st.dirty = false; try { draw(); } catch (e) { setPlaying(false); fail('This effect could not be drawn: ' + e.message); throw e; } }
+  requestAnimationFrame(tick);
+}
+function ground(g) { st.ground = g; for (const b of $('grounds').children) b.setAttribute('aria-pressed', b.dataset.g === g); st.dirty = true; }
+
+$('play').onclick = () => setPlaying(!st.playing); $('again').onclick = () => { restart(); setPlaying(true); };
+$('stop').onclick = () => { st.stopAt = st.t; rebuild(); setPlaying(true); };
+$('scrub').oninput = e => { setPlaying(false); st.t = +e.target.value; st.dirty = true; };
+$('seed').onchange = () => { $('seed').value = (Math.floor(+$('seed').value) || 0) >>> 0; rebuild(); };
+$('reseed').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); rebuild(); };
+for (const id of ['figure', 'grid', 'cut', 'shake']) $(id).onchange = () => { st.dirty = true; };
+$('view').onclick = resetView; $('find').oninput = e => effectList(e.target.value);
+for (const [g, n] of [['dark', 'Dark'], ['mid', 'Mid'], ['light', 'Light']]) { const b = el('button', { type: 'button', textContent: n, onclick: () => ground(g) }); b.dataset.g = g; $('grounds').append(b); }
+
+const orbit = (dx, dy) => { st.cam.yaw -= dx; st.cam.pitch = Math.max(2, Math.min(89, st.cam.pitch + dy)); st.dirty = true; }, zoom = k => { st.cam.width = Math.max(0.4, Math.min(80, st.cam.width * k)); st.dirty = true; };
+const held = new Map(); let pinch = 0;
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; };
+cv.onpointerup = cv.onpointercancel = e => { held.delete(e.pointerId); pinch = 0; };
+cv.onpointermove = e => {
+  const p = held.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]);
+  if (held.size > 1) { const [a, b] = [...held.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; return; }
+  if (e.buttons & 6 || e.shiftKey) { const c = camera(), k = st.cam.width / Math.min(cv.clientWidth, cv.clientHeight); st.cam.look = add(st.cam.look, add(mul(c.right, -dx * k), mul(c.up, dy * k))); st.dirty = true; } else orbit(dx * 0.4, dy * 0.4);
+};
+cv.oncontextmenu = e => e.preventDefault(); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+cv.onkeydown = e => { const k = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key]; if (k) orbit(...k); else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14); else return; e.preventDefault(); };
+addEventListener('keydown', e => {
+  const t = e.target.tagName, typing = (t === 'INPUT' && !['checkbox', 'range'].includes(e.target.type)) || t === 'SELECT'; if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ') { if (t === 'BUTTON' || e.target.type === 'checkbox') return; setPlaying(!st.playing); }
+  else if (e.key === ',' || e.key === '.') { setPlaying(false); st.t = Math.max(0, Math.min(st.end, st.t + (e.key === '.' ? 1 : -1) / 30)); st.dirty = true; }
+  else if (e.key === 'r') { restart(); setPlaying(true); } else if (e.key === '[' || e.key === ']') pick((st.i + (e.key === ']' ? 1 : -1) + DATA.effects.length) % DATA.effects.length);
+  else if ('123'.includes(e.key)) ground(['dark', 'mid', 'light'][e.key - 1]); else if (e.key === '0') resetView(); else return;
+  e.preventDefault();
+});
+
+try { gl = cv.getContext('webgl', { alpha: false, antialias: true }); } catch (e) { gl = null; }
+if (!gl) fail('This page needs WebGL, which this browser has turned off or lacks. Try another browser, or turn on hardware acceleration.');
+else {
+  init(); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { init(); st.dirty = true; });
+  new ResizeObserver(() => { st.dirty = true; }).observe(cv); $('find').hidden = DATA.effects.length < 12; effectList(''); ground('dark');
+  const go = () => { const i = DATA.effects.findIndex(d => d.slug === decodeURIComponent(location.hash.slice(1))); if (i >= 0 && i !== st.i) pick(i); return i >= 0; };
+  if (!go()) pick(0);
+  addEventListener('hashchange', go); setPlaying(true);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setPlaying(false); st.t = Math.min(st.end, st.e.duration_s || 3) * 0.4; }      // a still, with Play beside it
+  requestAnimationFrame(t => { before = t; tick(t); });
+}
+</script>
+</body>
+</html>

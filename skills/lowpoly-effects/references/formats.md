@@ -52,7 +52,8 @@ always see-through (a ghost) says `"spectral": true` in `extras.lowpoly`.
 
 ## What a player does
 
-1. Port `rnd`, `curve`, `Sim` from `lib/lowpoly/fx.py` (its docstring is the specification) and pass `golden.json` to about 1e-3.
+1. Port `rnd`, `curve`, `Sim` from `lib/lowpoly/fx.py` (its docstring is the specification; `lib/lowpoly/tools/fx_sim.js` is a finished port, ready to
+   use on a web page) and pass `golden.json` to about 1e-3.
 2. Each frame, `state(t)` with the live sockets. World-space instances need the socket's position at their BIRTH: keep each instance's birth anchor
    when it is born, rather than asking for an old pose. A ribbon needs its socket's last `trail_s` seconds: keep a short history.
 3. Draw in item order, depth test on, depth write off, no culling, unlit, gamma-space blending:
@@ -63,8 +64,10 @@ always see-through (a ghost) says `"spectral": true` in `extras.lowpoly`.
 | add_hot | One, One | `T.rgb * C * a` |
 | alpha | SrcAlpha, OneMinusSrcAlpha | `(T.rgb * C, T.a * a)` |
 
-4. A project that renders in linear space should draw effects into a gamma-space target, or expect softer glows and heavier smoke.
-5. Left-handed engines (Unity): negate x of positions, directions and mesh vertices, reverse angles about an axis and the triangle order.
+4. Wrap: repeat an image in an axis where its `tiles` says so, or where the layer runs it past its edge (`uv_scroll`, `uv_repeat` over 1,
+   `beam.repeat_m`); clamp otherwise. Mipmap an `add` image as `T.rgb * T.a`, the others as they are.
+5. A project that renders in linear space should draw effects into a gamma-space target, or expect softer glows and heavier smoke.
+6. Left-handed engines (Unity): negate x of positions, directions and mesh vertices, reverse angles about an axis and the triangle order.
 
 Mapping to a built-in particle system loses exactness (its noise and randomness are its own) but keeps the numbers: burst and rate, shape, start
 speed, force over lifetime, drag, size, colour and rotation over lifetime all have a direct field.

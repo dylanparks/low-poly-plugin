@@ -194,6 +194,14 @@ class Drawing(unittest.TestCase):
         sim = Sim(one({'primitive': 'tube', 'texture': None, 'alpha': 0.25, 'tube': {'bottom': -9, 'top': 9, 'r_bottom': 1, 'r_top': 1}})); im = R.render(sim, .5, R.Camera(pitch=0, size=(64, 64), width_m=1.2, look_at=(0, 0, 0)), R.Textures(), ((0, 0, 0),), figure=False)[0]
         self.assertEqual(len(im.crop((4, 4, 60, 60)).getcolors()), 1); self.near(im.getpixel((30, 30)), (128, 128, 128))            # two walls of a quarter
 
+    def test_a_cone_keeps_its_image_even(self):
+        """a wall that narrows by its shape is not a wall seen in perspective: the image's middle row stays half way up it, as an engine draws it"""
+        from PIL import Image
+        from lowpoly import fx_render as R
+        P = R._Paint([Image.new('RGB', (100, 100))]); im = Image.new('L', (8, 128)); im.putdata([2 * (k // 8) for k in range(8 * 128)])
+        P.piece([(((0, 100), (100, 100), (60, 0), (40, 0)), ((0, 0), (1, 0), (1, 1), (0, 1)), 1.0)], ([im], None, False), (1, 1, 1), 1.0, 'add', True)
+        self.assertAlmostEqual(P.im[0].getpixel((50, 50))[0], 128, delta=6); self.assertAlmostEqual(P.im[0].getpixel((50, 25))[0], 192, delta=6)
+
     def test_metrics(self):
         from lowpoly import fx_metrics
         m = fx_metrics.measure(one({'kind': 'glow', 'emit': {'burst': 5}, 'life_s': 1, 'size_m': 1, 'colour': [1, 0.5, 0], 'alpha': 0.15, 'alpha_curve': [[0, 0], [0.5, 1], [1, 0]]}, duration_s=1), frames=20)

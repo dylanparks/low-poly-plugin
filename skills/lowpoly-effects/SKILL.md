@@ -43,7 +43,8 @@ the measurements are used. Every effect is an original design with its own name.
 4. **Block it with kinds.** `{"kind": "fire", "socket": "bolt", "stage": "travel", "emit": {"rate": 140}}` is a whole layer:
    the kind (`profiles/fx/layer-*.json`) supplies texture, blend, life, size and curves. Three to six layers first.
 5. **`lp fx validate`, then `lp fx render`, and look at the sheet**, on all three grounds. At 256 pixels you should be able to
-   say what it is. Fix silhouette and timing before colour. `--at 0,0.05,0.1` zooms in on a beat; `--yaw 90` turns it.
+   say what it is. Fix silhouette and timing before colour. `--at 0,0.05,0.1` zooms in on a beat; `--yaw 90` turns it. `lp fx view <effect.json ...>
+   <folder>` writes a page that plays them live: judge the timing, the flicker and a loop there, and give it to whoever asked.
 6. **Then refine**: size and alpha over life, a second tint, a light, a decal that ties it to the ground.
 7. **`lp fx check`.** Read each warning: it names the layer and the range. A range is what the era did, not a law; when you
    leave one on purpose, say so in `about`.

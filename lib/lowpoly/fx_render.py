@@ -119,8 +119,10 @@ class _Paint:
         src = _tinted(col, _mul(tint, alpha))
         for im in self.im: im.paste(ImageChops.add(im.crop(box), src), box)
 
-    def piece(self, quads, tex, tint, alpha, blend):
-        """several quads of ONE surface as one layer (each pixel drawn once, so seams never add up). quads: (4 points, 4 uvs, strength)"""
+    def piece(self, quads, tex, tint, alpha, blend, tris=False):
+        """several quads of ONE surface as one layer (each pixel drawn once, so seams never add up). quads: (4 points, 4 uvs, strength). tris: the
+        quads narrow by their shape (a cone, a ring, a tail), not by distance: drawn as the two triangles an engine draws. As one quad the warp
+        would take the narrow end for the far end and stretch the image toward it"""
         cols, masks, flat = tex
         xs = [p[0] for q in quads for p in q[0]]; ys = [p[1] for q in quads for p in q[0]]
         x0, y0, x1, y1 = max(0, int(math.floor(min(xs)))), max(0, int(math.floor(min(ys)))), min(self.W, int(math.ceil(max(xs))) + 1), min(self.H, int(math.ceil(max(ys))) + 1)
@@ -140,12 +142,15 @@ class _Paint:
             du = max(abs(a[0] - b[0]) for a in uv for b in uv) or 1.0; dv = max(abs(a[1] - b[1]) for a in uv for b in uv) or 1.0
             wide = max(math.dist(d[0], d[1]), math.dist(d[3], d[2])) / du; high = max(math.dist(d[0], d[3]), math.dist(d[1], d[2])) / dv
             lv = _level(cols, min(wide, high) * 0.9)
-            for src, out in ((cols, C), (masks, M)):
-                if not src: continue
-                im = src[lv]; s = _warp(im, size, [(p[0] - qx0, p[1] - qy0) for p in d], uv)
-                if s is None: continue
-                if k < 0.999 and (out is M or not masks): s = s.point([int(i * k + .5) for i in range(256)] * len(s.getbands()))
-                out.paste(s, (qx0, qy0), poly)
+            for part in ((0, 1, 2), (0, 2, 3)) if tris else ((0, 1, 2, 3),):
+                at = [(d[i][0] - qx0, d[i][1] - qy0) for i in part]
+                if tris: poly = Image.new('L', size); ImageDraw.Draw(poly).polygon(at, fill=255)
+                for src, out in ((cols, C), (masks, M)):
+                    if not src: continue
+                    s = _warp(src[lv], size, at, [uv[i] for i in part])
+                    if s is None: continue
+                    if k < 0.999 and (out is M or not masks): s = s.point([int(i * k + .5) for i in range(256)] * len(s.getbands()))
+                    out.paste(s, (qx0, qy0), poly)
         self.lay((x0, y0, x1, y1), C, M, tint, alpha, blend)
 
     def sprite(self, tex, x, y, w, h, ang, tint, alpha, blend):
@@ -186,15 +191,15 @@ def _tiled(im, nu, nv):
 
 
 def _warp(im, size, d, uv):
-    """im resampled so that its uv corners land on the four points d; repeats when a uv leaves 0..1"""
+    """im resampled so that its uv corners land on the points d (four, or a triangle's three); repeats when a uv leaves 0..1"""
     u0, v0 = math.floor(min(p[0] for p in uv) + 1e-6), math.floor(min(p[1] for p in uv) + 1e-6)
     nu, nv = (int(math.ceil(max(p[k] for p in uv) - o - 1e-4)) for k, o in ((0, u0), (1, v0)))
     T = _tiled(im, min(8, max(1, nu)), min(8, max(1, nv)))
     S = [((p[0] - u0) * im.width + 2, (p[1] - v0) * im.height + 2) for p in uv]
-    m = _homography(d, S)
+    m = _homography(d, S) if len(d) == 4 else None
     if m: return T.transform(size, Image.PERSPECTIVE, m, Image.BILINEAR)
     keep = [0]                                                       # a corner fell on another (a cone's tip): three points
-    for i in (1, 2, 3):
+    for i in range(1, len(d)):
         if all(math.dist(d[i], d[k]) > 0.05 for k in keep): keep.append(i)
     if len(keep) < 3: return None
     a, b, c = (d[i] for i in keep[:3]); A, B, C = (S[i] for i in keep[:3]); det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
@@ -272,7 +277,7 @@ def draw_item(P, cam, tex, it, half=None):
             if abs(f) > 0.02: (front if (f > 0) == outward else back).append((q, uv, 1.0))
     if prim == 'ring': back, front = [], back + front
     for name, qs in (('back', back), ('front', front)):
-        if qs and half in (None, name): P.piece(qs, T, tint, al, blend)
+        if qs and half in (None, name): P.piece(qs, T, tint, al, blend, True)
 
 
 def _flat(P, cam, T, pos, axis, w, h, it):
@@ -301,7 +306,7 @@ def _strip(P, cam, T, it):
     for i in range(n - 1):
         q = (L[i], L[i + 1], R[i + 1], R[i])
         if abs(_facing(q)) > 0.02: qs.append((q, ((us[i] + ou, ov), (us[i + 1] + ou, ov), (us[i + 1] + ou, 1 + ov), (us[i] + ou, 1 + ov)), (al[i] + al[i + 1]) / 2))
-    if qs: P.piece(qs, T, it['colour'], it['alpha'], it['blend'])
+    if qs: P.piece(qs, T, it['colour'], it['alpha'], it['blend'], True)
 
 
 def _mesh(P, cam, it):

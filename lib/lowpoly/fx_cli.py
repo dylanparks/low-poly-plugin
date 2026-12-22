@@ -14,10 +14,13 @@
   lp fx export <effect.json> <folder> [--textures dir]
       For an engine or a viewer: <name>.fx.json with every profile and default written out, textures/<id>.png, and golden.json: sampled
       states to test a player against the simulation contract (the docstring of lowpoly/fx.py).
+  lp fx view <effect.json | folder | pattern ...> <out dir> [--textures dir] [--title text]
+      effects.html: one self-contained page that plays them live (WebGL): scrub, speed, loop, seed, layers on and off, three grounds, orbit.
   lp fx schema
       Every key of the descriptor, its type, default and meaning, as Markdown.
-  lp fx-textures <out>
-      Writes every generated sprite as <out>/<id>.png."""
+  lp fx-textures <out> [--check]
+      Writes every generated sprite as <out>/<id>.png. --check measures the files in <out> (falloff, softness, border, unevenness, seams, painted
+      shading) against each sprite's target range and prints the table; what is not in <out> is written first; exit 1 on a miss."""
 import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,8 +31,8 @@ from lowpoly.cli import UsageError, judge, applies, to_md  # noqa: E402
 
 OPTIONS = {'validate': (), 'schema': (), 'export': ('textures',), 'metrics': ('out', 'textures', 'seed', 'stop', 'size', 'frames'),
            'render': ('out', 'at', 'frames', 'size', 'grounds', 'textures', 'seed', 'detail', 'stop', 'yaw', 'pitch', 'width', 'model', 'clip'),
-           'check': ('out', 'textures', 'seed', 'model', 'clip')}
-ARGS = {'validate': 1, 'render': 1, 'metrics': 1, 'check': 1, 'export': 2, 'schema': 0}
+           'check': ('out', 'textures', 'seed', 'model', 'clip'), 'view': ('textures', 'title')}
+ARGS = {'validate': 1, 'render': 1, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'schema': 0}
 
 
 def usage(cmd=None):
@@ -113,10 +116,16 @@ def run(argv):
     if argv[:1] == ['fx-textures']:
         rest = argv[1:]
         if '-h' in rest or '--help' in rest: print(usage('fx-textures')); return 0
-        if len(rest) != 1 or rest[0].startswith('-'): raise UsageError('lp fx-textures takes one folder')
+        judge_it = '--check' in rest; rest = [a for a in rest if a != '--check']
+        if len(rest) != 1 or rest[0].startswith('-'): raise UsageError('lp fx-textures takes one folder, and --check')
         from lowpoly import fx_textures
-        for p in fx_textures.write_all(rest[0]): print('wrote', p)
-        return 0
+        if not judge_it:
+            for p in fx_textures.write_all(rest[0]): print('wrote', p)
+            return 0
+        for p in fx_textures.write_all(rest[0], keep=True): print('wrote', p)
+        rows = fx_textures.check(rest[0]); print('| sprite | measure | target | ours | |\n|---|---|---|---|---|')
+        for i, k, x, lo, hi, ok in rows: print('| %s | %s | %s to %s | %s | %s |' % (i, k, lo, hi, x, 'ok' if ok else 'MISS'))
+        bad = sum(not r[5] for r in rows); print('\n%d sprites, %d measures, %d missed' % (len(fx_textures.SPRITES), len(rows), bad)); return 1 if bad else 0
     if not argv or argv[0] in ('-h', '--help', 'help'): print(__doc__); return 0
     cmd, rest = argv[0], argv[1:]
     if cmd not in ARGS: raise UsageError('unknown command %r (%s)' % (cmd, ', '.join(ARGS)))
@@ -131,12 +140,15 @@ def run(argv):
                 i += 1; val = rest[i]
             o[n] = val; i += 1
         else: pos.append(rest[i]); i += 1
-    if len(pos) != ARGS[cmd]: raise UsageError('lp fx %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
+    if len(pos) != ARGS[cmd] and not (cmd == 'view' and len(pos) > 2): raise UsageError('lp fx %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
     def num(k, d, cast=float):
         try: return cast(o[k]) if k in o else d
         except ValueError: raise UsageError('--%s takes a number, got %r' % (k, o[k]))
     for k in ('textures', 'model'):
         if k in o and not os.path.exists(o[k]): raise UsageError('--%s not found: %s' % (k, o[k]))
+    if cmd == 'view':
+        from lowpoly.tools import fx_view
+        print('wrote', fx_view.build(pos[:-1], pos[-1], o.get('textures'), o.get('title', 'Effects'))); return 0
     if cmd == 'schema': print(fx.schema_md()); return 0
     if cmd == 'validate':
         errs = fx.validate(fx.load(pos[0]))

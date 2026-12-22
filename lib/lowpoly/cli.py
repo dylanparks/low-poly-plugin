@@ -40,7 +40,7 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
-  lp fx validate|render|metrics|check|export|schema ...        lp fx-textures <out>
+  lp fx validate|render|metrics|check|export|view|schema ...        lp fx-textures <out>
       Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
       grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
       Pillow (except validate and schema), so it runs in a plain (not isolated) Python.

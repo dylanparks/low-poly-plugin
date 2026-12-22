@@ -57,7 +57,7 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]` | Attachments that float: every declared anchor's base vertices within 0.5 mm of their parent at the bind and in every frame of every clip, and every component of every layer grounded (linked to the skin, an anchored part or a held grip by gaps of at most 2 mm); exits 1 on a fail |
 | `lp height <model> [--bake -1..1 --out out.gltf] [--character file] [--option id]` | An anatomical Height option (per-segment allometry, calibrated to the model's stature): prints the option for `<model>.character.json`, or bakes the model at a slider value with its clips, morphs and weights |
 | `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
-| `lp fx validate\|render\|metrics\|check\|export\|schema`, `lp fx-textures <out>` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 31 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; every key; every sprite |
+| `lp fx validate\|render\|metrics\|check\|export\|view\|schema`, `lp fx-textures <out>` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 31 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; a page that plays effects live; every key; every sprite |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 
 The spec (`lp --help`) says what the model is, so only the checks that apply run: body plan (a `flyer` skips the standing
@@ -93,7 +93,8 @@ checks fail instead of warn.
   from adult survey data (legs most, the head least), calibrated per end to the model's stature.
 - `lib/lowpoly/fx.py`: the effect descriptor, its validation, profiles and simulation; its docstring is the contract a player ports.
   Standard library only. `fx_render.py` (Pillow) draws it, `fx_metrics.py` measures it and the sprites, `fx_textures.py` makes the
-  sprites, `fx_cli.py` is behind `lp fx`.
+  sprites, `fx_cli.py` is behind `lp fx`. `tools/fx_sim.js` is the same simulation in JavaScript and `tools/fx_page.html` its WebGL
+  player, which `tools/fx_view.py` (`lp fx view`) fills with effects; `test_fx_view.py` holds the two simulations together (needs node).
 - `lib/lowpoly/mesh_tidy.py`: removes slivers without changing the shape (welds, quad diagonals, mirrored stitching).
 - `lib/lowpoly/targets.json`: every measured range the checks use, with its stage, level, what it applies to and the
   reference that explains it.
