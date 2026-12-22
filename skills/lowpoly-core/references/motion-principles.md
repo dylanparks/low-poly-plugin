@@ -189,8 +189,9 @@ sum two periods where a cycle would otherwise repeat exactly.
 - **Commit the whole body.** A strike that only turns the trunk a little and reaches reads as timid. The reference
   game's unarmed cross turns the hips about 100 degrees and the shoulders about 150, carries the pelvis 22 cm forward
   and drops it 10 cm (on a 1.72 m figure); the first humanoid's now measures 87, 143, 20 and 5. **[ours, style]**
-- **Game timing:** a player's light attack 0.1-0.2 s of wind-up and 0.7-1.2 s in all; enemy attacks signal for at
-  least 0.34 s and hold the end pose 0.17 s or more, so they can be read. **[craft]**
+- **Game timing:** a player's light attack 0.1-0.2 s of wind-up and 0.7-1.2 s in all; enemy attacks signal for at least
+  0.34 s and hold the end pose 0.17 s or more, so they can be read. **[craft]** Make it a moving hold (rule 7):
+  motion.hold counts only a dead stop, no bone turning faster than 2 degrees a second, and allows 0.15 s of it.
 - **Not found in any source read:** the pelvis's and trunk's rotation in degrees, the lags between segments in
   milliseconds, the heel's lift, the head's travel. The clip's values for these are judged by eye and by the checks.
 

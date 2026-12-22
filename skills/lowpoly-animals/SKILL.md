@@ -60,7 +60,7 @@ The reference set, its views and how to measure against it are lowpoly-core §1;
 |---|---|---|
 | Quadruped mammal | One closed skin with 7-sided torso rings, 4-sided limb rings at the joints, legs grown from the body, ears closed into the head skin. 26–39 bones | The rest of this skill is written for it in most detail |
 | Bird | Raven: 50 vertices, 8 bones (head, body, tail, two per wing). The wings are flat slabs inside one closed skin. Seagull: 0% blended corners (rigid segments). Chicken: 146 vertices, 18 bones, one closed skin | Wings get two bones each (inner and outer) and are flat, not tubes. Legs are thin 3–4-sided rings with a flat foot |
-| Biped theropod (built once, see `case-study-trex.md`) | One closed skin of 8-sided rings, a 17-ring body-neck-head (12-sided from the jaw hinge forward), a 4-sided tail bridged to the rump, two holes in the belly for the legs, two in the chest for tiny arms. 563 vertices, 938 triangles, 38 bones | A hollow mouth with 46 pyramid teeth, the upper jaw overlapping the lower and a jaw bone (§5), a brow with eye sockets. A thigh lobe under the hip hole tapers through a mid-thigh ring to the knee (§3, rule 2), then the shin and a foot of three welded toes and a high first toe, each on its own bone. The hip joint sits 41% of the length from the nose. Its numbers come from the species |
+| Biped theropod (built once, see `case-study-trex.md`) | One closed skin of 8-sided rings, a 17-ring body-neck-head (12-sided from the jaw hinge forward), a 4-sided tail bridged to the rump, two holes in the belly for the legs, two in the chest for tiny arms. 563 vertices, 938 triangles, 38 bones | A hollow mouth with 46 pyramid teeth, the upper jaw overlapping the lower and a jaw bone (§5), a brow with eye sockets. A thigh lobe under the hip hole tapers through a mid-thigh ring to the knee (§3, rule 2), then the shin and a foot of three welded toes and a high first toe, each on its own bone. The hip joint sits 41% of the length from the nose. Its numbers come from the species. It is past the very-large tier (300–450 vertices, 500–720 triangles): reuse the construction, not the count |
 | Fish | 18 vertices, 34 triangles, 3 bones (head, body, tail), one closed skin | Fins are painted or flat cards. Swimming is a side-to-side wave carried down to the tail |
 | Lizard or sprawling animal | Gecko: 119 vertices, 20 bones, low and wide | The legs leave the body sideways and the elbows and knees point outward. The feet are flat and splayed |
 | Arthropod | Crab: 125 triangles, 39 bones (one per leg segment), the legs partly open cards. Spider: 8 triangles as separate cards | Each leg segment is a card or a thin 3-sided prism with its own bone |
@@ -142,9 +142,11 @@ The general rules are lowpoly-core §4. The bones per body plan:
 | Groin vertex | 50/50 to the left and right thighs |
 | Thigh below the body line | 100% upper leg |
 
-Flank vertices with 30% or more of their weight on a leg reach 54–57% of the animal's height. A working start for a 7-sided
-torso: the groin or brisket vertex body 0.3–0.5, the rest split between the two legs; the lower flank body 0.4, leg 0.6; the
-upper flank above the leg body 0.75, leg 0.25.
+Flank vertices with 30% or more of their weight on a leg reach 54–57% of the animal's height. The 50/50 groin is a
+vertex hanging between the thighs, below the belly (the deer's at 0.42 of the height). Where the groin or brisket vertex
+is part of a torso ring, it keeps a share of the body. A working start for a 7-sided torso: that vertex body 0.3–0.5,
+the rest split between the two legs; the lower flank body 0.4, leg 0.6; the upper flank above the leg body 0.75, leg
+0.25.
 
 ## 5. Heads, eyes and faces
 
@@ -193,12 +195,13 @@ profiles, which sets `"eyes": "glow"` and replaces the species' pupil eye (`lowp
 - **Side-facing eyes** (`references/eyes.md`): an almond tilted up toward the back, never a round dot. The upper lid is heavy
   and the lower lighter, each fading to the coat over 3-5 texels. The inner corner is a low sharp point, darkest of all, with
   a short tear streak. The radius is 1.4-2.5% of the height (`lp check` eye.size).
-- **Jaws and mouths:** each jaw from its bones and muscles: the lower jaw's own sides, edge and depth, the mouth's corner,
-  the widest point over the jaw muscles, which jaw overlaps, teeth from the dental formula, the jaw's corner into the throat.
-  A hostile mob gets modelled teeth at every tier: canines and incisor blocks as sunk pyramids, the mouth running back to
-  its corner, a rounded chin, a dark inside (`lowpoly-core/references/temperament.md`, "Which to build"). The reference
-  game's painted snarl is era context (`references/heads.md`), not the default. Measure every clip's gape with
-  `lib/lowpoly/tools/jaw_study.py` and keep it within the species' maximum bony gape (temperament.md, "Open the jaw wide").
+- **Jaws and mouths:** each jaw from its bones and muscles: the lower jaw's own sides, edge and depth, the mouth's
+  corner, the widest point over the jaw muscles, which jaw overlaps, teeth from the dental formula, the jaw's corner
+  into the throat. A hostile mob gets modelled teeth at the small tier and up: canines and incisor blocks as sunk
+  pyramids, the mouth running back to its corner, a rounded chin, a dark inside
+  (`lowpoly-core/references/temperament.md`, "Which to build"). The reference game's painted snarl is era context
+  (`references/heads.md`), not the default. Measure every clip's gape with `lib/lowpoly/tools/jaw_study.py` and keep it
+  within the species' maximum bony gape (temperament.md, "Open the jaw wide").
 - **A very large head:** a mouth hole between two jaws with 3D teeth, brow and sockets as geometry, eyes in the lateral
   sockets with an oblique patch; creases round the eye under about 90 degrees, slivers under an aspect of about 10.
 
@@ -253,10 +256,10 @@ them); a body with only its head and tail moving reads as a statue (`lp check` m
 a cycle apart, each foot down about 0.6 of the cycle, the stance centred under the hip. The foot rolls about the toes' joint
 with the toes flat, swings with them folded down, and lands flat. The body is lowest at double support.
 
-**Quadruped walk:** use the measured ranges for the animal's group, never one animal: the share of the cycle a foot is down
-(typically 0.7), lift (2-8% of the height; the high-stepping deer 9-21%), stride, how far the joints fold, and the footfall
-order. Let the shoulder slide with a reaching foreleg, fold the hind leg into a Z in the swing, and carry the head lower in a
-walk. The table and the notes on each joint are in `references/locomotion.md`.
+**Quadruped walk:** use the measured ranges for the animal's group, never one animal: the share of the cycle a foot is
+down (typically 0.7), lift (2-8% of the height; the high-stepping deer 9-21%: `gait/high-stepper`), stride, how far the
+joints fold, and the footfall order. Let the shoulder slide with a reaching foreleg, fold the hind leg into a Z in the
+swing, and carry the head lower in a walk. The table and the notes on each joint are in `references/locomotion.md`.
 
 **Legs that bend** (details and the measured numbers in `references/limbs.md`, "Legs that bend"):
 - **Joints fold as the species' do.** Elbows, knees and hocks are hinges that bend one way and never straighten past their

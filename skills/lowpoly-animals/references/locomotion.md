@@ -8,7 +8,8 @@ the spine to the head and paws, and an idle never holds still: `lowpoly-core/ref
 rules, measured ranges for a horse's head, withers and pelvis, and the liveliness checks (`lp check` motion.sync,
 motion.static, motion.gait_bounce and the rest).
 
-**Quadruped walk, measured.** Use the range for the animal's group, never one animal. The deer is the outlier.
+**Quadruped walk, measured.** Use the range for the animal's group, never one animal. The deer is the outlier: a
+light high-stepper's contract adds `gait/high-stepper`, which sets `lp check`'s motion.duty and motion.lift to its column.
 
 | | Dog, bear, cow, pig | Deer (light high-stepper) |
 |---|---|---|
@@ -80,9 +81,9 @@ it is falling. Check every standing clip (idle, attack, stand), not just the wal
 
   Sine waves on each joint can't keep feet planted: they slide and sink, and the joints barely bend.
 - **Flat feet are carried level or toes-up in the swing, never toes-down.** A plantigrade hind foot pitched toes-down
-  (the way a cat's heel-up paw is) keeps its toe on the ground all through the swing, so the foot drags. Test it:
-  the lift measured from the lowest sole vertex must reach about 5% of the height. Digitigrade paws fold heel-up
-  and still clear the ground; long flat soles don't.
+  (the way a cat's heel-up paw is) keeps its toe on the ground all through the swing, so the foot drags. Test it on a
+  flat (plantigrade) foot: within the 2–8% above, aim for a lift of about 5% of the height, measured from the lowest
+  sole vertex. Digitigrade paws fold heel-up and clear the ground with less; long flat soles don't.
 - **IK must include every motion of the body** (bob, crouch, sway). Add the root offset to the IK roots, or planted
   feet sink or float by the size of the bob.
   - **Take the bone lengths from the rest pose:** the upper bone's length must come from the rest pose, not from the moved

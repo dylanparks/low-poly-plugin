@@ -211,7 +211,7 @@ The pupil's shape tells the viewer what animal it is as much as the iris colour 
   the report's eye width still looks like the pupil's, give the iris's half-width and half-height in the spec's `"eye"`.
 - **Dogs, wolves, bears, birds of prey:** round.
 - **Horses, goats, sheep, deer:** a horizontal bar or oval.
-- **Hostile mobs** (`lowpoly-core/references/temperament.md`): often no pupil at all, a soft glow.
+- **Hostile mobs** (`lowpoly-core/references/temperament.md`): no pupil, a small, bright, hard-edged glow.
 
 
 Continuity and seams, the lights, texel density, stretched faces, limb detail and pale coats are in
