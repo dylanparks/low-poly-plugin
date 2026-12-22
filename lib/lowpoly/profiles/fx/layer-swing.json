@@ -1,0 +1,11 @@
+{
+ "about": "The arc a skill leaves behind a blade.",
+ "set": {"primitive": "ribbon", "texture": "strip", "blend": "add", "life_s": "hold", "ribbon": {"trail_s": 0.4, "points": 28, "trail_alpha": [[0, 1], [0.4, 0.7], [1, 0]]}, "alpha_curve": 1, "alpha": 0.5, "emit": {"burst": 1}},
+ "ranges": {"trail_s": [0.05, 0.6], "size_m": [0.02, 1.6]},
+ "rules": [
+  "Set ribbon.to (weapon_base): the sheet between the blade's ends. It stands 0.4 to 0.5 s after the blade has passed.",
+  "Light the blade 0.2 s before the swing (glows on a line from weapon_base to weapon_tip) and drop 60 to 200 small sprites along the arc: the arc alone is a decal.",
+  "A plain arrow or wisp is kind trail."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -1,0 +1,8 @@
+{
+ "about": "Gates, summonings, arrivals.",
+ "ranges": {"live_peak": [90, 1200], "light_peak_m2": [1.5, 10], "coverage_peak": [0.15, 0.8], "saturation": [0.3, 0.93], "white_share": [0, 0.14], "decay_s": [0.3, 2]},
+ "rules": [
+  "Haze with a bright middle and a torn edge, 300 to 800 sprites, full of things drifting to or from it; a drawn wheel is at most half of it."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

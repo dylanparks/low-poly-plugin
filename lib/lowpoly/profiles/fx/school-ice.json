@@ -1,0 +1,9 @@
+{
+ "about": "Frost magic.",
+ "ranges": {"live_peak": [200, 760], "light_peak_m2": [1.4, 37], "coverage_peak": [0.15, 0.9], "saturation": [0.08, 0.4], "white_share": [0.01, 0.25], "hue_deg": [225, 252], "soft_energy": [0.67, 1], "decay_s": [0.6, 4], "overlap": [1.5, 10]},
+ "rules": [
+  "White over most of the body, periwinkle (hue 232 to 245, saturation 0.2 to 0.4) only at the rim: never cyan, never strong blue.",
+  "Soft mist against tiny hard twinkles and splinters."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

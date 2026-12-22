@@ -1,0 +1,11 @@
+{
+ "about": "Lightning and rays between two points.",
+ "set": {"primitive": "beam", "texture": "bolt", "blend": "add", "life_s": 0.3, "size_m": [0.6, 1.0], "alpha_curve": [[0, 1], [0.25, 0.95], [0.45, 0.45], [0.6, 1], [1, 0]], "emit": {"burst": 2, "stagger_s": 0.02}, "beam": {"points_per_m": 2.5, "jitter_m": 0.3, "rejitter_s": 0.06, "repeat_m": 1.2}, "colour": [0.95, 0.92, 1], "rim": [0.45, 0.3, 1]},
+ "ranges": {"life_s": [0.1, 1.0], "size_m": [0.01, 1.2], "burst": [1, 6]},
+ "rules": [
+  "Two strands 0.6 to 1 m wide (the image is mostly halo and forks) and a thin one that outlives them by 0.1 s.",
+  "2.5 points a metre moved up to 0.3 m, a new shape every 0.06 s; it dips to half strength and comes back before it dies.",
+  "White core, violet to blue-violet rim (hue 240 to 270)."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

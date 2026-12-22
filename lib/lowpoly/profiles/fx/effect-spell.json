@@ -1,0 +1,9 @@
+{
+ "about": "A cast with its charge and its result on the caster or a target.",
+ "ranges": {"duration_s": [1, 6.5], "layers": [2, 14], "live_peak": [40, 1200], "light_peak_m2": [0.1, 40], "coverage_peak": [0.03, 0.9], "white_share": [0, 0.35], "decay_s": [0.12, 4], "overlap": [1.2, 10]},
+ "rules": [
+  "Charge 0.3 to 1.6 s at the hand, then the cast, then the result: three beats, 0.05 to 0.5 s apart.",
+  "It does not grow with the spell's level; a stronger spell is another effect."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

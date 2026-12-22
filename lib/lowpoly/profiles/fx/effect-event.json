@@ -1,0 +1,8 @@
+{
+ "about": "Level-up, revive, objective marks.",
+ "ranges": {"duration_s": [1.5, 9], "layers": [2, 16], "live_peak": [40, 1000], "light_peak_m2": [1, 20], "coverage_peak": [0.15, 0.85], "white_share": [0, 0.15], "overlap": [1, 8]},
+ "rules": [
+  "Longer and taller than a spell, with one emblem or pillar at its heart."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

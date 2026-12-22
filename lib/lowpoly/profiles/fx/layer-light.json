@@ -1,0 +1,9 @@
+{
+ "about": "A real light the effect casts on the ground and the figures.",
+ "set": {"primitive": "light", "size_m": 6, "life_s": 0.5, "alpha": 0.8, "alpha_curve": [[0, 1], [1, 0]], "emit": {"burst": 1}},
+ "ranges": {"life_s": [0.1, 6], "size_m": [1, 16], "burst": [1, 1]},
+ "rules": [
+  "Diameter about 6 m (radius 3). A torch flickers at 10 to 12 Hz by 0.15."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

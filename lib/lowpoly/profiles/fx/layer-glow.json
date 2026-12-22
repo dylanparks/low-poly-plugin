@@ -1,0 +1,9 @@
+{
+ "about": "A soft round light: cores, halos, auras, eyes, the bloom under a cast.",
+ "set": {"texture": "glow", "blend": "add", "life_s": [0.9, 1.5], "size_m": [0.5, 1.0], "emit": {"burst": 1}, "size_curve": [[0, 1], [0.5, 0.75], [1, 0.15]]},
+ "ranges": {"life_s": [0.12, 3], "size_m": [0.05, 4.0], "speed_ms": [0, 5], "rate": [1, 200], "burst": [1, 60]},
+ "rules": [
+  "For a core that rides its socket one or two do. For a body of light use many small ones (fire, vapour, puff_ring): one big sprite reads as a lens flare."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

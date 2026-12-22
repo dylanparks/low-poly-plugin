@@ -1,0 +1,8 @@
+{
+ "about": "A blast: flash, fire, ring, sparks, debris, then smoke.",
+ "ranges": {"duration_s": [1, 15], "layers": [4, 16], "live_peak": [500, 3000], "light_peak_m2": [9, 43], "coverage_peak": [0.4, 1], "saturation": [0.6, 1], "white_share": [0, 0.05], "attack_s": [0, 0.35], "decay_s": [0.7, 4.5], "overlap": [1.5, 12]},
+ "rules": [
+  "Layers by time: flash and sparks at 0, fire from 0.05, debris at 0 to 0.15, smoke from 0.3 on, a scorch that stays."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -1,0 +1,10 @@
+{
+ "about": "A ring that races out: impacts, casts, stomps.",
+ "set": {"primitive": "disc", "texture": "wave", "blend": "add", "life_s": 0.4, "size_m": 3.5, "size_curve": [[0, 0.1], [0.3, 0.6], [1, 1]], "alpha_curve": [[0, 0], [0.06, 1], [0.35, 0.7], [1, 0]], "emit": {"burst": 1}, "offset_m": [0, 0.06, 0], "alpha": 0.6},
+ "ranges": {"life_s": [0.2, 1.0], "size_m": [0.8, 24], "burst": [1, 4]},
+ "rules": [
+  "A torn, filled wave: no outline. Edge speed 6 to 8 m/s for a spell; a blast reaches 17 to 23 m in 0.3 to 0.5 s.",
+  "Break it up with puffs or dust pushed out behind it. For a burning ring: primitive ring, texture strip_flame, inner 0.5, 40 segments."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

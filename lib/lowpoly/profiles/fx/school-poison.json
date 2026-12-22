@@ -1,0 +1,9 @@
+{
+ "about": "Poison, spores, decay.",
+ "ranges": {"live_peak": [40, 480], "light_peak_m2": [0.1, 6.5], "coverage_peak": [0.03, 0.5], "saturation": [0.25, 1], "white_share": [0, 0.01], "hue_deg": [56, 130], "soft_energy": [0.66, 1]},
+ "rules": [
+  "An acid burst, yellow (hue 58 to 68), gone in 0.4 s; then a dull green cloud (hue 80 to 120, value 0.3 to 0.4) that widens and thins.",
+  "Matter counts for more than light here."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

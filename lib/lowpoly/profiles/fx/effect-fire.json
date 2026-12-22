@@ -1,0 +1,8 @@
+{
+ "about": "Torches, campfires, burning things.",
+ "ranges": {"layers": [1, 9], "live_peak": [10, 220], "light_peak_m2": [0.05, 6], "coverage_peak": [0.03, 0.35], "saturation": [0.6, 0.95], "white_share": [0, 0.02], "overlap": [1.5, 10]},
+ "rules": [
+  "Two layers do for low detail (flame, smoke); embers, a pulsing glow and a flickering light above that."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -10,6 +10,7 @@ most specific:
   scale/    a size standard (small-animal: a housecat's size): the tier, the budget's range, how to split it
   temperament/  how the model behaves toward the player (hostile): it changes features the other layers describe (a hostile
             mob's eye glows), so temperament layers always resolve after every other profile, wherever they are listed
+  fx/       effects, not models (lowpoly/fx.py): effect-<family> and layer-<kind>, with "ranges" for lp fx check
 The contract itself is the top layer: the build's parts and their budgets, its palette, its own exceptions.
 
 Profile format (lib/lowpoly/profiles/<layer>/<name>.json):
@@ -39,7 +40,8 @@ def load_profile(name):
         have = sorted('%s/%s' % (d, f[:-5]) for d in os.listdir(PROFILES) if os.path.isdir(os.path.join(PROFILES, d))
                       for f in os.listdir(os.path.join(PROFILES, d)) if f.endswith('.json'))
         raise ContractError('unknown profile %r (have: %s)' % (name, ', '.join(have)))
-    try: return json.load(open(p, encoding='utf-8'))
+    try:
+        with open(p, encoding='utf-8') as fh: return json.load(fh)
     except ValueError as e: raise ContractError('profile %s is not valid JSON: %s' % (name, e))
 
 

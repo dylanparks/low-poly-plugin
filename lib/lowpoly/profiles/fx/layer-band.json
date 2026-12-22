@@ -1,0 +1,9 @@
+{
+ "about": "Light on a turning tube or ring: pillars, shields, healing funnels, ground marks.",
+ "set": {"primitive": "tube", "texture": "strip", "blend": "add", "life_s": [0.8, 1.2], "alpha": 0.5, "spin_rads": 2, "emit": {"burst": 1}},
+ "ranges": {"life_s": [0.3, 3.0], "size_m": [0.2, 30], "burst": [1, 16]},
+ "rules": [
+  "10 to 24 sides. Pairs that turn against each other, staggered 0.1 to 0.2 s, build the shape; colour steps from copy to copy."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}
