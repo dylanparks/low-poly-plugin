@@ -1,0 +1,10 @@
+{
+ "about": "Small bright points: sparks, embers, motes, magic twinkles.",
+ "set": {"texture": "spark_star", "blend": "add", "life_s": [0.4, 0.8], "size_m": [0.05, 0.14], "size_curve": [[0, 1], [0.6, 0.8], [1, 0]], "emit": {"burst": 16}},
+ "ranges": {"life_s": [0.2, 2.0], "size_m": [0.02, 0.6], "speed_ms": [0, 24], "rate": [5, 300], "burst": [1, 200]},
+ "rules": [
+  "The brightest channel of the tint is near 1; colour comes from the other two.",
+  "Hot sparks fall (gravity about -12) and are thrown fast; magic motes drift or rise slowly."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

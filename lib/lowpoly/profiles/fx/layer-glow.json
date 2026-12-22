@@ -1,0 +1,9 @@
+{
+ "about": "A soft round light: cores, halos, auras, eyes, the bloom under a cast.",
+ "set": {"texture": "glow", "blend": "add", "life_s": [0.9, 1.5], "size_m": [0.5, 1.0], "emit": {"burst": 1}},
+ "ranges": {"life_s": [0.2, 3.0], "size_m": [0.05, 4.0], "speed_ms": [0, 5], "rate": [1, 60], "burst": [1, 20]},
+ "rules": [
+  "One big soft sprite does the work of twenty small ones: the measured games draw most glows as a single quad."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

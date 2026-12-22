@@ -1,6 +1,6 @@
 # lowpoly-modeling (draft)
 
-A plugin draft. Three skills so far:
+A plugin draft. Four skills so far:
 
 - `skills/lowpoly-core/`: the method every low-poly model shares: the reference set and measuring against it in every view,
   budgets, one-skin topology, rigs and weights, the texture method (seams, density, stretched faces, the engine's lights),
@@ -14,6 +14,9 @@ A plugin draft. Three skills so far:
   hands and thumbs, joints that fold with soft tissue meeting, a character's charts and recolour options, hair, and
   `references/races.md` for orcs, ogres, trolls, goblins, dwarves and elves from the real anatomy each borrows. Its case
   study is the first player character, a median man.
+- `skills/lowpoly-effects/`: spells, projectiles, hits, explosions, auras, trails, dust, smoke, fire, water and weather as
+  data: a JSON descriptor of a few layers, sprites made from formulas, a seeded simulation defined exactly so that a viewer
+  and an engine play the same thing, a renderer over three grounds, and checks against measured ranges.
 
 The animal skills' measured ranges come from the shipped animal models of a late-1990s commercial RPG. The character
 skill's numbers come from anatomy (a public body survey, clinical and art-anatomy references, biomechanics papers); that
@@ -24,7 +27,8 @@ that game is part of this plugin.
 
 `python3 -m unittest discover -s tests` from this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
 checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
-box-built quadruped written to glTF on the fly.
+box-built quadruped written to glTF on the fly; and the effects (`test_fx.py`: known random numbers, exact counts, closed-form motion,
+the blends, validation, and an export played back from its own files; the drawing tests need Pillow).
 
 ## Plans
 
@@ -38,8 +42,8 @@ box-built quadruped written to glTF on the fly.
 ## Commands
 
 `bin/lp` (and `bin/lp.cmd` on Windows) runs `lib/lowpoly/cli.py`. Python 3.8 or newer; nothing else, except Pillow for
-reading JPEG references in `silhouette_measure.py` and for the layer library (`lib/lowpoly/layers.py`, `lp
-layers-selftest`). `lp --help` has the full usage.
+reading JPEG references in `silhouette_measure.py`, for the layer library (`lib/lowpoly/layers.py`, `lp
+layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 
 | Command | What it does |
 |---|---|
@@ -53,6 +57,7 @@ layers-selftest`). `lp --help` has the full usage.
 | `lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]` | Attachments that float: every declared anchor's base vertices within 0.5 mm of their parent at the bind and in every frame of every clip, and every component of every layer grounded (linked to the skin, an anchored part or a held grip by gaps of at most 2 mm); exits 1 on a fail |
 | `lp height <model> [--bake -1..1 --out out.gltf] [--character file] [--option id]` | An anatomical Height option (per-segment allometry, calibrated to the model's stature): prints the option for `<model>.character.json`, or bakes the model at a slider value with its clips, morphs and weights |
 | `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
+| `lp fx validate\|render\|metrics\|check\|export\|schema`, `lp fx-textures <out>` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 31 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; every key; every sprite |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 
 The spec (`lp --help`) says what the model is, so only the checks that apply run: body plan (a `flyer` skips the standing
@@ -86,6 +91,9 @@ checks fail instead of warn.
   `layers.py` re-exports it.
 - `lib/lowpoly/stature.py`: the Height option behind `lp height` and the viewer's skeleton slider: per-segment allometry
   from adult survey data (legs most, the head least), calibrated per end to the model's stature.
+- `lib/lowpoly/fx.py`: the effect descriptor, its validation, profiles and simulation; its docstring is the contract a player ports.
+  Standard library only. `fx_render.py` (Pillow) draws it, `fx_metrics.py` measures it and the sprites, `fx_textures.py` makes the
+  sprites, `fx_cli.py` is behind `lp fx`.
 - `lib/lowpoly/mesh_tidy.py`: removes slivers without changing the shape (welds, quad diagonals, mirrored stitching).
 - `lib/lowpoly/targets.json`: every measured range the checks use, with its stage, level, what it applies to and the
   reference that explains it.

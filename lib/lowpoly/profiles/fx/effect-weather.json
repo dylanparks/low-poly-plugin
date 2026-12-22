@@ -1,0 +1,8 @@
+{
+ "about": "Rain, snow, blown sand, leaves over an area.",
+ "ranges": {"layers": [1, 5], "live_peak": [20, 800]},
+ "rules": [
+  "A box over the camera; density is the only dial."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

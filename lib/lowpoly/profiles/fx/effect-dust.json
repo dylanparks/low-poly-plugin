@@ -1,0 +1,8 @@
+{
+ "about": "Ground kicked up by feet, falls, doors.",
+ "ranges": {"duration_s": [0.4, 3], "layers": [1, 4], "live_peak": [5, 150]},
+ "rules": [
+  "No light in it: alpha layers only."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

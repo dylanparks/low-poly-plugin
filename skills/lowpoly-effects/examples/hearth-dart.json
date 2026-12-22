@@ -1,0 +1,36 @@
+{
+ "fx_version": 1,
+ "name": "Hearth Dart",
+ "about": "A sample that uses most of the format: embers gather at the hand, a small hot dart flies with a licking tail, and bursts low and wide.",
+ "family": "projectile",
+ "duration_s": 3.0,
+ "stages": [
+  {"name": "charge", "duration_s": 0.5},
+  {"name": "travel", "after": "charge", "mover": "dart"},
+  {"name": "hit", "after": "travel", "duration_s": 1.0}
+ ],
+ "movers": {"dart": {"from": "hand_r", "to": "target", "speed_ms": 13, "arc_m": 0.25}},
+ "shake": [{"stage": "hit", "strength_m": 0.05, "duration_s": 0.25, "hz": 14}],
+ "events": [{"name": "cast", "stage": "travel", "at_s": 0}, {"name": "hit", "stage": "hit", "at_s": 0}],
+ "layers": [
+  {"id": "gather", "kind": "spark", "stage": "charge", "socket": "hand_r", "follow": {"pos": true}, "emit": {"rate": 45, "for_s": 0.35}, "life_s": [0.2, 0.32],
+   "shape": {"kind": "sphere", "r": [0.35, 0.6]}, "radius_curve": [[0, 1], [1, 0.05]], "size_m": [0.08, 0.16], "colour": [1, 0.62, 0.25]},
+  {"id": "swell", "kind": "glow", "stage": "charge", "socket": "hand_r", "follow": {"pos": true}, "life_s": 0.55, "size_m": 0.7, "size_curve": [[0, 0.2], [0.85, 1], [1, 0.5]],
+   "alpha_curve": [[0, 0], [0.8, 0.9], [1, 0]], "colour": [1, 0.5, 0.18]},
+  {"id": "smoke", "kind": "smoke", "stage": "travel", "socket": "dart", "emit": {"rate": 32}, "life_s": [0.6, 1.0], "size_m": [0.18, 0.28], "order": -1},
+  {"id": "tail", "kind": "fire", "stage": "travel", "socket": "dart", "emit": {"rate": 140}, "life_s": [0.2, 0.32], "shape": {"kind": "sphere", "r": [0.02, 0.1]}, "size_m": [0.26, 0.42],
+   "size_curve": [[0, 0.7], [0.2, 1], [1, 0]]},
+  {"id": "core", "kind": "glow", "stage": "travel", "socket": "dart", "follow": {"pos": true}, "life_s": "hold", "fade_s": [0.04, 0.05], "size_m": 0.85, "colour": [1, 0.66, 0.3], "intensity": 1.2},
+  {"id": "carry_light", "kind": "light", "stage": "travel", "socket": "dart", "life_s": "hold", "fade_s": [0.1, 0.1], "size_m": 6, "alpha": 0.7, "colour": [1, 0.55, 0.2], "flicker": {"hz": 12, "amount": 0.2}},
+  {"id": "flash", "kind": "flash", "stage": "hit", "socket": "target", "colour": [1, 0.82, 0.55], "size_m": 2.4},
+  {"id": "blobs", "kind": "fire", "stage": "hit", "socket": "target", "emit": {"burst": 22}, "life_s": [0.3, 0.55], "size_m": [0.4, 0.75], "shape": {"kind": "sphere", "r": [0.05, 0.25]},
+   "velocity": {"out": [1.0, 3.2]}, "drag": {"k": 4}},
+  {"id": "sparks", "kind": "spark", "stage": "hit", "socket": "target", "emit": {"burst": 26}, "life_s": [0.35, 0.8], "velocity": {"out": [3, 7], "random": 1}, "gravity_ms2": -11, "size_m": [0.08, 0.15],
+   "colour": [[0, [1, 0.9, 0.6]], [1, [1, 0.4, 0.1]]], "align": "velocity", "stretch_s": 0.03, "floor": {"bounce": 0.3}},
+  {"id": "ring", "kind": "shock", "stage": "hit", "socket": "target_ground", "size_m": 3.4, "colour": [1, 0.5, 0.2], "alpha": 0.7, "emit": {"burst": 2, "stagger_s": 0.09}},
+  {"id": "puff", "kind": "smoke", "stage": "hit", "start_s": 0.12, "socket": "target", "emit": {"burst": 9}, "life_s": [0.8, 1.4], "size_m": [0.4, 0.6], "shape": {"kind": "sphere", "r": [0.1, 0.4]}, "velocity": {"out": [0.2, 0.6]}, "order": -1},
+  {"id": "scorch", "kind": "mark", "stage": "hit", "socket": "target_ground", "life_s": 1.9, "size_m": 1.8, "colour": [0.06, 0.05, 0.05], "alpha": 0.7, "order": -2},
+  {"id": "hit_light", "kind": "light", "stage": "hit", "socket": "target", "life_s": 0.6, "size_m": 8, "colour": [1, 0.6, 0.25]}
+ ],
+ "preview": {"target": [0.5, 1.1, 5]}
+}

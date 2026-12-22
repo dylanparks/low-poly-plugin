@@ -1,0 +1,9 @@
+{
+ "about": "A ring that races out: impacts, casts, stomps.",
+ "set": {"primitive": "ring", "texture": "strip", "blend": "add", "life_s": 0.4, "size_m": 3.5, "size_curve": [[0, 0.05], [0.4, 0.65], [1, 1]], "ring": {"inner": [[0, 0.3], [1, 0.8]], "segments": 20}, "alpha_curve": [[0, 0], [0.08, 1], [0.5, 0.7], [1, 0]], "emit": {"burst": 1}, "offset_m": [0, 0.06, 0]},
+ "ranges": {"life_s": [0.2, 1.0], "size_m": [0.8, 12], "burst": [1, 4]},
+ "rules": [
+  "Edge speed 6 to 8 m/s for a spell, braking as it goes; two or three 0.1 s apart read stronger than one bright one."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -1,0 +1,8 @@
+{
+ "about": "A hit, a block, a landing.",
+ "ranges": {"duration_s": [0.1, 2.2], "layers": [1, 8], "live_peak": [4, 250]},
+ "rules": [
+  "Read in 0.1 to 0.7 s; only dust and debris outlive that."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -1273,6 +1273,286 @@
    "level": "warn",
    "note": "the largest brightness step across a join, on the triangles either side, for parts not marked \"contrast\": approved builds 0.01-0.08; a first alicorn's head 0.13",
    "ref": "lowpoly-core/references/contracts.md"
+  },
+  {
+   "id": "fx.valid",
+   "stage": "fx",
+   "measure": "fx.errors",
+   "max": 0,
+   "level": "fail",
+   "note": "the descriptor can be played: every key known, every socket, stage and mover named (lp fx validate lists the faults)",
+   "ref": "lowpoly-effects/references/formats.md"
+  },
+  {
+   "id": "fx.life",
+   "stage": "fx",
+   "measure": "fx.life_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the worst layer's lives as a factor outside its kind's range in profiles/fx (1 = inside): fire 0.2-1.7 s, sparks 0.2-2, smoke 0.4-2.8, glow 0.2-3, mist 0.8-3.6 (the measured medians 0.5, 0.6, 0.8, 1.3 and 1.5)",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.size",
+   "stage": "fx",
+   "measure": "fx.size_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the worst layer's largest size against its kind's range: the measured spawn size is 0.3 m (median), grown to 0.5; flashes 3 to 11 m",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.speed",
+   "stage": "fx",
+   "measure": "fx.speed_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the worst layer's launch speeds against its kind's range: outward 0.5 to 1 m/s is the median, 10 the 90th percentile",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.emit",
+   "stage": "fx",
+   "measure": "fx.emit_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the worst layer's burst, rate, gravity or trail against its kind's range",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.burst",
+   "stage": "fx",
+   "measure": "fx.burst_max",
+   "max": 75,
+   "level": "warn",
+   "note": "instances in one burst: the measured games' median is 12, their 90th percentile 75",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.burst_cap",
+   "stage": "fx",
+   "measure": "fx.burst_max",
+   "max": 550,
+   "level": "fail",
+   "note": "the largest burst measured is 550",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.rate",
+   "stage": "fx",
+   "measure": "fx.rate_max",
+   "max": 200,
+   "level": "warn",
+   "note": "instances a second in one layer: median 40, 90th percentile 200",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.rate_cap",
+   "stage": "fx",
+   "measure": "fx.rate_max",
+   "max": 2000,
+   "level": "fail",
+   "note": "the highest rate measured is about 2,000 a second (a blade's fire)",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.live",
+   "stage": "fx",
+   "measure": "fx.live_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "instances alive at once against the family's range",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.live_cap",
+   "stage": "fx",
+   "measure": "fx.live_peak",
+   "max": 800,
+   "level": "fail",
+   "note": "instances alive at once in one effect: a crowd of effects shares the screen",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.layers",
+   "stage": "fx",
+   "measure": "fx.layers_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "layers against the family's range: the measured effects have 2 or 3 at the median and 7 to 11 at the 90th percentile; a spell is built of several of those",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.duration",
+   "stage": "fx",
+   "measure": "fx.duration_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "duration_s against the family's range: hits 0.1-0.7 s before the dust settles, spells 1-6 s, explosions up to 15 s with debris",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.overrun",
+   "stage": "fx",
+   "measure": "fx.overrun_s",
+   "max": 0.02,
+   "level": "fail",
+   "note": "seconds the last instance outlives duration_s, when the engine frees the effect: it would be cut off",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.charge",
+   "stage": "fx",
+   "measure": "fx.charge_s",
+   "min": 0.3,
+   "max": 1.6,
+   "level": "warn",
+   "note": "the stage named charge: the measured charge-ups last 0.3 to 1.6 s",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.fade_in",
+   "stage": "fx",
+   "measure": "fx.born_alpha",
+   "max": 0.06,
+   "level": "warn",
+   "note": "the strongest alpha an additive sprite is born with (flashes left out): the measured games spawn at alpha 0 and fade in over about 0.1 s, so nothing pops",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.tint",
+   "stage": "fx",
+   "measure": "fx.tint",
+   "min": 0.8,
+   "level": "warn",
+   "note": "the dimmest additive layer's brightest channel: strength is alpha's job, and a dim tint greys the glow (measured median 1.0, 25th percentile 0.8)",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.matter_tint",
+   "stage": "fx",
+   "measure": "fx.matter_tint",
+   "max": 0.45,
+   "level": "warn",
+   "note": "the brightest channel of smoke and dust: dark matter (measured median 0.4)",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.matter_blend",
+   "stage": "fx",
+   "measure": "fx.matter_adds",
+   "max": 0,
+   "level": "fail",
+   "note": "smoke, dust or debris layers that add light",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.sprite_size",
+   "stage": "fx",
+   "measure": "fx.sprite_px",
+   "max": 128,
+   "level": "warn",
+   "note": "the largest side of a sprite: 128, except rings and shafts at 256",
+   "ref": "lowpoly-effects/references/sprites.md"
+  },
+  {
+   "id": "fx.soft_energy",
+   "stage": "fx",
+   "measure": "fx.sprite_soft",
+   "min": 0.9,
+   "level": "warn",
+   "note": "energy sprites are soft all through: the share of their visible pixels that are partly transparent",
+   "ref": "lowpoly-effects/references/sprites.md"
+  },
+  {
+   "id": "fx.sprite_edge",
+   "stage": "fx",
+   "measure": "fx.sprite_edge",
+   "max": 0.02,
+   "level": "warn",
+   "note": "the strongest pixel on the border of a sprite that adds light: over this the quad's square edge shows",
+   "ref": "lowpoly-effects/references/sprites.md"
+  },
+  {
+   "id": "fx.hot_edge",
+   "stage": "fx",
+   "measure": "fx.hot_edge",
+   "max": 0.02,
+   "level": "fail",
+   "note": "the same for the colour of a sprite drawn add_hot, which ignores alpha: a white square otherwise",
+   "ref": "lowpoly-effects/references/sprites.md"
+  },
+  {
+   "id": "fx.hard_matter",
+   "stage": "fx",
+   "measure": "fx.fleck_soft",
+   "max": 0.25,
+   "level": "warn",
+   "note": "chips have a hard outline: the share of their visible pixels that are partly transparent",
+   "ref": "lowpoly-effects/references/sprites.md"
+  },
+  {
+   "id": "fx.glow_contrast",
+   "stage": "fx",
+   "measure": "fx.luma_peak",
+   "min": 0.75,
+   "level": "warn",
+   "note": "the brightest light the effect reaches over black, for spells, projectiles, hits, explosions and events that add light: a glow reads at 0.75 or more",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.combat_detail",
+   "stage": "fx",
+   "measure": "fx.combat_detail",
+   "max": 0,
+   "level": "warn",
+   "note": "layers of a combat effect with a detail_min: the measured games never thin combat effects out",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.ambient_detail",
+   "stage": "fx",
+   "measure": "fx.ambient_detail",
+   "min": 1,
+   "level": "warn",
+   "note": "ambient effects of 3 or more layers: how many carry a detail_min of 0.3 to 0.85, so a busy scene can drop them",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.desync",
+   "stage": "fx",
+   "measure": "fx.desync_s",
+   "min": 0.5,
+   "level": "warn",
+   "note": "ambient loops: the longest first delay (desync.first_delay), so that a row of them never pulses in step (measured 0.5 to 3 s)",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.socket",
+   "stage": "fx",
+   "measure": "fx.sockets_missing",
+   "max": 0,
+   "level": "fail",
+   "note": "with --model: sockets the effect uses that the model has neither declared nor a bone for",
+   "ref": "lowpoly-effects/references/formats.md"
+  },
+  {
+   "id": "fx.event_in_clip",
+   "stage": "fx",
+   "measure": "fx.events_outside",
+   "max": 0,
+   "level": "fail",
+   "note": "with --model: animations[].extras.events whose time is outside their clip",
+   "ref": "lowpoly-effects/references/formats.md"
+  },
+  {
+   "id": "fx.blend_body",
+   "stage": "fx",
+   "measure": "fx.body_blend",
+   "max": 0,
+   "level": "warn",
+   "note": "with --model: body materials set to blend; see-through is for effect layers (a ghost declares \"spectral\")",
+   "ref": "lowpoly-effects/references/formats.md"
   }
  ]
 }

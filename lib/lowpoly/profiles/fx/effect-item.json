@@ -1,0 +1,8 @@
+{
+ "about": "Glints, enchants, drop markers, potions.",
+ "ranges": {"layers": [1, 7], "live_peak": [1, 200]},
+ "rules": [
+  "Plain gear has none. An enchant runs between weapon_base and weapon_tip, and its colour says what it does."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

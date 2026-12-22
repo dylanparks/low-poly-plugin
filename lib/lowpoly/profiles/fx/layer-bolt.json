@@ -1,0 +1,9 @@
+{
+ "about": "Lightning and rays between two points.",
+ "set": {"primitive": "beam", "texture": "band", "blend": "add_hot", "life_s": 0.29, "size_m": [0.1, 0.18], "alpha_curve": [[0, 1], [0.5, 0.6], [0.75, 0.85], [1, 0]], "emit": {"burst": 1}},
+ "ranges": {"life_s": [0.1, 1.0], "size_m": [0.01, 0.8], "burst": [1, 4]},
+ "rules": [
+  "Two or three bolts at once with slightly different tints, 2 to 3 points a metre moved up to 0.3 m, a new shape every 0.05 s or so."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

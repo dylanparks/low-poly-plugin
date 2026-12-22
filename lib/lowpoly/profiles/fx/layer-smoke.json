@@ -1,0 +1,10 @@
+{
+ "about": "Dark matter: rises, spreads and thins.",
+ "set": {"texture": "smoke", "blend": "alpha", "life_s": [0.8, 1.6], "size_m": [0.25, 0.45], "size_curve": [[0, 0.5], [1, 2.2]], "gravity_ms2": [0.4, 1.2], "colour": [0.27, 0.26, 0.25], "alpha": [0.3, 0.5], "alpha_curve": [[0, 0], [0.2, 1], [0.55, 0.7], [1, 0]], "emit": {"rate": 14}, "spin_rads": [-0.5, 0.5]},
+ "ranges": {"life_s": [0.4, 2.8], "size_m": [0.1, 4.0], "speed_ms": [0, 4], "rate": [4, 60], "burst": [1, 75]},
+ "rules": [
+  "Alpha blend and dark (brightest channel at most 0.45): smoke that adds reads as fog lit from inside.",
+  "Grows two to five times while it fades."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

@@ -1,0 +1,9 @@
+{
+ "about": "A ribbon behind a blade, an arrow or a wisp.",
+ "set": {"primitive": "ribbon", "texture": "trail", "blend": "add", "life_s": "hold", "size_m": 0.1, "ribbon": {"trail_s": 0.2, "points": 14}, "alpha_curve": 1, "emit": {"burst": 1}},
+ "ranges": {"trail_s": [0.05, 0.6], "size_m": [0.02, 1.4]},
+ "rules": [
+  "An arrow 0.05 m wide and 0.1 s long; a blade its own length and 0.15 to 0.3 s. Plain swings get no trail: keep it for skills and special weapons."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

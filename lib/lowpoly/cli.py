@@ -40,6 +40,10 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
+  lp fx validate|render|metrics|check|export|schema ...        lp fx-textures <out>
+      Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
+      grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
+      Pillow (except validate and schema), so it runs in a plain (not isolated) Python.
   lp overlay <model.gltf|.glb> <refs.json> [--out dir] [--threshold 5]
       Measures the model against its references: each reference's landmarks (marked in pixels in refs.json) against the
       same landmarks read from the rig, aligned on two of them, plus any traced top line, underline or side edges. Prints
@@ -885,6 +889,16 @@ ARGS = {'check': 1, 'render': 1, 'preview': 1, 'overlay': 2, 'bake-springs': 3, 
         'anchors': 1, 'height': 1, 'layers-selftest': 2}
 
 
+def command_help(cmd):
+    """the command's block of lp --help; for check and contract, the spec's format too"""
+    doc = __doc__.splitlines(); k = next(i for i, l in enumerate(doc) if l.startswith('  lp %s ' % cmd))
+    n = next((i for i in range(k + 1, len(doc)) if not doc[i].startswith('      ')), len(doc)); out = doc[k:n]
+    if cmd in ('check', 'contract'):
+        a = next(i for i, l in enumerate(doc) if l.startswith('spec.json (all optional)')); b = next(i for i, l in enumerate(doc) if l.startswith('  lp contract '))
+        out += [''] + doc[a:b]
+    return '\n'.join(out)
+
+
 def run(argv):
     cmd, rest = argv[0], argv[1:]
     if cmd == 'bake-springs' and rest[:1] in (['-h'], ['--help']):
@@ -895,11 +909,10 @@ def run(argv):
         from lowpoly import anchor; print(anchor.__doc__); return 0
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
-    if cmd == 'layers-selftest' and rest[:1] in (['-h'], ['--help']):     # the command's block of lp --help
-        doc = __doc__.splitlines(); k = next(i for i, l in enumerate(doc) if l.startswith('  lp layers-selftest'))
-        n = next(i for i in range(k + 1, len(doc)) if not doc[i].startswith('      '))
-        print('\n'.join(doc[k:n])); return 0
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
+        return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, fx, fx-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):
         if rest[i].startswith('--'):

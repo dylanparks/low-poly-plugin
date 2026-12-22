@@ -1,0 +1,10 @@
+{
+ "about": "Solid bits: chips, grit, shards, leaves. Hard edges, thrown, tumbling, bouncing.",
+ "set": {"primitive": "sprite", "texture": "fleck", "blend": "alpha", "life_s": [0.8, 1.4], "size_m": [0.05, 0.12], "gravity_ms2": [-12, -6], "colour": [0.36, 0.32, 0.27], "spin_rads": [-9, 9], "alpha_curve": [[0, 1], [0.85, 1], [1, 0]], "emit": {"burst": 14}, "velocity": {"along": [2, 5], "cone_deg": 50}, "floor": {"bounce": 0.2}},
+ "ranges": {"life_s": [0.5, 11], "size_m": [0.03, 0.8], "speed_ms": [0.5, 15], "gravity_ms2": [-15, -0.3], "burst": [1, 50]},
+ "rules": [
+  "Opaque to the edge: no soft halo. Meshes of 10 to 40 triangles for pieces over about 0.15 m.",
+  "Fades only over the last tenth of its life."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

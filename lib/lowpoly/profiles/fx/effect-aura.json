@@ -1,0 +1,9 @@
+{
+ "about": "Something that surrounds a body for as long as it lasts.",
+ "ranges": {"layers": [1, 8], "live_peak": [1, 250]},
+ "rules": [
+  "Loops until stopped and must fade in and out.",
+  "Quiet: about 30 instances a second, alpha 0.3 to 0.5, turning at about 3 rad/s."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}
