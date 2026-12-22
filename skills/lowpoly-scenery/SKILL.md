@@ -78,8 +78,8 @@ In this order, for the first two cost no triangles:
 4. **Then bigger cards,** 5 to 10%, until `scn.texel` objects. For a conifer, keep the top boughs at a third of the lowest ones or more.
 
 `scn.outline` warns under 0.36 for a `rich` tree. A crown thin by nature (a palm) says so with `"flags": ["open"]`.
-A thick evergreen is `"flags": ["dense"]`: about 50 `needles_dense` cards on a spiral on the trunk (137.5 degrees, one a node), hung 35 to 50 degrees down, their pitch, swing and size
-uneven by 20 degrees and a fifth. Dense, not sealed: the trunk runs to the tip and shows in a few small gaps. Never fill the crown with a dark solid: it shows as a black block. Below the
+A thick evergreen is `"flags": ["dense"]`: 35 to 45 `needles_dense` cards on a spiral on the trunk (137.5 degrees, one a node), hung 35 to 50 degrees down, their pitch, swing and size
+uneven by 20 degrees and a fifth. Dense, not sealed: the trunk runs to the tip and, with 5 to 8 short bare limbs (3-sided tubes, hung like the boughs), shows in small gaps: about 1% of the tree at eye level. Never fill the crown with a dark solid: it shows as a black block. Below the
 crown the trunk bends 3 to 8 degrees, one tree in five up to 20.
 
 ## Faults that recur
