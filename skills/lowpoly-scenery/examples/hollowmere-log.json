@@ -1,0 +1,288 @@
+{
+ "scn_version": 1,
+ "name": "Hollowmere Log",
+ "about": "A trunk long down: sagging a little, splintered where it snapped, stubs of limbs, moss along its back, a shelf of brackets on the flank.",
+ "kind": "log",
+ "style": "rich",
+ "biome": "temperate",
+ "textures": {
+  "size": [256, 256],
+  "regions": {
+   "bark": {
+    "rect": [0.0, 0.0, 0.46875, 1.0],
+    "motif": "bark_fibre",
+    "args": {"moss": 0.12}
+   },
+   "rings": {
+    "rect": [0.484375, 0.0, 0.734375, 0.25],
+    "motif": "rings"
+   },
+   "hollow": {
+    "rect": [0.75, 0.0, 1.0, 0.25],
+    "motif": "hollow"
+   },
+   "shelf": {
+    "rect": [0.484375, 0.265625, 0.671875, 0.453125],
+    "motif": "cap",
+    "args": {"spots": 0}
+   },
+   "moss": {
+    "rect": [0.484375, 0.46875, 1.0, 0.984375],
+    "motif": "moss"
+   }
+  },
+  "palette": {"cap": "#6e5540", "cap_light": "#c7ae86", "bark": "#6f6555", "bark_dark": "#332d25", "bark_light": "#a59a84", "moss": "#59613a"}
+ },
+ "bases": {
+  "long": {
+   "pieces": [
+    {
+     "id": "log",
+     "shape": "tube",
+     "points": [[0, 0.3, -1.9, 0.4], [0.08, 0.22, -0.8, 0.36], [-0.03, 0.2, 0.6, 0.32], [0.12, 0.27, 1.7, 0.27]],
+     "region": "bark",
+     "sides": 8,
+     "cap": "hollow",
+     "splinter_m": 0.3,
+     "cap_foot": "broken",
+     "cap_region": "hollow"
+    },
+    {
+     "id": "moss0",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [0.05, 0, -0.75],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    },
+    {
+     "id": "moss1",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [-0.05, 0, 0.69],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    }
+   ],
+   "sockets": {
+    "stub": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.3,
+     "to": 0.85,
+     "divergence_deg": 62,
+     "start_deg": 2,
+     "angle_deg": 58,
+     "jitter_deg": 12
+    },
+    "shelf": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.2,
+     "to": 0.4,
+     "divergence_deg": -14,
+     "start_deg": 35,
+     "angle_deg": 90
+    }
+   }
+  },
+  "snapped": {
+   "pieces": [
+    {
+     "id": "log",
+     "shape": "tube",
+     "points": [[0, 0.26, -1.8, 0.38], [0.04, 0.22, -0.8, 0.35], [0, 0.32, 0.15, 0.33]],
+     "region": "bark",
+     "sides": 8,
+     "cap": "broken",
+     "splinter_m": 0.3,
+     "cap_foot": true,
+     "cap_region": "rings"
+    },
+    {
+     "id": "end",
+     "shape": "tube",
+     "points": [[0.12, 0.12, 0.5, 0.32], [0.34, 0.1, 1.3, 0.29], [0.62, 0.06, 2.0, 0.24]],
+     "region": "bark",
+     "sides": 8,
+     "cap": "broken",
+     "splinter_m": 0.3,
+     "cap_foot": true,
+     "cap_region": "rings",
+     "seed": 3
+    },
+    {
+     "id": "moss0",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [0.05, 0, -1.18],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    },
+    {
+     "id": "moss1",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [-0.05, 0, -0.4],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    }
+   ],
+   "sockets": {
+    "stub": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.3,
+     "to": 0.85,
+     "divergence_deg": 62,
+     "start_deg": 2,
+     "angle_deg": 58,
+     "jitter_deg": 12
+    },
+    "shelf": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.2,
+     "to": 0.4,
+     "divergence_deg": -14,
+     "start_deg": 35,
+     "angle_deg": 90
+    }
+   }
+  },
+  "bowed": {
+   "pieces": [
+    {
+     "id": "log",
+     "shape": "tube",
+     "points": [[-0.25, 0.34, -1.5, 0.44], [0.05, 0.27, -0.5, 0.4], [0.12, 0.25, 0.5, 0.36], [-0.12, 0.3, 1.35, 0.3]],
+     "region": "bark",
+     "sides": 8,
+     "cap": "broken",
+     "splinter_m": 0.3,
+     "cap_foot": "hollow",
+     "cap_region": "hollow",
+     "seed": 5
+    },
+    {
+     "id": "moss0",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [0.05, 0, -0.59],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    },
+    {
+     "id": "moss1",
+     "shape": "patch",
+     "region": "moss",
+     "over": "log",
+     "at": [-0.05, 0, 0.55],
+     "size_m": 0.95,
+     "long_m": 1.5,
+     "long_deg": 90,
+     "steep_deg": 68
+    }
+   ],
+   "sockets": {
+    "stub": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.25,
+     "to": 0.7,
+     "divergence_deg": 62,
+     "start_deg": 2,
+     "angle_deg": 58,
+     "jitter_deg": 12
+    },
+    "shelf": {
+     "layout": "spiral",
+     "on": "log",
+     "count": 4,
+     "from": 0.55,
+     "to": 0.8,
+     "divergence_deg": -14,
+     "start_deg": 35,
+     "angle_deg": 90
+    }
+   }
+  }
+ },
+ "parts": {
+  "stub": {
+   "pieces": [
+    {
+     "id": "t",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 0.5,
+     "radius_m": 0.12,
+     "tip": 0.8,
+     "sides": 4,
+     "cap": "broken",
+     "splinter_m": 0.07,
+     "cap_region": "rings"
+    }
+   ]
+  },
+  "limb": {
+   "pieces": [
+    {
+     "id": "t",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 1.0,
+     "radius_m": 0.1,
+     "tip": 0.45,
+     "sides": 4,
+     "rings": [0.5],
+     "bend_deg": 30,
+     "cap": "flat",
+     "cap_region": "rings"
+    }
+   ]
+  },
+  "shelf": {"shape": "shelf", "region": "shelf", "radius_m": 0.2, "thick_m": 0.07}
+ },
+ "groups": {
+  "stub": {
+   "fill": [0.4, 0.8],
+   "min": 2,
+   "pool": [
+    {"part": "stub", "weight": 2},
+    {"part": "limb", "max": 1}
+   ],
+   "size": [0.7, 1.15],
+   "swing_deg": [-12, 12],
+   "pitch_deg": [-10, 10],
+   "roll_deg": [-40, 40]
+  },
+  "shelf": {
+   "fill": [0, 1],
+   "pool": [
+    {"part": "shelf"}
+   ],
+   "size": [0.65, 1.3]
+  }
+ }
+}

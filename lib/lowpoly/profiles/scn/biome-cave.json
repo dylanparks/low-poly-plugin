@@ -1,0 +1,60 @@
+{
+ "about": "Dim and earthy.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   0,
+   360
+  ],
+  "tree.saturation": [
+   0.05,
+   0.6
+  ],
+  "tree.value": [
+   0.15,
+   0.6
+  ],
+  "bush.hue": [
+   0,
+   360
+  ],
+  "bush.saturation": [
+   0.05,
+   0.6
+  ],
+  "bush.value": [
+   0.15,
+   0.6
+  ],
+  "grass.hue": [
+   0,
+   360
+  ],
+  "grass.saturation": [
+   0.05,
+   0.6
+  ],
+  "grass.value": [
+   0.15,
+   0.6
+  ],
+  "plant.hue": [
+   0,
+   360
+  ],
+  "plant.saturation": [
+   0.05,
+   0.6
+  ],
+  "plant.value": [
+   0.15,
+   0.6
+  ],
+  "rock.hue": [
+   0,
+   360
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

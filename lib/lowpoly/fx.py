@@ -399,7 +399,7 @@ def schema_md():
 
 
 # ------------------------------------------------------------------ validation
-def _isnum(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+def _isnum(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and -1e30 < x < 1e30      # false for nan, inf and the integers of 40 digits that JSON allows
 
 
 def _iscol(v):

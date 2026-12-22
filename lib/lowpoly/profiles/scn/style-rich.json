@@ -1,0 +1,133 @@
+{
+ "about": "The later look: many small folded cards, denser textures, standing blades.",
+ "set": {
+  "textures": {
+   "size": [
+    256,
+    256
+   ]
+  }
+ },
+ "ranges": {
+  "tree.triangles": [
+   40,
+   270
+  ],
+  "bush.triangles": [
+   16,
+   120
+  ],
+  "grass.triangles": [
+   18,
+   260
+  ],
+  "plant.triangles": [
+   18,
+   260
+  ],
+  "mushroom.triangles": [
+   29,
+   200
+  ],
+  "rock.triangles": [
+   35,
+   160
+  ],
+  "crystal.triangles": [
+   16,
+   114
+  ],
+  "log.triangles": [
+   37,
+   580
+  ],
+  "prop.triangles": [
+   20,
+   280
+  ],
+  "tree.cards": [
+   15,
+   65
+  ],
+  "bush.cards": [
+   5,
+   30
+  ],
+  "tree.texel": [
+   74,
+   224
+  ],
+  "bush.texel": [
+   60,
+   182
+  ],
+  "grass.texel": [
+   57,
+   171
+  ],
+  "plant.texel": [
+   57,
+   171
+  ],
+  "mushroom.texel": [
+   63,
+   360
+  ],
+  "rock.texel": [
+   75,
+   400
+  ],
+  "crystal.texel": [
+   56,
+   170
+  ],
+  "log.texel": [
+   46,
+   140
+  ],
+  "prop.texel": [
+   70,
+   390
+  ],
+  "texture_px": [
+   32,
+   512
+  ],
+  "grass.upright": [
+   0.5,
+   1
+  ],
+  "bark_texel": [
+   90,
+   260
+  ],
+  "solid_texel": [
+   80,
+   420
+  ],
+  "tree.flat": [
+   0.6,
+   1
+  ],
+  "tree.slope": [
+   8,
+   45
+  ],
+  "bush.slope": [
+   8,
+   60
+  ],
+  "bush.solid_top": [
+   0.18,
+   0.7
+  ]
+ },
+ "rules": [
+  "Quads of 0.5 to 3 m folded on the diagonal (fold \"kite\"), nearly level: slope 14 to 37 degrees, folded about 20, 0.1 to 0.6 m apart.",
+  "A conifer: five closed tiers or more, boughs 23 to 39 degrees down, near-black green.",
+  "Bark at 90 pixels a metre or more both ways.",
+  "256 px a species.",
+  "A single shard 16 to 60 triangles, a cluster up to about 110."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__STYLE__
+  #strip { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding: 2px; align-items: stretch; }
+  #strip button { padding: 0; flex: none; overflow: hidden; line-height: 1.3; font-size: 11px; font-variant-numeric: tabular-nums; } #strip button.page { padding: 0 9px; font-size: 15px; }
+  #strip canvas { position: static; width: 84px; height: 84px; cursor: pointer; pointer-events: none; } #strip span { display: block; padding: 2px 4px; color: var(--muted); }
+  #strip button[aria-pressed=true] { border-color: var(--accent); background: var(--on); } #strip button[aria-pressed=true] span { color: var(--text); }
+  .bar .seg { margin: 0; } .bar .seg button { padding: 4px 14px; } .bar input[type=range] { width: 120px; } .bar output { min-width: 24px; font-variant-numeric: tabular-nums; }
+  .part { grid-template-columns: auto minmax(0, 1fr) auto auto; } .opt[aria-disabled=true] { color: var(--muted); cursor: default; } .note { margin: -2px 0 8px 24px; font-size: 12px; color: var(--muted); }
+  aside select { width: 100%; margin-bottom: 8px; } .field { display: block; font-size: 13px; color: var(--muted); } .field select { color: var(--text); margin-top: 3px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<nav aria-label="Pieces"><h1>__TITLE__</h1><input id="find" type="search" placeholder="Find a piece" aria-label="Find a piece" hidden><div id="list"></div></nav>
+<main>
+  <canvas id="c" tabindex="0" role="img" aria-label="The piece. Drag to orbit, wheel to zoom; or arrow keys, plus and minus"></canvas>
+  <div class="chip" id="title"><b></b> <span></span></div>
+  <div class="chip" id="scale"></div><div class="chip" id="count"></div><div id="err" role="alert" hidden></div>
+</main>
+<div class="bar" role="group" aria-label="Seed and variants">
+  <div class="row">
+    <div class="seg" role="group" aria-label="Show"><button id="one" type="button">Single</button><button id="many" type="button">Grove</button></div>
+    <label>Seed <input id="seed" type="number" min="0" max="4294967295" step="1" value="0"></label><button id="reseed" type="button">New seed</button>
+    <label class="grove">Copies <input id="copies" type="range" min="2" max="80" step="1" value="24"><output id="copiesout"></output></label>
+    <label class="grove">Spacing <input id="gap" type="range" min="0.4" max="2" step="0.05" value="1"><output id="gapout"></output></label>
+  </div>
+  <div id="strip" role="group" aria-label="Variants"></div>
+</div>
+<aside aria-label="Parts and view">
+  <section><h2>Parts</h2><div id="parts"></div></section>
+  <section><h2>Surroundings</h2>
+    <label class="field">Ground <select id="ground"></select></label>
+    <label class="field" id="setbox">Texture set <select id="set"></select></label>
+    <label class="field" id="lodbox">Detail level <select id="lod"><option value="0">LOD 0, everything</option><option value="1">LOD 1</option><option value="2">LOD 2</option></select></label>
+  </section>
+  <section><h2>View</h2>
+    <label class="opt"><input type="checkbox" id="figure" checked> Figure, 1.8 m tall</label>
+    <label class="opt"><input type="checkbox" id="grid"> Grid, 1 m squares</label>
+    <label class="opt"><input type="checkbox" id="shadow" checked> Shadow on the ground</label>
+    <label class="opt"><input type="checkbox" id="wire"> Wireframe</label>
+    <label class="opt" id="socketsopt"><input type="checkbox" id="sockets"> Sockets</label>
+    <p class="note" id="socketnote" hidden><span class="dot" style="background:#ffd35a"></span>filled<span class="dot" style="background:#ff6a5a"></span>empty in this seed. Lines show the growth.</p>
+    <label class="opt" id="poseopt"><input type="checkbox" id="pose"> The seed's own size, turn and lean</label>
+    <label class="opt"><input type="checkbox" id="flip"> Back faces as a plain engine material</label>
+    <button id="view" type="button">Reset view</button>
+  </section>
+  <section><h2>Motion</h2>
+    <label class="opt" id="swayopt"><input type="checkbox" id="sway" checked> Sway</label><p class="note" id="swaynote"></p>
+    <label class="opt"><input type="checkbox" id="walk"> Walk the figure behind it</label><p class="note" id="walknote" role="status"></p>
+  </section>
+  <section id="aboutbox"><h2>About</h2><p class="muted" id="about"></p></section>
+  <section><h2>Keys</h2><dl><dt><kbd>n</kbd></dt><dd>new seed</dd><dt><kbd>, .</kbd></dt><dd>previous or next seed</dd><dt><kbd>[ ]</kbd></dt><dd>previous or next piece</dd><dt><kbd>g</kbd></dt><dd>single or grove</dd><dt><kbd>w</kbd></dt><dd>wireframe</dd><dt><kbd>f</kbd></dt><dd>walk the figure behind</dd><dt><kbd>0</kbd></dt><dd>reset view</dd><dt>Drag</dt><dd>orbit; right or shift drag pans; wheel zooms</dd></dl></section>
+</aside>
+<script>
+__SIM__
+</script>
+<script>
+__ASM__
+</script>
+<script>
+'use strict';
+const DATA = __DATA__;
+__FX:util__
+const A = ScnAsm, { qrot, qmul } = F, UP = [0, 1, 0], WIND = norm([1, 0, 0.35]), SUN = DATA.light.sun, now = () => performance.now() / 1000;
+
+// ------------------------------------------------------------------ state
+const st = { i: -1, piece: null, grove: false, first: 0, set: 'default', autoSet: false, hide: new Set(), solo: null, ground: 'plain', cam: null, dirty: true, thumbs: true, t: 0, walk: null, list: [] };
+const seedNow = () => (Math.floor(+$('seed').value) || 0) >>> 0, lodNow = () => $('lodbox').hidden ? 0 : +$('lod').value, spread = m => Math.max(...m.P.map(p => Math.hypot(p[0], p[2])));
+const point = (M, p) => [0, 1, 2].map(k => M[k] * p[0] + M[4 + k] * p[1] + M[8 + k] * p[2] + M[12 + k]), IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of P) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); } return [lo, hi]; }
+const corners = ([lo, hi]) => [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n & 1 ? hi[0] : lo[0], n & 2 ? hi[1] : lo[1], n & 4 ? hi[2] : lo[2]]);
+
+/** a seed grown and merged: kept, for the strip, the grove and going back */
+const grown = new Map();
+function grow(seed, all) {
+  const hide = all ? new Set() : st.hide, key = [st.i, seed, lodNow(), ...hide].join('|'); let g = grown.get(key);
+  if (!g) {
+    if (grown.size > 240) { for (const o of grown.values()) drop(o); grown.clear(); }
+    const inst = A.assemble(st.piece, seed, { lod: lodNow() }), m = A.merge(st.piece, inst, hide); g = { inst, m, box: m.P.length ? bounds(m.P) : [[0, 0, 0], [0, 0, 0]] }; grown.set(key, g);
+  }
+  return g;
+}
+/** what stands on the ground now: [{g, M, box, phase, alpha}] */
+function rebuild() {
+  const seed = seedNow(), old = st.list; st.gap = Math.max(0.4, 1.35 * spread(grow(0, true).m)) * +$('gap').value;
+  const put = (g, M, phase, k) => ({ g, M, phase, box: bounds(corners(g.box).map(p => point(M, p))), alpha: old[k] && old.length > 1 === st.grove ? old[k].alpha : 255 });
+  if (st.grove) st.list = A.spots(+$('copies').value, st.gap, seed, st.piece.variants).map((s, k) => { const g = grow(s.variant), who = A.assemble(st.piece, s.seed); return put(g, A.matrix({ pose: who.pose, base: g.inst.base }, 0, s.at), who.pose.phase, k); });
+  else { const g = grow(seed); st.list = [put(g, $('pose').checked ? A.matrix(g.inst) : IDENTITY, g.inst.pose.phase, 0)]; }
+  st.dirty = true; partList(); readout();
+  for (const b of $('strip').querySelectorAll('[data-seed]')) b.setAttribute('aria-pressed', !st.grove && +b.dataset.seed === seed);
+}
+function pick(i) {
+  const d = DATA.pieces[i]; if (!d) return; st.i = i; st.piece = d; st.hide = new Set(); st.solo = null; st.first = d.seed || 0; $('seed').value = st.first;
+  const sets = Object.keys(d.pictures); $('set').textContent = ''; for (const s of sets) $('set').append(el('option', { value: s, textContent: s })); $('setbox').hidden = sets.length < 2; st.set = 'default'; matchSet();
+  $('lodbox').hidden = !d.groups.some(g => g.lod_drop); $('lod').value = 0;
+  $('sway').disabled = !d.sway; $('swayopt').setAttribute('aria-disabled', !d.sway); $('swaynote').textContent = d.sway ? d.sway.amount_m + ' m at the top, ' + d.sway.period_s + ' s a swing' : 'This piece stands still.';
+  $('title').children[0].textContent = d.name; $('title').children[1].textContent = [d.style, d.kind].concat(d.biome || []).join(', '); $('about').textContent = d.about; $('aboutbox').hidden = !d.about;
+  $('list').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i)); const b = $('list').querySelector('[aria-current=true]'); if (b) b.scrollIntoView({ block: 'nearest' });
+  strip(); rebuild(); resetView(); try { history.replaceState(null, '', '#' + d.slug); } catch (e) { /* a sandboxed page has no history */ }
+}
+function reseed(s) { $('seed').value = s >>> 0; rebuild(); }
+function show(grove) { st.grove = grove; $('one').setAttribute('aria-pressed', !grove); $('many').setAttribute('aria-pressed', grove); for (const e of document.querySelectorAll('.grove')) e.hidden = !grove; for (const k of ['sockets', 'pose']) { $(k).disabled = grove; $(k + 'opt').setAttribute('aria-disabled', grove); } if (st.piece) { rebuild(); resetView(); } }
+
+// ------------------------------------------------------------------ panels
+function pieceList(q) {
+  const box = $('list'); box.textContent = ''; let last = null, n = 0;
+  DATA.pieces.map((d, i) => [d, i]).filter(([d]) => !q || (d.name + ' ' + d.kind + ' ' + (d.biome || '')).toLowerCase().includes(q.toLowerCase())).forEach(([d, i]) => {
+    if (d.kind !== last) box.append(el('h3', { textContent: last = d.kind }));
+    const b = el('button', { type: 'button', textContent: d.name, onclick: () => pick(i) }); b.dataset.i = i; b.setAttribute('aria-current', i === st.i); box.append(b); n++;
+  });
+  if (!n) box.append(el('p', { className: 'muted', textContent: 'No piece has that name, kind or biome.', style: 'padding:8px' }));
+}
+/** the parts, how many of each stand there, and a box and a Solo button for each. Hiding one never moves another: the draws stay */
+function partList() {
+  const d = st.piece, n = {}, bases = new Set(st.list.map(o => o.g.inst.base.id)), rows = []; for (const o of st.list) for (const p of o.g.inst.placements) n[p.part] = (n[p.part] || 0) + 1;
+  const shown = d.bases.filter(b => bases.has(b.id)); if (shown.some(b => b.triangles)) rows.push(['base', 'base ' + shown.map(b => b.id).join(', '), shown.map(b => b.triangles).join(', ') + ' triangles', st.list.length]);
+  for (const p of d.parts) rows.push([p.id, p.id, p.triangles + ' triangles, ' + d.groups.filter(g => g.pool.some(e => e.part === p.id)).map(g => g.name).join(', '), n[p.id] || 0]);
+  const redo = () => { st.thumbs = true; rebuild(); }, focus = document.activeElement && document.activeElement.id, box = $('parts'); box.textContent = '';
+  for (const [id, name, what, many] of rows) {
+    const on = el('input', { type: 'checkbox', checked: !st.hide.has(id), id: 'p-' + id }), solo = el('button', { type: 'button', textContent: 'Solo', id: 's-' + id }); solo.setAttribute('aria-pressed', st.solo === id); solo.setAttribute('aria-label', 'Solo ' + name);
+    on.onchange = () => { st.solo = null; if (on.checked) st.hide.delete(id); else st.hide.add(id); redo(); };
+    solo.onclick = () => { const was = st.solo === id; st.solo = was ? null : id; st.hide = new Set(was ? [] : rows.map(r => r[0]).filter(x => x !== id && !holds(x, id))); redo(); };
+    box.append(el('div', { className: 'layer part' }, on, el('label', { htmlFor: 'p-' + id }, name, el('small', { textContent: what })), el('output', { textContent: st.hide.has(id) ? 'off' : 'x' + many }), solo));
+  }
+  if (focus && /^[ps]-/.test(focus) && $(focus)) $(focus).focus();
+}
+/** does part a carry part b? Then a stays when b is alone, or b would go with it */
+function holds(a, b) { const d = st.piece, p = d.parts.find(x => x.id === a); return !!p && p.sockets.some(s => d.groups.some(g => g.name === s.group && g.pool.some(e => e.part === b))); }
+function strip() {
+  const box = $('strip'), n = Math.max(1, Math.min(12, st.piece.variants)), page = (t, label, by) => { const b = el('button', { type: 'button', className: 'page', textContent: t, onclick: () => { st.first = Math.max(0, st.first + by * n); strip(); } }); b.setAttribute('aria-label', label); return b; };
+  box.textContent = ''; const back = page('\u2039', 'Earlier seeds', -1); back.disabled = !st.first; box.append(back);
+  for (let s = st.first; s < st.first + n; s++) { const b = el('button', { type: 'button', onclick: () => { if (st.grove) show(false); reseed(s); } }, el('canvas'), el('span', { textContent: 'seed ' + s })); b.dataset.seed = s; b.setAttribute('aria-pressed', !st.grove && s === seedNow()); box.append(b); }
+  box.append(page('\u203a', 'More seeds', 1)); st.thumbs = st.dirty = true;
+}
+function readout() {
+  const tri = st.list.reduce((s, o) => s + o.g.m.T.length, 0), one = st.list[0].g, h = one.box[1][1];
+  $('count').textContent = st.grove ? st.list.length + ' copies, ' + tri.toLocaleString('en') + ' triangles' : tri + ' triangles, ' + h.toFixed(h < 1 ? 2 : 1) + ' m, base ' + one.inst.base.id;
+  $('copiesout').textContent = $('copies').value; $('gapout').textContent = (+$('gap').value).toFixed(2) + 'x'; $('socketnote').hidden = !$('sockets').checked || st.grove;
+}
+
+// ------------------------------------------------------------------ camera: fx_render.Camera and scn_render.fit, so a view here is the sheet's
+const cv = $('c'); let gl;
+function lens(c, W, H) {
+  const y = c.yaw * Math.PI / 180, p = c.pitch * Math.PI / 180, back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], right = norm(cross(UP, back), [1, 0, 0]), up = cross(back, right), dist = Math.max(14, c.width * 1.4);
+  const k = Math.min(W, H) / c.width * dist, near = Math.max(0.2, dist - 90), far = dist + 160, eye = add(c.look, mul(back, dist)), a = -(far + near) / (far - near), b = -2 * far * near / (far - near), row = (v, s) => [v[0] * s, v[1] * s, v[2] * s, -dot(v, eye) * s];
+  const X = row(right, 2 * k / W), Y = row(up, 2 * k / H), Z = row(back, 1), vp = new Float32Array(16); for (let i = 0; i < 4; i++) { vp[4 * i] = X[i]; vp[4 * i + 1] = Y[i]; vp[4 * i + 2] = a * Z[i] + (i === 3 ? b : 0); vp[4 * i + 3] = -Z[i]; }
+  return { eye, back, right, up, vp, dist };
+}
+const camera = () => lens(st.cam, cv.width, cv.height);
+function fit(P, W, H, yaw, pitch) {
+  const c = { yaw, pitch, width: 1, look: [0, 0, 0] }, l = lens(c, W, H), mid = [l.right, l.up, l.back].map(a => { const v = P.map(p => dot(p, a)); return (Math.min(...v) + Math.max(...v)) / 2; });
+  c.look = add(add(mul(l.right, mid[0]), mul(l.up, mid[1])), mul(l.back, mid[2])); c.width = Math.max(0.3, ...P.map(p => 2 * len(sub(p, c.look))));
+  for (let k = 0; k < 8; k++) {                             // near parts look bigger: centre what is seen, then widen until all of it is inside
+    const m = lens(c, W, H).vp, lo = [1e9, 1e9], hi = [-1e9, -1e9], per = c.width / 2 / Math.min(W, H);
+    for (const p of P) { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; for (const r of [0, 1]) { const v = (m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]) / w; lo[r] = Math.min(lo[r], v); hi[r] = Math.max(hi[r], v); } }
+    c.look = add(c.look, add(mul(l.right, (lo[0] + hi[0]) / 2 * W * per), mul(l.up, (lo[1] + hi[1]) / 2 * H * per))); c.width = Math.max(0.1, c.width * Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2 / 0.88);
+  }
+  return c;
+}
+const variants = all => { const o = []; for (let s = st.first; s < st.first + Math.min(12, st.piece.variants); s++) o.push(grow(s, all)); return o; };
+/** where the figure stands: just clear of every variant shown, to the camera's right (scn_render.beside), out of the picture of a small piece; in a grove, the widest clearing near the middle */
+function resetView() {
+  size(); const yaw = 35, pitch = st.grove ? 38 : 35, y = yaw * Math.PI / 180, r = [Math.cos(y), 0, -Math.sin(y)]; let P, big = true;
+  if (st.grove) {
+    let best = -1e9; const clear = p => Math.min(...st.list.map(o => Math.hypot(p[0] - o.M[12], p[2] - o.M[14]))) - 0.2 * Math.hypot(p[0], p[2]);
+    for (let x = -3; x <= 3; x += 0.5) for (let z = -3; z <= 3; z += 0.5) if (clear([x, 0, z]) > best) { best = clear([x, 0, z]); st.stand = [x, 0, z]; }
+    P = st.list.flatMap(o => corners(o.box));
+  } else {
+    P = variants(true).flatMap(g => g.m.P); big = P.some(p => Math.max(...p.map(Math.abs)) > 0.9); const low = P.filter(p => p[1] < 2), x = Math.max(...low.map(p => dot(p, r)));
+    st.stand = add(mul(r, x + (big ? 0.55 : 1.6)), mul([Math.sin(y), 0, Math.cos(y)], 0.35));
+  }
+  if (big && $('figure').checked) P = P.concat([-0.4, 0.4].flatMap(x => [0, 1.85].map(h => add(st.stand, [x, h, 0]))));
+  st.cam = fit(P, cv.width, cv.height, yaw, pitch); st.dirty = true;
+}
+
+// ------------------------------------------------------------------ WebGL
+let prog, dyn, dynIdx, uint; const texs = new Map();
+__FX:gl__
+__FX:figure__
+__FX:attribs__
+function init() {
+  prog = program(`attribute vec3 p; attribute vec3 n; attribute vec2 uv; attribute vec3 c; uniform mat4 vp; uniform mat4 m; uniform mat3 nm; uniform vec4 sway; uniform vec4 sun; uniform float dot;
+     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q; varying float vHigh;
+     void main() { u = uv; k = c; e = nm * n; vec4 w = m * vec4(p, 1.0); vHigh = 0.0; float h = clamp(p.y / sway.z, 0.0, 1.0); w.xz += sway.xy * h * h;      // contract 6
+       if (sun.w > 0.5) { vHigh = w.y; w.xyz -= sun.xyz * (w.y / sun.y); w.y = 0.0; }        // thrown onto the ground; what is under it (vHigh < 0) casts nothing
+       q = w.xyz; gl_Position = vp * w; gl_PointSize = dot; }`,
+    // how: 0 lit with the picture, 1 lit with one colour, 2 one colour as it is, 3 ground (fades into the sky), 4 shadow. The normal is used as stored on both sides (contract 4) unless flip
+    `precision highp float; uniform sampler2D t; uniform float how; uniform float cut; uniform float flip; uniform float fade; uniform vec4 base; uniform vec3 sky; uniform vec4 look; uniform vec3 sunDir; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 earthC;
+     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q; varying float vHigh;
+     float two(vec2 a) { return 2.0 * a.x + 3.0 * a.y - 4.0 * a.x * a.y; }
+     void main() {
+       if (how > 2.5 && how < 3.5) { gl_FragColor = vec4(mix(base.rgb, sky, smoothstep(look.w, 3.0 * look.w, distance(q.xz, look.xz))), 1.0); return; }
+       vec4 T = how < 0.5 || how > 3.5 ? texture2D(t, u) : vec4(base.rgb, 1.0); if (T.a < cut) discard;
+       if (how > 3.5) { if (vHigh < 0.0) discard; gl_FragColor = base; return; }
+       if (how > 1.5) { gl_FragColor = base; return; }
+       vec2 c = mod(floor(gl_FragCoord.xy), 4.0), hi = floor(c / 2.0); if (fade <= (4.0 * two(c - 2.0 * hi) + two(hi) + 0.5) / 16.0) discard;      // contract 7: scenery.BAYER as a formula
+       vec3 n = normalize(e); if (flip > 0.5 && !gl_FrontFacing) n = -n;
+       vec3 l = mix(earthC, skyC, 0.5 + 0.5 * n.y) + sunC * max(0.0, dot(n, sunDir)); gl_FragColor = vec4(T.rgb * l * k, how < 0.5 && cut < 0.0 ? T.a : 1.0); }`);
+  dyn = gl.createBuffer(); dynIdx = gl.createBuffer(); uint = gl.getExtension('OES_element_index_uint'); texs.clear(); for (const g of grown.values()) g.vb = null;
+}
+/** a picture with its mipmaps, made in Python (scn_view.mips) so that the leaves keep their coverage; repeats in both directions */
+function texture(piece, set) {
+  const key = piece.slug + '|' + set, have = texs.get(key); if (have) return have.ready ? have.t : null;
+  const g = { t: gl.createTexture(), ready: false }, src = piece.pictures[set]; texs.set(key, g); let left = src.length;
+  const images = src.map(s => { const im = new Image(); im.onload = () => { if (--left || texs.get(key) !== g) return;
+    gl.bindTexture(gl.TEXTURE_2D, g.t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); images.forEach((m, k) => gl.texImage2D(gl.TEXTURE_2D, k, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m));
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    g.ready = st.dirty = st.thumbs = true; }; im.src = s; return im; });
+  return null;
+}
+function drop(g) { if (g.vb && gl) { gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib); gl.deleteBuffer(g.lb); g.vb = null; } }
+function upload(g) {
+  if (g.vb) return; const { P, N, UV, C, T } = g.m, V = new Float32Array(P.length * 11), I = P.length > 65535 && uint ? Uint32Array : Uint16Array, seen = new Set(), L = []; g.type = I === Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+  P.forEach((p, i) => V.set([...p, ...N[i], ...UV[i], ...(C ? C[i] : [1, 1, 1])], 11 * i)); g.I = I;
+  for (const t of T) for (let k = 0; k < 3; k++) { const a = Math.min(t[k], t[(k + 1) % 3]), b = Math.max(t[k], t[(k + 1) % 3]); if (!seen.has(a + ',' + b)) { seen.add(a + ',' + b); L.push(a, b); } }
+  const make = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+  g.vb = make(gl.ARRAY_BUFFER, V); g.ib = make(gl.ELEMENT_ARRAY_BUFFER, new I(T.flat())); g.lb = make(gl.ELEMENT_ARRAY_BUFFER, new I(L)); g.lines = L.length;
+}
+const LAYOUT = [['p', 3, 0], ['n', 3, 12], ['uv', 2, 24], ['c', 3, 32]];
+function place(M, sway, top) {
+  const u = prog.u; gl.uniformMatrix4fv(u.m, false, M); const n = []; for (let c = 0; c < 3; c++) { const v = [M[4 * c], M[4 * c + 1], M[4 * c + 2]], l = dot(v, v); n.push(v[0] / l, v[1] / l, v[2] / l); } gl.uniformMatrix3fv(u.nm, false, n);
+  gl.uniform4f(u.sway, sway * WIND[0], sway * WIND[2], Math.max(0.01, top), 0);
+}
+/** loose corners (position, normal) drawn in one colour */
+function loose(data, how, colour, mode, px) {
+  if (!data.length) return; gl.bindBuffer(gl.ARRAY_BUFFER, dyn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW); attribs(prog, [['p', 3, 0], ['n', 3, 12]], 24); if (prog.a.c !== undefined) gl.vertexAttrib3f(prog.a.c, 1, 1, 1);
+  gl.uniform1f(prog.u.how, how); gl.uniform4f(prog.u.base, ...colour, 1); gl.uniform1f(prog.u.dot, px || 1); gl.drawArrays(mode, 0, data.length / 6);
+}
+
+/** one picture into the lower left W x H of the canvas. list: as st.list; figure: {at, turn, step} or null */
+function paint(cam, l, W, H, list, figure, extra) {
+  const u = prog.u, d = st.piece, tx = d.texture, G = DATA.grounds[st.ground], L = DATA.light, mask = tx.surface === 'mask', glass = tx.surface === 'blend', T = texture(d, st.set), swing = o => $('sway').checked && d.sway ? d.sway.amount_m * Math.sin(TAU * (st.t / d.sway.period_s + o.phase)) : 0;
+  gl.viewport(0, 0, W, H); gl.clearColor(...G.sky, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+  gl.useProgram(prog.p); gl.uniformMatrix4fv(u.vp, false, l.vp); gl.uniform1i(u.t, 0); gl.uniform3fv(u.sky, G.sky); gl.uniform4f(u.look, ...cam.look, Math.max(18, cam.width)); gl.uniform3fv(u.sunDir, SUN); gl.uniform3fv(u.sunC, L.sun_c); gl.uniform3fv(u.skyC, L.sky_c); gl.uniform3fv(u.earthC, L.earth_c);
+  gl.uniform1f(u.fade, 1); gl.uniform1f(u.flip, 0); gl.uniform1f(u.cut, -1); gl.uniform4f(u.sun, 0, 1, 0, 0); place(IDENTITY, 0, 1);
+  // the ground, pushed back a hair so that what lies on it at height 0 shows; its grid; the figure
+  const [x, , z] = cam.look, R = 60 + 5 * cam.width, gx = Math.round(x), gz = Math.round(z), n = Math.min(60, Math.max(12, Math.ceil(cam.width))); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 16);
+  loose([[-R, -R], [R, -R], [R, R], [-R, -R], [R, R], [-R, R]].flatMap(([a, b]) => [x + a, 0, z + b, 0, 1, 0]), 3, G.ground, gl.TRIANGLES); gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (extra && $('grid').checked) { const g = [], v = (a, b) => g.push(a, 0, b, 0, 1, 0); for (let k = -n; k <= n; k++) { v(gx + k, gz - n); v(gx + k, gz + n); v(gx - n, gz + k); v(gx + n, gz + k); } gl.depthMask(false); loose(g, 3, G.ground.map(c => G.ground[1] > 0.4 ? c * 0.84 : c * 1.25 + 0.03), gl.LINES); gl.depthMask(true); }
+  let F1 = null; if (figure) { S = []; const c = Math.cos(figure.turn), s = Math.sin(figure.turn), at = p => add(figure.at, [c * p[0] + s * p[2], p[1], c * p[2] - s * p[0]]); DATA.figure.forEach(([a, b, r], k) => { const e = k < 2 ? (k ? -1 : 1) * figure.step : 0; capsule(at(add(a, [0, Math.abs(e) * 0.15, e])), at(b), r); }); F1 = S; }
+  const draw = (o, idx, count, mode, fresh) => { upload(o.g); gl.bindBuffer(gl.ARRAY_BUFFER, o.g.vb); attribs(prog, LAYOUT, 44); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx || o.g.ib); place(o.M, swing(o), o.g.box[1][1]); gl.drawElements(mode === undefined ? gl.TRIANGLES : mode, count || o.g.m.T.length * 3, o.g.type, 0); };
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+  if (!T) return false;
+  if ($('shadow').checked) {                                // each spot of ground darkened once, however many leaves are over it
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.depthMask(false); gl.uniform4f(u.sun, ...SUN, 1);
+    if (F1) loose(F1, 2, [0.685, 0.685, 0.685], gl.TRIANGLES); gl.uniform1f(u.how, 4); gl.uniform4f(u.base, 0.685, 0.685, 0.685, 1); gl.uniform1f(u.cut, mask ? tx.cutoff : -1); for (const o of list) draw(o);
+    gl.uniform4f(u.sun, 0, 1, 0, 0); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+  }
+  gl.uniform1f(u.cut, -1); place(IDENTITY, 0, 1); if (F1) loose(F1, 1, [0.588, 0.573, 0.557], gl.TRIANGLES);
+  gl.uniform1f(u.how, 0); gl.uniform1f(u.cut, mask ? tx.cutoff : -1); gl.uniform1f(u.flip, $('flip').checked ? 1 : 0); const wire = extra && $('wire').checked; if (wire) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
+  if (glass) {                                              // far to near, copies and their triangles, writing no depth
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const far = p => -dot(sub(p, l.eye), l.back);
+    for (const o of [...list].sort((a, b) => far([b.M[12], 0, b.M[14]]) - far([a.M[12], 0, a.M[14]]))) {
+      upload(o.g); const D = o.g.m.P.map(p => far(point(o.M, p))), I = o.g.m.T.map(t => [t, D[t[0]] + D[t[1]] + D[t[2]]]).sort((a, b) => b[1] - a[1]).flatMap(a => a[0]); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dynIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new o.g.I(I), gl.STREAM_DRAW);
+      gl.uniform1f(u.fade, o.alpha / 255); draw(o, dynIdx, I.length);
+    }
+    gl.disable(gl.BLEND); gl.depthMask(true);
+  } else for (const o of list) { gl.uniform1f(u.fade, o.alpha / 255); draw(o); }
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.uniform1f(u.cut, -1);
+  if (wire) { gl.uniform1f(u.how, 2); gl.uniform4f(u.base, 0.04, 0.05, 0.07, 1); for (const o of list) draw(o, o.g.lb, o.g.lines, gl.LINES); }
+  if (extra && $('sockets').checked && !st.grove) {
+    const o = list[0], reach = 0.12 * Math.max(0.2, o.g.box[1][1]); gl.disable(gl.DEPTH_TEST); place(IDENTITY, 0, 1);
+    for (const [full, c] of [[false, [1, 0.416, 0.353]], [true, [1, 0.827, 0.353]]]) {
+      const S1 = o.g.inst.sockets.filter(s => s.filled === full).filter(s => { for (let a = s.parent; a; a = a.parent) if (st.hide.has(a.part) || !o.g.inst.placements.includes(a)) return false; return true; });
+      loose(S1.flatMap(s => [...point(o.M, s.pos), 0, 1, 0, ...point(o.M, add(s.pos, mul(qrot(s.q, UP), reach))), 0, 1, 0]), 2, c, gl.LINES); loose(S1.flatMap(s => [...point(o.M, s.pos), 0, 1, 0]), 2, c, gl.POINTS, 6 * Math.min(2, devicePixelRatio || 1));
+    }
+    gl.enable(gl.DEPTH_TEST);
+  }
+  return true;
+}
+function size() { const r = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } }
+/** the strip: every seed at one scale, drawn in a corner of the canvas and copied out before the main picture covers it */
+function thumbs() {
+  const px = Math.min(cv.width, cv.height, Math.round(84 * Math.min(2, devicePixelRatio || 1))), c = fit(variants(true).flatMap(g => g.m.P), px, px, 35, 35), l = lens(c, px, px); let ok = true;
+  for (const b of $('strip').querySelectorAll('[data-seed]')) {
+    const g = grow(+b.dataset.seed); ok = paint(c, l, px, px, [{ g, M: IDENTITY, phase: 0, alpha: 255 }], null, false) && ok; const t = b.querySelector('canvas'); t.width = t.height = px; t.getContext('2d').drawImage(cv, 0, cv.height - px, px, px, 0, 0, px, px);
+  }
+  if (ok) st.thumbs = false;
+}
+function draw() {
+  size(); if (st.thumbs) thumbs(); const w = st.walk, l = camera(); $('scale').textContent = 'frame ' + st.cam.width.toFixed(1) + ' m';
+  paint(st.cam, l, cv.width, cv.height, st.list, w ? { at: w.at, turn: w.turn, step: w.step } : $('figure').checked ? { at: st.stand, turn: 0, step: 0 } : null, true);
+}
+
+// ------------------------------------------------------------------ the wind, and the figure that walks behind
+/** does the segment a to b pass through the box? (slabs) */
+function hits(a, b, [lo, hi]) {
+  let s = 0, e = 1; for (let k = 0; k < 3; k++) { const d = b[k] - a[k], m = (hi[k] - lo[k]) * 0.06; if (Math.abs(d) < 1e-9) { if (a[k] < lo[k] + m || a[k] > hi[k] - m) return false; continue; } const p = (lo[k] + m - a[k]) / d, q = (hi[k] - m - a[k]) / d; s = Math.max(s, Math.min(p, q)); e = Math.min(e, Math.max(p, q)); }
+  return s < e;
+}
+/** the figure goes to and fro across the view, just behind the piece (in a grove through its middle, by the clearest line) */
+function walk(dt) {
+  const w = st.walk, cam = st.piece.camera, c = camera(), f = norm([c.back[0], 0, c.back[2]]), r = c.right, box = st.list[0].box, at = o => [o.M[12], 0, o.M[14]]; w.t += dt;
+  if (st.grove && w.for !== st.list) { w.for = st.list; w.off = 0; let best = -1; for (let k = -12; k <= 12; k++) { const x = k * st.gap / 12, clear = Math.min(...st.list.map(o => Math.abs(dot(at(o), f) - x))) - 0.02 * Math.abs(k); if (clear > best) { best = clear; w.off = x; } } }
+  const off = st.grove ? w.off : -0.9 - st.list[0].g.inst.base.foot_m, half = 1.2 + (st.grove ? 0.45 * st.cam.width : Math.max(...corners(box).map(p => Math.abs(dot(p, r))))), lap = 4 * half / 1.5, x = (w.t % lap) / lap;
+  w.at = add(mul(f, off), mul(r, half * (x < 0.5 ? 4 * x - 1 : 3 - 4 * x))); w.turn = Math.atan2(r[0], r[2]) + (x < 0.5 ? 0 : Math.PI); w.step = 0.26 * Math.sin(w.t * 7);
+  let low = 255; for (const o of st.list) {
+    const hide = cam.blocks_camera && dot(sub(w.at, at(o)), f) < 0 && [0.2, 0.9, 1.65].some(h => hits(add(w.at, [0, h, 0]), c.eye, o.box)), goal = hide ? cam.fade_alpha : 255, by = (255 - cam.fade_alpha) * dt / Math.max(0.01, cam.fade_time_s);
+    o.alpha = o.alpha > goal ? Math.max(goal, o.alpha - by) : Math.min(goal, o.alpha + by); low = Math.min(low, o.alpha);
+  }
+  const text = cam.blocks_camera ? 'Fades to ' + cam.fade_alpha + ' of 255 in ' + cam.fade_time_s + ' s. Now ' + Math.round(low) + '.' : 'This piece never fades.'; if ($('walknote').textContent !== text) $('walknote').textContent = text;
+}
+let before = 0;
+function tick(ms) {
+  const dt = Math.min(0.1, (ms - before) / 1000); before = ms;
+  if (st.walk) { walk(dt); st.dirty = true; }
+  if ($('sway').checked && st.piece.sway) { st.t += dt; st.dirty = true; }
+  if (st.dirty && !gl.isContextLost()) { st.dirty = false; try { draw(); } catch (e) { fail('This piece could not be drawn: ' + e.message); throw e; } }
+  requestAnimationFrame(tick);
+}
+
+// ------------------------------------------------------------------ controls
+function matchSet() { const has = Object.keys(st.piece.pictures); if (has.includes(st.ground)) { st.set = st.ground; st.autoSet = true; } else if (st.autoSet || !has.includes(st.set)) { st.set = 'default'; st.autoSet = false; } $('set').value = st.set; }
+$('one').onclick = () => show(false); $('many').onclick = () => show(true); $('seed').onchange = () => reseed(seedNow()); $('reseed').onclick = () => reseed(Math.floor(Math.random() * 1e6));
+for (const id of ['copies', 'gap']) { $(id).oninput = () => rebuild(); $(id).onchange = () => { rebuild(); resetView(); }; }
+for (const g in DATA.grounds) $('ground').append(el('option', { value: g, textContent: g[0].toUpperCase() + g.slice(1) }));
+$('ground').onchange = e => { st.ground = e.target.value; matchSet(); st.dirty = st.thumbs = true; }; $('set').onchange = e => { st.set = e.target.value; st.autoSet = false; st.dirty = st.thumbs = true; };
+$('lod').onchange = () => { st.thumbs = true; rebuild(); }; $('pose').onchange = rebuild; $('sockets').onchange = () => { readout(); st.dirty = true; };
+for (const id of ['figure', 'grid', 'wire', 'sway']) $(id).onchange = () => { st.dirty = true; };
+for (const id of ['shadow', 'flip']) $(id).onchange = () => { st.dirty = st.thumbs = true; };
+$('walk').onchange = e => { st.walk = e.target.checked ? { t: 0 } : null; if (!st.walk) { for (const o of st.list) o.alpha = 255; $('walknote').textContent = ''; } st.dirty = true; };
+$('view').onclick = resetView; $('find').oninput = e => pieceList(e.target.value);
+__FX:controls__
+addEventListener('keydown', e => {
+  const t = e.target.tagName, typing = (t === 'INPUT' && !['checkbox', 'range'].includes(e.target.type)) || t === 'SELECT', n = DATA.pieces.length; if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  const go = { n: () => $('reseed').click(), ',': () => reseed(Math.max(0, seedNow() - 1)), '.': () => reseed(seedNow() + 1), '[': () => pick((st.i + n - 1) % n), ']': () => pick((st.i + 1) % n), g: () => show(!st.grove), w: () => $('wire').click(), f: () => $('walk').click(), 0: resetView }[e.key];
+  if (go) { go(); e.preventDefault(); }
+});
+
+try { gl = cv.getContext('webgl', { alpha: false, antialias: true, stencil: true }); } catch (e) { gl = null; }
+if (!gl) fail('This page needs WebGL, which this browser has turned off or lacks. Try another browser, or turn on hardware acceleration.');
+else {
+  init(); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { init(); st.dirty = st.thumbs = true; });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('sway').checked = false;
+  $('find').hidden = DATA.pieces.length < 12; pieceList(''); show(false);
+  const go = () => { const i = DATA.pieces.findIndex(d => d.slug === decodeURIComponent(location.hash.slice(1))); if (i >= 0 && i !== st.i) pick(i); return i >= 0; };
+  if (!go()) pick(0); new ResizeObserver(() => { st.dirty = true; }).observe(cv);
+  addEventListener('hashchange', go); requestAnimationFrame(t => { before = t; tick(t); });
+}
+</script>
+</body>
+</html>

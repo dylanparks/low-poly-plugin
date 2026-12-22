@@ -1,6 +1,6 @@
 # lowpoly-modeling (draft)
 
-A plugin draft. Four skills so far:
+A plugin draft. Five skills so far:
 
 - `skills/lowpoly-core/`: the method every low-poly model shares: the reference set and measuring against it in every view,
   budgets, one-skin topology, rigs and weights, the texture method (seams, density, stretched faces, the engine's lights),
@@ -17,6 +17,9 @@ A plugin draft. Four skills so far:
 - `skills/lowpoly-effects/`: spells, projectiles, hits, explosions, auras, trails, dust, smoke, fire, water and weather as
   data: a JSON descriptor of a few layers, sprites made from formulas, a seeded simulation defined exactly so that a viewer
   and an engine play the same thing, a renderer over three grounds, and checks against measured ranges.
+- `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs and props as species: hand-shaped bases with
+  sockets, a pool of parts and ranges, grown by a seed (exactly defined, so an engine can grow the same ones) into one mesh and
+  one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity.
 
 The animal skills' measured ranges come from the shipped animal models of a late-1990s commercial RPG. The character
 skill's numbers come from anatomy (a public body survey, clinical and art-anatomy references, biomechanics papers); that
@@ -61,6 +64,7 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]` | Attachments that float: every declared anchor's base vertices within 0.5 mm of their parent at the bind and in every frame of every clip, and every component of every layer grounded (linked to the skin, an anchored part or a held grip by gaps of at most 2 mm); exits 1 on a fail |
 | `lp height <model> [--bake -1..1 --out out.gltf] [--character file] [--option id]` | An anatomical Height option (per-segment allometry, calibrated to the model's stature): prints the option for `<model>.character.json`, or bakes the model at a slider value with its clips, morphs and weights |
 | `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
+| `lp scn validate\|build\|render\|grove\|metrics\|vary\|check\|export\|view\|schema`, `lp scn-textures <out> [--check]` | Scenery (`skills/lowpoly-scenery/`): is the species sound; one instance as a model; several seeds from the game camera with a figure, and the near-camera fade; many copies on plain ground; the numbers; many versions of one tree or rock from ranges on the shapes themselves, checked and the most different kept; scn.* checks against its kind's, style's and biome's ranges (`profiles/scn/`) and nothing floating over 40 seeds; baked variants, trunk with sockets, parts, sidecar and golden states for an engine; a live page of any pieces (seeds, grove, parts, sockets, wind, camera fade); every key; the texture motifs |
 | `lp fx validate\|render\|metrics\|check\|export\|view\|schema`, `lp fx-textures <out> [--check]` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 32 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; a page that plays effects live; every key; every sprite, and with `--check` each against its target ranges |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 
@@ -95,6 +99,13 @@ checks fail instead of warn.
   `layers.py` re-exports it.
 - `lib/lowpoly/stature.py`: the Height option behind `lp height` and the viewer's skeleton slider: per-segment allometry
   from adult survey data (legs most, the head least), calibrated per end to the model's stature.
+- `lib/lowpoly/scenery.py`: the species descriptor, its shapes, sockets and seeded assembler; its docstring is the contract a port follows.
+  Standard library only. `scn_vary.py` turns a species and a number into a descriptor with shapes of its own (seeded shapes) and picks the ones that differ.
+  `scn_render.py` (Pillow) draws it, `scn_metrics.py` measures it or any static model, `scn_textures.py` draws the
+  atlas (46 painted motifs, 14 seasons and gems, each judged against its class's ranges), `scn_cli.py` is behind `lp scn`. `gltf_io.read_scene` and `write_scene` hold static models: several nodes,
+  sockets as empty nodes, alpha test, colours. `tools/scn_asm.js` is the assembler in JavaScript and `tools/scn_page.html` the WebGL page that `tools/scn_view.py` (`lp scn view`) fills;
+  it takes its style, GL helpers and camera controls from `fx_page.html` (the parts marked `// <<<`), and `test_scn_view.py` holds the two
+  assemblers together (needs node). `test_scn_vary.py` holds the seeded shapes to their rules; `test_scenery.py` checks the rest, with a second assembler written from the contract (`scn_port.py`).
 - `lib/lowpoly/fx.py`: the effect descriptor, its validation, profiles and simulation; its docstring is the contract a player ports.
   Standard library only. `fx_render.py` (Pillow) draws it, `fx_metrics.py` measures it and the sprites, `fx_textures.py` makes the
   sprites, `fx_cli.py` is behind `lp fx`. `tools/fx_sim.js` is the same simulation in JavaScript and `tools/fx_page.html` its WebGL

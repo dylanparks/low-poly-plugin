@@ -1,0 +1,60 @@
+{
+ "about": "Olive woods and meadows.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   45,
+   110
+  ],
+  "tree.saturation": [
+   0.18,
+   0.55
+  ],
+  "tree.value": [
+   0.22,
+   0.52
+  ],
+  "bush.hue": [
+   45,
+   110
+  ],
+  "bush.saturation": [
+   0.18,
+   0.55
+  ],
+  "bush.value": [
+   0.22,
+   0.52
+  ],
+  "grass.hue": [
+   45,
+   110
+  ],
+  "grass.saturation": [
+   0.18,
+   0.55
+  ],
+  "grass.value": [
+   0.22,
+   0.52
+  ],
+  "plant.hue": [
+   45,
+   110
+  ],
+  "plant.saturation": [
+   0.18,
+   0.55
+  ],
+  "plant.value": [
+   0.22,
+   0.52
+  ],
+  "rock.hue": [
+   25,
+   90
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

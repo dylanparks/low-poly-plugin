@@ -1,0 +1,302 @@
+{
+ "scn_version": 1,
+ "name": "Dusk Parasol",
+ "about": "A family of toadstools: one wide leaning parasol with a torn, wavy rim, a younger bell-capped one from the same foot, buttons round them.",
+ "kind": "mushroom",
+ "style": "rich",
+ "biome": "temperate",
+ "textures": {
+  "size": [256, 256],
+  "palette": {"cap": "#a06a4a", "cap_light": "#dcc49e", "gill": "#a98a68", "stem": "#a3937a"},
+  "regions": {
+   "cap": {
+    "rect": [0, 0, 0.5, 0.5],
+    "motif": "cap",
+    "args": {"spots": 9, "streaks": 40}
+   },
+   "gills": {
+    "rect": [0.5, 0, 1, 0.5],
+    "motif": "gills"
+   },
+   "stem": {
+    "rect": [0, 0.5, 0.25, 1],
+    "motif": "stem"
+   },
+   "bell": {
+    "rect": [0.53, 0.5, 1, 0.97],
+    "motif": "cap",
+    "args": {"spots": 4, "streaks": 36}
+   }
+  }
+ },
+ "bases": {
+  "elder": {
+   "weight": 1,
+   "pieces": [
+    {
+     "id": "big",
+     "shape": "tube",
+     "region": "stem",
+     "sides": 5,
+     "rings": [0.42],
+     "flare": 1.9,
+     "flare_m": 0.156,
+     "tip": 0.55,
+     "length_m": 0.5304,
+     "radius_m": 0.0468,
+     "rot_deg": [0, 0, 14],
+     "bend_deg": -26,
+     "bend_az_deg": 90
+    },
+    {
+     "id": "mid",
+     "shape": "tube",
+     "region": "stem",
+     "sides": 4,
+     "rings": 0,
+     "flare": 1.4,
+     "flare_m": 0.078,
+     "tip": 0.7,
+     "at": [0.0884, 0.0, 0.0624],
+     "rot_deg": [14, 0, -26],
+     "length_m": 0.26,
+     "radius_m": 0.0286
+    }
+   ],
+   "sockets": {
+    "cap": {"layout": "tips", "on": "big", "level": 0.5, "sink": 1},
+    "young": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.1248, -0.0104, 0.104],
+       "growth": [-0.3, 1, 0.2],
+       "ground": true
+      },
+      {
+       "at": [0.052, -0.0104, -0.1404],
+       "growth": [0.05, 1, -0.3],
+       "ground": true
+      }
+     ]
+    },
+    "bell": {"layout": "tips", "on": "mid", "level": 0.4, "sink": 1}
+   }
+  },
+  "twins": {
+   "weight": 1,
+   "pieces": [
+    {
+     "id": "big",
+     "shape": "tube",
+     "region": "stem",
+     "sides": 5,
+     "rings": [0.42],
+     "flare": 1.9,
+     "flare_m": 0.156,
+     "tip": 0.55,
+     "length_m": 0.3848,
+     "radius_m": 0.0442,
+     "rot_deg": [0, 0, 18],
+     "bend_deg": -22,
+     "bend_az_deg": 90
+    },
+    {
+     "id": "mid",
+     "shape": "tube",
+     "region": "stem",
+     "sides": 4,
+     "rings": 0,
+     "flare": 1.4,
+     "flare_m": 0.078,
+     "tip": 0.7,
+     "at": [0.0624, 0.0, 0.026],
+     "rot_deg": [10, 0, -22],
+     "length_m": 0.3744,
+     "radius_m": 0.0312
+    }
+   ],
+   "sockets": {
+    "cap": {"layout": "tips", "on": "big", "level": 0.5, "sink": 1},
+    "young": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.156, -0.0104, -0.052],
+       "growth": [-0.3, 1, -0.1],
+       "ground": true
+      },
+      {
+       "at": [0.0624, -0.0104, 0.1664],
+       "growth": [0, 1, 0.3],
+       "ground": true
+      }
+     ]
+    },
+    "bell": {"layout": "tips", "on": "mid", "level": 0.4, "sink": 1}
+   }
+  },
+  "matron": {
+   "weight": 0.8,
+   "pieces": [
+    {
+     "id": "big",
+     "shape": "tube",
+     "region": "stem",
+     "sides": 5,
+     "rings": [0.42],
+     "flare": 1.6,
+     "flare_m": 0.156,
+     "tip": 0.55,
+     "length_m": 0.5096,
+     "radius_m": 0.0598,
+     "rot_deg": [6, 0, -6],
+     "bend_deg": 16
+    }
+   ],
+   "sockets": {
+    "cap": {"layout": "tips", "on": "big", "level": 0.5, "sink": 1},
+    "young": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.1664, -0.0104, 0.0832],
+       "growth": [-0.3, 1, 0.2],
+       "ground": true
+      },
+      {
+       "at": [0.156, -0.0104, 0.1248],
+       "growth": [0.2, 1, 0.3],
+       "ground": true
+      },
+      {
+       "at": [0.1352, -0.0104, -0.1352],
+       "growth": [0.3, 1, -0.2],
+       "ground": true
+      },
+      {
+       "at": [-0.0936, -0.0104, -0.1716],
+       "growth": [-0.1, 1, -0.3],
+       "ground": true
+      }
+     ]
+    }
+   }
+  }
+ },
+ "parts": {
+  "parasol": {
+   "shape": "cap",
+   "region": "cap",
+   "gills": "gills",
+   "radius_m": 0.2444,
+   "height_m": 0.1404,
+   "sides": 9,
+   "rings": 1,
+   "lip_m": 0.052,
+   "round": 0.95,
+   "wave": 0.16,
+   "ragged": 0.09
+  },
+  "bell": {
+   "shape": "cap",
+   "region": "bell",
+   "radius_m": 0.104,
+   "height_m": 0.13,
+   "sides": 6,
+   "rings": 1,
+   "lip_m": 0.0364,
+   "round": 0.95,
+   "gills": "gills",
+   "wave": 0.12
+  },
+  "button": {
+   "pieces": [
+    {
+     "id": "s",
+     "shape": "tube",
+     "region": "stem",
+     "length_m": 0.104,
+     "radius_m": 0.0166,
+     "tip": 0.8,
+     "sides": 3,
+     "rings": 0
+    },
+    {
+     "shape": "cap",
+     "region": "bell",
+     "at": [0.0, 0.0728, 0.0],
+     "radius_m": 0.0442,
+     "height_m": 0.052,
+     "sides": 5,
+     "rings": 0,
+     "lip_m": 0.0156
+    }
+   ]
+  },
+  "saucer": {
+   "shape": "cap",
+   "region": "cap",
+   "gills": "gills",
+   "radius_m": 0.2808,
+   "height_m": 0.0988,
+   "sides": 9,
+   "rings": 1,
+   "lip_m": 0.0,
+   "round": 0.7,
+   "squash": 0.94,
+   "wave": 0.22,
+   "ragged": 0.1
+  },
+  "hood": {
+   "shape": "cap",
+   "region": "cap",
+   "gills": "gills",
+   "radius_m": 0.1976,
+   "height_m": 0.208,
+   "sides": 8,
+   "rings": 1,
+   "lip_m": 0.0624,
+   "round": 0.85,
+   "wave": 0.12,
+   "ragged": 0.08
+  }
+ },
+ "groups": {
+  "cap": {
+   "pool": [
+    {"part": "parasol", "weight": 2},
+    {"part": "saucer"},
+    {"part": "hood"}
+   ],
+   "size": [0.82, 1.05],
+   "pitch_deg": [-9, 9],
+   "swing_deg": [-9, 9],
+   "roll_deg": [0, 360]
+  },
+  "bell": {
+   "pool": [
+    {"part": "bell"}
+   ],
+   "size": [0.85, 1.25],
+   "pitch_deg": [-6, 6],
+   "swing_deg": [-6, 6],
+   "roll_deg": [0, 360]
+  },
+  "young": {
+   "fill": [0.3, 1],
+   "min": 2,
+   "pool": [
+    {"part": "button"}
+   ],
+   "size": [0.7, 1.7],
+   "shift_m": [-0.0312, 0.0312],
+   "roll_deg": [0, 360]
+  }
+ },
+ "instance": {
+  "scale": [0.6, 1.8],
+  "lean_deg": [2, 10],
+  "lean_share": 0.5
+ }
+}

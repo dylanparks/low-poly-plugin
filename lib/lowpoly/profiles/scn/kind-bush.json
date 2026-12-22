@@ -1,0 +1,60 @@
+{
+ "about": "A low mass of cards on short stems.",
+ "set": {
+  "camera": {
+   "blocks_camera": true,
+   "fade_alpha": 165,
+   "fade_time_s": 0.3
+  },
+  "detail_min": 0.1,
+  "instance": {
+   "scale": [
+    0.85,
+    1.3
+   ],
+   "width": [
+    0.9,
+    1.1
+   ]
+  }
+ },
+ "ranges": {
+  "clear": [
+   0.3,
+   0.85
+  ],
+  "fringe": [
+   0,
+   0.4
+  ],
+  "saturation": [
+   0.1,
+   0.55
+  ],
+  "value": [
+   0.2,
+   0.6
+  ],
+  "hue": [
+   30,
+   120
+  ],
+  "height": [
+   0.6,
+   3.3
+  ],
+  "up_normals": [
+   0.65,
+   1
+  ],
+  "solid": [
+   0.2,
+   0.8
+  ]
+ },
+ "rules": [
+  "Two to three times as wide as tall, twigs showing, gaps in the outline; mostly flat cards, seen from above; a few tilted ones break the outline.",
+  "Set in clumps of six to eight."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

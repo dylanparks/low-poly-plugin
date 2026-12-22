@@ -1,0 +1,285 @@
+{
+ "scn_version": 1,
+ "name": "Paleshank Birch",
+ "about": "A slim autumn birch, chalk-barked, with thin upswept arms and small loose tufts of yellow leaf, so that the pale stem shows all the way up.",
+ "kind": "tree",
+ "style": "rich",
+ "biome": "autumn",
+ "flags": ["autumn"],
+ "textures": {
+  "size": [256, 256],
+  "regions": {
+   "bark": {
+    "rect": [0.0, 0.0, 0.234375, 1.0],
+    "motif": "bark_smooth",
+    "args": {"marks": 34}
+   },
+   "spray": {
+    "rect": [0.25, 0.0, 0.75, 0.5],
+    "motif": "sprig",
+    "args": {"leaf": 0.095, "twigs": 9}
+   },
+   "spray_b": {
+    "rect": [0.25, 0.515625, 0.734375, 1.0],
+    "motif": "sprig",
+    "args": {"leaf": 0.1, "twigs": 8, "leaves": 0.9}
+   },
+   "roots": {
+    "rect": [0.75, 0.515625, 1.0, 0.765625],
+    "motif": "roots",
+    "args": {"moss": 0.6},
+    "palette": {"bark": "#6d6556", "bark_light": "#958c7a"}
+   }
+  },
+  "palette": {
+   "from": "autumn",
+   "leaf": "#8a7c46",
+   "leaf_light": "#c2b070",
+   "leaf_alt": "#8f6c3c",
+   "leaf_dark": "#40361f",
+   "bark": "#a9a192",
+   "bark_dark": "#3d3730",
+   "bark_light": "#d2ccbe",
+   "twig": "#5e5246"
+  }
+ },
+ "bases": {
+  "single": {
+   "pieces": [
+    {
+     "id": "stem0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 7.8,
+     "radius_m": 0.13,
+     "tip": 0.25,
+     "sides": 5,
+     "rings": [0.3, 0.65],
+     "bend_deg": 9,
+     "bend_az_deg": 40,
+     "wobble_m": 0.08,
+     "flare": 1.7,
+     "flare_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+   ],
+   "sockets": {
+    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "arm": {
+     "layout": "spiral",
+     "on": "stem*",
+     "count": 9,
+     "from": 0.36,
+     "to": 0.9,
+     "angle_deg": [[0, 58], [1, 36]],
+     "jitter_deg": 12,
+     "sink": 0.9,
+     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+    }
+   }
+  },
+  "twin": {
+   "pieces": [
+    {
+     "id": "stem0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 7.2,
+     "radius_m": 0.115,
+     "tip": 0.25,
+     "sides": 5,
+     "rings": [0.3, 0.65],
+     "bend_deg": 14,
+     "bend_az_deg": 0,
+     "wobble_m": 0.08,
+     "flare": 1.7,
+     "flare_m": 0.45
+    },
+    {
+     "id": "stem1",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 5.9,
+     "radius_m": 0.1,
+     "tip": 0.25,
+     "sides": 5,
+     "rings": [0.3, 0.65],
+     "bend_deg": -18,
+     "bend_az_deg": 10,
+     "wobble_m": 0.08,
+     "flare": 1.7,
+     "flare_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+   ],
+   "sockets": {
+    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "arm": {
+     "layout": "spiral",
+     "on": "stem*",
+     "count": 4,
+     "from": 0.36,
+     "to": 0.9,
+     "angle_deg": [[0, 58], [1, 36]],
+     "jitter_deg": 12,
+     "sink": 0.9,
+     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+    }
+   }
+  },
+  "bent": {
+   "pieces": [
+    {
+     "id": "stem0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 6.6,
+     "radius_m": 0.13,
+     "tip": 0.25,
+     "sides": 5,
+     "rings": [0.3, 0.65],
+     "bend_deg": 26,
+     "bend_az_deg": 200,
+     "wobble_m": 0.08,
+     "flare": 1.7,
+     "flare_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+   ],
+   "sockets": {
+    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "arm": {
+     "layout": "spiral",
+     "on": "stem*",
+     "count": 8,
+     "from": 0.36,
+     "to": 0.9,
+     "angle_deg": [[0, 58], [1, 36]],
+     "jitter_deg": 12,
+     "sink": 0.9,
+     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+    }
+   },
+   "weight": 0.8
+  }
+ },
+ "parts": {
+  "wand": {
+   "pieces": [
+    {
+     "id": "arm",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 1.9,
+     "radius_m": 0.058,
+     "tip": 0.12,
+     "sides": 3,
+     "bend_deg": 16,
+     "rings": 0
+    }
+   ],
+   "sockets": {
+    "tuft": {"layout": "tips", "on": "arm", "sink": 1},
+    "along": {
+     "layout": "spiral",
+     "on": "arm",
+     "count": 4,
+     "from": 0.35,
+     "to": 0.96,
+     "start_deg": 70,
+     "divergence_deg": 150,
+     "angle_deg": 60,
+     "sink": 0.9
+    }
+   }
+  },
+  "wand_long": {
+   "pieces": [
+    {
+     "id": "arm",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 2.4,
+     "radius_m": 0.058,
+     "tip": 0.12,
+     "sides": 3,
+     "bend_deg": 26,
+     "rings": 0
+    }
+   ],
+   "sockets": {
+    "tuft": {"layout": "tips", "on": "arm", "sink": 1},
+    "along": {
+     "layout": "spiral",
+     "on": "arm",
+     "count": 5,
+     "from": 0.35,
+     "to": 0.96,
+     "start_deg": 70,
+     "divergence_deg": 150,
+     "angle_deg": 60,
+     "sink": 0.9
+    }
+   }
+  },
+  "tuft": {"shape": "strip", "region": "spray", "length_m": 2.0, "width_m": 1.85, "fold": "kite", "fold_deg": 20, "up": 0.85},
+  "tuft_b": {"shape": "strip", "region": "spray_b", "length_m": 1.7, "width_m": 1.65, "fold": "kite", "fold_deg": 26, "up": 0.85}
+ },
+ "groups": {
+  "top": {
+   "pitch_deg": [-30, 8],
+   "swing_deg": [-20, 20],
+   "roll_deg": [-20, 20],
+   "mirror": 0.5,
+   "flat": 0.5,
+   "pool": [
+    {"part": "tuft"},
+    {"part": "tuft_b"}
+   ],
+   "size": [0.8, 1.05]
+  },
+  "arm": {
+   "fill": [0.8, 1],
+   "pool": [
+    {"part": "wand", "weight": 1.2},
+    {"part": "wand_long"}
+   ],
+   "size": [0.8, 1.15],
+   "pitch_deg": [-8, 8],
+   "swing_deg": [-12, 12],
+   "roll_deg": [-30, 30],
+   "mirror": 0.5
+  },
+  "tuft": {
+   "pitch_deg": [-30, 8],
+   "swing_deg": [-20, 20],
+   "roll_deg": [-20, 20],
+   "mirror": 0.5,
+   "flat": 0.75,
+   "pool": [
+    {"part": "tuft"},
+    {"part": "tuft_b"}
+   ],
+   "size": [0.8, 1.15]
+  },
+  "along": {
+   "pitch_deg": [-30, 8],
+   "swing_deg": [-20, 20],
+   "roll_deg": [-20, 20],
+   "mirror": 0.5,
+   "flat": 0.8,
+   "fill": [0.8, 1],
+   "pool": [
+    {"part": "tuft"},
+    {"part": "tuft_b"}
+   ],
+   "size": [0.65, 1.0],
+   "lod_drop": 1
+  }
+ },
+ "instance": {
+  "scale": [0.7, 1.25],
+  "lean_deg": [1, 5],
+  "lean_share": 0.25
+ }
+}

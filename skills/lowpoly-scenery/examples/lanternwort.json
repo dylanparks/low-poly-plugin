@@ -1,0 +1,311 @@
+{
+ "scn_version": 1,
+ "name": "Lanternwort",
+ "about": "A drift of nodding amber flowers: ground rosettes, bare stalks of uneven height out of them, one broad head on each, a few in bud.",
+ "kind": "plant",
+ "style": "rich",
+ "biome": "temperate",
+ "flags": ["blossom"],
+ "textures": {
+  "size": [256, 128],
+  "palette": {"petal": "#a87338", "eye": "#5a3320", "stem": "#7d8050", "soil": "#3f4628"},
+  "regions": {
+   "head": {
+    "rect": [0, 0, 0.25, 0.5],
+    "motif": "flowers",
+    "args": {"blooms": 1, "petals": 9, "bloom": 0.4}
+   },
+   "rosette": {
+    "rect": [0.25, 0, 0.5, 0.5],
+    "motif": "rosette",
+    "args": {"leaves": 9}
+   },
+   "leaf": {
+    "rect": [0, 0.5, 0.125, 1],
+    "motif": "leaf"
+   },
+   "stem": {
+    "rect": [0.125, 0.5, 0.1875, 1],
+    "motif": "stem"
+   },
+   "bunch": {
+    "rect": [0.5, 0, 0.75, 1],
+    "motif": "bloom",
+    "args": {"stalks": 3, "petals": 8}
+   },
+   "grass": {
+    "rect": [0.75, 0, 1, 1],
+    "motif": "blades",
+    "args": {"blades": 16, "spread": 0.7}
+   }
+  }
+ },
+ "bases": {
+  "round": {
+   "sockets": {
+    "ground": {"layout": "scatter", "count": 7, "radius_m": 0.42, "lean_deg": 8, "sink": 0.01},
+    "tall": {
+     "layout": "scatter",
+     "count": 5,
+     "radius_m": 0.25,
+     "lean_deg": [4, 18],
+     "sink": 0.03,
+     "start_deg": 40
+    },
+    "low": {
+     "layout": "scatter",
+     "count": 7,
+     "radius_m": 0.42,
+     "lean_deg": [8, 24],
+     "sink": 0.02,
+     "start_deg": 95
+    }
+   }
+  },
+  "drift": {
+   "sockets": {
+    "ground": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.62, -0.01, 0.12],
+       "growth": [-0.062, 1, 0.012],
+       "ground": true
+      },
+      {
+       "at": [-0.34, -0.01, -0.14],
+       "growth": [-0.034, 1, -0.014000000000000002],
+       "ground": true
+      },
+      {
+       "at": [-0.12, -0.01, 0.2],
+       "growth": [-0.012, 1, 0.020000000000000004],
+       "ground": true
+      },
+      {
+       "at": [0.14, -0.01, -0.06],
+       "growth": [0.014000000000000002, 1, -0.006],
+       "ground": true
+      },
+      {
+       "at": [0.4, -0.01, 0.2],
+       "growth": [0.04000000000000001, 1, 0.020000000000000004],
+       "ground": true
+      },
+      {
+       "at": [0.5, -0.01, -0.2],
+       "growth": [0.05, 1, -0.020000000000000004],
+       "ground": true
+      },
+      {
+       "at": [0.78, -0.01, 0.05],
+       "growth": [0.07800000000000001, 1, 0.005000000000000001],
+       "ground": true
+      }
+     ]
+    },
+    "tall": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.42, -0.03, 0.04],
+       "growth": [-0.126, 1, 0.02],
+       "ground": true
+      },
+      {
+       "at": [-0.16, -0.03, 0.1],
+       "growth": [-0.048, 1, 0.05],
+       "ground": true
+      },
+      {
+       "at": [0.08, -0.03, -0.12],
+       "growth": [0.024, 1, -0.06],
+       "ground": true
+      },
+      {
+       "at": [0.32, -0.03, 0.08],
+       "growth": [0.096, 1, 0.04],
+       "ground": true
+      },
+      {
+       "at": [0.58, -0.03, -0.04],
+       "growth": [0.174, 1, -0.02],
+       "ground": true
+      }
+     ]
+    },
+    "low": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.7, -0.02, -0.06],
+       "growth": [-0.21, 1, -0.06],
+       "ground": true
+      },
+      {
+       "at": [-0.45, -0.02, 0.26],
+       "growth": [-0.135, 1, 0.26],
+       "ground": true
+      },
+      {
+       "at": [-0.2, -0.02, -0.24],
+       "growth": [-0.06, 1, -0.24],
+       "ground": true
+      },
+      {
+       "at": [0.1, -0.02, 0.27],
+       "growth": [0.03, 1, 0.27],
+       "ground": true
+      },
+      {
+       "at": [0.3, -0.02, -0.26],
+       "growth": [0.09, 1, -0.26],
+       "ground": true
+      },
+      {
+       "at": [0.62, -0.02, 0.22],
+       "growth": [0.186, 1, 0.22],
+       "ground": true
+      },
+      {
+       "at": [0.85, -0.02, -0.05],
+       "growth": [0.255, 1, -0.05],
+       "ground": true
+      }
+     ]
+    }
+   }
+  }
+ },
+ "parts": {
+  "tall_a": {
+   "pieces": [
+    {
+     "id": "s",
+     "shape": "tube",
+     "region": "stem",
+     "length_m": 0.86,
+     "radius_m": 0.015,
+     "tip": 0.5,
+     "sides": 3,
+     "rings": 0
+    },
+    {
+     "id": "head",
+     "shape": "fan",
+     "region": "head",
+     "on": "s",
+     "t": 1,
+     "azimuth_deg": 0,
+     "angle_deg": 46,
+     "radius_m": 0.21,
+     "sides": 4,
+     "slope_deg": -16,
+     "ragged": 0
+    },
+    {
+     "shape": "strip",
+     "region": "leaf",
+     "on": "s",
+     "t": 0.25,
+     "azimuth_deg": 60,
+     "angle_deg": 45,
+     "length_m": 0.3,
+     "width_m": 0.126,
+     "bend_deg": 25
+    },
+    {
+     "shape": "strip",
+     "region": "leaf",
+     "on": "s",
+     "t": 0.5,
+     "azimuth_deg": 215,
+     "angle_deg": 50,
+     "length_m": 0.22,
+     "width_m": 0.0924,
+     "bend_deg": 25
+    }
+   ],
+   "up": 0.6
+  },
+  "tall_b": {
+   "pieces": [
+    {
+     "id": "s",
+     "shape": "tube",
+     "region": "stem",
+     "length_m": 0.66,
+     "radius_m": 0.014,
+     "tip": 0.5,
+     "sides": 3,
+     "rings": 0
+    },
+    {
+     "id": "head",
+     "shape": "fan",
+     "region": "head",
+     "on": "s",
+     "t": 1,
+     "azimuth_deg": 90,
+     "angle_deg": 34,
+     "radius_m": 0.18,
+     "sides": 4,
+     "slope_deg": -16,
+     "ragged": 0
+    },
+    {
+     "shape": "strip",
+     "region": "leaf",
+     "on": "s",
+     "t": 0.3,
+     "azimuth_deg": 190,
+     "angle_deg": 50,
+     "length_m": 0.27,
+     "width_m": 0.1134,
+     "bend_deg": 25
+    }
+   ],
+   "up": 0.6
+  },
+  "bunch": {"shape": "cross", "region": "bunch", "length_m": 0.66, "width_m": 0.36, "up": 0.6},
+  "leaves": {"shape": "fan", "region": "rosette", "radius_m": 0.42, "sides": 4, "slope_deg": -9, "up": 0.9},
+  "blades": {"shape": "cross", "region": "grass", "length_m": 0.5, "width_m": 0.34, "up": 0.6}
+ },
+ "groups": {
+  "ground": {
+   "fill": [0.8, 1],
+   "min": 5,
+   "pool": [
+    {"part": "leaves"}
+   ],
+   "size": [0.7, 1.25],
+   "roll_deg": [0, 360],
+   "shift_m": [-0.06, 0.06]
+  },
+  "tall": {
+   "fill": [0.7, 1],
+   "min": 3,
+   "pool": [
+    {"part": "tall_a"},
+    {"part": "tall_b"}
+   ],
+   "size": [0.8, 1.15],
+   "roll_deg": [0, 360],
+   "shift_m": [-0.07, 0.07]
+  },
+  "low": {
+   "fill": [0.8, 1],
+   "min": 4,
+   "pool": [
+    {"part": "bunch", "weight": 2},
+    {"part": "tall_b", "max": 2},
+    {"part": "blades", "max": 2}
+   ],
+   "size": [0.7, 1.05],
+   "roll_deg": [-60, 60],
+   "mirror": 0.5,
+   "shift_m": [-0.07, 0.07]
+  }
+ },
+ "sway": {"period_s": 3.0, "amount_m": 0.04}
+}

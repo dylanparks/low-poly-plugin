@@ -1,0 +1,62 @@
+{
+ "about": "A trunk with a cut-out canopy, or a bare one.",
+ "set": {
+  "camera": {
+   "blocks_camera": true,
+   "fade_alpha": 65,
+   "fade_time_s": 0.3
+  },
+  "detail_min": 0.05,
+  "instance": {
+   "scale": [
+    0.7,
+    1.3
+   ],
+   "width": [
+    0.93,
+    1.07
+   ]
+  }
+ },
+ "ranges": {
+  "clear": [
+   0.3,
+   0.85
+  ],
+  "fringe": [
+   0,
+   0.4
+  ],
+  "saturation": [
+   0.1,
+   0.55
+  ],
+  "value": [
+   0.2,
+   0.6
+  ],
+  "hue": [
+   30,
+   120
+  ],
+  "height": [
+   1.6,
+   35
+  ],
+  "up_normals": [
+   0.7,
+   1
+  ],
+  "solid": [
+   0.13,
+   0.8
+  ]
+ },
+ "rules": [
+  "Few big nearly level cards that hide the trunk's top, never a solid leaf blob; sky between them.",
+  "Branches leave by a botanical turn (137.5, 144, 180 or crossed pairs) and get shorter and steeper toward the top of a conifer.",
+  "Trunk and canopy share one atlas; the trunk has 4 to 6 sides.",
+  "Limbs are parts with leaf sockets of their own, so that seeds differ in skeleton; the wild size range is wide (a conifer 0.5 to 1.3)."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

@@ -1,0 +1,44 @@
+{
+ "about": "Stems with caps, or brackets on wood.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.2,
+  "instance": {
+   "scale": [
+    0.5,
+    2
+   ],
+   "width": [
+    0.9,
+    1.1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.06,
+   1.0
+  ],
+  "saturation": [
+   0.1,
+   0.72
+  ],
+  "value": [
+   0.2,
+   0.75
+  ],
+  "hue": [
+   0,
+   95
+  ]
+ },
+ "rules": [
+  "One topology reshaped: tall and closed, wide and flat, old and tilted.",
+  "In clumps, a big one with small ones at its foot.",
+  "0.2 to 0.8 m tall as placed; the rim is ragged and never level."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

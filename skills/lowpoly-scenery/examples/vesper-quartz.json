@@ -1,0 +1,244 @@
+{
+ "scn_version": 1,
+ "name": "Vesper Quartz",
+ "about": "A violet leader, two leaning followers and a fringe of small points from one dark stone foot.",
+ "kind": "crystal",
+ "style": "rich",
+ "biome": "cave",
+ "flags": ["gem"],
+ "textures": {
+  "size": [256, 256],
+  "surface": "opaque",
+  "palette": {"from": "gem_violet", "stone": "#6a6560"},
+  "regions": {
+   "glass2": {
+    "rect": [0.5, 0.5, 1, 1],
+    "motif": "crystal",
+    "seed": 2
+   },
+   "glass": {
+    "rect": [0, 0, 0.5, 1],
+    "motif": "crystal",
+    "seed": 4
+   },
+   "bed": {
+    "rect": [0.5, 0, 1, 0.5],
+    "motif": "stone_cracked",
+    "args": {"blocks": 3}
+   }
+  }
+ },
+ "bases": {
+  "crown": {
+   "pieces": [
+    {
+     "shape": "hull",
+     "region": "bed",
+     "size_m": [1.25, 0.26, 1.05],
+     "id": "bed",
+     "points": 10,
+     "chips": 1
+    }
+   ],
+   "sockets": {
+    "lead": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.05, 0.08, 0],
+       "growth": [-0.08, 1, 0.02],
+       "ground": false
+      }
+     ]
+    },
+    "side": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [0.22, 0.08, 0.1],
+       "growth": [0.45, 1, 0.2],
+       "ground": false
+      },
+      {
+       "at": [-0.26, 0.08, 0.08],
+       "growth": [-0.55, 1, 0.15],
+       "ground": false
+      },
+      {
+       "at": [0.02, 0.08, -0.24],
+       "growth": [0.1, 1, -0.5],
+       "ground": false
+      },
+      {
+       "at": [0.02, 0.08, 0.26],
+       "growth": [0, 1, 0.62],
+       "ground": false
+      }
+     ]
+    },
+    "small": {
+     "layout": "surface",
+     "on": "bed",
+     "count": 5,
+     "elev_deg": [18, 40],
+     "sink": 0.03
+    }
+   }
+  },
+  "leaning": {
+   "pieces": [
+    {
+     "shape": "hull",
+     "region": "bed",
+     "size_m": [1.45, 0.22, 0.95],
+     "id": "bed",
+     "points": 10,
+     "chips": 1,
+     "seed": 3
+    }
+   ],
+   "sockets": {
+    "lead": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [-0.22, 0.08, 0],
+       "growth": [-0.3, 1, 0.05],
+       "ground": false
+      }
+     ]
+    },
+    "side": {
+     "layout": "points",
+     "points": [
+      {
+       "at": [0.12, 0.08, 0.05],
+       "growth": [0.12, 1, 0.1],
+       "ground": false
+      },
+      {
+       "at": [0.4, 0.08, -0.02],
+       "growth": [0.6, 1, 0],
+       "ground": false
+      },
+      {
+       "at": [-0.1, 0.08, 0.26],
+       "growth": [-0.1, 1, 0.6],
+       "ground": false
+      }
+     ]
+    },
+    "small": {
+     "layout": "surface",
+     "on": "bed",
+     "count": 5,
+     "elev_deg": [18, 40],
+     "sink": 0.03
+    }
+   }
+  }
+ },
+ "parts": {
+  "lead_a": {
+   "shape": "shard",
+   "region": "glass",
+   "length_m": 1.85,
+   "radius_m": 0.24,
+   "sides": 5,
+   "seed": 1,
+   "sink_m": 0.12,
+   "shoulder": 0.7,
+   "foot": 0.75
+  },
+  "lead_b": {
+   "shape": "shard",
+   "region": "glass",
+   "length_m": 1.6,
+   "radius_m": 0.27,
+   "sides": 5,
+   "seed": 3,
+   "sink_m": 0.12,
+   "shoulder": 0.62,
+   "foot": 0.8
+  },
+  "side_a": {
+   "shape": "shard",
+   "region": "glass",
+   "length_m": 1.2,
+   "radius_m": 0.17,
+   "sides": 5,
+   "seed": 2,
+   "sink_m": 0.12,
+   "shoulder": 0.7,
+   "foot": 0.75
+  },
+  "side_b": {
+   "shape": "shard",
+   "region": "glass",
+   "length_m": 0.95,
+   "radius_m": 0.19,
+   "sides": 4,
+   "seed": 4,
+   "sink_m": 0.12,
+   "shoulder": 0.6,
+   "foot": 0.75
+  },
+  "point": {
+   "shape": "shard",
+   "region": "glass2",
+   "length_m": 0.55,
+   "radius_m": 0.1,
+   "sides": 4,
+   "seed": 5,
+   "sink_m": 0.05,
+   "shoulder": 0.7,
+   "foot": 0.75
+  },
+  "stub": {
+   "shape": "shard",
+   "region": "glass2",
+   "length_m": 0.34,
+   "radius_m": 0.12,
+   "sides": 4,
+   "seed": 6,
+   "sink_m": 0.05,
+   "shoulder": 0.55,
+   "foot": 0.75
+  }
+ },
+ "groups": {
+  "lead": {
+   "pool": [
+    {"part": "lead_a"},
+    {"part": "lead_b"}
+   ],
+   "size": [0.88, 1.12],
+   "roll_deg": [0, 360],
+   "pitch_deg": [-4, 4],
+   "swing_deg": [-4, 4]
+  },
+  "side": {
+   "fill": [0.5, 0.7],
+   "min": 2,
+   "pool": [
+    {"part": "side_a"},
+    {"part": "side_b"}
+   ],
+   "size": [0.7, 1.15],
+   "roll_deg": [0, 360],
+   "pitch_deg": [-7, 7],
+   "swing_deg": [-7, 7]
+  },
+  "small": {
+   "fill": [0.2, 0.45],
+   "min": 1,
+   "pool": [
+    {"part": "point"},
+    {"part": "stub"}
+   ],
+   "size": [0.7, 1.3],
+   "pitch_deg": [0, 20],
+   "roll_deg": [0, 360]
+  }
+ }
+}

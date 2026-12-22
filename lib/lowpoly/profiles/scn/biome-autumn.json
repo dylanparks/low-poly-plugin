@@ -1,0 +1,60 @@
+{
+ "about": "Yellow, rust and olive.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   15,
+   75
+  ],
+  "tree.saturation": [
+   0.2,
+   0.6
+  ],
+  "tree.value": [
+   0.25,
+   0.62
+  ],
+  "bush.hue": [
+   15,
+   75
+  ],
+  "bush.saturation": [
+   0.2,
+   0.6
+  ],
+  "bush.value": [
+   0.25,
+   0.62
+  ],
+  "grass.hue": [
+   15,
+   75
+  ],
+  "grass.saturation": [
+   0.2,
+   0.6
+  ],
+  "grass.value": [
+   0.25,
+   0.62
+  ],
+  "plant.hue": [
+   15,
+   75
+  ],
+  "plant.saturation": [
+   0.2,
+   0.6
+  ],
+  "plant.value": [
+   0.25,
+   0.62
+  ],
+  "rock.hue": [
+   25,
+   90
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}
