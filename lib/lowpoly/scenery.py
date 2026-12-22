@@ -107,7 +107,7 @@ SPECIES = {
                   'cutoff': ('num', 0.5, 'the alpha test'),
                   'surface': (('auto', 'opaque', 'mask', 'blend'), 'auto', 'auto: mask when a region is cut out, else opaque; blend: glassy crystals'),
                   'regions': ('dict', {}, 'named rectangles of the atlas: see Region'),
-                  'palette': ('dict', {}, '{name: "#rrggbb"}: the colours the motifs use (scn_textures.PALETTE names them)'),
+                  'palette': ('dict', {}, '{name: "#rrggbb"}: the colours the motifs use (scn_textures.PALETTE names them). {"from": "autumn"} takes a whole season or biome (scn_textures.PALETTES), its snow and lost leaves included; colours named beside it win'),
                   'sets': ('dict', {}, 'other textures for the same meshes: {name: {"file" or "palette", "about"}} (snow, autumn, dead)')}, {}, 'one atlas for the whole species'),
     'bases': ('dict', None, '{id: Base}: the trunk, the rock, the clump (required); several are picked by weight'),
     'parts': ('dict', {}, '{id: Part}: what the sockets may hold'),
@@ -281,11 +281,15 @@ def validate(species):
         if not q or len(q) != 4 or not (0 <= q[0] < q[2] <= 1 and 0 <= q[1] < q[3] <= 1): err.append('%s.rect: [u0, v0, u1, v1] inside 0 to 1, u0 < u1, v0 < v1' % w)
         if not r.get('motif'): err.append('%s: needs a "motif"' % w)
         elif not tx.get('file') and r['motif'] not in scn_textures.MOTIFS: err.append('%s.motif: no motif %r%s' % (w, r['motif'], _near(r['motif'], scn_textures.MOTIFS)))
+        elif not tx.get('file') and isinstance(r.get('args'), dict):
+            has = scn_textures.MOTIFS[r['motif']]['args']; err += ['%s.args.%s: %s has %s' % (w, k, r['motif'], ', '.join(has) or 'no arguments') for k in r['args'] if k not in has] + ['%s.args.%s: a number' % (w, k) for k, v in r['args'].items() if k in has and (isinstance(v, bool) or not isinstance(v, (int, float)))]
     for n, s in (tx.get('sets') or {}).items():
         if not isinstance(s, dict) or set(s) - {'file', 'palette', 'about', 'flags'} or not (s.get('file') or s.get('palette')): err.append('textures.sets.%s: {"file" or "palette", "about", "flags"}' % n)
     for w, pal in [('textures.palette', tx.get('palette') or {})] + [('textures.sets.%s.palette' % n, s['palette']) for n, s in (tx.get('sets') or {}).items() if isinstance(s, dict) and isinstance(s.get('palette'), dict)]:
         for k, v in pal.items():
-            if not (isinstance(v, str) and fx._iscol(v)): err.append('%s.%s: "#rrggbb", got %s' % (w, k, json.dumps(v)[:40]))
+            if k == 'from':
+                if v not in scn_textures.PALETTES: err.append('%s.from: no palette %r%s' % (w, v, _near(str(v), scn_textures.PALETTES)))
+            elif not (isinstance(v, str) and fx._iscol(v)): err.append('%s.%s: "#rrggbb", got %s' % (w, k, json.dumps(v)[:40]))
     ins = sp.get('instance') or {}
     if ins.get('scale') is not None and span(ins['scale'])[0] <= 0 or ins.get('width') is not None and span(ins['width'])[0] <= 0: err.append('instance: scale and width over 0')
     for k in ('lean_share', 'tint_value', 'tint_warm'):

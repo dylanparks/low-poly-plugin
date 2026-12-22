@@ -4,10 +4,24 @@
 
 ## Textures
 
-`textures.regions` names rectangles of one atlas; each has a `motif` that `lib/lowpoly/scn_textures.py` draws (its `MOTIFS`: `cluster`, `whorl`, `spray`, `frond`, `leaf`,
-`blades`, `litter`, `bark`, `rings`, `plank`, `stone`, `crystal`, `cap`, `gills`, `stem`), or `textures.file` is a finished RGBA picture laid out the same way.
-`palette` recolours by name; `sets` are other pictures for the same meshes (autumn, snow, dead). Top of a region is the tip, bottom the root. A fan of five sides and more shows a
-disc: keep the motif within 0.40 of the width from the middle. A bark region that repeats along a trunk (`tile_m`) needs the atlas' full height.
+`textures.regions` names rectangles of one atlas; each has a `motif` that `lib/lowpoly/scn_textures.py` draws, or `textures.file` is a finished RGBA picture laid out the
+same way. `lp scn-textures <out>` writes every motif as a picture; look before choosing. The top of a region is the tip, the bottom the root.
+
+| Frame | Motifs | For |
+|---|---|---|
+| radial (from above, hub in the middle) | `cluster` `cluster_round` `cluster_lobed` `cluster_narrow` (leaves on twigs), `skeleton` (bare), `whorl` `whorl_long` (spruce, pine), `tussock` (grass from above), `rosette`, `flowers`, `ivy`, `moss`, `litter`, `pebbles` | fans, flat cards, ground patches |
+| spray (from the bottom middle) | `spray`, `bough`, `frond`, `palm`, `leaf`, `blades`, `reeds`, `bloom`, `twig`, `vine` (hang it by its foot) | strips, crosses, tufts |
+| strip (u wraps, v repeats) | `bark` (furrows), `bark_plates` (pine), `bark_smooth` (birch, beech), `bark_fibre` (cedar), `palm_trunk`, `plank`, `stem` (does not repeat) | tubes, boxes |
+| disc | `rings`, `cap`, `gills` | log ends, mushrooms |
+| solid (repeats, but for the crystal) | `stone`, `stone_cracked`, `stone_layered`, `masonry`, `crystal` | hulls, shards, walls |
+
+- **Args.** `MOTIFS[id]["args"]` lists each motif's own: `leaves` (how many: fewer is airier), `leaf` (its length as a share of the region), `boughs`, `fruit` (0 to 1), `petals`, `moss`
+  (0 to 1, on every bark and stone), `spots`, `alpha` (crystal, with surface `blend`). A leaf never gets under 7 texels: a small region has fewer, not finer ones.
+- **Palette.** Colours by name; `{"from": "autumn"}` takes a season or biome: `olive` (default), `green`, `jungle`, `swamp`, `desert`, `autumn`, `rust`, `dead` (most leaves gone), `snow`, `frost`, and
+  `gem_red` `gem_gold` `gem_violet` `gem_ice`. Colours beside it win. Conifers want `green` or a bluer leaf; flowers take `petal` and `eye`.
+- **Sets** are other pictures for the same meshes: `"sets": {"snow": {"palette": {"from": "snow"}, "flags": ["snow"]}}`. A set that names a season starts from it, not from the species' own palette.
+- **Room.** A fan of five sides and more shows only a disc: radial motifs end within 0.43 of the width. Bark that repeats along a trunk (`tile_m`) needs the atlas' full height.
+- **Size.** Give the leaves most of the atlas. Under 48 px a motif is only a blot of the right colours; bark needs 32 px round.
 
 ## The export folder
 
