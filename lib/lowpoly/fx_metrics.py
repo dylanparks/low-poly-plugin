@@ -201,7 +201,7 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
             if d['blend'] == 'add_hot': hot.append((st['rgb_edge'], t))
             if cls == 'energy': soft.append((st['soft'], t))
             if sp.get('hard'): hard.append((st['soft'], t))
-        if quad and t not in ('ring', 'cross', 'shafts', 'beam'): big.append((max(st['size']) / float(max(d['flipbook']['cols'], d['flipbook']['rows']) if d['flipbook'] else 1), t))
+        if quad and not sp.get('big'): big.append((max(st['size']) / float(max(d['flipbook']['cols'], d['flipbook']['rows']) if d['flipbook'] else 1), t))
         if not st['grey'] and sp.get('grey', True): notes.append('texture %s has baked colour: tint a grey one instead, so one sprite serves every colour' % t)
     worst('fx.sprite_soft', soft, high=False); worst('fx.sprite_edge', edge); worst('fx.hot_edge', hot); worst('fx.fleck_soft', hard); worst('fx.sprite_px', big)
     if E['ambient']:
