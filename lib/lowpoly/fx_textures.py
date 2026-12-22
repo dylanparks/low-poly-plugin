@@ -24,7 +24,8 @@ core), and `add_hot` draws T.rgb. A flame's RGB is alpha times its inner structu
 WHY THEY ARE NOT CLEAN MATHS. A perfect falloff reads as a computer's. Hand-made game sprites are uneven round the circle, mottled inside
 and never quite centred, so each shape here is bent by low noise (big lumps, few octaves), and matter carries painted light and dark. The
 targets are the ranges measured over FAMILIES of effect textures of the measured games (three to nine textures a family), never one texture;
-where the plugin's own rule is stricter (nothing on the border) the rule wins."""
+where the plugin's own rule is stricter (nothing on the border) the rule wins. Shapes with too few of their own kind to make
+a family (streak, petal, drop, cracks, strip_flame, flame_sheet) have ranges set by judgement round the nearest one."""
 import functools, math, os, random, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
