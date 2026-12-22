@@ -1,5 +1,5 @@
 """The generated scenery textures: each meets its class's ranges, tiles where it says so, keeps the frame's promises at any size, and takes every season."""
-import os, sys, tempfile, unittest
+import math, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
 from lowpoly import scenery, scn_textures as T  # noqa: E402
@@ -31,6 +31,15 @@ class Textures(unittest.TestCase):
         def tone(l):
             im = T.paint('leaf_pad', (96, 96), {}, {'light': l}, 3); q = [sum(p[:3]) for p in im.getdata() if p[3] > 127]; return len(q), sum(q) / len(q)
         (n, a), (m, b) = tone(.72), tone(.36); self.assertEqual(n, m); self.assertGreater(a, b * 1.12)
+
+    def test_a_leaf_pad_thins_out_to_its_edge(self):
+        """solid in the middle, half gone two thirds out, only stray leaves at the end: no hard outline"""
+        for m in ('leaf_pad', 'leaf_pad_lobed'):
+            for s in range(4):
+                al = T.paint(m, (192, 192), seed=s).getchannel('A'); C = []
+                for lo, hi in ((.05, .20), (.28, .34), (.37, .42)):
+                    q = [al.getpixel((x, y)) > 127 for x in range(192) for y in range(192) if lo <= math.hypot(x - 95.5, y - 95.5) / 192 < hi]; C.append(sum(q) / len(q))
+                self.assertGreater(C[0], .9, (m, s)); self.assertTrue(.35 < C[1] < .9, (m, s, C)); self.assertTrue(.03 < C[2] < .4, (m, s, C))
 
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:

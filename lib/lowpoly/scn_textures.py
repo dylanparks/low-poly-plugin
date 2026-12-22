@@ -93,8 +93,8 @@ MOTIFS = {
     'sprig_bloom': _m('corner', True, 'flower', 'a twig under blossom, few leaves', _L + ' petal eye', target={'clear': [.42, .75], 'contrast': [.26, .70], 'grain': [.05, .21], 'lump': [.42, .96]}, leaves=.45, leaf=.075, twigs=9, fruit=0, blooms=1),
     'sprig_full': _m('corner', True, 'broadleaf', 'a leafy branch end, several twigs deep, its leaves the only edge: full crowns; hang: they droop', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.075, twigs=9, layers=3, hang=0),
     'sprig_full_lobed': _m('corner', True, 'broadleaf', 'the same with lobed leaves: a full oak or maple', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.10, twigs=8, layers=3, hang=0),
-    'leaf_pad': _m('radial', True, 'broadleaf', 'a loose round pad of small leaves with ragged edge and holes; light .3 for its underside, .7 for its top', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.10, bunches=8, light=.6),
-    'leaf_pad_lobed': _m('radial', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.11, bunches=8, light=.6),
+    'leaf_pad': _m('radial', True, 'broadleaf', 'a loose round pad of small leaves with ragged edge and holes; light .3 for its underside, .7 for its top', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.10, bunches=8, fringe=17, twigs=5, light=.6),
+    'leaf_pad_lobed': _m('radial', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.11, bunches=8, fringe=17, twigs=5, light=.6),
     'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
     'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15),
     # spray: for strips, crosses, tufts and folded cards
@@ -392,16 +392,27 @@ def _sprig_full(A, a, shape='oval', wide=.55):
 
 
 def _leaf_pad(A, a, shape='oval', wide=.55):
-    """a loose pad of small leaves: bunches side by side in an uneven round, dark leaves behind, lit ones in front, stray ones at the edge, a few holes. light: the whole pad brighter (its top) or darker (its underside)"""
+    """a loose pad of small leaves: bunches side by side in an uneven round, dark leaves behind, lit ones in front, a few holes, and an edge that thins out along small twigs (fringe: how many). light: the whole pad brighter (its top) or darker (its underside)"""
     R, M = A.R, min(A.w, A.h); cx, cy = A.w / 2.0, A.h / 2.0; L = max(4.6, a['leaf'] * M); n = max(4, int(a['bunches'])); B = []; g = a['light']; f = R.random() * TAU
-    for k in range(n): t = f + 2.39996 * k; q = M * .31 * math.sqrt((k + .35) / n) * R.uniform(.86, 1.14); B.append((cx + q * math.cos(t), cy + q * math.sin(t) * R.uniform(.86, 1.0), R.uniform(-.09, .09)))
+    for k in range(n): t = f + 2.39996 * k; q = M * .20 * math.sqrt((k + .35) / n) * R.uniform(.78, 1.22); B.append((cx + q * math.cos(t), cy + q * math.sin(t) * R.uniform(.86, 1.0), R.uniform(-.09, .09)))
     for x, y, o in B: A.line([(cx, cy), ((cx + x) / 2 + R.uniform(-3, 3), (cy + y) / 2 + R.uniform(-3, 3)), (x, y)], max(1.0, M * .010), .8, A.wood(.32))
-    rb = M * .62 / math.sqrt(n) * .62; m = max(5, int(a['leaves'] * 9))
+    for k in range(int(a['fringe'])):                                                     # the edge: twigs of uneven length past the bunches, their leaves fewer and smaller to the tip
+        t = TAU * (k + R.uniform(-.45, .45)) / a['fringe']; far = M * (.27 + .15 * R.random()); x0, y0 = cx + M * .16 * math.cos(t), cy + M * .16 * math.sin(t); P = A.path(x0, y0, t + R.uniform(-.25, .25), far - M * .16, R.uniform(-.5, .5), n=6); A.line(P, max(1.0, M * .009), .7, A.wood(.36)); c = 3 + int((far / M - .20) * 22)
+        for i in range(c):
+            u = .30 + .70 * i / max(1, c - 1); v = u * (len(P) - 1); g0 = min(len(P) - 2, int(v)); bx = P[g0][0] + (P[g0 + 1][0] - P[g0][0]) * (v - g0); by = P[g0][1] + (P[g0 + 1][1] - P[g0][1]) * (v - g0); h = math.atan2(P[g0 + 1][1] - P[g0][1], P[g0 + 1][0] - P[g0][0]) + (0 if i == c - 1 else (.75 if i % 2 else -.75) + R.uniform(-.25, .25)); l = L * (.92 - .42 * u) * R.uniform(.85, 1.1)
+            if math.hypot(bx + l * math.cos(h) - cx, by + l * math.sin(h) - cy) > M * .43: l *= .6
+            if math.hypot(bx + l * math.cos(h) - cx, by + l * math.sin(h) - cy) > M * .43: continue
+            A.blade(bx, by, h, l, max(1.8, l * wide), min(.95, max(.03, R.uniform(.30, .62) * (.55 + .9 * g))), shape, bend=R.uniform(-.25, .25), rim=.28, rib=.2, half=.16, slope=.26, alt=.6 * R.random() ** 2)
+    rb = M * .42 / math.sqrt(n) * .62; m = max(5, int(a['leaves'] * 9))
     for lay, (many, out, lo, hi) in enumerate(((1.1, 1.15, .05, .16), (1.3, 1.0, .24, .42), (.75, .62, .50, .80))):
+        if lay == 2:                                                                      # the wood that carries them, seen between the leaves
+            for k in range(int(a['twigs'])):
+                t = f + TAU * (k + R.uniform(-.3, .3)) / a['twigs']; P = A.path(cx, cy, t, M * R.uniform(.28, .37), R.uniform(-.7, .7), n=6); A.line([(x + 1, y + 1.2) for x, y in P], max(1.8, M * .020), 1.0, A.wood(.12)); A.line(P, max(1.4, M * .016), .8, A.wood(.62))
+                for i in (2, 4): x, y = P[i]; e = math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]) + (.7 if (i + k) % 4 else -.7); A.line([(x, y), (x + M * .11 * math.cos(e), y + M * .11 * math.sin(e))], max(1.1, M * .010), .7, A.wood(.56))
         for x, y, o in sorted(B, key=lambda q: -math.hypot(q[0] - cx, q[1] - cy)):
             for j in range(max(3, int(m * many))):
                 t = R.random() * TAU; q = rb * out * math.sqrt(R.random()); bx, by = x + q * math.cos(t), y + q * math.sin(t); h = math.atan2(by - cy, bx - cx) * 1.0 + R.uniform(-1.0, 1.0) if R.random() < .6 else t + R.uniform(-.7, .7); l = L * R.uniform(.80, 1.2)
-                if math.hypot(bx + l * math.cos(h) - cx, by + l * math.sin(h) - cy) > M * .43: continue
+                if math.hypot(bx + l * math.cos(h) - cx, by + l * math.sin(h) - cy) > M * (.35 if lay else .31): continue
                 A.blade(bx, by, h, l, max(1.9, l * wide), min(.95, max(.03, R.uniform(lo, hi) * (.55 + .9 * g) + o)), shape, bend=R.uniform(-.25, .25), rim=.30 if lay else 0, rib=.2 if lay else 0, half=.16 if lay else .03, slope=.26, alt=.6 * R.random() ** 2)
     return A.finish()
 
