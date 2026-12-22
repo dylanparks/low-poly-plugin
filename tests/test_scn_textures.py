@@ -37,6 +37,15 @@ class Textures(unittest.TestCase):
         ring = [al.getpixel((int(48 + r * math.cos(math.radians(d))), int(48 + r * math.sin(math.radians(d))))) > 127 for d in range(0, 360, 5)]
         self.assertFalse(ring[0]); self.assertTrue(all(ring[6:-6]))
 
+    def test_a_leaf_pad_thins_out_to_its_edge(self):
+        """solid in the middle, half gone two thirds out, only stray leaves at the end: no hard outline"""
+        for m in ('leaf_pad', 'leaf_pad_lobed'):
+            for s in range(4):
+                al = T.paint(m, (192, 192), seed=s).getchannel('A'); C = []
+                for lo, hi in ((.05, .20), (.28, .34), (.37, .42)):
+                    q = [al.getpixel((x, y)) > 127 for x in range(192) for y in range(192) if lo <= math.hypot(x - 95.5, y - 95.5) / 192 < hi]; C.append(sum(q) / len(q))
+                self.assertGreater(C[0], .9, (m, s)); self.assertTrue(.35 < C[1] < .9, (m, s, C)); self.assertTrue(.03 < C[2] < .4, (m, s, C))
+
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new('RGBA', (128, 128), (60, 200, 40, 255)).save(os.path.join(d, 'cluster.png'))                                        # a flat, bright, solid square
