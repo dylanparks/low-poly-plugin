@@ -200,6 +200,9 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
         kind, style = (spec or {}).get('kind') or F['kind'] or 'prop', (spec or {}).get('style') or F['style'] or scenery.SPECIES['style'][1]; rg = scenery._merged({'kind': kind, 'style': style})[1]['ranges']; flags = (spec or {}).get('flags') or []
     else:
         d, info = scenery.resolve(scenery.load(what) if isinstance(what, str) else what); kind, style, rg = d['kind'], d['style'], info['ranges']; flags = list(d['flags'] or []) + list(((d['textures']['sets'].get(set) or {}).get('flags') or []) if set else [])
+    if 'open' in flags:                                                                  # thin by nature: the outline's floor alone goes, the colours are still judged
+        flags = [f for f in flags if f != 'open']
+        if rg.get('solid'): rg = dict(rg, solid=[0.13, rg['solid'][1]])
     F['kind'], F['style'], F['ranges'] = kind, style, rg; m, t, S = F['median'], F['texture'], F['seeds']; notes, M = [], {'scn.errors': 0, 'scn.materials': F['materials'], 'scn.floating': len(F['floating'])}
     for s, name, c, k in F['floating'][:8]: notes.append('seed %d: %s floats, or lies wholly inside another piece: %d triangle%s round (%.2f, %.2f, %.2f)' % ((s, name, k, '' if k == 1 else 's') + tuple(c)))
     def off(key, vals, name, what_, tip=''):
@@ -212,7 +215,7 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
         sp = inst[0].sp if inst else scenery.Species(d_src(what)); count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (inst or (scenery.assemble(sp, s) for s in range(120)))]
     off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)'); off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
     dead = 'dead' in flags
-    if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is a skeleton, over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')
+    if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is bare (more leaves in the picture first, then bigger and more folded cards), over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')
     off('scn.solid_texel_off', [m['solid_texel']], 'solid_texel', 'pixels a metre on solid faces, the thinner way', ': leave out tile_m, or give the bark a wider region')
     if m['stretch'] and F['surface'] != 'blend': M['scn.stretch'] = m['stretch']
     off('scn.texture_px_off', t['size'], 'texture_px', 'texture side'); cut = F['surface'] == 'mask'

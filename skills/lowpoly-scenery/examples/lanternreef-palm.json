@@ -3,6 +3,7 @@
  "name": "Lanternreef Palm",
  "about": "A leaning jungle palm: a ringed grey trunk that swings out and up, a burst of arching feather fronds, and last year's dry ones hanging under them like a beard.",
  "kind": "tree",
+ "flags": ["open"],
  "style": "rich",
  "biome": "jungle",
  "textures": {

@@ -1763,7 +1763,7 @@
    "measure": "scn.solid_off",
    "max": 1.0005,
    "level": "warn",
-   "note": "the outline's area over its hull's from the side, as a factor outside the range in profiles/scn (1 = inside): trees and bushes 0.2-0.8, rocks 0.5 and up",
+   "note": "the outline's area over its hull's from the side, as a factor outside the range in profiles/scn (1 = inside): rich trees 0.36-0.8 (the floor set by eye: under it a crown looks bare; the flag open lifts it for a palm), rocks 0.5 and up",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {

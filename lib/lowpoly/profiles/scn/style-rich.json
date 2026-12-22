@@ -105,6 +105,7 @@
    80,
    420
   ],
+  "tree.solid": [0.36, 0.8],
   "tree.flat": [
    0.6,
    1
@@ -123,7 +124,7 @@
   ]
  },
  "rules": [
-  "Quads of 0.5 to 3 m folded on the diagonal (fold \"kite\"), nearly level: slope 14 to 37 degrees, folded about 20, 0.1 to 0.6 m apart.",
+  "Quads of 0.5 to 3 m folded on the diagonal (fold \"kite\"), nearly level: slope 14 to 45 degrees, folded 20 to 38, 0.1 to 0.6 m apart.",
   "A conifer: five closed tiers or more, boughs 23 to 39 degrees down, near-black green.",
   "Bark at 90 pixels a metre or more both ways.",
   "256 px a species.",

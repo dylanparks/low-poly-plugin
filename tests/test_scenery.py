@@ -297,6 +297,11 @@ class Measures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t: r, _ = scn_cli.check(EXAMPLE, t, 8); self.assertEqual([(x['id'], x['value']) for x in r['results'] if x['status'] in ('fail', 'warn')], [])
 
 
+    def test_a_bare_crown_is_named(self):
+        birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); bare = copy.deepcopy(birch); bare['groups']['along']['fill'] = 0; off = lambda d: scn_metrics.gather(d, 4)[0]['scn.solid_off']
+        self.assertLessEqual(off(birch), 1.0005); self.assertGreater(off(bare), 1.05); self.assertLessEqual(off(dict(bare, flags=['autumn', 'open'])), 1.0005)
+
+
 @unittest.skipUnless(Image, 'needs Pillow')
 class Command(unittest.TestCase):
     def lp(self, *a): r = subprocess.run([sys.executable, '-I', os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')] + list(a), capture_output=True, text=True, encoding='utf-8'); return r.returncode, r.stdout + r.stderr
