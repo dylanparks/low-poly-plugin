@@ -1,6 +1,6 @@
 {
  "about": "Splashes, ripples, drips, falls.",
- "ranges": {"layers": [1, 7], "live_peak": [2, 300]},
+ "ranges": {"layers": [1, 7], "live_peak": [2, 400]},
  "rules": [
   "Drops fall at 9.8; ripples are flat rings 0.3 s apart."
  ],

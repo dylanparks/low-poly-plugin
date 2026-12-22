@@ -41,6 +41,12 @@ def every():
              L(primitive='beam', socket='hand_r', beam={'to': 'target', 'points_per_m': 3, 'jitter_m': 0.3, 'repeat_m': 1}), L(primitive='beam', socket='orb', follow={'pos': False}, beam={'to': 'dart', 'points_per_m': 2, 'jitter_m': 0.1}),
              L(primitive='ribbon', socket='weapon_base', life_s='hold', emit={'burst': 1}, stage='go', ribbon={'to': 'weapon_tip', 'trail_s': 0.3}), L(primitive='ribbon', ribbon={'points': 7, 'trail_s': 0.2, 'width_curve': [[0, 0.3], [0.4, 1], [1, 0]]}),
              L(socket='dart', stage='fly', emit={'rate': 60}), L(socket='orb', emit={'rate': 25, 'for_s': 1, 'jitter': 0.5}, detail_min=0.6)]
+    more = [L(id='lump', gravity_ms2=-9, velocity={'along': [4, 8], 'cone_deg': 50}, floor={'y': 0.1, 'bounce': 0.4}, primitive='mesh', lean_deg=[10, 60], shape={'kind': 'ring', 'r': 0.5}),
+            L(id='arm', emit={'rate': 90, 'for_s': 1.2, 'from': 'lump'}, inherit=0.3, textures=['smoke', 'smoke_2', 'flame'], colour_2=[[0, [0, 1, 0]], [1, [0, 0, 1]]], rim=[[0, [1, 0, 0]], [1, [0.2, 0, 0]]], colour_jitter=0.3, stage='go'),
+            L(id='puffs', emit={'burst': 30, 'stagger_s': 0.03, 'from': 'arm'}, shape={'kind': 'sphere', 'r': [0, 0.2], 'jitter_m': 0.2}, scale_s=[0.1, 0.2]), L(emit={'rate': 9, 'for_s': 0.5, 'from': 'puffs'}, stage='end'),
+            L(shape={'kind': 'spiral', 'r': [0.3, 0.8], 'h': [0, 2], 'turns': 2, 'arms': 2, 'jitter_m': 0.15}, wander={'amp_m': 0.3, 'hz': 0.7, 'shared': True}, socket='target_2'),
+            L(primitive='mesh', mesh={'shape': 'spike'}, shape={'kind': 'disc', 'r': [0, 1]}, lean_deg=25, axis=[0.2, 1, 0], rim='#ffffff', socket='target_3_ground', velocity={}), L(primitive='beam', socket='target_2', beam={'to': 'target_3'}),
+            L(primitive='ribbon', socket='weapon_tip', ribbon={'to': 'weapon_base'}, follow={'pos': True}, rim=[1, 0, 0])]
     mv = {'dart': {'from': 'hand_r', 'to': 'target', 'speed_ms': 9, 'arc_m': 0.6, 'ease': 1.6, 'wobble': {'r_m': 0.2, 'turns': 3}}, 'orb': {'orbit': 'chest', 'r_m': 0.8, 'rads': 5, 'phase': 1, 'h_m': 0.3, 'rise_ms': 0.4, 'start_s': 0.2}}
     base = {'family': 'spell', 'duration_s': 3.0, 'stages': [{'name': 'go', 'duration_s': 1.4}, {'name': 'fly', 'after': 'go', 'start_s': 0.1, 'mover': 'dart'}, {'name': 'end', 'after': 'fly', 'duration_s': 0.5}], 'movers': mv,
             'shake': [{'stage': 'fly', 'start_s': 0.1, 'strength_m': 0.1, 'duration_s': 0.2}], 'events': [{'name': 'x', 'stage': 'end', 'at_s': 0.05}], 'preview': {'target': [1, 1, 4], 'swing': [0.1, 0.7], 'move': [0.5, 0, 1]}}
@@ -48,7 +54,7 @@ def every():
             'stages': [{'name': 'on'}, {'name': 'off', 'after': 'stop', 'start_s': 0.1, 'duration_s': 0.6}, {'name': 'last', 'after': 'off', 'duration_s': 0.3}], 'preview': {'move': [0, 0, 1.2]},
             'layers': [L(emit={'rate': 40}, socket='foot_l'), L(repeat={}, inherit=1, socket='foot_r'), L(repeat={'every': 0.7, 'count': 3}, desync=False), L(life_s='hold', emit={'burst': 5}, shape={'kind': 'ring', 'r': 1, 'even': True}, orbit_rads=2, follow={'pos': True}, fade_s=[0.3, 0.4]),
                        L(repeat={'every': [0.3, 0.8]}, emit={'rate': 20, 'for_s': 0.2}), L(stage='off', emit={'burst': 9}, socket='orb'), L(stage='last', emit={'rate': 30}), L(primitive='ribbon', socket='orb', life_s='hold', emit={'burst': 1})]}
-    return [dict(base, name='shapes', layers=shapes), dict(base, name='motion', layers=motion), dict(base, name='looks', layers=looks), dict(loop, name='loop')]
+    return [dict(base, name='shapes', layers=shapes), dict(base, name='motion', layers=motion), dict(base, name='looks', layers=looks), dict(loop, name='loop'), dict(base, name='more', layers=more)]
 
 
 def compare(effects, seeds=(0, 7, 4294967295), n=9):
@@ -89,7 +95,7 @@ class Parity(unittest.TestCase):
     def test_every_feature(self):
         E = every(); self.assertEqual([fx.validate(e) for e in E], [[]] * len(E)); worst, items, bad = compare(E)
         self.assertEqual(bad, []); self.assertGreater(items, 2000); self.assertLess(max(worst.values()), 1e-6, worst)
-        for k in ('pos', 'velocity', 'alpha', 'size', 'colour', 'angle', 'points', 'edge', 'uv_offset', 'frame', 'spin_axis', 'r_top', 'height'): self.assertIn(k, worst)      # the comparison reached them
+        for k in ('pos', 'velocity', 'alpha', 'size', 'colour', 'angle', 'points', 'edge', 'uv_offset', 'frame', 'spin_axis', 'r_top', 'height', 'rim', 'axis'): self.assertIn(k, worst)      # the comparison reached them
 
     def test_sample(self):
         worst, items, bad = compare([fx.load(SAMPLE)], (0, 1, 99), 20); self.assertEqual(bad, []); self.assertLess(max(worst.values()), 1e-6, worst)

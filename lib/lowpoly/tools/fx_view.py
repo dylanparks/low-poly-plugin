@@ -28,7 +28,8 @@ def find(args):
     """the effect files that paths, folders and patterns mean, each once, in the order given"""
     out = []
     for a in args:
-        if os.path.isdir(a): got = [p for p in sorted(glob.glob(os.path.join(glob.escape(a), '*.json'))) if _is_effect(p)]
+        if os.path.isdir(a):                                   # its own effects, or those of its subfolders (one folder an effect)
+            got = [p for p in sorted(glob.glob(os.path.join(glob.escape(a), '*.json'))) if _is_effect(p)] or [p for p in sorted(glob.glob(os.path.join(glob.escape(a), '*', '*.json'))) if _is_effect(p)]
         elif os.path.isfile(a): got = [a]
         else: got = [p for p in sorted(glob.glob(a)) if _is_effect(p)]
         if not got: raise fx.FxError('no effect at %s' % a)
@@ -63,17 +64,17 @@ def gather(paths, textures=None):
         beside = os.path.join(os.path.dirname(os.path.abspath(p)), 'textures'); folder = textures or (beside if raw.get('textures') and os.path.isdir(beside) else None)
         T = cache.setdefault(folder, fx_render.Textures(folder)); used = {}
         for l in E['layers']:
-            i, fb = l['texture'], l['flipbook']
-            if not i or l['primitive'] in ('mesh', 'light'): continue
-            name = i + ('#%dx%d' % (fb['cols'], fb['rows']) if fb else '')
-            if (folder, name) not in keys:
-                im = T.image(i); c, r = (fb['cols'], fb['rows']) if fb else (1, 1); w, h = im.width // c, im.height // r
-                images = [_uri(im.crop((k % c * w, k // c * h, k % c * w + w, k // c * h + h)) if fb else im) for k in range(c * r)]
-                tiles = (raw.get('textures') or {}).get(i, {}).get('tiles') or fx_textures.SPRITES.get(i, {}).get('tiles') or [False, False]; rec = {'images': images, 'tiles': list(tiles)}
-                key = next((k for k, v in out['textures'].items() if v == rec), None)             # the same picture from two folders goes in once
-                if key is None: key = '%s@%d' % (name, len(out['textures'])); out['textures'][key] = rec
-                keys[(folder, name)] = key
-            used[name] = keys[(folder, name)]
+            fb = l['flipbook']
+            for i in fx.sprites(l):
+                name = i + ('#%dx%d' % (fb['cols'], fb['rows']) if fb else '')
+                if (folder, name) not in keys:
+                    im = T.image(i); c, r = (fb['cols'], fb['rows']) if fb else (1, 1); w, h = im.width // c, im.height // r
+                    images = [_uri(im.crop((k % c * w, k // c * h, k % c * w + w, k // c * h + h)) if fb else im) for k in range(c * r)]
+                    about = (raw.get('textures') or {}).get(i, {}) or fx_textures.SPRITES.get(i, {}); rec = {'images': images, 'tiles': list(about.get('tiles') or [False, False]), 'class': about.get('class', 'custom')}
+                    key = next((k for k, v in out['textures'].items() if v == rec), None)         # the same picture from two folders goes in once
+                    if key is None: key = '%s@%d' % (name, len(out['textures'])); out['textures'][key] = rec
+                    keys[(folder, name)] = key
+                used[name] = keys[(folder, name)]
         sim = fx_render.make_sim(E); pc = (E.get('preview') or {}).get('camera') or {}
         cam = fx_render.fit_camera(sim, (E.get('preview') or {}).get('times') or fx_render.pick_times(sim, 12), (256, 256), pc.get('yaw', 35), pc.get('pitch', 35), pc.get('width_m'), pc.get('look_at'))
         s = slug(E['name']); slugs[s] = slugs.get(s, 0) + 1; s += '-%d' % slugs[s] if slugs[s] > 1 else ''

@@ -1,0 +1,10 @@
+{
+ "about": "Spikes that burst out of the ground, leaning outward: ice, stone, thorns.",
+ "set": {"primitive": "mesh", "mesh": {"shape": "spike"}, "texture": null, "blend": "alpha", "life_s": [1.3, 1.9], "size_m": [0.5, 1.3], "scale_s": [0.12, 0.0], "alpha_curve": [[0, 1], [0.8, 1], [1, 0]], "colour": [0.62, 0.68, 0.9], "rim": [1, 1, 1], "lean_deg": [8, 38], "shape": {"kind": "disc", "r": [0.1, 0.8]}, "emit": {"burst": 14, "stagger_s": 0.012}},
+ "ranges": {"life_s": [0.6, 5], "size_m": [0.2, 3], "burst": [3, 40]},
+ "rules": [
+  "Uneven heights and leans, tallest and straightest in the middle (two layers do it); hide their feet in vapour.",
+  "Matter, pale at the edges. Growth takes 0.1 to 0.2 s."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

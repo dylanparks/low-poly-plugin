@@ -3,7 +3,8 @@
  "set": {"texture": "spark_star", "blend": "add_hot", "life_s": 0.2, "size_m": [1.6, 2.2], "size_curve": [[0, 0.7], [1, 1.15]], "alpha_curve": [[0, 1], [0.4, 0.8], [1, 0]], "emit": {"burst": 1}},
  "ranges": {"life_s": [0.08, 0.45], "size_m": [0.5, 12], "speed_ms": [0, 0.5], "burst": [1, 4]},
  "rules": [
-  "3 to 11 m across for an explosion, 1 to 3 m for a hit; never held."
+  "1 to 3 m across for a hit, 5 to 9 m for a blast (texture rays, white, 0.3 s); never held.",
+  "Spin nothing, repeat nothing: it is the first tenth of a second."
  ],
  "ref": "lowpoly-effects/references/families.md"
 }

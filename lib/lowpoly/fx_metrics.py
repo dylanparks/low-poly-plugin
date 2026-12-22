@@ -15,7 +15,9 @@ What measure() returns
              (10% to 90% of it), decay_s (the peak back to 10%), luma_peak (the brightest half per cent of the lit area, 0..1),
              coverage_peak and coverage_mean (share of the frame changed by over 4%, over grey, so dark smoke counts), extent_m [w, h] of that at its peak,
              hue_deg and saturation (weighted by luminance), white_share (light in pixels burnt near white), soft_energy (share of the
-             light lying where neighbouring pixels differ by under 0.12: 1 = no hard edge anywhere), frame_m
+             light lying where neighbouring pixels differ by under 0.12: 1 = no hard edge anywhere), frame_m, glow_peak (luma_peak by the
+             strongest channel, so that a deep red or blue counts), overlap (at the fullest moment: the sprites' bodies, a third of their width in
+             radius, over the ground they cover: 1 = they lie apart, 5 = five deep in the mean)
 Compare pictures only at the same size and frames: soft_energy depends on the pixels a metre."""
 import colorsys, json, math, os, statistics, sys
 
@@ -32,7 +34,7 @@ def _r(x, n=3): return None if x is None or x == INF else round(x, n)
 
 
 def sprite_stats(im):
-    """r50, r10: the radii (share of the half-width) where the mean ring falls under 50% and 10% of the peak; soft: share of the visible
+    """tone: the mean grey under its alpha; r50, r10: the radii (share of the half-width) where the mean ring falls under 50% and 10% of the peak; soft: share of the visible
     pixels (over 2%) that are partly transparent (under 98%); edge: the strongest pixel on the border; rgb_edge: the same of the colour (what
     add_hot draws); grey: no baked colour"""
     if not isinstance(im, Image.Image): im = Image.open(im)
@@ -50,7 +52,8 @@ def sprite_stats(im):
                 return round((i + 0.5 + (ring[i] - k * peak) / max(1e-9, ring[i] - n)) / 32, 3)
         return 0.0
     vis = [p for p in px if p > 5]; edge = lambda c: max(max(c.crop(b).tobytes()) for b in ((0, 0, w, 1), (0, h - 1, w, h), (0, 0, 1, h), (w - 1, 0, w, h))) / 255.0
-    return {'size': [w, h], 'r50': under(0.5), 'r10': under(0.1), 'soft': round(sum(1 for p in vis if p < 250) / float(len(vis) or 1), 3), 'edge': round(edge(A), 3),
+    lum = im.convert('L').tobytes(); W = float(sum(px) or 1)
+    return {'size': [w, h], 'tone': round(sum(p * q for p, q in zip(lum, px)) / W / 255.0, 3), 'r50': under(0.5), 'r10': under(0.1), 'soft': round(sum(1 for p in vis if p < 250) / float(len(vis) or 1), 3), 'edge': round(edge(A), 3),
             'rgb_edge': round(max(edge(c) for c in (R, G, B)), 3), 'grey': all(d.getextrema()[1] <= 6 for d in (ImageChops.difference(R, G), ImageChops.difference(G, B))),
             'rings': [round(sum(ring[i:i + 4]) / 4, 3) for i in range(0, 32, 4)]}
 
@@ -91,14 +94,31 @@ def _spark(sim, end, n=120):
     return curve_, per, ends, (add / tot if tot else None)
 
 
+def overlap(sim, end):
+    best = []
+    for k in range(24):
+        its = [i for i in sim.state(end * (k + 0.5) / 24) if i['primitive'] == 'sprite' and i['alpha'] > 0.02]
+        if len(its) > len(best): best = its
+    if len(best) < 3: return None
+    cam = fx_render.Camera(size=(160, 160), width_m=12, look_at=best[0]['pos']); rows = {}; area = 0.0
+    for i in best:
+        x, y, _, s = cam.project(i['pos']); r = max(0.5, i['size'] * s * 0.33); area += math.pi * r * r
+        for b in range(int(y - r), int(y + r) + 1):
+            w = r * r - (b - y) ** 2
+            if w >= 0: rows.setdefault(b, set()).update(range(int(math.ceil(x - math.sqrt(w))), int(math.floor(x + math.sqrt(w))) + 1))
+    return round(area / max(1, sum(len(v) for v in rows.values())), 2)
+
+
 def _picture(sim, end, size, frames, tex):
     times = [end * (k + 0.5) / frames for k in range(frames)]; probe = times[::max(1, frames // 12)]; cam = fx_render.fit_camera(sim, probe, (size, size))
-    m2 = (cam.width / size) ** 2; light, cover, burnt, soft, tot, peaks = [], [], 0.0, 0.0, 0.0, []; hx = hy = sat = hw = 0.0; best = (0, None)
+    m2 = (cam.width / size) ** 2; light, cover, burnt, soft, tot, peaks, top3 = [], [], 0.0, 0.0, 0.0, [], []; hx = hy = sat = hw = 0.0; best = (0, None)
     for t in times:
         b, g = fx_render.render(sim, t, cam, tex, ((0, 0, 0), (GREY, GREY, GREY)), figure=False); L = b.convert('L'); light.append(ImageStat.Stat(L).sum[0] / 255.0 * m2)
         H = L.histogram(); lit = sum(H[6:]); k = max(1, int(lit * 0.005)); v = 255
         while v and sum(H[v:]) < k: v -= 1
-        peaks.append(v / 255.0 if lit else 0.0)
+        peaks.append(v / 255.0 if lit else 0.0); H = ImageChops.lighter(ImageChops.lighter(*b.split()[:2]), b.split()[2]).histogram(); v = 255
+        while v and sum(H[v:]) < k: v -= 1
+        top3.append(v / 255.0 if lit else 0.0)
         ch = ImageChops.difference(g, Image.new('RGB', g.size, (GREY,) * 3)); ch = ImageChops.lighter(ImageChops.lighter(*ch.split()[:2]), ch.split()[2]).point([0] * 11 + [255] * 245)
         n = ch.histogram()[255]; cover.append(n / float(size * size)); box = ch.getbbox()
         if n > best[0]: best = (n, box)
@@ -112,7 +132,7 @@ def _picture(sim, end, size, frames, tex):
             if max(q) < 4: continue
             h_, s_, v_ = colorsys.rgb_to_hsv(*(c / 255.0 for c in q)); y = v_ * s_; hx += y * math.cos(2 * math.pi * h_); hy += y * math.sin(2 * math.pi * h_); sat += s_ * v_; hw += v_
     top = max(light); k = light.index(top); at = lambda rng, lv: next((times[i] for i in rng if light[i] <= lv * top), None)
-    out = {'frame_m': round(cam.width, 2), 'light_peak_m2': round(top, 3), 'coverage_peak': round(max(cover), 3), 'coverage_mean': round(sum(cover) / len(cover), 3), 'luma_peak': round(max(peaks), 3)}
+    out = {'frame_m': round(cam.width, 2), 'light_peak_m2': round(top, 3), 'coverage_peak': round(max(cover), 3), 'coverage_mean': round(sum(cover) / len(cover), 3), 'luma_peak': round(max(peaks), 3), 'glow_peak': round(max(top3), 3), 'overlap': overlap(sim, end)}
     if best[1]: x0, y0, x1, y1 = best[1]; out['extent_m'] = [round((x1 - x0) * cam.width / size, 2), round((y1 - y0) * cam.width / size, 2)]
     if top > 1e-4:
         t10 = at(range(k, -1, -1), 0.1); t90 = at(range(k, -1, -1), 0.9); dn = at(range(k, len(times)), 0.1)
@@ -136,6 +156,15 @@ def measure(effect, seed=0, textures=None, detail=1.0, stop_s=None, size=128, fr
 
 
 # ------------------------------------------------------------------ for lp fx check
+STYLE = {   # picture measures judged against the family's ranges (and its school's): what to do when under, when over
+    'light_peak_m2': ('too little light: more and larger sprites in the body', 'too much light: lower alpha, or a smaller body'),
+    'coverage_peak': ('small in its own frame: spread the body wider, add smoke or haze', 'covers too much'),
+    'saturation': ('pale: lower the weakest channel of the colour, give the layer a rim', 'one flat colour: let the core go paler than the rim'),
+    'white_share': ('no white anywhere: a brighter core', 'burnt white: lower the weakest channel (not the count), or the alpha'),
+    'attack_s': ('starts too suddenly', 'slow to its peak: the strongest moment belongs in the first tenth'),
+    'decay_s': ('gone too soon: longer lives, haze and embers that stay', 'lingers'),
+    'soft_energy': ('too many hard lines: softer sprites, puffs in place of drawn figures', 'nothing crisp in it: a few points, splinters or strands'),
+    'overlap': ('the sprites lie apart: more of them, or nearer', 'heaped on one spot')}
 LIT = ('spell', 'projectile', 'impact', 'explosion', 'event')
 
 
@@ -153,7 +182,8 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
     def worst(key, rows, high=True):
         rows = [r for r in rows if r[0] is not None]
         if not rows: return
-        v, who = max(rows) if high else min(rows); M[key] = round(v, 3); return who
+        v, who = max(rows) if high else min(rows); M[key] = round(v, 3); blame[key] = who; return who
+    blame = m['worst'] = {}
     eff, pic = m['effect'], m['picture']; L = list(zip(E['layers'], m['layers'], [i['ranges'] for i in info['layers']])); kinds = lambda *k: [x for x in L if x[0]['kind'] in k]
     for i, (d, r, rg) in enumerate(L):
         if not d['kind']: notes.append('layer %s has no "kind", so its life, size, speed and counts were judged by nothing but the caps' % d['id'])
@@ -171,7 +201,8 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
         if rg.get('gravity_ms2') and _off(r['gravity_ms2'], rg['gravity_ms2']) > 1.0005: rows.append((_off(r['gravity_ms2'], rg['gravity_ms2']), d['id'])); notes.append('%s: gravity %s is outside its kind\'s %s' % (d['id'], r['gravity_ms2'], rg['gravity_ms2']))
     worst('fx.emit_off', rows)
     M['fx.burst_max'] = max([d['emit']['burst'] or 0 for d in E['layers']]); M['fx.rate_max'] = max([d['emit']['rate'] or 0 for d in E['layers']]); M['fx.live_peak'] = eff['live_peak']
-    if er.get('live_peak'): M['fx.live_off'] = round(_off([eff['live_peak']], er['live_peak']), 3); M['fx.live_off'] > 1 and notes.append('%d live at once; the %s family has %s' % (eff['live_peak'], E['family'], er['live_peak']))
+    mass = [(r['live_peak'] * (r['size_m'] or [0, 0])[1] ** 2, d['id']) for d, r, _ in L if d['primitive'] == 'sprite' and d['kind'] not in ('flash', 'debris', 'light')]; body = max(mass)[1] if mass else None
+    if er.get('live_peak'): M['fx.live_off'] = round(_off([eff['live_peak']], er['live_peak']), 3); M['fx.live_off'] > 1 and notes.append('%d live at once; its family has %s%s' % (eff['live_peak'], er['live_peak'], body and eff['live_peak'] < er['live_peak'][0] and ': raise %s first' % body or ''))
     if er.get('layers'): M['fx.layers_off'] = round(_off([len(L)], er['layers']), 3); M['fx.layers_off'] > 1 and notes.append('%d layers; the %s family has %s' % (len(L), E['family'], er['layers']))
     if E['loop'] == 'once':
         M['fx.overrun_s'] = round((eff['duration_s'] or 0) - E['duration_s'], 3)
@@ -182,18 +213,17 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
     who = worst('fx.born_alpha', [(r['born_alpha'], d['id']) for d, r, _ in L if d['blend'] == 'add' and d['primitive'] == 'sprite' and d['kind'] != 'flash'])
     if who and M['fx.born_alpha'] > 0.06: notes.append('%s pops in at alpha %g: start its alpha_curve at 0, up by a tenth of its life' % (who, M['fx.born_alpha']))
     def tint(d):
-        c = d['colour'] if isinstance(d['colour'][0], (list, tuple)) else [[0, d['colour']]]; return max(max(v) for _, v in c) * d['intensity']
+        c = [k for q in (d['colour'], d['colour_2']) if q for k in (q if isinstance(q[0], (list, tuple)) else [[0, q]])]; return max(max(v) for _, v in c) * d['intensity']
     who = worst('fx.tint', [(tint(d), d['id']) for d in E['layers'] if d['blend'] != 'alpha'], high=False)
     if who and M['fx.tint'] < 0.8: notes.append('%s adds light with a dim tint (%g): keep one channel near 1 and use alpha for strength' % (who, M['fx.tint']))
-    who = worst('fx.matter_tint', [(tint(d), d['id']) for d, _, _ in kinds('smoke', 'dust') if d['blend'] == 'alpha'])
-    if who and M['fx.matter_tint'] > 0.45: notes.append('%s: smoke and dust are dark matter; its brightest channel is %g' % (who, M['fx.matter_tint']))
+    tone = lambda d: tint(d) * max([sprite_stats(tex.image(t))['tone'] for t in fx.sprites(d)] or [1.0])
+    who = worst('fx.matter_tint', [(tone(d), d['id']) for d, _, _ in kinds('smoke', 'dust') if d['blend'] == 'alpha'])
+    if who and M['fx.matter_tint'] > 0.57: notes.append('%s: smoke and dust are not lit from inside; its brightest channel, times the sprite, is %g' % (who, M['fx.matter_tint']))
     wrong = [d['id'] for d, _, _ in kinds('smoke', 'dust', 'debris') if d['blend'] != 'alpha']; M['fx.matter_adds'] = len(wrong)
     if wrong: notes.append('matter that adds light: %s' % ', '.join(wrong))
     # the sprites
     seen, soft, edge, hot, hard, big = {}, [], [], [], [], []
-    for d in E['layers']:
-        t = d['texture']
-        if not t or d['primitive'] in ('mesh', 'light'): continue
+    for d, t in [(d, t) for d in E['layers'] for t in fx.sprites(d)]:
         if t not in seen: seen[t] = sprite_stats(tex.image(t))
         st, sp = seen[t], fx_textures.SPRITES.get(t, {}); quad = d['primitive'] in ('sprite', 'disc', 'decal'); cls = sp.get('class')
         if quad and d['flipbook'] is None:
@@ -208,7 +238,15 @@ def gather(effect, textures=None, seed=0, model=None, clip=None):
         if len(L) > 2: M['fx.ambient_detail'] = sum(1 for d in E['layers'] if 0.3 <= d['detail_min'] <= 0.85)
         if E['loop'] == 'until_stopped': M['fx.desync_s'] = fx.span(E['desync']['first_delay'])[1]
     else: M['fx.combat_detail'] = sum(1 for d in E['layers'] if d['detail_min'] > 0)
-    if E['family'] in LIT and any(d['blend'] != 'alpha' and d['primitive'] != 'light' for d in E['layers']): M['fx.luma_peak'] = pic['luma_peak']
+    light = eff['additive_share'] or 0.0                        # an effect that is mostly matter owes no glow
+    if E['family'] in LIT and light >= 0.25: M['fx.glow_peak'] = pic['glow_peak']
+    rows = []
+    for k, (low, high) in STYLE.items():
+        v = pic.get(k)
+        if v is None or not er.get(k) or (light < 0.25 and k in ('saturation', 'white_share', 'soft_energy')) or (E['loop'] != 'once' and k in ('attack_s', 'decay_s')): continue
+        f = _off([v], er[k]); rows.append((f, k)); f > 1.0005 and notes.append('%s %g, its family has %s: %s%s' % (k, v, er[k], low if v < er[k][0] else high, ' (%s is the body)' % body if body else ''))
+    worst('fx.style_off', rows); h = pic.get('hue_deg')
+    if er.get('hue_deg') and h is not None and not er['hue_deg'][0] <= h <= er['hue_deg'][1]: notes.append('hue %g; its school lies in %s. Only a note: another hue is a choice' % (h, er['hue_deg']))
     if model: _model(E, model, M, notes)
     return M, notes, m
 

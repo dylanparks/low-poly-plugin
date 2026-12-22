@@ -1323,9 +1323,9 @@
    "id": "fx.burst",
    "stage": "fx",
    "measure": "fx.burst_max",
-   "max": 75,
+   "max": 150,
    "level": "warn",
-   "note": "instances in one burst: the measured games' median is 12, their 90th percentile 75",
+   "note": "instances in one burst: single scripts of the measured games stay under 75, but their bodies of fire and mist are several of those at once; 60 to 100 make one heap",
    "ref": "lowpoly-effects/references/families.md"
   },
   {
@@ -1341,9 +1341,9 @@
    "id": "fx.rate",
    "stage": "fx",
    "measure": "fx.rate_max",
-   "max": 200,
+   "max": 600,
    "level": "warn",
-   "note": "instances a second in one layer: median 40, 90th percentile 200",
+   "note": "instances a second in one layer: median 40, a fire trail 120 to 170, streaming off thrown lumps up to 600",
    "ref": "lowpoly-effects/references/families.md"
   },
   {
@@ -1361,16 +1361,16 @@
    "measure": "fx.live_off",
    "max": 1.0005,
    "level": "warn",
-   "note": "instances alive at once against the family's range",
+   "note": "instances alive at once against the family's range, too few as much as too many: the look is many small soft sprites overlapping",
    "ref": "lowpoly-effects/references/families.md"
   },
   {
    "id": "fx.live_cap",
    "stage": "fx",
    "measure": "fx.live_peak",
-   "max": 800,
+   "max": 4000,
    "level": "fail",
-   "note": "instances alive at once in one effect: a crowd of effects shares the screen",
+   "note": "instances alive at once in one effect: the largest measured explosions reach 3,000",
    "ref": "lowpoly-effects/references/families.md"
   },
   {
@@ -1432,9 +1432,9 @@
    "id": "fx.matter_tint",
    "stage": "fx",
    "measure": "fx.matter_tint",
-   "max": 0.45,
+   "max": 0.57,
    "level": "warn",
-   "note": "the brightest channel of smoke and dust: dark matter (measured median 0.4)",
+   "note": "the brightest channel of smoke and dust, tint times the sprite's own grey: smoke 0.1 to 0.3, steam and pale dust to 0.55",
    "ref": "lowpoly-effects/references/families.md"
   },
   {
@@ -1494,10 +1494,19 @@
   {
    "id": "fx.glow_contrast",
    "stage": "fx",
-   "measure": "fx.luma_peak",
+   "measure": "fx.glow_peak",
    "min": 0.75,
    "level": "warn",
-   "note": "the brightest light the effect reaches over black, for spells, projectiles, hits, explosions and events that add light: a glow reads at 0.75 or more",
+   "note": "the brightest light the effect reaches over black by its strongest channel, for spells, projectiles, hits, explosions and events that are light for a quarter or more: a glow reads at 0.75",
+   "ref": "lowpoly-effects/references/families.md"
+  },
+  {
+   "id": "fx.style",
+   "stage": "fx",
+   "measure": "fx.style_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the picture against its family's and school's ranges (light, cover, saturation, white share, attack, decay, softness, overlap): the notes name the measure, the layer that is the body and what to change",
    "ref": "lowpoly-effects/references/families.md"
   },
   {

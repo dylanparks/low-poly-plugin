@@ -1,6 +1,6 @@
 {
  "about": "Something that flies from a hand to a target, and its hit.",
- "ranges": {"duration_s": [0.8, 6], "layers": [3, 14], "live_peak": [10, 400]},
+ "ranges": {"duration_s": [0.8, 6], "layers": [3, 14], "live_peak": [40, 700], "light_peak_m2": [0.1, 12], "coverage_peak": [0.03, 0.75], "white_share": [0, 0.2], "decay_s": [0.06, 1.6], "overlap": [1.2, 10]},
  "rules": [
   "A mover carries the core; the trail is emitted from it and left in the world.",
   "10 to 20 m/s. Core, tail, a little smoke, then flash, sparks and a ring on arrival."

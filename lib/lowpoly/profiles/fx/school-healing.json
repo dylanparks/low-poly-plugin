@@ -1,0 +1,9 @@
+{
+ "about": "Mending, blessing, light.",
+ "ranges": {"live_peak": [40, 620], "light_peak_m2": [0.04, 8], "coverage_peak": [0.05, 0.82], "white_share": [0, 0.05], "soft_energy": [0.6, 1]},
+ "rules": [
+  "Motes that wind up round the body and never hide it; two hues over the height, such as blue-green below and gold above.",
+  "Soft and low: a tenth of an attack's light. White points only in a one-off heal."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

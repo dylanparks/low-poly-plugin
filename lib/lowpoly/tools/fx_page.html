@@ -107,9 +107,9 @@ function setPlaying(p) { if (p && st.t >= st.end) restart(); st.playing = p; $('
 function pick(i) {
   const d = DATA.effects[i]; if (!d) return;
   st.i = i; st.e = d.effect; const pv = d.effect.preview || {};
-  st.rig = new F.StandRig({ target: pv.target, swing: pv.swing, move: pv.move, at: DATA.stand.at, reach: DATA.stand.reach });
+  st.rig = new F.StandRig({ target: pv.target, target_2: pv.target_2, target_3: pv.target_3, swing: pv.swing, move: pv.move, at: DATA.stand.at, reach: DATA.stand.reach });
   const text = JSON.stringify([d.effect.layers, d.effect.movers]); st.uses = (...n) => n.some(x => text.includes('"' + x + '"'));
-  st.usesTarget = st.uses('target', 'target_ground'); st.usesWeapon = !!pv.swing || st.uses('weapon_base', 'weapon_tip', 'weapon_pt1');
+  st.targets = ['target', 'target_2', 'target_3'].filter(n => st.uses(n, n + '_ground')); st.usesWeapon = !!pv.swing || st.uses('weapon_base', 'weapon_tip', 'weapon_pt1');
   st.t = st.head = 0; st.stopAt = null; st.skip = new Set(); st.solo = -1;
   rebuild(); resetView(); layerList();
   $('title').children[0].textContent = d.effect.name; $('title').children[1].textContent = d.effect.family + (loops() ? ', runs until stopped' : ', ' + d.effect.duration_s + ' s');
@@ -182,10 +182,12 @@ function program(vs, fs) {
   return { p, u, a };
 }
 function init() {
-  progFx = program(`attribute vec3 p; attribute vec2 uv; attribute vec4 c; uniform mat4 vp; varying vec2 u; varying vec4 k; void main() { u = uv; k = c; gl_Position = vp * vec4(p, 1.0); }`,
+  progFx = program(`attribute vec3 p; attribute vec2 uv; attribute vec4 c; attribute vec3 r; uniform mat4 vp; varying vec2 u; varying vec4 k; varying vec3 e; void main() { u = uv; k = c; e = r; gl_Position = vp * vec4(p, 1.0); }`,
     // add samples a premultiplied image (T.rgb * T.a), add_hot and alpha a straight one; the frame buffer clamps, as the contract's blends do
-    `precision highp float; uniform sampler2D t; uniform float solid; varying vec2 u; varying vec4 k;
-     void main() { vec4 T = texture2D(t, u); gl_FragColor = solid > 0.5 ? vec4(T.rgb * k.rgb, T.a * k.a) : vec4(T.rgb * k.rgb * k.a, 0.0); }`);
+    // mode: 0 add_hot, 1 add, 2 alpha, 3 alpha with an energy sprite (its shape only). e: the rim, the same as the colour where a layer has none
+    `precision highp float; uniform sampler2D t; uniform float mode; varying vec2 u; varying vec4 k; varying vec3 e;
+     void main() { vec4 T = texture2D(t, u); float g = mode > 2.5 ? T.a : mode > 0.5 && mode < 1.5 ? T.r / max(T.a, 0.004) : T.r; if (mode > 2.5) T.rgb = vec3(1.0);
+       vec3 C = mix(e, k.rgb, smoothstep(0.25, 0.8, g)); gl_FragColor = mode > 1.5 ? vec4(T.rgb * C, T.a * k.a) : vec4(T.rgb * C * k.a, 0.0); }`);
   progScene = program(`attribute vec3 p; attribute vec3 n; uniform mat4 vp; varying vec3 w; varying vec3 m; void main() { w = p; m = n; gl_Position = vp * vec4(p, 1.0); }`,
     `precision highp float; uniform vec3 base; uniform vec3 sky; uniform float ground; uniform vec4 L[8]; uniform vec3 C[8]; uniform vec3 look; varying vec3 w; varying vec3 m;
      void main() {
@@ -197,6 +199,7 @@ function init() {
   bufFx = gl.createBuffer(); bufScene = gl.createBuffer(); texs.clear();
   white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 }
+const energy = id => { const T = DATA.textures[DATA.effects[st.i].textures[id]]; return !!T && T.class === 'energy'; };
 /** the GL texture of an image, uploaded the way its blend wants it; repeats in an axis only where it tiles or the layer runs it past its edge */
 function texture(id, blend, frame, d) {
   if (!id) return white;
@@ -215,11 +218,11 @@ function texture(id, blend, frame, d) {
   im.src = src; return null;
 }
 
-// ---- effect geometry: nine floats a vertex (position, uv, colour, alpha)
-let V = new Float32Array(9 * 6 * 2048), vn = 0;
+// ---- effect geometry: twelve floats a vertex (position, uv, colour, alpha, rim)
+let V = new Float32Array(12 * 6 * 2048), vn = 0, rimNow = null;
 function vert(p, u, v, c, a) {
-  if (vn + 9 > V.length) { const n = new Float32Array(V.length * 2); n.set(V); V = n; }
-  V[vn++] = p[0]; V[vn++] = p[1]; V[vn++] = p[2]; V[vn++] = u; V[vn++] = v; V[vn++] = c[0]; V[vn++] = c[1]; V[vn++] = c[2]; V[vn++] = a;
+  const e = rimNow || c; if (vn + 12 > V.length) { const n = new Float32Array(V.length * 2); n.set(V); V = n; }
+  V[vn++] = p[0]; V[vn++] = p[1]; V[vn++] = p[2]; V[vn++] = u; V[vn++] = v; V[vn++] = c[0]; V[vn++] = c[1]; V[vn++] = c[2]; V[vn++] = a; V[vn++] = e[0]; V[vn++] = e[1]; V[vn++] = e[2];
 }
 function quad(q, uv, c, a) { for (const i of [0, 1, 2, 0, 2, 3]) vert(q[i], uv[i][0], uv[i][1], c, Array.isArray(a) ? a[i] : a); }
 const UNIT = [[0, 0], [1, 0], [1, 1], [0, 1]], SUN = norm([0.45, 0.8, 0.35]);
@@ -254,12 +257,12 @@ function round(it) {
 function solid(it, cam) {
   const M = DATA.meshes[it.file ? 'chunk' : it.shape] || DATA.meshes.chunk, [e1, d, e2] = basis(it.axis), P = M.verts.map(v => { v = it.spin_axis ? turn(v, it.spin_axis, it.angle) : v; return add(it.pos, mul(add(add(mul(e1, v[0]), mul(d, v[1])), mul(e2, v[2])), it.size)); });
   M.faces.map(f => [f, f.reduce((s, i) => s + cam.depth(P[i]), 0)]).sort((a, b) => b[1] - a[1]).forEach(([f]) => {
-    const n = norm(cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]]))); if (dot(n, sub(cam.eye, P[f[0]])) <= 0) return;
-    const c = mul(it.colour, 0.45 + 0.65 * Math.max(0, dot(n, SUN))).map(x => Math.min(1, x)); for (const i of f) vert(P[i], 0, 0, c, it.alpha);
+    const n = norm(cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]]))); const see = dot(n, norm(sub(cam.eye, P[f[0]]))); if (see <= 0) return;
+    const c = mul(it.rim ? lerp(it.colour, it.rim, 1 - see) : it.colour, 0.45 + 0.65 * Math.max(0, dot(n, SUN))).map(x => Math.min(1, x)); for (const i of f) vert(P[i], 0, 0, c, it.alpha);
   });
 }
 function geometry(it, cam) {
-  const p = it.primitive;
+  const p = it.primitive; rimNow = p !== 'mesh' && it.texture && it.rim || null;
   if (p === 'mesh') { if (it.size > 0) solid(it, cam); }
   else if (p === 'beam' || p === 'ribbon') strip(it, cam);
   else if (p === 'disc') flat(it, it.axis, it.size, it.size);
@@ -289,7 +292,7 @@ function scene(cam, lights) {
     a = start(); const at = Array.isArray(pv.figure) ? add(at0, pv.figure) : at0; let parts = DATA.stand.figure.map(p => p.map(q => q)); 
     if (st.usesWeapon) { const [h, w0, w1] = ['hand_r', 'weapon_base', 'weapon_tip'].map(n => sub(st.sim.socket(n, st.t)[0], at0)); parts[3] = [[-0.24, 1.36, 0], h, 0.06]; parts.push([w0, w1, 0.022]); }
     for (const [p, q, r] of parts) capsule(add(at, p), add(at, q), r); close(a, { base: g.figure });
-    if (st.usesTarget) { a = start(); const t = st.sim.socket('target_ground', st.t)[0]; for (const [p, q, r] of DATA.stand.dummy) capsule(add(t, p), add(t, q), r); close(a, { base: g.figure.map(x => 0.8 * x) }); }
+    for (const who of st.targets) { a = start(); const t = st.sim.socket(who + '_ground', st.t)[0]; for (const [p, q, r] of DATA.stand.dummy) capsule(add(t, p), add(t, q), r); close(a, { base: g.figure.map(x => 0.8 * x) }); }
   }
   gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufScene); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(S), gl.STREAM_DRAW); attribs(P, [['p', 3, 0], ['n', 3, 12]], 24);
   gl.uniformMatrix4fv(u.vp, false, cam.vp); gl.uniform3fv(u.sky, g.sky); gl.uniform3fv(u.look, look);
@@ -316,12 +319,13 @@ function draw() {
   for (const it of todo) {
     if (it.alpha <= 0.002 || it.primitive === 'light') continue;
     const T = it.primitive === 'mesh' ? white : texture(it.texture, it.blend, it.frame, st.e.layers[it.layer]); if (!T) continue;
-    const a = vn / 9, last = runs[runs.length - 1]; geometry(it, cam); const n = vn / 9 - a;
-    if (last && last.T === T && last.solid === (it.blend === 'alpha')) last.n += n; else runs.push({ T, solid: it.blend === 'alpha', a, n });
+    const mode = it.blend === 'add' ? 1 : it.blend !== 'alpha' ? 0 : it.primitive !== 'mesh' && energy(it.texture) ? 3 : 2;
+    const a = vn / 12, last = runs[runs.length - 1]; geometry(it, cam); const n = vn / 12 - a;
+    if (last && last.T === T && last.mode === mode) last.n += n; else runs.push({ T, mode, a, n });
   }
-  const P = progFx; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufFx); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, vn), gl.STREAM_DRAW); attribs(P, [['p', 3, 0], ['uv', 2, 12], ['c', 4, 20]], 36);
+  const P = progFx; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufFx); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, vn), gl.STREAM_DRAW); attribs(P, [['p', 3, 0], ['uv', 2, 12], ['c', 4, 20], ['r', 3, 36]], 48);
   gl.uniformMatrix4fv(P.u.vp, false, cam.vp); gl.uniform1i(P.u.t, 0); gl.enable(gl.BLEND); gl.depthMask(false);
-  for (const g of runs) { gl.bindTexture(gl.TEXTURE_2D, g.T); gl.uniform1f(P.u.solid, g.solid ? 1 : 0); if (g.solid) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, g.a, g.n); }
+  for (const g of runs) { gl.bindTexture(gl.TEXTURE_2D, g.T); gl.uniform1f(P.u.mode, g.mode); if (g.mode > 1) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, g.a, g.n); }
   readout();
 }
 function readout() {

@@ -32,7 +32,7 @@ class Sprites(unittest.TestCase):
             self.assertLessEqual(max(size), 256 if s.get('big') or s.get('flipbook') else 128, i); R, G, B, A = im.split(); self.assertTrue(R.tobytes() == G.tobytes() == B.tobytes(), i)
             if s['class'] == 'energy': self.assertEqual(R.tobytes(), A.tobytes(), i)
             if s['class'] == 'flame': self.assertTrue(all(a <= b for a, b in zip(R.tobytes(), A.tobytes())), i)
-        self.assertLess(sum(im.width * im.height for im in self.im.values()), 640 * 1024)           # texels: the whole set in one channel
+        self.assertLess(sum(im.width * im.height for im in self.im.values()), 800 * 1024)           # texels: the whole set in one channel
 
     def test_no_square_edge_whatever_the_seed(self):
         for i, s in T.SPRITES.items():

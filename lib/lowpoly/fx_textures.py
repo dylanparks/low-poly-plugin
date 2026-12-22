@@ -44,6 +44,8 @@ SPRITES = {
     'crystal6': _s(64, 'energy', 'six barbed arms: frost', {'r50': [.45, .88], 'r10': [.75, .97], 'soft': [.65, 1], 'edge': E0, 'uneven': [.50, .80]}),
     'ring': _s(256, 'energy', 'a soft band at 0.81 of the radius: a clean wave', {'ring': [.64, .88], 'ring_w': [.06, .26], 'hollow': [0, .02], 'soft': [.95, 1], 'edge': E0, 'uneven': [.04, .31]}, big=True),
     'ring_burst': _s(256, 'energy', 'a torn ring of outward streaks: a blast wave', {'ring': [.70, .87], 'ring_w': [.13, .44], 'hollow': [0, .02], 'soft': [.90, 1], 'edge': E0, 'uneven': [.08, .30]}, big=True),
+    'wave': _s(256, 'energy', 'a wide torn ring, filled inward with fibres: a blast or a cast running out over the ground', {'ring': [.66, .84], 'ring_w': [.20, .50], 'hollow': [0, .03], 'soft': [.95, 1], 'edge': E0, 'uneven': [.08, .34]}, big=True),
+    'rays': _s(256, 'energy', 'some thirty thin uneven rays from a hot middle: the first tenth of a second of a blast', {'r50': [.08, .30], 'r10': [.30, .75], 'soft': [.95, 1], 'edge': E0, 'uneven': [.28, 1.3]}, big=True),
     'ring_dots': _s(64, 'energy', 'eight dots in a ring: a charm, a charge', {'ring': [.72, .85], 'ring_w': [.05, .22], 'hollow': [0, .02], 'edge': E0, 'uneven': [.65, 1.10]}),
     'streak': _s([32, 128], 'energy', 'a needle of light, its head up: fast sparks, rain, speed lines (align velocity)', {'v_w': [.20, .60], 'u_w': [.08, .30], 'soft': [.90, 1], 'edge': E0}),
     'arc': _s(128, 'energy', 'a slash: a crescent, sharp outside and feathered in, thin at both ends', {'v_w': [.15, .30], 'fill': [.15, .39], 'soft': [.85, 1], 'edge': E0}),
@@ -51,11 +53,13 @@ SPRITES = {
     'specks': _s(128, 'energy', 'a cloud of some 700 points: many sparkles for one sprite', {'r50': [.30, .60], 'r10': [.70, .97], 'soft': [.95, 1], 'edge': E0, 'uneven': [.20, .54], 'grain': [.09, .22]}),
     # fire: add (or alpha, tinted)
     'flame': _s(128, 'flame', 'a fire blob: solid to 0.55, a lumpy feather, painted inside: fireballs, trails of fire', {'r50': [.66, .71], 'r10': [.84, .91], 'soft': [.64, 1], 'edge': E0, 'uneven': [.12, .20], 'shade': [.24, .50]}),
-    'tongue': _s(128, 'flame', 'one licking flame, upright: torches, burning things', {'r50': [.42, .66], 'r10': [.72, .93], 'soft': [.85, 1], 'edge': E0, 'uneven': [.33, .89], 'shade': [.33, .48]}),
+    'tongue': _s(128, 'flame', 'one licking flame, upright, narrow and faded at the foot: torches, burning things', {'r50': [.38, .66], 'r10': [.68, .93], 'soft': [.85, 1], 'edge': E0, 'uneven': [.33, .89], 'shade': [.33, .48]}),
+    'teardrop': _s([64, 128], 'flame', 'one plain flame, round below and pointed above, its foot faded: candles, lamps, the body of a torch', {'edge': E0, 'soft': [.85, 1], 'shade': [.20, .60], 'fill': [.20, .55]}),
     'flame_sheet': _s([256, 128], 'flame', 'the licking flame in eight frames that loop', {'edge': E0, 'soft': [.80, 1], 'shade': [.25, .60]}, flipbook={'cols': 4, 'rows': 2, 'frames': 8, 'fps': 10}),
     # matter: alpha
-    'mist': _s(128, 'matter', 'pale vapour with a flat uneven top: fog, breath, magic haze', {'r50': [.41, .70], 'r10': [.86, .95], 'soft': [.98, 1], 'edge': E0, 'uneven': [.20, .33], 'grain': [.02, .065], 'shade': [0, .10]}),
-    'mist_2': _s(128, 'matter', 'a second vapour, more torn: mix with mist', {'r50': [.41, .70], 'r10': [.86, .95], 'soft': [.98, 1], 'edge': E0, 'uneven': [.20, .33], 'grain': [.02, .065], 'shade': [0, .10]}),
+    'mist': _s(128, 'matter', 'a bank of pale vapour, lumpy and wider than tall: fog, breath, magic haze', {'r50': [.41, .74], 'r10': [.80, .95], 'soft': [.98, 1], 'edge': E0, 'uneven': [.20, .33], 'grain': [.02, .065], 'shade': [0, .10]}),
+    'mist_2': _s(128, 'matter', 'a second vapour, more torn: mix with mist', {'r50': [.41, .74], 'r10': [.80, .95], 'soft': [.98, 1], 'edge': E0, 'uneven': [.20, .33], 'grain': [.02, .065], 'shade': [0, .10]}),
+    'dust': _s(64, 'matter', 'thin, even and pale: ground haze, made by forty of them', {'r50': [.50, .83], 'r10': [.80, 1], 'soft': [.98, 1], 'edge': E0, 'uneven': [.05, .33], 'grain': [.01, .065], 'shade': [.02, .20]}),
     'smoke': _s(64, 'matter', 'an uneven billowing puff with painted folds: smoke, dust', {'r50': [.52, .83], 'r10': [.90, 1], 'soft': [.93, 1], 'edge': [0, .05], 'uneven': [.05, .24], 'grain': [.015, .045], 'shade': [.06, .34]}),
     'smoke_2': _s(64, 'matter', 'a second puff', {'r50': [.52, .83], 'r10': [.90, 1], 'soft': [.93, 1], 'edge': [0, .05], 'uneven': [.05, .24], 'grain': [.015, .045], 'shade': [.06, .34]}),
     'smoke_3': _s(64, 'matter', 'a third puff, lopsided and thinner: the old smoke of a plume', {'r50': [.52, .83], 'r10': [.90, 1], 'soft': [.93, 1], 'edge': [0, .05], 'uneven': [.05, .24], 'grain': [.015, .045], 'shade': [.06, .34]}),
@@ -67,13 +71,14 @@ SPRITES = {
     'scorch': _s(128, 'matter', 'a burnt patch with a streaked rim: a mark on the ground', {'r50': [.55, .90], 'r10': [.90, 1], 'soft': [.88, 1], 'edge': E0, 'uneven': [.09, .63], 'shade': [.10, .86]}),
     'cracks': _s(128, 'matter', 'cracks running out from a blow: a mark on the ground', {'r10': [.75, 1], 'soft': [.70, 1], 'edge': E0, 'uneven': [.50, 1.6]}),
     # masks
-    'strip': _s(64, 'mask', 'bright at the top row, streaked, fading down: walls of light, waves on the ground', {'top': [.88, 1], 'bottom': [0, .02], 'v_w': [.24, .45], 'streak': [.05, .19], 'seam': [0, 1.2]}, U),
-    'strip_flame': _s([128, 64], 'mask', 'flames licking down from a solid top row: fire walls and burning rings', {'top': [.88, 1], 'bottom': [0, .02], 'v_w': [.24, .55], 'streak': [.05, .35], 'seam': [0, 1.2]}, U),
+    'strip': _s(64, 'mask', 'bright near the top row (feathered over the first eighth), streaked, fading down: walls of light, waves on the ground', {'top': [0, .20], 'bottom': [0, .02], 'v_w': [.24, .45], 'streak': [.05, .19], 'seam': [0, 1.2]}, U),
+    'strip_flame': _s([128, 64], 'mask', 'flames licking down from a feathered top: fire walls and burning rings', {'top': [0, .20], 'bottom': [0, .02], 'v_w': [.20, .55], 'streak': [.05, .40], 'seam': [0, 1.2]}, U),
     'shafts': _s([256, 128], 'mask', 'light shafts of uneven width, fading down', {'top': [.55, .66], 'bottom': [0, .02], 'columns': [9, 24], 'streak': [.50, .77], 'seam': [0, 1.2]}, U, big=True),
     'beam': _s([256, 128], 'mask', 'light shafts fading at both ends: hanging in the air', {'top': [0, .02], 'bottom': [0, .02], 'columns': [6, 24], 'v_w': [.60, .81], 'streak': [.50, .77], 'seam': [0, 1.2]}, U, big=True),
     'band': _s(64, 'mask', 'a soft line along u: beams, rays, plain ribbons', {'v_w': [.44, .74], 'top': [0, .02], 'bottom': [0, .02], 'streak': [0, .10], 'seam': [0, 1.2]}, U),
     'trail': _s([128, 64], 'mask', 'a blade or arrow trail: streaked fingers fading to the tail', {'u50': [.48, .64], 'left': [0, .08], 'right': [.80, 1], 'top': [0, .02], 'bottom': [0, .02]}),
     'bolt': _s([256, 64], 'mask', 'a lightning strand with side forks, glow and all: along a beam', {'v_w': [.025, .36], 'fill': [.11, .50], 'soft': [.73, .99], 'streak': [.10, .41], 'top': [0, .02], 'bottom': [0, .035], 'seam': [0, 1.5]}, U, big=True),
+    'lava': _s(128, 'mask', 'boiling crust in hard patches of three values: the skin of a fireball (kind shell)', {'shade': [.45, .80], 'seam': [0, 1.5], 'seam_v': [0, 1.5]}, (True, True)),
     'web': _s(128, 'mask', 'a net of bright veins: shields, charged skin, light under water', {'fill': [.45, .90], 'soft': [.70, 1], 'grain': [.07, .265], 'seam': [0, 1.5], 'seam_v': [0, 1.5]}, (True, True)),
     'rune_ring': _s(256, 'mask', "two thin rings with twelve of the plugin's own abstract marks between: magic circles", {'ring': [.64, .98], 'ring_w': [.01, .15], 'hollow': [0, .05], 'soft': [.67, 1], 'edge': E0, 'uneven': [.15, .76], 'fill': [.14, .46]}, big=True),
 }
@@ -142,8 +147,8 @@ def _drawn(w, h, k, draw, blur=0):
 
 # ------------------------------------------------------------------ the shapes: f(w, h, R) -> alpha, or (alpha, shade)
 def _star(w, h, R):
-    rays = [(math.cos(a), math.sin(a), L * (0.93 + 0.12 * R.random()), W, k) for i in range(8) for a in [i * TAU / 8] for L, W, k in [(0.95, 0.07, 0.75) if i % 2 == 0 else (0.62, 0.06, 0.45)]]
-    return [1 - (1 - 0.95 * _clip(1 - r / 0.88) ** 3.1) * (1 - _rays(rays, x, y)) for x, y, r, a in _grid(w, h)]
+    rays = [(math.cos(a), math.sin(a), L * (0.93 + 0.12 * R.random()), W, k) for i in range(8) for a in [i * TAU / 8] for L, W, k in [(0.98, 0.085, 0.8) if i % 2 == 0 else (0.70, 0.075, 0.5)]]
+    return [1 - (1 - 0.97 * _clip(1 - r / 0.92) ** 2.5) * (1 - _rays(rays, x, y)) for x, y, r, a in _grid(w, h)]
 
 
 def _glow(w, h, R):
@@ -222,7 +227,7 @@ def _arc(w, h, R):
         T = 0.54 * (1 - s * s) ** 0.8 * (0.88 + 0.12 * s) + 0.01; q = d / T
         if q >= 1: out.append(0.0); continue
         f = n[min(127, int(_clip(q) * 128)) * 8 + min(7, int((s + 1) * 4))]
-        out.append(_step(-0.022, 0.022, d) * (1 - max(0.0, q)) ** 1.15 * _clip(0.66 + 0.8 * f * (0.3 + q)) * (1 - abs(s)) ** 0.35 * (0.85 + 0.15 * s))
+        out.append(_step(-0.022, 0.022, d) * (1 - max(0.0, q)) ** 1.15 * _clip(0.86 + 0.8 * f * (0.3 + q)) * (1 - abs(s)) ** 0.35 * (0.85 + 0.15 * s))
     return out
 
 
@@ -262,7 +267,7 @@ def _licks(R, n, reach, tall, wide):
     return out
 
 
-def _fire(licks, x, t, phase, m, wrap=0):
+def _fire(licks, x, t, phase, m, wrap=0, foot=0.45):
     """(cover, heat) at x, t up from the roots; m: a noise that rises with phase. Each tongue is an S that waves, tapers and grows and
     shrinks once a loop; they join like light, so roots merge and tips part"""
     dark = 1.0; heat = 0.0; x += 0.30 * t ** 0.8 * (m - 0.5)
@@ -271,7 +276,7 @@ def _fire(licks, x, t, phase, m, wrap=0):
         if q >= 1: continue
         d = x - x0 - lean * q * q - 0.13 * q * math.sin(TAU * (phase + ph - 0.75 * q))
         if wrap: d = (d + wrap / 2) % wrap - wrap / 2
-        d = abs(d) / (W * (1 - q) ** 0.62 * min(1.0, 0.45 + 2.2 * q) + 1e-4)
+        d = abs(d) / (W * (1 - q) ** 0.62 * min(1.0, foot + 2.2 * q) + 1e-4)
         if d < 1: k = _step(1, 0.25, d) * (1 - q) ** 0.35; dark *= 1 - 0.93 * k; heat += k * (1 - 0.6 * q)
     return 1 - dark, heat
 
@@ -283,7 +288,7 @@ def _lick(w, h, n, licks, phase):
         t = (0.92 - y) / 1.84
         if not 0 < t < 1: A.append(0.0); S.append(0.0); continue
         u = (x + 1) * (N - 1.01) / 2; i = int(u); u -= i; v = (0.9 * t - phase) % 1 * N; j = int(v); v -= j; j %= N; g = (j + 1) % N * N + i; j = j * N + i; m = (n[j] * (1 - u) + n[j + 1] * u) * (1 - v) + (n[g] * (1 - u) + n[g + 1] * u) * v
-        k, heat = _fire(licks, x, t, phase, m); A.append(k * _step(-0.02, 0.16, t) * (0.80 + 0.30 * m) * _step(1, 0.86, t)); S.append(_clip(0.30 + 0.36 * heat + 0.7 * (m - 0.5) * (0.5 + 0.5 * t)))
+        f = 0.42 + 0.58 * _step(0.02, 0.36, t); k, heat = _fire(licks, x / f, t, phase, m, 0, 0.6); A.append(k * _step(0.05, 0.27, t) * (0.80 + 0.30 * m) * _step(1, 0.86, t)); S.append(_clip(0.30 + 0.36 * heat + 0.7 * (m - 0.5) * (0.5 + 0.5 * t)))
     return A, S
 
 
@@ -298,16 +303,37 @@ def _flames(w, h, R):
     return A, S
 
 
+def _lobes(R, n, reach, size, flat=1.0):
+    """a billow: n soft balls round the middle, none on it, [(x, y, 1 / radius, strength)]. A cloud is lumps, not a disc with noise on it"""
+    out = []
+    for k in range(n): a = (k + 0.8 * R.random()) * TAU / n; q = reach * (0.55 + 0.45 * R.random()); out.append((q * math.cos(a), flat * q * math.sin(a), 1 / (size * (0.75 + 0.5 * R.random())), 0.62 + 0.38 * R.random()))
+    return out
+
+
+def _billow(L, x, y):
+    dark = 1.0
+    for p, q, i, k in L:
+        d = ((x - p) ** 2 + (y - q) ** 2) * i * i
+        if d < 1: dark *= 1 - k * (1 - d) ** 1.5
+    return 1 - dark
+
+
 def _mist(w, h, R, torn=0.0):
-    wb, n, f = _wob(R, (1, 2, 3, 5), 0.31), _noise(R, w, h, 3, 3, 4, 0.55), _noise(R, w, h, 5, 4, 3, 0.6)
-    return [_key([(0, .84), (.30, .76), (.58, .42), (.80, .17), (1.0, .03), (1.12, 0), (3, 0)], r * (1 + wb(a)) + 0.55 * (m - 0.5)) * _step(1, 0.80, r) * _clip((1 - torn) * (0.30 + 1.30 * m) + torn * (0.25 + 1.0 * _ridge(p) * (0.5 + m))) for (x, y, r, a), m, p in zip(_grid(w, h), n, f)]
+    L, n, f = _lobes(R, 5, 0.58, 0.68, 0.68), _noise(R, w, h, 3, 3, 4, 0.55), _noise(R, w, h, 5, 4, 3, 0.6); L = [(p, q, i, 0.72 * k) for p, q, i, k in L]
+    return [0.97 * _billow(L, x + 0.16 * (m - 0.5), y + 0.16 * (p - 0.5)) * _step(1, 0.74, r) * _clip((1 - torn) * (0.62 + 0.76 * m) + torn * (0.42 + 0.9 * _ridge(p) * (0.4 + m))) for (x, y, r, a), m, p in zip(_grid(w, h), n, f)]
+
+
+def _dust(w, h, R):
+    """even and pale: many of them make a haze, and no one of them shows"""
+    L, n, f = _lobes(R, 7, 0.42, 0.60, 0.85), _noise(R, w, h, 4, 4, 3, 0.5), _noise(R, w, h, 5, 5, 3, 0.6)
+    return [0.62 * _clip(1.15 * _billow(L, x, y)) ** 0.8 * _step(1, 0.72, r) * (0.72 + 0.56 * m) for (x, y, r, a), m in zip(_grid(w, h), n)], [_clip(0.86 + 0.34 * (p - 0.5)) for p in f]
 
 
 def _smoke(w, h, R, thin=0.0):
-    wb, n, f = _wob(R, (2, 3, 4, 5), 0.07 + 0.05 * thin), _noise(R, w, h, 4, 4, 3, 0.55), _noise(R, w, h, 4, 4, 4, 0.6); ox, oy = thin * 0.16 * (R.random() - .5), thin * 0.16 * (R.random() - .5); A, S = [], []
+    L, n, f = _lobes(R, 6, 0.46, 0.68), _noise(R, w, h, 4, 4, 3, 0.55), _noise(R, w, h, 4, 4, 4, 0.6); A, S = [], []
     for (x, y, r, a), m, p in zip(_grid(w, h), n, f):
-        t = math.hypot(x - ox, y - oy) * (1 + wb(a)) + 0.26 * (m - 0.5)
-        A.append(_key([(0, .95), (.30, .86), (.55, .60), (.78, .30), (.97, .06), (1.08, 0), (2, 0)], t) * _clip(1 - 0.35 * thin + 0.5 * (m - 0.5) * (1 + thin)) * _step(1.02, 0.86, r)); S.append(_clip(0.64 + 0.55 * (p - 0.5) + 0.28 * (m - 0.5) + 0.14 * (_ridge(p) - 0.5)))
+        b = _billow(L, x + 0.10 * (m - 0.5), y + 0.10 * (p - 0.5)); A.append(0.96 * b ** 0.9 * _clip(0.90 - 0.22 * thin + 0.40 * (m - 0.5) * (1 + 0.5 * thin)) * _step(1.02, 0.82, r))
+        S.append(_clip(0.79 + 0.40 * (p - 0.5) + 0.22 * (m - 0.5) + 0.14 * (_ridge(p) - 0.5) + 0.16 * (b - 0.5) - 0.10 * y))
     return A, S
 
 
@@ -361,8 +387,8 @@ def _splat(w, h, R):
 def _scorch(w, h, R):
     W, H = 256, 16; st, wb = _noise(R, W, H, 24, 1, 3, 0.65, U), _wob(R, (2, 3, 5), 0.09); n, f = _noise(R, w, h, 5, 5, 4, 0.6), _noise(R, w, h, 9, 9, 3, 0.7); A, S = [], []
     for (x, y, r, a), m, p in zip(_grid(w, h), n, f):
-        s = st[min(H - 1, int(r * H)) * W + int((a / TAU + 1) * W) % W]; t = r * (1 + wb(a)) + 0.42 * (s - 0.5) * _step(0.25, 0.8, r) + 0.18 * (m - 0.5)
-        A.append(_step(0.97, 0.42, t) * _clip(0.62 + 0.6 * m) * _step(1, 0.88, r)); S.append(_clip(0.34 + 0.50 * (p - 0.5) + 0.45 * _step(0.45, 0.95, t)))
+        s = st[min(H - 1, int(r * H)) * W + int((a / TAU + 1) * W) % W]; t = r * (1 + wb(a)) + 0.20 * (s - 0.5) * _step(0.25, 0.8, r) + 0.42 * (m - 0.5)
+        A.append(_step(1.0, 0.44, t) * _clip(0.62 + 0.6 * m) * _step(1, 0.88, r)); S.append(_clip(0.34 + 0.50 * (p - 0.5) + 0.45 * _step(0.45, 0.95, t)))
     return A, S
 
 
@@ -382,14 +408,20 @@ def _strokes(d, L, sx, sy, ox, oy, k):
 
 def _cracks(w, h, R):
     L = []
-    for i in range(7): _walk(R, 0, 0, (i + 0.7 * R.random()) * TAU / 7, 1.05 + 0.25 * R.random(), 0.038, 1.0, 0.40, L)
+    def split(x, y, a, L0, W, depth):                                           # straight runs that turn at sharp corners, as stone breaks: a curve reads as a root
+        n = 2 + int(3 * R.random()); turn = R.choice((-1, 1))
+        for i in range(n):
+            s = L0 / n * (0.6 + 0.8 * R.random()); X, Y = x + s * math.cos(a), y + s * math.sin(a); L.append((x, y, X, Y, W * (1 - 0.8 * i / n))); x, y = X, Y
+            if depth < 2 and R.random() < 0.75: split(x, y, a + turn * (0.7 + 0.5 * R.random()), L0 * 0.45 * (1.1 - i / n), W * 0.55, depth + 1)
+            a -= turn * (0.25 + 0.45 * R.random()); turn = -turn
+    for i in range(6): split(0, 0, (i + 0.7 * R.random()) * TAU / 6, 0.75 + 0.35 * R.random(), 0.045, 0)
     draw = lambda d, W, H: _strokes(d, L, W / 2, H / 2, W / 2, H / 2, W / 2); fine, soft = _drawn(w, h, 4, draw), _drawn(w, h, 4, draw, 2.2); n = _noise(R, w, h, 8, 8, 2)
     A = [_clip(max(p * (0.75 + 0.4 * m), 0.55 * q)) * _step(1.0, 0.78, r) for p, q, m, (_, _, r, _) in zip(fine, soft, n, _grid(w, h))]; return A, [_clip(0.30 + 0.6 * (1 - p) * m) for p, m in zip(fine, n)]
 
 
 def _strip(w, h, R):
     long, st, fine = _noise(R, w, 4, 9, 1, 3, 0.7, U), _noise(R, w, h, 14, 2, 2, 0.6, U), _noise(R, w, h, 21, 6, 1, 0.6, U); K = [(0, 1), (.06, .985), (.16, .92), (.27, .74), (.37, .55), (.5, .40), (.66, .27), (.8, .13), (.92, .02), (1, 0), (3, 0)]
-    return [_key(K, v * (0.74 + 0.62 * long[i])) * (1 - (0.18 + 0.75 * v) * min(1.0, 6 * v) * (1 - st[j * w + i]) * (0.6 + 0.9 * fine[j * w + i])) * _step(1, 0.80, v) for j in range(h) for v in [(j + 0.5) / h] for i in range(w)]
+    return [_key(K, v * (0.74 + 0.62 * long[i])) * (1 - (0.18 + 0.75 * v) * min(1.0, 6 * v) * (1 - st[j * w + i]) * (0.6 + 0.9 * fine[j * w + i])) * _step(1, 0.80, v) * _step(-0.01, 0.13, v) for j in range(h) for v in [(j + 0.5) / h] for i in range(w)]
 
 
 def _strip_flame(w, h, R):
@@ -398,7 +430,7 @@ def _strip_flame(w, h, R):
     out = []
     for j in range(h):
         v = (j + 0.5) / h
-        for i in range(w): m = n[j * w + i]; k = _fire(L, (i + 0.5) * 4.0 / w, v, 0.0, m, 4.0)[0]; out.append(max(k * (0.85 + 0.3 * m) * (1 - 0.35 * v), _step(0.42, 0.04, v + 0.25 * (m - 0.5) * min(1, 9 * v))) * _step(1, 0.88, v))
+        for i in range(w): m = n[j * w + i]; k = _fire(L, (i + 0.5) * 4.0 / w, v, 0.0, m, 4.0)[0]; out.append(max(k * (0.85 + 0.3 * m) * (1 - 0.35 * v), _step(0.42, 0.04, v + 0.25 * (m - 0.5) * min(1, 9 * v))) * _step(1, 0.88, v) * _step(-0.01, 0.14, v + 0.05 * (m - 0.5)))
     return out
 
 
@@ -440,20 +472,63 @@ def _trail(w, h, R):
 
 
 def _bolt(w, h, R):
-    n = 32; P = [0.0] * (n + 1); step = n; amp = 1.05                                  # midpoint displacement between equal ends, so it wraps
+    n = 32; P = [0.0] * (n + 1); step = n; amp = 1.9                                   # midpoint displacement between equal ends, so it wraps
     while step > 1:
         for i in range(step // 2, n, step): P[i] = (P[i - step // 2] + P[i + step // 2]) / 2 + amp * (R.random() - 0.5)
         step //= 2; amp *= 0.62
-    mean = sum(P) / len(P); P = [max(-0.55, min(0.55, p - mean)) for p in P]; xs = [i * 8.0 / n + (0.13 * (R.random() - 0.5) if 0 < i < n else 0) for i in range(n + 1)]; main, side = [], []
-    for i in range(n): main.append((xs[i], P[i], xs[i + 1], P[i + 1], 0.055 + 0.045 * R.random()))
-    for i in (2, 7, 11, 16, 21, 27): i += R.randrange(3); _walk(R, xs[i], P[i], R.choice((-1, 1)) * (0.45 + 0.5 * R.random()), 0.9 + 0.8 * R.random(), 0.036, 1.7, 0.22, side, 1)
+    mean = sum(P) / len(P); P = [max(-0.66, min(0.66, p - mean)) for p in P]; xs = [i * 8.0 / n + (0.13 * (R.random() - 0.5) if 0 < i < n else 0) for i in range(n + 1)]; main, side = [], []
+    for i in range(n): main.append((xs[i], P[i], xs[i + 1], P[i + 1], 0.040 + 0.035 * R.random()))
+    for i in (3, 10, 18, 25): i += R.randrange(3); _walk(R, xs[i], P[i], R.choice((-1, 1)) * (0.45 + 0.5 * R.random()), 0.9 + 0.8 * R.random(), 0.036, 1.7, 0.22, side, 1)
     def draw(L, k): return lambda d, W, H: [_strokes(d, [(a, max(-.7, min(.7, b)), c, max(-.7, min(.7, e)), g) for a, b, c, e, g in L], W / 10.0, H / 2, (o * 0.8 + 0.1) * W, H / 2, H / 2 * k) for o in (-1, 0, 1)]
     m = w // 8                                                                  # drawn an eighth wider at both ends, so the glow's blur wraps too
     def cut(L, k, blur): big = _drawn(w + 2 * m, h, 4, draw(L, k), blur); return [p for j in range(h) for p in big[j * (w + 2 * m) + m:j * (w + 2 * m) + m + w]]
     core, near, far, fork = cut(main, 1, 0.35), cut(main, 1.3, 2.0), cut(main + side, 2.0, 5.0), cut(side, 1, 0.45)
-    out = [_clip(1 - (1 - p) * (1 - 0.75 * q) * (1 - 0.65 * s) * (1 - 0.70 * f)) for p, q, s, f in zip(core, near, far, fork)]
+    out = [_clip(1 - (1 - p) * (1 - 0.60 * q) * (1 - 0.42 * s) * (1 - 0.70 * f)) for p, q, s, f in zip(core, near, far, fork)]
     k = min(range(w), key=lambda i: sum(abs(p - q) for p, q in zip(out[i::w], out[(i - 1) % w::w])))       # the image starts where the strand runs level: the wrap is unseen
     return [out[j * w + (i + k) % w] for j in range(h) for i in range(w)]
+
+
+def _needles(w, h, R):
+    N = 512; wide = [[] for _ in range(N)]                                      # which rays lie near each angle
+    for k in range(34):
+        a = (k + 0.9 * (R.random() - 0.5)) / 34.0; L = 0.52 + 0.42 * R.random() ** 0.7; s = 0.0035 + 0.0075 * R.random() ** 1.5; q = 0.45 + 0.55 * R.random()
+        for i in range(int((a - 4 * s) * N), int((a + 4 * s) * N) + 1): wide[i % N].append((a, L, s, q))
+    out = []
+    for x, y, r, a in _grid(w, h):
+        u = (a / TAU + 1) % 1; dark = 1 - 0.96 * math.exp(-(r / 0.17) ** 1.3)
+        for p, L, s, q in wide[int(u * N) % N]:
+            if r < L: d = ((u - p + 0.5) % 1 - 0.5) / s; dark *= 1 - q * (1 - r / L) ** 0.8 * math.exp(-d * d) * min(1.0, 4 * r)
+        out.append(1 - dark)
+    return out
+
+
+def _wave(w, h, R):
+    W, H = 256, 16; st, big = _noise(R, W, H, 40, 1, 2, 0.8, U), _noise(R, W, 4, 7, 1, 3, 0.6, U); n = _noise(R, w, h, 5, 5, 3, 0.6); out = []
+    for (x, y, r, a), m in zip(_grid(w, h), n):
+        if not 0.2 < r < 1: out.append(0.0); continue
+        i = int((a / TAU + 1) * W) % W; s = st[min(H - 1, int(r * H)) * W + i]; ro = 0.90 + 0.10 * (big[i] - 0.5) + 0.05 * (s - 0.5)
+        out.append(0.92 * _step(ro + 0.03, ro - 0.13, r) * _step(0.24 + 0.16 * (big[i] - 0.5), 0.80, r) ** 0.8 * _clip(0.42 + 0.62 * s + 0.55 * (m - 0.5)))
+    return out
+
+
+def _lava(w, h, R):
+    """boiling crust: hard patches in three values, dark skin, glowing cracks, white-hot veins. Alpha is whole: the shape is the ball's"""
+    T = (True, True); N = w; a, b, c, e = (_noise(R, w, h, k, k, o, g, T) for k, o, g in ((3, 3, 0.5), (3, 3, 0.5), (5, 3, 0.5), (7, 3, 0.6))); S = []
+    for j in range(h):
+        for i in range(w):
+            k = j * w + i; q = (j + int(26 * (b[k] - 0.5))) % h * w + (i + int(34 * (a[k] - 0.5))) % w; v = _ridge(c[q]) + 0.35 * (e[q] - 0.5)     # folded noise, bent by more noise
+            S.append(0.10 + 0.14 * e[k] + 0.26 * _step(0.46, 0.60, v) + 0.24 * _step(0.68, 0.80, v) + 0.32 * _step(0.86, 1.0, v))
+    return [1.0] * (w * h), S
+
+
+def _teardrop(w, h, R):
+    n, f = _noise(R, w, h, 3, 5, 3, 0.6), _noise(R, w, h, 4, 7, 3, 0.6); A, S = [], []
+    for (x, y, r, a), m, p in zip(_grid(w, h), n, f):
+        t = (0.90 - y) / 1.80                                                   # 0 the foot, 1 the tip
+        if not 0 < t < 1: A.append(0.0); S.append(0.0); continue
+        W = 0.80 * math.sin(math.pi * t ** 0.62) ** 0.9 * (1 - 0.45 * t) + 0.02; d = abs(x + 0.10 * math.sin(4 * t) * t + 0.22 * (m - 0.5) * t) / W
+        A.append(0.97 * _step(1.05, 0.10, d) * _step(0, 0.22, t) * _step(1, 0.72, t)); S.append(_clip(0.34 + 0.55 * _clip(1 - d) * (1 - 0.5 * t) + 0.7 * (p - 0.5)))
+    return A, S
 
 
 def _web(w, h, R):
@@ -501,7 +576,7 @@ def _rune_ring(w, h, R):
 MAKE = {'spark_star': _star, 'glow': _glow, 'halo': _halo, 'dot': _dot, 'cross': _cross, 'crystal6': _crystal, 'ring': _ring, 'ring_burst': _burst, 'ring_dots': _ring_dots, 'streak': _streak, 'arc': _arc,
         'swirl': _swirl, 'specks': _specks, 'flame': _flame, 'tongue': _tongue, 'flame_sheet': _flames, 'mist': _mist, 'mist_2': lambda w, h, R: _mist(w, h, R, 0.75), 'smoke': _smoke,
         'smoke_2': _smoke, 'smoke_3': lambda w, h, R: _smoke(w, h, R, 0.8), 'fleck': _fleck, 'leaf': _leaf, 'petal': _petal, 'drop': _drop, 'splat': _splat, 'scorch': _scorch, 'cracks': _cracks,
-        'strip': _strip, 'strip_flame': _strip_flame, 'shafts': _shafts, 'beam': _beam, 'band': _band, 'trail': _trail, 'bolt': _bolt, 'web': _web, 'rune_ring': _rune_ring}
+        'strip': _strip, 'strip_flame': _strip_flame, 'shafts': _shafts, 'beam': _beam, 'band': _band, 'trail': _trail, 'bolt': _bolt, 'rays': _needles, 'wave': _wave, 'lava': _lava, 'dust': _dust, 'teardrop': _teardrop, 'web': _web, 'rune_ring': _rune_ring}
 
 
 def make(id, size=None, seed=0):

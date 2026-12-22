@@ -1,0 +1,10 @@
+{
+ "about": "A ring of soft puffs round a body or on the ground: auras, casting circles.",
+ "set": {"texture": "glow", "blend": "add", "life_s": [0.9, 1.6], "size_m": [0.45, 0.8], "size_curve": [[0, 0.6], [0.3, 1], [1, 1.1]], "alpha": [0.15, 0.35], "alpha_curve": [[0, 0], [0.25, 1], [0.6, 0.8], [1, 0]], "shape": {"kind": "ring", "r": [0.75, 1.05], "h": [0, 0.15], "jitter_m": 0.1}, "orbit_rads": [0.4, 0.9], "follow": {"pos": true}, "emit": {"rate": 40}},
+ "ranges": {"life_s": [0.4, 3], "size_m": [0.2, 1.4], "speed_ms": [0, 2], "rate": [5, 150], "burst": [8, 120]},
+ "rules": [
+  "30 to 70 alive, uneven, turning slowly: a ring you could count, not a drawn line. Two neighbouring hues (colour and colour_2).",
+  "In place of an emblem on the ground. At most one crisp drawn figure (a rune, a snowflake) an effect, and puffs lie on it."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

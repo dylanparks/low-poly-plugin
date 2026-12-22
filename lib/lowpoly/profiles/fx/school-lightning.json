@@ -1,0 +1,9 @@
+{
+ "about": "Lightning magic.",
+ "ranges": {"live_peak": [40, 250], "light_peak_m2": [0.5, 10], "coverage_peak": [0.02, 0.4], "saturation": [0.18, 0.55], "white_share": [0, 0.2], "hue_deg": [236, 280], "soft_energy": [0.25, 0.8], "decay_s": [0.12, 1.4]},
+ "rules": [
+  "White hairline cores, violet to blue-violet rims.",
+  "The hardest family: crisp strips, one soft glow at each hit."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

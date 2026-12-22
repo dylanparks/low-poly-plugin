@@ -1,0 +1,11 @@
+{
+ "about": "A boiling ball of fire crust: the body of an explosion.",
+ "set": {"primitive": "sphere", "texture": "lava", "blend": "alpha", "life_s": [1.5, 2.6], "size_m": [2.2, 4], "size_curve": [[0, 0.3], [0.1, 0.72], [0.3, 0.9], [1, 1.05]], "alpha": 1, "alpha_curve": [[0, 0], [0.03, 1], [0.55, 1], [1, 0]], "colour": [[0, [1.7, 1.15, 0.25]], [0.18, [1.6, 0.62, 0.1]], [0.45, [1.15, 0.24, 0.06]], [1, [0.32, 0.09, 0.05]]], "emit": {"burst": 4, "stagger_s": 0.03}, "shape": {"kind": "sphere", "r": [0.5, 1.1], "upper": true}, "uv_scroll": [0.05, 0.03], "uv_repeat": [2, 1], "angle": [0, 6.2832], "spin_rads": [-0.25, 0.25]},
+ "ranges": {"life_s": [0.6, 5], "size_m": [0.8, 8], "speed_ms": [0, 4], "burst": [1, 8]},
+ "rules": [
+  "1 to 6 balls that overlap into one lumpy mass, 2 m across at once and 4 to 6 m by the end: fast, then slow.",
+  "Yellow, red, dark brown; it goes by turning see-through, never by shrinking.",
+  "The one hard thing in a blast. Give it arms of fire (emit.from a thrown layer), a flash before it and dark puffs along the ground."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

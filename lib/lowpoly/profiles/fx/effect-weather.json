@@ -1,6 +1,6 @@
 {
  "about": "Rain, snow, blown sand, leaves over an area.",
- "ranges": {"layers": [1, 5], "live_peak": [20, 800]},
+ "ranges": {"layers": [1, 5], "live_peak": [10, 900], "coverage_peak": [0.004, 0.63]},
  "rules": [
   "A box over the camera; density is the only dial."
  ],

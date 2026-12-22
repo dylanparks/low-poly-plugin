@@ -37,9 +37,10 @@ class Textures:
         try: return fx_textures.make(id)
         except KeyError: raise fx.FxError('no texture %r (in %s, or: %s)' % (id, self.folder or 'no folder', ', '.join(fx_textures.SPRITES)))
 
-    def get(self, id, blend, frame=None, sheet=None):
-        """(colour image L or RGB, mask L or None): what the blend adds or lays down, as mip chains"""
-        key = (id, blend, frame if sheet else None)
+    def get(self, id, blend, frame=None, sheet=None, rim=False):
+        """(colour image L or RGB, mask L or None): what the blend adds or lays down, as mip chains. rim: the colour image is RGB, the share of the texel
+        that takes the layer's colour in red and the share that takes its rim in green (contract 15), which _tinted mixes"""
+        rim = rim and id is not None; key = (id, blend, frame if sheet else None, rim)
         if key in self.got: return self.got[key]
         if id is None: im = Image.new('RGBA', (4, 4), (255, 255, 255, 255))
         else: im = self.image(id)
@@ -47,9 +48,14 @@ class Textures:
             c, r = sheet; w, h = im.width // c, im.height // r; x, y = frame % c * w, frame // c * h; im = im.crop((x, y, x + w, y + h))
         R, G, B, A = im.split(); grey = all(d.getextrema()[1] <= 3 for d in (ImageChops.difference(R, G), ImageChops.difference(G, B)))
         col = R if grey else Image.merge('RGB', (R, G, B))
-        if blend == 'add': col = ImageChops.multiply(R, A) if grey else Image.merge('RGB', [ImageChops.multiply(x, A) for x in (R, G, B)])
+        if blend == 'alpha' and grey and fx_textures.SPRITES.get(id, {}).get('class') == 'energy': col = Image.new('L', im.size, 255); R = A
+        elif blend == 'add': col = ImageChops.multiply(R, A) if grey else Image.merge('RGB', [ImageChops.multiply(x, A) for x in (R, G, B)])
+        if rim: core = R.point(CORE); col = col.convert('L'); col = Image.merge('RGB', (ImageChops.multiply(col, core), ImageChops.multiply(col, ImageChops.invert(core)), Image.new('L', im.size)))
         self.got[key] = got = (_mips(col), _mips(A) if blend == 'alpha' else None, id is None)
         return got
+
+
+CORE = [int(255 * s * s * (3 - 2 * s) + 0.5) for i in range(256) for s in [min(1.0, max(0.0, (i / 255.0 - 0.25) / 0.55))]]       # smoothstep(.25, .8): rim to core
 
 
 def _mips(im):
@@ -108,18 +114,18 @@ class _Paint:
     """one frame on every ground at once: each sprite is resampled once and blended on each"""
     def __init__(self, images): self.im = images; self.W, self.H = images[0].size
 
-    def lay(self, box, col, mask, tint, alpha, blend, flat=False):
-        """col: L or RGB image the size of box; add: dst + col * tint * alpha; alpha: lerp to col * tint by mask * alpha"""
+    def lay(self, box, col, mask, tint, alpha, blend, rim=None):
+        """rim: the second tint of a colour image made with one (Textures.get). col: L or RGB image the size of box; add: dst + col * tint * alpha; alpha: lerp to col * tint by mask * alpha"""
         if blend == 'alpha':
             m = mask.point([int(i * alpha + 0.5) for i in range(256)])
             if m.getextrema()[1] == 0: return
-            src = _tinted(col, tint)
+            src = _tinted(col, tint, rim)
             for im in self.im: im.paste(src, box, m)
             return
-        src = _tinted(col, _mul(tint, alpha))
+        src = _tinted(col, _mul(tint, alpha), rim and _mul(rim, alpha))
         for im in self.im: im.paste(ImageChops.add(im.crop(box), src), box)
 
-    def piece(self, quads, tex, tint, alpha, blend, tris=False):
+    def piece(self, quads, tex, tint, alpha, blend, tris=False, rim=None):
         """several quads of ONE surface as one layer (each pixel drawn once, so seams never add up). quads: (4 points, 4 uvs, strength). tris: the
         quads narrow by their shape (a cone, a ring, a tail), not by distance: drawn as the two triangles an engine draws. As one quad the warp
         would take the narrow end for the far end and stretch the image toward it"""
@@ -151,9 +157,9 @@ class _Paint:
                     if s is None: continue
                     if k < 0.999 and (out is M or not masks): s = s.point([int(i * k + .5) for i in range(256)] * len(s.getbands()))
                     out.paste(s, (qx0, qy0), poly)
-        self.lay((x0, y0, x1, y1), C, M, tint, alpha, blend)
+        self.lay((x0, y0, x1, y1), C, M, tint, alpha, blend, None if flat else rim)
 
-    def sprite(self, tex, x, y, w, h, ang, tint, alpha, blend):
+    def sprite(self, tex, x, y, w, h, ang, tint, alpha, blend, rim=None):
         """a camera-facing image w x h pixels, turned by ang (counter-clockwise on screen)"""
         a0 = 1.0
         if w < 1.6: a0 *= w / 1.6; w = 1.6
@@ -166,10 +172,11 @@ class _Paint:
             sx, sy = im.width / w, im.height / h        # screen offset -> image: turn back by ang, then scale
             return im.transform((x1 - x0, y1 - y0), Image.AFFINE, (c * sx, -s * sx, im.width / 2 + (c * (x0 - x) - s * (y0 - y)) * sx,
                                                                    s * sy, c * sy, im.height / 2 + (s * (x0 - x) + c * (y0 - y)) * sy), Image.BILINEAR)
-        self.lay((x0, y0, x1, y1), cut(cols[lv]), cut(masks[lv]) if masks else None, tint, alpha, blend)
+        self.lay((x0, y0, x1, y1), cut(cols[lv]), cut(masks[lv]) if masks else None, tint, alpha, blend, None if tex[2] else rim)
 
 
-def _tinted(col, tint):
+def _tinted(col, tint, rim=None):
+    if rim: return col.convert('RGB', (tint[0], rim[0], 0, 0, tint[1], rim[1], 0, 0, tint[2], rim[2], 0, 0))
     lut = [[min(255, int(i * c + 0.5)) for i in range(256)] for c in tint]
     return Image.merge('RGB', [col.point(l) for l in lut]) if col.mode == 'L' else col.point(lut[0] + lut[1] + lut[2])
 
@@ -246,22 +253,22 @@ def draw_item(P, cam, tex, it, half=None):
     prim, blend, tint, al = it['primitive'], it['blend'], it['colour'], it['alpha']
     if al <= 0.002 or prim == 'light': return
     if prim == 'mesh': return _mesh(P, cam, it)
-    T = tex.get(it['texture'], blend, it.get('frame'), it.get('sheet')); ou, ov = it.get('uv_offset', (0.0, 0.0)); pos = it['pos']
+    T = tex.get(it['texture'], blend, it.get('frame'), it.get('sheet'), bool(it.get('rim'))); rim = it.get('rim'); ou, ov = it.get('uv_offset', (0.0, 0.0)); pos = it['pos']
     if prim == 'sprite':
         w, h = it['size'], it['height']
         if w <= 0 or h <= 0: return
         if it['align'] == 'ground': return _flat(P, cam, T, pos, (0.0, 1.0, 0.0), w, h, it)
         x, y, z, s = cam.project(pos)
-        if it['align'] == 'camera': return P.sprite(T, x, y, w * s, h * s, it['angle'], tint, al, blend)
+        if it['align'] == 'camera': return P.sprite(T, x, y, w * s, h * s, it['angle'], tint, al, blend, rim)
         d = _norm(it['velocity'] if it['align'] == 'velocity' else it['axis']); a, b = cam.project(_sub(pos, _mul(d, h / 2))), cam.project(_add(pos, _mul(d, h / 2)))
         dx, dy = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dy); ang = math.atan2(dx, -dy) if l > 1e-6 else 0.0
-        return P.sprite(T, x, y, w * s, max(l, w * s * 0.5), -ang, tint, al, blend)
+        return P.sprite(T, x, y, w * s, max(l, w * s * 0.5), -ang, tint, al, blend, rim)
     if prim in ('disc', 'decal'):
         if it['size'] > 0: _flat(P, cam, T, pos if prim == 'disc' else (pos[0], pos[1] + 0.01, pos[2]), it['axis'] if prim == 'disc' else (0.0, 1.0, 0.0), it['size'], it['size'], it)
         return
     if prim in ('beam', 'ribbon'): return _strip(P, cam, T, it)
     e1, d, e2 = basis(it['axis']); n = it.get('segments', 14); ru, rv = it['uv_repeat']; ang = it['angle']; ou += 0.0
-    def rim(r, h, k): a = ang + TAU * k / n; return _add(_add(pos, _mul(d, h)), _add(_mul(e1, r * math.cos(a)), _mul(e2, r * math.sin(a))))
+    def at(r, h, k): a = ang + TAU * k / n; return _add(_add(pos, _mul(d, h)), _add(_mul(e1, r * math.cos(a)), _mul(e2, r * math.sin(a))))
     if prim == 'ring': rows = [(it['r_out'], 0.0, 0.0), (it['r_in'], 0.0, 1.0)]
     elif prim == 'tube': rows = [(it['r_bottom'], it['bottom'], 0.0), (it['r_top'], it['top'], 1.0)]
     else: rows = [(it['size'] / 2 * math.sin(math.pi * k / 8), it['size'] / 2 * math.cos(math.pi * k / 8), k / 8.0) for k in range(9)]
@@ -269,7 +276,7 @@ def draw_item(P, cam, tex, it, half=None):
     outward = prim == 'tube' and rows[0][1] <= rows[1][1]           # a rising tube's outside winds the other way from a sphere read pole down
     back, front = [], []
     for (ra, ha, va), (rb, hb, vb) in zip(rows, rows[1:]):
-        A = [cam.project(rim(ra, ha, k))[:2] for k in range(n + 1)]; B = [cam.project(rim(rb, hb, k))[:2] for k in range(n + 1)]
+        A = [cam.project(at(ra, ha, k))[:2] for k in range(n + 1)]; B = [cam.project(at(rb, hb, k))[:2] for k in range(n + 1)]
         if it['uv_flip']: va, vb = 1 - va, 1 - vb
         for k in range(n):
             q = (A[k], A[k + 1], B[k + 1], B[k]); u0, u1 = ru * k / n + ou, ru * (k + 1) / n + ou
@@ -277,14 +284,14 @@ def draw_item(P, cam, tex, it, half=None):
             if abs(f) > 0.02: (front if (f > 0) == outward else back).append((q, uv, 1.0))
     if prim == 'ring': back, front = [], back + front
     for name, qs in (('back', back), ('front', front)):
-        if qs and half in (None, name): P.piece(qs, T, tint, al, blend, True)
+        if qs and half in (None, name): P.piece(qs, T, tint, al, blend, True, rim)
 
 
 def _flat(P, cam, T, pos, axis, w, h, it):
     """an image lying in the plane of an axis"""
     e1, d, e2 = basis(axis); a = it['angle']; x = _add(_mul(e1, math.cos(a)), _mul(e2, math.sin(a))); y = _cross(x, d)
     c = [cam.project(_add(pos, _add(_mul(x, sx * w / 2), _mul(y, -sy * h / 2))))[:2] for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
-    ou, ov = it.get('uv_offset', (0.0, 0.0)); P.piece([(c, ((ou, ov), (1 + ou, ov), (1 + ou, 1 + ov), (ou, 1 + ov)), 1.0)], T, it['colour'], it['alpha'], it['blend'])
+    ou, ov = it.get('uv_offset', (0.0, 0.0)); P.piece([(c, ((ou, ov), (1 + ou, ov), (1 + ou, 1 + ov), (ou, 1 + ov)), 1.0)], T, it['colour'], it['alpha'], it['blend'], rim=it.get('rim'))
 
 
 def _strip(P, cam, T, it):
@@ -306,7 +313,7 @@ def _strip(P, cam, T, it):
     for i in range(n - 1):
         q = (L[i], L[i + 1], R[i + 1], R[i])
         if abs(_facing(q)) > 0.02: qs.append((q, ((us[i] + ou, ov), (us[i + 1] + ou, ov), (us[i + 1] + ou, 1 + ov), (us[i] + ou, 1 + ov)), (al[i] + al[i + 1]) / 2))
-    if qs: P.piece(qs, T, it['colour'], it['alpha'], it['blend'], True)
+    if qs: P.piece(qs, T, it['colour'], it['alpha'], it['blend'], True, it.get('rim'))
 
 
 def _mesh(P, cam, it):
@@ -322,9 +329,10 @@ def _mesh(P, cam, it):
     C = Image.new('RGB', (x1 - x0, y1 - y0)); A = Image.new('L', C.size); dc, da = ImageDraw.Draw(C), ImageDraw.Draw(A)
     for f in sorted(M['faces'], key=lambda f: -sum(S[i][2] for i in f)):
         n = _norm(_cross(_sub(V[f[1]], V[f[0]]), _sub(V[f[2]], V[f[0]])))
-        if _dot(n, _sub(cam.eye, V[f[0]])) <= 0: continue
-        k = 0.45 + 0.65 * max(0.0, _dot(n, SUN)); pl = [(S[i][0] - x0, S[i][1] - y0) for i in f]
-        dc.polygon(pl, fill=tuple(min(255, int(255 * c * k)) for c in it['colour'])); da.polygon(pl, fill=255)
+        see = _dot(n, _norm(_sub(cam.eye, V[f[0]])))
+        if see <= 0: continue
+        col = _lerp(it['colour'], it['rim'], 1 - see) if it.get('rim') else it['colour']; k = 0.45 + 0.65 * max(0.0, _dot(n, SUN)); pl = [(S[i][0] - x0, S[i][1] - y0) for i in f]
+        dc.polygon(pl, fill=tuple(min(255, int(255 * c * k)) for c in col)); da.polygon(pl, fill=255)
     if it['blend'] == 'alpha': P.lay((x0, y0, x1, y1), C, A, (1, 1, 1), it['alpha'], 'alpha')
     else: P.lay((x0, y0, x1, y1), C, None, (1, 1, 1), it['alpha'], 'add')
 
@@ -371,9 +379,10 @@ def render(sim, t, cam, tex, grounds=('dark', 'mid', 'light'), figure=True):
     figs = []                                           # the solid figures, far to near: (depth, how to draw it)
     if scene and figure:
         figs.append((cam.project(_add(at, (0, 1, 0)))[2], lambda: _figure(P, sim, cam, t, at, shade, glow)))
-        if _uses(sim.e, 'target', 'target_ground'):
-            g = sim.socket('target_ground', t)[0]
-            figs.append((cam.project(_add(g, (0, 1, 0)))[2], lambda: _capsules(P, cam, DUMMY, g, [tuple(int(.8 * c) for c in s) for s in shade], (0, 0, 0))))
+        for n in ('target', 'target_2', 'target_3'):
+            if not _uses(sim.e, n, n + '_ground'): continue
+            g = sim.socket(n + '_ground', t)[0]
+            figs.append((cam.project(_add(g, (0, 1, 0)))[2], lambda g=g: _capsules(P, cam, DUMMY, g, [tuple(int(.8 * c) for c in s) for s in shade], (0, 0, 0))))
         figs.sort(key=lambda f: -f[0])
     slot = lambda z: 1 + sum(1 for f in figs if z < f[0]); steps = []     # 0: on the ground, under everything; k: after k - 1 figures
     for i, it in enumerate(items):

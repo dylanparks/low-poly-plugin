@@ -1,6 +1,6 @@
 {
  "about": "Columns, puffs, gas.",
- "ranges": {"layers": [1, 5], "live_peak": [5, 250]},
+ "ranges": {"layers": [1, 5], "live_peak": [25, 200], "coverage_peak": [0.05, 0.7], "soft_energy": [0.88, 1], "overlap": [1.2, 10]},
  "rules": [
   "Slow and wide; 10 to 30 a second."
  ],

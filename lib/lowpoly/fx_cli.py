@@ -64,7 +64,7 @@ def check(path, out=None, textures=None, seed=0, model=None, clip=None):
         v = M.get(c['measure'])
         if v is None: results.append(dict(id=c['id'], stage='fx', status='n/a', value=None, note='nothing here to measure', ref=c.get('ref', ''))); continue
         lo, hi, status, why = judge(c, v, targets, {})
-        results.append(dict(id=c['id'], stage='fx', measure=c['measure'], value=v, min=lo, max=hi, level=c['level'], status=status, note=why or c.get('note', ''), ref=c.get('ref', '')))
+        results.append(dict(id=c['id'], stage='fx', measure=c['measure'], value=v, min=lo, max=hi, level=c['level'], status=status, note=(why or c.get('note', '')) + (' [worst: %s]' % full['worst'][c['measure']] if status != 'pass' and (full.get('worst') or {}).get(c['measure']) else ''), ref=c.get('ref', '')))
     counts = {k: sum(1 for r in results if r['status'] == k) for k in ('pass', 'fail', 'warn', 'skip', 'n/a')}
     r = dict(model=os.path.abspath(path), name=effect.get('name') if isinstance(effect, dict) else tag, spec={'family': effect.get('family')} if isinstance(effect, dict) else {}, stages=['fx'], counts=counts,
              passed=not counts['fail'], seconds=round(time.time() - t0, 1), measures=M, results=results, notes=notes, metrics=full)
@@ -92,7 +92,7 @@ def golden(E, seed=7, samples=10):
 def export(path, folder, textures=None):
     effect = fx.load(path); E, _ = fx.resolve(effect)
     from lowpoly import fx_render, fx_textures
-    T = fx_render.Textures(textures); os.makedirs(folder, exist_ok=True); made = []; ids = sorted({l['texture'] for l in E['layers'] if l['texture'] and l['primitive'] not in ('mesh', 'light')}); E['textures'] = {}
+    T = fx_render.Textures(textures); os.makedirs(folder, exist_ok=True); made = []; ids = sorted({t for l in E['layers'] for t in fx.sprites(l)}); E['textures'] = {}
     for i in ids:
         im = T.image(i); os.makedirs(os.path.join(folder, 'textures'), exist_ok=True); p = os.path.join(folder, 'textures', i + '.png'); im.save(p, optimize=True); made.append(p)
         sp = fx_textures.SPRITES.get(i, {}); E['textures'][i] = {'file': 'textures/%s.png' % i, 'size': list(im.size), 'class': sp.get('class', 'custom'), 'tiles': sp.get('tiles', [False, False])}

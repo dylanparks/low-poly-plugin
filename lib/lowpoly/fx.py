@@ -50,6 +50,9 @@ Numbers. IEEE doubles here; floats are enough for a port (match to 1e-3).
   Instances born at or after the stage's end (rate without for_s, repeat) or after a stop are never born.
   life L: range life_s; "hold": lives until its stage ends at E, then fades: it dies at E + fade_s[1], and u is 0.5 throughout.
   Alive while 0 <= t - birth < L.
+  "emit.from": "<layer>" makes the layer the child of an earlier one: a thrown lump's own trail. An instance born at b takes the parent's instance
+  number floor(rnd(CH.PARENT) * count) of those alive at b (in the order: window, then j; ribbons and the dead by a floor left out); with none
+  alive it is never born. Its anchor is where that instance was at b, and "inherit" reads that instance's velocity.
 4 Sockets. socket(name, t) -> (position, quaternion), given by the player: the figure's, or a mover (5). A layer's anchor is its
   socket's position at T, where T = t with follow.pos, else the instance's birth: static instances stay in the world,
   which is what leaves a trail. "bone:<name>" asks for a bone by name.
@@ -71,6 +74,7 @@ Numbers. IEEE doubles here; floats are enough for a port (match to 1e-3).
     line      the anchor becomes lerp(socket(T), socket "to"(T), s), s = a or (k + 0.5) / K with "even"; p = dir(b, c) * r1 * cbrt(a'),
               a' = rnd(CH.D); o = dir(b, c)
     box       p = ((a - 0.5) x, (b - 0.5) y, (c - 0.5) z) in world axes; o = dir(CH.D, CH.E)
+  "jitter_m": p += dir(CH.JIT, CH.JIT + 1) * jitter_m * cbrt(rnd(CH.JIT + 2)), so that a drawn figure does not look ruled.
   k = j, the index in its window; K = "steps", or the window's N. phase is added to f.
 8 Velocity: v0 = o * out + cone(d) * along + tangent * swirl + dir(CH.F, CH.G) * random, each speed a range; tangent = (-o.z, 0, o.x)
   normalised; cone(d) = d, or within cone_deg g of it: cos q = 1 - rnd(CH.H) (1 - cos g), f = 2 pi rnd(CH.I),
@@ -82,12 +86,16 @@ Numbers. IEEE doubles here; floats are enough for a port (match to 1e-3).
   between the apex (or the span's start) and the span's end; there "die" ends the instance; else v.y *= -bounce,
   v.x and v.z *= 1 - friction, and it goes on; a rebound under 0.25 m/s, or the 8th hit, is rest: it stays, and its spin stops.
 10 Placement: q = p(age), measured from the anchor; q *= radius_curve(u); q turned about d by orbit_rads * age; q += wander:
-  amp_m * (sin 2 pi (hz age + g) - sin 2 pi g) per axis, g = rnd(CH.WANDER + axis); with follow.rot q is turned by
+  amp_m * (sin 2 pi (hz age + g) - sin 2 pi g) per axis, g = rnd(CH.WANDER + axis), or with "shared" (a flame whose tongues lean as one)
+  amp_m * u * sin 2 pi (hz t + g) on x and z only, g = rnd(CH.WANDER + axis, i = 0); with follow.rot q is turned by
   R(t) R(birth)^-1 of the socket. position = anchor(T) + q; with "home", lerp(position, home socket(t), u^power).
   velocity (for align "velocity") = v of (9) turned the same way, plus orbit_rads d x q.
+  Mesh: its axis leans from d toward the shape's out direction o by lean_deg (a range, CH.LEAN; o without its part along d); not with follow.rot.
 11 Looks: size = size_m (range) * size_curve(u) (sprite: the quad's width, height = width * aspect; sphere, disc, decal, ring: the diameter;
-  mesh: the size of its unit box; beam, ribbon: the width). alpha = alpha (range) * alpha_curve(u) * fade, where fade = min(1, age / fade_s[0]) *
-  min(1, (life end - t) / fade_s[1]). colour = colour(u) * intensity * (1 - colour_jitter * rnd(CH.TINT)).
+  mesh: the size of its unit box; beam, ribbon: the width) * grow, grow = min(1, age / scale_s[0]) * min(1, (life end - t) / scale_s[1]). alpha = alpha (range) * alpha_curve(u) * fade, where fade = min(1, age / fade_s[0]) *
+  min(1, (life end - t) / fade_s[1]). colour = colour(u) * intensity * (1 - colour_jitter * rnd(CH.TINT)),
+  where with "colour_2" colour(u) is lerp(colour(u), colour_2(u), rnd(CH.HUE)). rim = rim(u) times the same intensity and jitter (15).
+  "textures": the image is number floor(rnd(CH.TEX) * count) of the list. A mesh turns by angle about a random axis when it spins, else about its own.
   pulse: value *= 1 - amount * (0.5 - 0.5 cos(2 pi age / period_s)), of alpha, size or both. flicker: alpha *= 1 - amount * noise, noise linear between
   rnd(CH.FLICKER, i = floor(x)) and the next, x = max(0, t) * hz. angle = angle (range) + spin_rads (range) * age (to rest).
   Flipbook frame = floor(age * fps + start) mod frames, start = floor(frames * rnd(CH.FRAME)) with "random_start"; fps 0: floor(u * frames).
@@ -105,7 +113,11 @@ Numbers. IEEE doubles here; floats are enough for a port (match to 1e-3).
     add      out = dst + T.rgb * C * T.a * a         glows, fire, magic (light)
     alpha    out = lerp(dst, T.rgb * C, T.a * a)      smoke, dust, debris (matter)
     add_hot  out = dst + T.rgb * C * a                flashes and bolts: T.a is ignored, so the sprite's RGB must fall to black
-  No texture: T = 1. Draw order: "order", then the layer's index; inside an alpha layer far to near. Depth test on, depth write off.
+  No texture: T = 1. An energy sprite (RGB = alpha: "class" in the exported textures) under alpha is drawn with T.rgb = 1: its shape, not its shading.
+  rim: C is not one colour but C(g) = lerp(rim, colour, smoothstep(0.25, 0.8, g)), g the texel's grey (T.r; T.a for an energy sprite under alpha):
+  the thin feather of each sprite takes the rim, its core the colour. So where one sprite lies the rim's hue shows, and only where many overlap does it
+  burn pale. A mesh's rim: C = lerp(colour, rim, 1 - |n . view|) per face, before its shading (0.45 + 0.65 max(0, n . sun)).
+  Draw order: "order", then the layer's index; inside an alpha layer far to near. Depth test on, depth write off.
   light: a point light of radius size_m / 2 at the position, colour C, strength a.
 ================================================================================================="""
 import difflib, json, math, os, sys
@@ -123,7 +135,7 @@ BLENDS = ('add', 'alpha', 'add_hot')
 ALIGNS = ('camera', 'velocity', 'axis', 'ground')
 SHAPES = ('point', 'sphere', 'ring', 'disc', 'cylinder', 'line', 'spiral', 'box')
 SOCKETS = ('origin', 'ground', 'chest', 'front', 'head', 'eye_l', 'eye_r', 'hand_l', 'hand_r', 'weapon_base', 'weapon_tip',
-           'foot_l', 'foot_r', 'light', 'target', 'target_ground')
+           'foot_l', 'foot_r', 'light', 'target', 'target_ground', 'target_2', 'target_2_ground', 'target_3', 'target_3_ground')
 
 
 class CH:
@@ -133,6 +145,8 @@ class CH:
     WANDER = 26          # 26, 27, 28
     FORCE = 32           # 32 + the force's index (at most 8)
     REPEAT, DELAY, FLICKER = 40, 41, 42
+    HUE, TEX, PARENT, LEAN = 43, 44, 45, 46
+    JIT = 47             # 47, 48, 49
 
 
 class FxError(Exception):
@@ -262,7 +276,7 @@ EFFECT = {
     'layers': ('list', None, 'the layers, drawn in this order (required)'),
     'textures': ('dict', {}, 'written by lp fx export: {id: {"file", "size", "class", "tiles"}}'),
     'meshes': ('dict', {}, 'written by lp fx export: the debris shapes used, {name: {"verts", "faces"}}'),
-    'preview': ('dict', {}, 'how lp fx render shows it: {"target": [x, y, z], "swing": [t0, t1], "move": [vx, vy, vz], "figure": false or [x, y, z] to stand it aside, "times": [...], "stop_s", "camera": {"yaw", "pitch", "width_m", "look_at"}}'),
+    'preview': ('dict', {}, 'how lp fx render shows it: {"target": [x, y, z], "target_2", "target_3", "swing": [t0, t1], "move": [vx, vy, vz], "figure": false or [x, y, z] to stand it aside, "times": [...], "stop_s", "camera": {"yaw", "pitch", "width_m", "look_at"}}'),
 }
 STAGE = {
     'name': ('str', None, 'the name layers use (required)'),
@@ -295,12 +309,14 @@ LAYER = {
     'desync': ('bool', True, 'false: not delayed by the effect\'s desync'),
     'emit': ({'burst': ('int', None, 'instances at once'), 'stagger_s': ('num', 0, 'burst: seconds between them'),
               'rate': ('num', None, 'or: instances per second'), 'for_s': ('num', None, 'rate: for this long (default: the stage)'),
-              'jitter': ('num', None, 'share of the spacing each birth is moved by (rate 1, burst 0)')}, {'burst': 1}, 'when instances are born'),
+              'jitter': ('num', None, 'share of the spacing each birth is moved by (rate 1, burst 0)'),
+              'from': ('str', None, 'the id of an earlier layer: born along ITS instances (fire streaming off thrown lumps)')}, {'burst': 1}, 'when instances are born'),
     'repeat': ({'every': ('range', None, 'seconds between windows; [a, b] varies'), 'count': ('int', 0, 'windows, 0 = as long as the stage')}, None, 'emit again and again'),
     'shape': ({'kind': (SHAPES, 'point', 'the spawn volume'), 'r': ('range', 0, 'radius [inner, outer]; one number = on that radius'),
                'h': ('range', 0, 'ring, spiral: height along the axis'), 'even': ('bool', False, 'evenly spaced, not random'),
                'steps': ('int', None, 'even, spiral: how many places (default: the window\'s count)'), 'phase': ('num', 0, 'ring, spiral: start angle'),
                'turns': ('num', 1, 'spiral'), 'arms': ('int', 1, 'spiral'), 'upper': ('bool', False, 'sphere: the upper half'),
+               'jitter_m': ('num', 0, 'each point moved by up to this: a ring or spiral that is not ruled'),
                'to': ('socket', None, 'line: its other end'), 'size': ('vec3', None, 'box: metres')}, {}, 'where instances are born'),
     'life_s': ('life', 1.0, 'range of seconds, or "hold": as long as the stage'),
     'velocity': ({'out': ('range', 0, 'm/s away from the shape\'s centre or axis (negative: inward)'), 'along': ('range', 0, 'm/s along the axis'),
@@ -314,24 +330,30 @@ LAYER = {
                'die': ('bool', False, 'ends on touching')}, None, 'ground contact (instances left in the world only)'),
     'orbit_rads': ('range', 0, 'carried round the axis, rad/s (auras about 3)'),
     'radius_curve': ('curve', 1, 'distance from the anchor over life: 1 to 0 gathers in'),
-    'wander': ({'amp_m': ('num', 0.05, 'how far'), 'hz': ('num', 0.5, 'how often')}, None, 'drifts about (embers, flies)'),
+    'wander': ({'amp_m': ('num', 0.05, 'how far'), 'hz': ('num', 0.5, 'how often'),
+                'shared': ('bool', False, 'the whole layer sways together, foot still: standing flames')}, None, 'drifts about (embers, flies)'),
     'home': ({'to': ('socket', None, 'where'), 'power': ('num', 2, 'over life, u^power')}, None, 'drawn to a socket by the end of its life'),
     'size_m': ('range', 0.3, 'metres (contract 11 says of what)'),
     'size_curve': ('curve', 1, 'times this over life'),
+    'scale_s': ('vec2', [0, 0], '[in, out] seconds it grows from and shrinks to nothing, on top (what is held: a portal, a spike)'),
     'aspect': ('num', 1, 'sprite: height over width'),
     'stretch_s': ('num', 0, 'align velocity: length grows by speed times this'),
     'align': (ALIGNS, 'camera', 'sprite: faces the camera; or its height lies along its velocity or the axis; or flat on the ground'),
     'angle': ('range', None, 'start angle (default: any for camera and ground sprites and meshes, else 0)'),
     'spin_rads': ('range', 0, 'turning, rad/s (mesh: about a random axis; ring, tube, sphere: about the axis)'),
+    'lean_deg': ('range', 0, 'mesh: tilted away from the shape\'s centre (a crown of spikes)'),
     'alpha': ('range', 1, 'strength'),
     'alpha_curve': ('curve', FADE, 'times this over life: born invisible, in by a tenth, out over the last third'),
     'fade_s': ('vec2', None, '[in, out] seconds, on top (hold: default [0.2, 0.5])'),
     'colour': ('colour', [1, 1, 1], '[r, g, b] or "#rrggbb", or keys over life [[u, colour], ...]'),
+    'colour_2': ('colour', None, 'each instance somewhere between colour and this, drawn at birth'),
+    'rim': ('colour', None, 'the colour of each sprite\'s feather, "colour" being its core: deeper and further along the hue. What keeps a dense layer coloured'),
     'colour_jitter': ('num', 0, 'each instance up to this much darker'),
     'intensity': ('num', 1, 'colour times this; over 1 burns toward white'),
     'pulse': ({'period_s': ('num', 1, 'seconds'), 'amount': ('num', 0.3, 'depth'), 'of': (('alpha', 'size', 'both'), 'alpha', 'what')}, None, 'breathes'),
     'flicker': ({'hz': ('num', 10, 'how fast'), 'amount': ('num', 0.15, 'depth')}, None, 'uneven light'),
     'texture': ('tex', 'auto', 'a sprite id (fx_textures.SPRITES), or null for a flat colour'),
+    'textures': ('list', [], 'several sprite ids, one drawn for each instance (smoke, smoke_2, smoke_3), in place of texture'),
     'flipbook': ({'cols': ('int', 1, ''), 'rows': ('int', 1, ''), 'frames': ('int', None, 'default cols x rows'),
                   'fps': ('num', 10, '0: once over life'), 'random_start': ('bool', False, '')}, None, 'the texture is a sheet of frames'),
     'uv_scroll': ('vec2', [0, 0], 'images per second, (u, v)'),
@@ -346,11 +368,12 @@ LAYER = {
     'beam': ({'to': ('socket', None, 'its far end'), 'points_per_m': ('num', 0, '0: straight'), 'jitter_m': ('num', 0, 'a bolt\'s crookedness'),
               'rejitter_s': ('num', 0.06, 'a new shape this often'), 'repeat_m': ('num', 0, 'image length, 0: stretched once')}, {}, 'a strip between two sockets'),
     'ribbon': ({'trail_s': ('num', 0.25, 'how long a trail'), 'points': ('int', 12, ''), 'to': ('socket', None, 'the blade\'s other end'),
-                'width_curve': ('curve', [[0, 1], [1, 0]], 'head to tail'), 'trail_alpha': ('curve', [[0, 1], [1, 0]], 'head to tail')}, {}, 'the path travelled'),
+                'width_curve': ('curve', None, 'head to tail; default 1 to 0, or 1 with "to" (a blade keeps its length)'), 'trail_alpha': ('curve', [[0, 1], [1, 0]], 'head to tail')}, {}, 'the path travelled'),
     'mesh': ({'shape': ('str', 'chunk', 'chunk, shard, leaf or spike (fx.MESHES)'), 'file': ('str', None, 'or a glTF beside the descriptor')}, {}, 'debris'),
 }
 AUTO_TEXTURE = {'sprite': 'glow', 'ribbon': 'trail', 'ring': 'strip', 'tube': 'strip', 'beam': 'band', 'sphere': None, 'disc': 'ring',
                 'decal': 'glow', 'mesh': None, 'light': None}
+PARTS = ('ribbon', 'beam', 'tube', 'mesh')              # a layer's own keys go on top of its kind's here; every other object replaces the kind's whole
 FOLLOWS = ('ring', 'tube', 'beam', 'sphere', 'disc', 'light')
 
 
@@ -484,6 +507,10 @@ def validate(effect):
         if l['stage'] not in names: err.append('%s: no stage %r (have: %s)' % (w, l['stage'], ', '.join(names)))
         for k in ('socket', 'aim'):
             if l[k]: sock(l[k], '%s.%s' % (w, k))
+        if em['from'] is not None:
+            if em['from'] not in ids or em['from'] == l['id']: err.append('%s.emit.from: %r is not an earlier layer\'s id' % (w, em['from']))
+            if l['follow']['pos'] or sh['kind'] == 'line': err.append('%s.emit.from: such instances are left in the world (follow.pos false, no line)' % w)
+        if any(not isinstance(x, str) for x in l['textures']): err.append('%s.textures: a list of sprite ids' % w)
         for a, b in (('shape', 'to'), ('beam', 'to'), ('ribbon', 'to'), ('home', 'to')):
             if l[a] and l[a].get(b): sock(l[a][b], '%s.%s.%s' % (w, a, b))
         if (em.get('burst') is None) == (em.get('rate') is None): err.append('%s.emit: needs one of "burst" and "rate"' % w); continue
@@ -500,7 +527,7 @@ def validate(effect):
         if l['life_s'] == 'hold' and em['rate'] is not None: err.append('%s: "life_s": "hold" with a rate never stops piling up; use a burst' % w)
         for k in ('size_m', 'alpha'):
             if span(l[k])[0] < 0: err.append('%s.%s: not below 0' % (w, k))
-        if any(v < 0 for v in l['fade_s']): err.append('%s.fade_s: not below 0' % w)
+        if any(v < 0 for v in l['fade_s'] + l['scale_s']): err.append('%s: fade_s and scale_s: not below 0' % w)
         if l['drag'] and span(l['drag']['k'])[0] < 0: err.append('%s.drag.k: positive, per second (it slows the instance)' % w)
         if _len(l['axis']) < 1e-6: err.append('%s.axis: has no direction' % w)
         if len(l['forces']) > 8: err.append('%s.forces: at most 8' % w)
@@ -575,7 +602,8 @@ def resolve(effect, check=True):
     out = []
     for i, l in enumerate(effect['layers']):
         base, r, used, rules = profile(['fx/layer-' + l['kind']]) if l.get('kind') else ({}, {}, [], [])
-        l = {**base, **l}; prim = l.get('primitive', 'sprite')
+        base = {k: v for k, v in base.items() if not (k == 'textures' and l.get('texture') and 'textures' not in l)}
+        l = {**base, **{k: {**base[k], **v} if k in PARTS and isinstance(base.get(k), dict) and isinstance(v, dict) else v for k, v in l.items()}}; prim = l.get('primitive', 'sprite')
         f = _fill(LAYER, l)
         f['id'] = f['id'] or '%s_%d' % (l.get('kind') or prim, i)
         f['stage'] = f['stage'] or E['stages'][0]['name']
@@ -587,7 +615,10 @@ def resolve(effect, check=True):
         if f['angle'] is None: f['angle'] = [0, TAU] if (prim == 'sprite' and f['align'] in ('camera', 'ground')) or prim == 'mesh' else 0
         if f['fade_s'] is None: f['fade_s'] = [0.2, 0.5] if f['life_s'] == 'hold' and prim != 'ribbon' else [0, 0]
         if f['flipbook'] and f['flipbook']['frames'] is None: f['flipbook']['frames'] = f['flipbook']['cols'] * f['flipbook']['rows']
-        if not _bad('colour', f['colour']): f['colour'] = _colour(f['colour'])
+        for k in ('colour', 'colour_2', 'rim'):
+            if f[k] is not None and not _bad('colour', f[k]): f[k] = _colour(f[k])
+        if f['textures']: f['texture'] = f['textures'][0]
+        if f['ribbon']['width_curve'] is None: f['ribbon']['width_curve'] = 1 if f['ribbon']['to'] else [[0, 1], [1, 0]]
         out.append(f); info['layers'].append(dict(ranges=r, layers=used, rules=rules))
     E['layers'] = out
     return E, info
@@ -602,13 +633,16 @@ class StandRig:
           'light': (0, 1.5, 0)}
     REACH = 0.95
 
-    def __init__(self, target=(0, 1.1, 5), swing=None, move=(0, 0, 0)):
-        self.target = tuple(map(float, target)); self.swing = swing; self.move = tuple(move)
+    def __init__(self, target=(0, 1.1, 5), swing=None, move=(0, 0, 0), target_2=None, target_3=None):
+        self.target = tuple(map(float, target)); x, y, z = self.target                     # two more stand beside and behind the first
+        self.more = {'target_2': tuple(map(float, target_2 or (x + 2.4, y, z + .8))), 'target_3': tuple(map(float, target_3 or (x - .4, y, z + 2.8)))}; self.swing = swing; self.move = tuple(move)
 
     def __call__(self, name, t):
         t = max(0.0, t)
         if name == 'target': return self.target, QID
         if name == 'target_ground': return (self.target[0], 0.0, self.target[2]), QID
+        if name in self.more: return self.more[name], QID
+        if name[:8] in self.more: p = self.more[name[:8]]; return (p[0], 0.0, p[2]), QID
         off = _mul(self.move, t)
         if name.startswith('weapon') or (name == 'hand_r' and self.swing):
             if self.swing:
@@ -624,14 +658,15 @@ class StandRig:
 
 def rig_for(effect, target=None):
     pv = effect.get('preview') or {}
-    return StandRig(target or pv.get('target') or (0, 1.1, 5), pv.get('swing'), pv.get('move') or (0, 0, 0))
+    return StandRig(target or pv.get('target') or (0, 1.1, 5), pv.get('swing'), pv.get('move') or (0, 0, 0), pv.get('target_2'), pv.get('target_3'))
 
 
 # ------------------------------------------------------------------ the simulation
 class _Layer:
     """one layer's timing and its instances' fixed draws (contract 3, 6, 7, 8), kept so that a frame costs little"""
     def __init__(self, sim, i, d):
-        self.sim, self.i, self.d = sim, i, d; self.cache = {}
+        self.sim, self.i, self.d = sim, i, d; self.cache = {}; self.kin = {}
+        self.up = next((l for l in sim.layers if l.d['id'] == d['emit']['from']), None) if d['emit']['from'] else None
         st = sim.stages[d['stage']]; em = d['emit']
         self.stage_end = st[1]; self.start = st[0] + d['start_s']; self.on = math.isfinite(st[0]) and sim.detail >= d['detail_min']
         if sim.loop and d['desync'] and sim.e['desync'].get('first_delay'): self.start += pick(sim.e['desync']['first_delay'], rnd(sim.seed, i, 0, CH.DELAY))
@@ -677,8 +712,23 @@ class _Layer:
                 j1 = min(j1, int(math.floor((t - w) / self.gap)) + 1)
             for j in range(j0, int(j1) + 1):
                 n, b = self.born(c, j)
-                if b <= t and b < self.cut and t < self.death(n, b) + self.tail: out.append((n, j, b))
+                if b <= t and b < self.cut and t < self.death(n, b) + self.tail and (not self.up or self.parent(n, b)): out.append((n, j, b))
         return out
+
+    def parent(self, n, b):
+        """contract 3, emit.from: (position, velocity) of the instance it is born on, or None"""
+        got = self.kin.get(n, 0)
+        if got != 0: return got
+        if len(self.kin) > 20000: self.kin.clear()
+        P, near = self.up, []
+        for m, j, pb in P.alive(b):
+            if b < P.death(m, pb): near.append((m, j, pb))
+        got = None
+        if near:
+            m, j, pb = near[int(len(near) * rnd(self.sim.seed, self.i, n, CH.PARENT))]; pos, vel, _, dead, _ = P.place(P.record(m, j, pb), pb, b)
+            got = None if dead else (pos, vel)
+        self.kin[n] = got
+        return got
 
     def life(self, n):
         return pick(self.d['life_s'], rnd(self.sim.seed, self.i, n, CH.LIFE))
@@ -702,7 +752,7 @@ class _Layer:
         if r: return r
         if len(self.cache) > 20000: self.cache.clear()
         d, S = self.d, self.sim; R = lambda ch: rnd(S.seed, self.i, n, ch)
-        sock, q = S.socket(d['socket'], b)
+        sock, q = S.socket(d['socket'], b) if not self.up else (self.parent(n, b)[0], QID)
         rot = q if d['follow']['rot'] else QID
         if d['aim']: axis = _norm(_sub(S.socket(d['aim'], b)[0], sock))
         else: axis = _norm(qrot(rot, d['axis']))
@@ -724,6 +774,7 @@ class _Layer:
         elif k == 'box':
             o = ball(R(CH.D), R(CH.E)); p = (0.0, 0.0, 0.0); world = tuple((R(c) - 0.5) * x for c, x in zip((CH.A, CH.B, CH.C), sh['size']))
         else: o = ball(R(CH.A), R(CH.B)); p = (0.0, 0.0, 0.0)
+        if sh['jitter_m']: p = _add(p, _mul(ball(R(CH.JIT), R(CH.JIT + 1)), sh['jitter_m'] * R(CH.JIT + 2) ** (1 / 3.0)))
         v = d['velocity']; g = math.radians(v['cone_deg'])
         if g > 0:
             cq = 1 - R(CH.H) * (1 - math.cos(g)); sq = math.sqrt(max(0.0, 1 - cq * cq)); f = TAU * R(CH.I); cone = (sq * math.cos(f), cq, sq * math.sin(f))
@@ -732,7 +783,8 @@ class _Layer:
         v0 = _add(_mul(o, pick(v['out'], R(CH.OUT))), _add(_mul(cone, pick(v['along'], R(CH.ALONG))), _mul(tan, pick(v['swirl'], R(CH.SWIRL)))))
         if v['random'] != 0: v0 = _add(v0, _mul(ball(R(CH.F), R(CH.G)), pick(v['random'], R(CH.RANDOM))))
         v0 = W(v0)
-        if d['inherit']: v0 = _add(v0, _mul(_sub(sock, S.socket(d['socket'], b - 1 / 120.0)[0]), 120.0 * d['inherit']))
+        if d['inherit'] and self.up: v0 = _add(v0, _mul(self.parent(n, b)[1], d['inherit']))
+        elif d['inherit']: v0 = _add(v0, _mul(_sub(sock, S.socket(d['socket'], b - 1 / 120.0)[0]), 120.0 * d['inherit']))
         out = W(o); p0 = _add(qrot(rot, d['offset_m']), world or W(p))
         acc = [(0.0, INF, (0.0, pick(d['gravity_ms2'], R(CH.GRAVITY)), 0.0))]
         for fi, f in enumerate(d['forces']):
@@ -743,7 +795,11 @@ class _Layer:
         r = dict(p0=p0, v0=v0, acc=acc, drag=drag, axis=axis, anchor=anchor, q=q, s=s_line, life=INF if self.hold else self.life(n),
                  size=pick(d['size_m'], R(CH.SIZE)), alpha=pick(d['alpha'], R(CH.ALPHA)), angle=pick(d['angle'], R(CH.ANGLE)), spin=pick(d['spin_rads'], R(CH.SPIN)),
                  orbit=pick(d['orbit_rads'], R(CH.ORBIT)), tint=d['intensity'] * (1 - d['colour_jitter'] * R(CH.TINT)),
-                 wander=[R(CH.WANDER + a) for a in range(3)] if d['wander'] else None)
+                 wander=[rnd(S.seed, self.i, 0 if d['wander']['shared'] else n, CH.WANDER + a) for a in range(3)] if d['wander'] else None, hue=R(CH.HUE) if d['colour_2'] else 0.0,
+                 tex=d['textures'][int(len(d['textures']) * R(CH.TEX))] if d['textures'] else d['texture'])
+        if d['primitive'] == 'mesh' and d['lean_deg'] != 0:
+            side = _sub(out, _mul(axis, _dot(out, axis))); a = math.radians(pick(d['lean_deg'], R(CH.LEAN)))
+            r['lean'] = _norm(_add(_mul(axis, math.cos(a)), _mul(_norm(side, (0.0, 0.0, 0.0)), math.sin(a))))
         if d['primitive'] == 'mesh': r['spin_axis'] = ball(R(CH.SPIN_A), R(CH.SPIN_B))
         if d['flipbook']: r['frame'] = int(d['flipbook']['frames'] * R(CH.FRAME)) if d['flipbook']['random_start'] else 0
         self.cache[n] = r
@@ -786,7 +842,9 @@ class _Layer:
         if r['orbit']:
             a = r['orbit'] * age; p = turn(p, axis, a); v = _add(turn(v, axis, a), _mul(_cross(axis, p), r['orbit']))
         if r['wander']:
-            w = d['wander']; p = _add(p, tuple(w['amp_m'] * (math.sin(TAU * (w['hz'] * age + g)) - math.sin(TAU * g)) for g in r['wander']))
+            w = d['wander']
+            if w['shared']: p = _add(p, tuple(w['amp_m'] * u * math.sin(TAU * (w['hz'] * t + g)) if a != 1 else 0.0 for a, g in enumerate(r['wander'])))
+            else: p = _add(p, tuple(w['amp_m'] * (math.sin(TAU * (w['hz'] * age + g)) - math.sin(TAU * g)) for g in r['wander']))
         anchor = r['anchor']
         if d['follow']['pos']:
             anchor, q = S.socket(d['socket'], t)
@@ -808,7 +866,9 @@ class _Layer:
         al = r['alpha'] * curve(d['alpha_curve'], u); fi, fo = d['fade_s']
         if fi: al *= min(1.0, head / fi)
         if fo: al *= max(0.0, min(1.0, (end - th) / fo))
-        size = r['size'] * curve(d['size_curve'], u)
+        size = r['size'] * curve(d['size_curve'], u); gi, go = d['scale_s']
+        if gi: size *= min(1.0, head / gi)
+        if go: size *= max(0.0, min(1.0, (end - th) / go))
         if d['pulse']:
             m = 1 - d['pulse']['amount'] * (0.5 - 0.5 * math.cos(TAU * head / d['pulse']['period_s']))
             if d['pulse']['of'] != 'size': al *= m
@@ -816,10 +876,13 @@ class _Layer:
         if d['flicker']:
             x = max(0.0, t) * d['flicker']['hz']; k = int(x); f = x - k
             al *= 1 - d['flicker']['amount'] * (rnd(S.seed, self.i, k, CH.FLICKER) * (1 - f) + rnd(S.seed, self.i, k + 1, CH.FLICKER) * f)
+        col = curve(d['colour'], u)
+        if d['colour_2']: col = [a + (c - a) * r['hue'] for a, c in zip(col, curve(d['colour_2'], u))]
         ang = r['angle'] + r['spin'] * (head if rest is None else min(head, rest))
         it = {'layer': self.i, 'id': d['id'], 'primitive': prim, 'n': n, 'age': age, 'u': u, 'pos': pos, 'size': size, 'angle': ang,
-              'colour': tuple(c * r['tint'] for c in curve(d['colour'], u)), 'alpha': max(0.0, min(1.0, al)), 'blend': d['blend'], 'texture': d['texture'],
+              'colour': tuple(c * r['tint'] for c in col), 'alpha': max(0.0, min(1.0, al)), 'blend': d['blend'], 'texture': r['tex'],
               'order': d['order'], 'axis': axis, 'velocity': vel}
+        if d['rim']: it['rim'] = tuple(c * r['tint'] for c in curve(d['rim'], u))
         if d['uv_scroll'][0] or d['uv_scroll'][1]: it['uv_offset'] = (d['uv_scroll'][0] * age, d['uv_scroll'][1] * age)
         if d['flipbook']:
             fb = d['flipbook']; it['frame'] = (int(u * fb['frames']) if not fb['fps'] else int(age * fb['fps']) + r['frame']) % fb['frames']; it['sheet'] = (fb['cols'], fb['rows'])
@@ -829,7 +892,7 @@ class _Layer:
         elif prim == 'ring': it.update(r_out=size / 2, r_in=size / 2 * curve(d['ring']['inner'], u), segments=d['ring']['segments'])
         elif prim == 'tube':
             tb = d['tube']; it.update({k: curve(tb[k], u) for k in ('r_bottom', 'r_top', 'bottom', 'top')}, segments=tb['segments'])
-        elif prim == 'mesh': it.update(shape=d['mesh']['shape'], file=d['mesh']['file'], spin_axis=r['spin_axis'] if d['spin_rads'] != 0 else None)
+        elif prim == 'mesh': it.update(shape=d['mesh']['shape'], file=d['mesh']['file'], spin_axis=r['spin_axis'] if d['spin_rads'] != 0 else (0.0, 1.0, 0.0), axis=axis if 'lean' not in r or d['follow']['rot'] else r['lean'])
         elif prim == 'beam': it.update(points=self.bolt(r, n, pos, b, t, age), repeat_m=d['beam']['repeat_m'])
         elif prim == 'ribbon': it.update(self.trail(r, b, t, th))
         if prim in ('ring', 'tube', 'sphere'): it.update(uv_repeat=d['uv_repeat'], uv_flip=d['uv_flip'])
@@ -886,7 +949,8 @@ class Sim:
                 if a >= self.stop: a = e = INF
                 else: e = min(e, self.stop)
             self.stages[s['name']] = (a, e, 'stop' if release else '')
-        self.layers = [_Layer(self, i, d) for i, d in enumerate(self.e['layers'])]
+        self.layers = []
+        for i, d in enumerate(self.e['layers']): self.layers.append(_Layer(self, i, d))       # a child layer finds its parent among the earlier ones
 
     def travel_s(self, name):
         if name not in self.travel:
@@ -948,6 +1012,11 @@ class Sim:
         """camera shakes and events with their absolute times"""
         at = lambda s, k: self.stages[s.get('stage') or self.e['stages'][0]['name']][0] + s.get(k, 0)
         return sorted([dict(s, type='shake', t=at(s, 'start_s')) for s in self.e['shake']] + [dict(s, type='event', t=at(s, 'at_s')) for s in self.e['events']], key=lambda c: c['t'])
+
+
+def sprites(layer):
+    """the sprite ids a resolved layer draws"""
+    return [] if layer['primitive'] in ('mesh', 'light') else [t for t in (layer['textures'] or [layer['texture']]) if t]
 
 
 def state(effect, t, seed=0, **kw): return Sim(effect, seed, **kw).state(t)

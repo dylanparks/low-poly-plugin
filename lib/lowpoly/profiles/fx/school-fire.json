@@ -1,0 +1,9 @@
+{
+ "about": "Fire magic: add \"fx/school-fire\" to an effect's \"profiles\".",
+ "ranges": {"live_peak": [200, 1150], "light_peak_m2": [0.8, 12], "coverage_peak": [0.08, 0.75], "saturation": [0.6, 0.95], "white_share": [0, 0.12], "hue_deg": [14, 46], "overlap": [2, 12]},
+ "rules": [
+  "Core hue 28 to 40, rim 10 to 26, rim more saturated than the core.",
+  "A lumpy ball at the hit, three to five times as wide as the shot."
+ ],
+ "ref": "lowpoly-effects/references/families.md"
+}

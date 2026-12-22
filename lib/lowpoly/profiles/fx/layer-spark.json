@@ -1,10 +1,11 @@
 {
  "about": "Small bright points: sparks, embers, motes, magic twinkles.",
- "set": {"texture": "spark_star", "blend": "add", "life_s": [0.4, 0.8], "size_m": [0.05, 0.14], "size_curve": [[0, 1], [0.6, 0.8], [1, 0]], "emit": {"burst": 16}},
- "ranges": {"life_s": [0.2, 2.0], "size_m": [0.02, 0.6], "speed_ms": [0, 24], "rate": [5, 300], "burst": [1, 200]},
+ "set": {"texture": "spark_star", "blend": "add", "life_s": [0.4, 0.8], "size_m": [0.06, 0.15], "size_curve": 1, "emit": {"burst": 40}, "alpha_curve": [[0, 0], [0.04, 1], [0.5, 0.9], [0.75, 0.5], [1, 0]]},
+ "ranges": {"life_s": [0.2, 2.0], "size_m": [0.02, 0.6], "speed_ms": [0, 24], "rate": [5, 600], "burst": [1, 300]},
  "rules": [
   "The brightest channel of the tint is near 1; colour comes from the other two.",
-  "Hot sparks fall (gravity about -12) and are thrown fast; magic motes drift or rise slowly."
+  "Hot sparks fall (gravity about -12) and are thrown fast; magic motes drift or rise slowly.",
+  "Points, not lamps: 0.06 to 0.17 m. They give the soft mass its scale; bigger ones are glows."
  ],
  "ref": "lowpoly-effects/references/families.md"
 }
