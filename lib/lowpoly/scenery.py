@@ -499,10 +499,11 @@ class Line:
 
 
 class Rect:
-    """an atlas region, held half a texel inside its border so that neighbours never bleed in"""
+    """an atlas region, held half a texel inside its border so that neighbours never bleed in. At the picture's own edge only a cut-out needs it: the texture
+    repeats, so a card's tip would show the opaque root of the row below as a dashed line; bark must reach the edge to tile"""
     def __init__(self, r, size):
-        u0, v0, u1, v1 = r['rect']; h, w = 0.5 / size[1], 0.5 / size[0]; self.cut = r['cut']
-        self.u0, self.u1 = u0 + w * (u0 > 0), u1 - w * (u1 < 1); self.v0, self.v1 = v0 + h * (v0 > 0), v1 - h * (v1 < 1)
+        u0, v0, u1, v1 = r['rect']; h, w = 0.5 / size[1], 0.5 / size[0]; self.cut = c = r['cut']
+        self.u0, self.u1 = u0 + w * (u0 > 0 or c), u1 - w * (u1 < 1 or c); self.v0, self.v1 = v0 + h * (v0 > 0 or c), v1 - h * (v1 < 1 or c)
 
     def __call__(self, u, v): return (self.u0 + (self.u1 - self.u0) * u, self.v0 + (self.v1 - self.v0) * v)
 
