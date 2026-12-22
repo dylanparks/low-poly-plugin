@@ -150,8 +150,8 @@ References rarely agree, and a build that averages them all pleases none. Rank t
 covers the view, and record each conflict (what disagreed, by how much, which you followed) in refs.json and the report:
 
 1. **The user's own markup** over a render of the model (red lines on a screenshot): their intent, stated directly.
-2. **A reference the user names as the hard one** ("use this as a hard reference"), and a concept picture they ask to have built: for look and
-   proportions, whatever its angle. Its hidden sides come from the anatomy references, and the report lists what was invented.
+2. **A reference the user names as the hard one** ("use this as a hard reference"), and a concept picture they ask to have built: for the look
+   and the outline. A living thing's joints, bone lengths and widths still come from anatomy, as does every side the picture hides; the report lists what was invented.
 3. **Dead-on photos of the subject's own type** (a standing side view, a straight front).
 4. **Oblique, sitting or turned photos:** heights and ratios only, not lengths along the turned axis.
 5. **Illustrations, other breeds or other artists' 3D models:** a cross-check, weighted alongside the photos, never above them.

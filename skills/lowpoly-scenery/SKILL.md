@@ -1,6 +1,6 @@
 ---
 name: lowpoly-scenery
-description: Make or critique low-poly scenery (trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use when asked for foliage, a forest, a rock set, undergrowth or environment props for a low-poly game, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats, or hides the player. For a whole scene or map, or a picture with several kinds of thing in it, start at lowpoly-scene.
+description: Make or critique low-poly scenery (trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props such as a cart, fence, barrel or chest) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use when asked for foliage, a forest, a rock set, undergrowth or environment props for a low-poly game, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats, or hides the player. For a whole scene or map, or a picture with several kinds of thing in it, start at lowpoly-scene.
 ---
 
 # Low-poly scenery (late-90s RPG style)
@@ -31,7 +31,8 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 4. **Botany decides the places.** Branches turn by 137.5 degrees (elm and grass 180, ash and maple in crossed pairs 90), low ones flat and long, high ones
    steep and short. `spiral`, `by_height` and `angle_deg` along t do this. Even spacing and equal lengths look made by a machine.
 5. **Nothing floats.** Every part grows from a socket sunk in its parent. The check tries 40 seeds.
-6. **Foliage first, wood second.** From the game camera one sees a full crown with a few gaps and hints of limbs, never limbs with some leaves on. An outline that
+6. **Foliage first, wood second.** From the game camera one sees a full crown with a few gaps and hints of limbs, never limbs with some leaves on (a tree whose bent bare wood is its
+   character is the exception: flag `open`, and leaves in a few pads). An outline that
    fills its hull is a blob.
 7. **Dull colours, crisp solids.** Foliage is olive and mid-dark (saturation 0.1 to 0.35, value about 0.35 to 0.4). Only crystals are vivid. Bark, wood and stone show grain,
    cracks, light flecks and drifting hue at 90 pixels a metre and more: smooth noise reads as plastic.

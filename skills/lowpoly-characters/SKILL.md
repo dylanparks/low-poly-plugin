@@ -1,6 +1,6 @@
 ---
 name: lowpoly-characters
-description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf or elf) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
+description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
 ---
 
 # Low-poly humanoid characters (late-90s RPG style)
@@ -90,6 +90,13 @@ triangles and 42 bones.
   joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
 - **When the budget is spent,** spend paint before polygons: an ear's antihelix, the mouth's line and the eyes' sockets
   are painted; a rim's thickness or a finger's third joint is what the tier can't buy.
+
+**In the background.** A figure the camera never comes near (one in a scene, one of a crowd) is `"tier": "background-character"`: 160-400 vertices, 300-760 triangles
+(working judgement, not yet tested on a build). Say in the notes that it is one, then:
+- take look and build from the picture or the request, proportions from `references/races.md` or the survey's median; ask nothing, gather no plates. Hostile only if the request says so;
+- mitten hands without finger joints, ears and mouth painted, hair as part of the head, clothes painted on or built in: nothing swaps;
+- one idle, or the one pose the scene shows; no body types, options or helper bones;
+- read lowpoly-core §2 to §5 and here §2 to §4, and no other reference until something looks wrong. Closed skin, joints where the bones are, planted feet and `lp check` hold as ever.
 
 ## 3. Topology for characters
 

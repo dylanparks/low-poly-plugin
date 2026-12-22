@@ -1,0 +1,38 @@
+{
+ "about": "Huts, towers, walls, bridges, ruins. The ranges are working judgement, not measurements.",
+ "set": {
+  "camera": {
+   "blocks_camera": true,
+   "fade_alpha": 90
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    1,
+    1
+   ],
+   "width": [
+    1,
+    1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   1,
+   16
+  ],
+  "saturation": [
+   0.05,
+   0.6
+  ],
+  "value": [
+   0.15,
+   0.75
+  ]
+ },
+ "rules": [
+  "Silhouette first; one thing crooked. A section of a kit 40 to 150 triangles, a small hut 300 to 800, a landmark at most 1500."
+ ],
+ "ref": "lowpoly-scene SKILL.md, 4"
+}

@@ -4,9 +4,9 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
 
 - `skills/lowpoly-scene/`: where a whole scene, map or picture starts: it splits the request into assets, sends each to the skill that owns it, sets scale, camera,
   light, palette and budgets once, and has the rules for buildings, ground, still water, light and fog.
-- `skills/lowpoly-core/`: the method every low-poly model shares: the reference set and measuring against it in every view,
+- `skills/lowpoly-core/`: the method every model with a skeleton shares: the reference set and measuring against it in every view,
   budgets, one-skin topology, rigs and weights, the texture method (seams, density, stretched faces, the engine's lights),
-  temperament, the motion checks, and the failures that recur in any build. For living things only; the next two load it.
+  temperament, the motion checks, and the failures that recur in any build. The next two load it.
 - `skills/lowpoly-animals/`: what is particular to animals, on top of the core: body plans, limb joins, feet, heads, coats
   and skins, gaits. `references/parts.md` indexes the body parts the builds have solved (wings, beaks, jaws, feet, tails,
   manes, skins) as modules, the groundwork for composite and fantasy animals assembled from real parts;
@@ -19,7 +19,7 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
 - `skills/lowpoly-effects/`: spells, projectiles, hits, explosions, auras, trails, dust, smoke, fire, water and weather as
   data: a JSON descriptor of a few layers, sprites made from formulas, a seeded simulation defined exactly so that a viewer
   and an engine play the same thing, a renderer over three grounds, and checks against measured ranges.
-- `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs and props as species: hand-shaped bases with
+- `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs, props and buildings as species: hand-shaped bases with
   sockets, a pool of parts and ranges, grown by a seed (exactly defined, so an engine can grow the same ones) into one mesh and
   one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity.
 

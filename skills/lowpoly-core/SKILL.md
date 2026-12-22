@@ -1,6 +1,6 @@
 ---
 name: lowpoly-core
-description: The shared method under lowpoly-animals and lowpoly-characters, for low-poly, game-ready models of living things (animals, creatures, people, humanoid races) in the style of late-90s/early-2000s RPGs. Those two skills say when to load it; load it on its own only to critique or fix a rigged creature model of no clear kind. Holds the reference set and measuring against it, budgets by size, one-skin topology, rigs and skin weights, the painted mirrored texture, docile against hostile temperament, motion that reads as alive, the stage gates and the lp check pipeline. Not for scenery, props, buildings, terrain, water or effects, which have no skeleton (lowpoly-scenery, lowpoly-effects), nor for planning a scene (lowpoly-scene).
+description: The shared method under lowpoly-animals and lowpoly-characters, for low-poly, game-ready models of living things (animals, creatures, people, humanoid races) in the style of late-90s/early-2000s RPGs. Those two skills say when to load it; load it on its own only to critique or fix a rigged creature model of no clear kind. Holds the reference set and measuring against it, budgets by size, one-skin topology, rigs and skin weights, the painted mirrored texture, docile against hostile temperament, motion that reads as alive, the stage gates and the lp check pipeline. Not for scenery, props, buildings, terrain, water or effects, which have no skeleton (lowpoly-scenery, lowpoly-effects), nor for planning a scene (lowpoly-scene). If the kind of a model to critique is not stated, look at it first.
 ---
 
 # Low-poly game models: the shared method (late-90s RPG style)
@@ -166,7 +166,7 @@ Budgets of the measured models:
 
 A person or humanoid race the camera follows is `lp check`'s `character` tier: 400–720 vertices, 760–1400 triangles,
 24–44 bones, a 512 × 512 texture. It isn't one of the measured animals' tiers: a face, hands and joints that read as
-human, and modelled hair, need more (`lowpoly-characters` §2).
+human, and modelled hair, need more (`lowpoly-characters` §2). A far figure is `background-character`, and needs no questions and no plates (same place).
 
 `lib/lowpoly/targets.json` holds the ranges `lp check` judges, and is the one place to change them. Its large and
 medium tiers run to the hero allowance below (250 vertices, 480 triangles), past the measured models' own counts in the

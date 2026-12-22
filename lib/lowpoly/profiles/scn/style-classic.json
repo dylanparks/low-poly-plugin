@@ -41,6 +41,8 @@
    43,
    170
   ],
+  "building.triangles": [40, 1500],
+  "building.texel": [40, 390],
   "prop.triangles": [
    18,
    340

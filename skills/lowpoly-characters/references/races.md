@@ -27,7 +27,7 @@ person. Game and concept art supply shape language only, named as convention.
    Measured mammal bones fall between the two models (Kokshenev; Christiansen 1999). For a design rule of thumb, a
    creature twice a man's height needs limbs nearly three times as thick (2^1.5 = 2.8), not twice.
 5. **Budget by importance, not size** (lowpoly-core §2). A huge ogre the camera rarely sees up close can spend less on its
-   face than a player character. `lp check` has no cheaper humanoid tier: its budget lines are then expected to complain; say so in the report.
+   face than a player character. Far figures have a tier of their own (SKILL.md §2, "In the background").
 6. **Animate the analog's weight.** A heavy body has a shorter stride and a slower cadence. A stooped, long-armed body
    swings its arms lower and further.
 7. **The body-type option still applies within a race.** Thin to muscular are morph targets on the race's own median.

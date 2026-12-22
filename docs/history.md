@@ -33,7 +33,7 @@
   a curl), a mute swan (a long neck) and a hostile Kodiak bear (heavy legs and feet, the aggressive stance, rearing). Their
   lessons are the "Horns", "Crests, spines and frills", "Overlapping armour" and "Long necks" modules in
   `skills/lowpoly-animals/references/parts.md`, the heavy legs and plantigrade feet in `limbs.md` and `feet.md`, and the
-  aggressive stance and rearing in `skills/lowpoly-core/references/temperament.md`.
+  aggressive stance and rearing in `skills/lowpoly-animals/references/rearing.md`.
 - **The player character (2026-11-26 to 27):** a median man from a body survey, with thin and muscular morph targets,
   skin-tone and hair-colour options, and idle, run and attack clips, reviewed round by round in the character viewer. It
   is the `lowpoly-characters` skill's case study (`skills/lowpoly-characters/references/case-study-human-male.md`), and

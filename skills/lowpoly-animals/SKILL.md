@@ -1,6 +1,6 @@
 ---
 name: lowpoly-animals
-description: Build or critique a low-poly, game-ready 3D animal (mammal, bird, fish, reptile, insect or other creature, real or assembled from real parts) in the style of late-90s/early-2000s RPGs; for a person or a humanoid race (orc, ogre, troll, goblin) use lowpoly-characters instead. Use when generating an animal mesh in code, turning photos or a description into a low-poly animal, texturing, rigging or animating it, or when a procedural animal looks like tubes and capsules, has off proportions or moves like the wrong species. Covers body plans, limbs, feet, heads, eyes, mouths, fur, scales, chitin, wings, manes, horns and gaits, and creatures assembled from several animals. Loads lowpoly-core for the shared method.
+description: Build or critique a low-poly, game-ready 3D animal (mammal, bird, fish, reptile, insect or other creature, real or assembled from real parts) in the style of late-90s/early-2000s RPGs; for a person or a humanoid race (orc, ogre, troll, goblin) use lowpoly-characters instead. Use when generating an animal mesh in code, turning photos or a description into a low-poly animal, texturing, rigging or animating it, or when a procedural animal looks like tubes and capsules, has off proportions or moves like the wrong species. Covers body plans, limbs, feet, heads, eyes, mouths, fur, scales, chitin, wings, manes, horns and gaits, dragons and other creatures assembled from several animals. Loads lowpoly-core for the shared method.
 ---
 
 # Low-poly animals (late-90s RPG style)
@@ -31,6 +31,7 @@ eye lids, coats and the non-fur skins also draw on the same game's animal-like m
 | `references/skin-types.md` | scales, plates, wet skin, chitin and membranes, and how to tell which an animal has |
 | `references/reptile-skin.md` | reptiles: the scale for each zone, plates and beads, crossfades, colour matching, and the underbelly rolls contoured to the muscle |
 | `references/locomotion.md` | planted-foot IK, the measured quadruped walk, the biped walk, checking a gait, standing balance, baked spring bones |
+| `references/rearing.md` | a heavy quadruped's threat idle, and any rear onto the hind legs, hostile or not: balance, order, the forelegs, the checks |
 | `references/parts.md` | each body part (wings, beaks, jaws, feet, tails, manes, skins) as a module, and joining parts into composite or fantasy animals |
 | `references/reference-measurements.md` | the measured data behind every number |
 | `references/common-failures.md` | the animal failures from the test builds, how they looked, and the fix |

@@ -15,7 +15,7 @@ checks and the export work on it as they are, and a species is grown as before b
   <where>  "<base or part>/<piece>" for a piece, "<base or part>@<socket group>" for sockets; * is any run of letters ("*/trunk", "limb*/*", "*@limb").
            Later entries win over earlier ones, key by key; all of them win over "auto". "key": 0 (or 1 for a factor) switches one off.
 "auto" (AUTO) varies what nature does: trunks, limbs, stones, crystals, caps and where branches sit. Leaf cards are left alone, for they carry the picture,
-and so are boxes, turned forms and everything on a "prop": planks and barrels are made alike.
+and so are boxes, turned forms and everything on a "prop" or a "building": planks and barrels are made alike.
 Every roll is hash(v, stream(where + "#" + key), axis): editing one entry never moves another."""
 import copy, fnmatch, json, math, os, re, sys
 
@@ -79,7 +79,7 @@ def plan(sp):
     V, out = sp.get('vary') or 'auto', {}; auto = V == 'auto' or V.get('auto', True); own = {} if V == 'auto' else {k: e for k, e in V.items() if k != 'auto'}
     for a, (what, d, base) in _where(sp).items():
         E = {}
-        if auto and sp.get('kind') != 'prop':
+        if auto and sp.get('kind') not in ('prop', 'building'):
             E.update(AUTO.get(what, {}))
             if what == 'tube': E.update(AUTO['tube on'] if d.get('on') else AUTO['tube base'] if base else {})
             if what == 'spiral' and (d.get('count') or 1) < 3: E.pop('count')
