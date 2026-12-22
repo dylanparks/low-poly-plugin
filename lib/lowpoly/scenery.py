@@ -122,12 +122,11 @@ SPECIES = {
     'ground_shade': ('vec2', None, '[strength, metres]: vertices near the ground darker'),
     'flags': ('strs', [], 'why a palette is out of its kind\'s range on purpose: autumn, dead, snow, gem, blossom'),
     'variants': ('int', 6, 'how many baked copies lp scn export writes'),
-    'preview': ('dict', {}, 'for lp scn render: {"width_m", "look_y"}'),
 }
 REGION = {
     'rect': ('nums', None, '[u0, v0, u1, v1], 0 to 1, top left first (required). Bark that repeats along a trunk (tile_m) needs v 0 to 1'),
     'motif': ('str', None, 'what scn_textures draws there (required): scn_textures.MOTIFS'),
-    'cut': ('bool', None, 'has transparent texels (default: the motif\'s)'),
+    'cut': ('bool', None, 'has transparent texels (default: the motif\'s; say it when textures.file has a motif of your own)'),
     'args': ('dict', {}, 'the motif\'s own arguments'),
 }
 BASE = {
@@ -157,7 +156,7 @@ SOCKETS = {
     'on': ('names', None, 'the piece or pieces they sit on (ring: its end; "limb*" takes all that start so). count is for each'),
     'count': ('int', 1, 'how many (axis, spiral: nodes)'), 'per_node': ('int', 1, 'spiral: 1 alternate, 2 opposite pairs, 3 or more a whorl'),
     'from': ('num', 0, 'axis, spiral: first, share of the tube\'s length'), 'to': ('num', 1, 'and last'), 'power': ('num', 1, 'under 1: closer together toward the top'),
-    'divergence_deg': ('num', GOLDEN, 'the next one turned by: 137.5 most trees, 180 two rows (elm, grass), 90 with per_node 2 crossed pairs (ash, maple), 144 oak'),
+    'divergence_deg': ('num', GOLDEN, 'the next one turned by: 137.5 most trees, 180 two rows (elm, grass), 90 with per_node 2 crossed pairs (ash, maple), 144 oak. ring: 0 spaces them evenly'),
     'start_deg': ('num', 0, 'the first one\'s azimuth: 0 = +X, 90 = +Z'), 'jitter_deg': ('num', 4, 'each off its azimuth by up to this (authoring)'),
     'angle_deg': ('curve', 60, 'spiral: growth from the tube\'s own direction, along t: [[0, 80], [1, 40]] is low branches flat, high ones steep'),
     'level': ('num', 0, '0 to 1: growth turned toward straight up (leaf fans on slanting limbs)'),
