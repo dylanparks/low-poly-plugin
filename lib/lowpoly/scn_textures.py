@@ -80,6 +80,8 @@ MOTIFS = {
     'whorl_long': _m('radial', True, 'conifer', 'brushes of long needles at the ends of bare boughs: pine', _N, target={'fringe': [.05, .24]}, boughs=8),
     'tussock': _m('radial', True, 'grass', 'a grass clump from above, the blades falling outward', 'leaf leaf_dark leaf_light leaf_alt straw', target={'lump': [.45, .97]}, blades=64, dry=.25),
     'rosette': _m('radial', True, 'big_leaf', 'broad ground leaves round a dark heart', _L, target={'lump': [.58, .95], 'clear': [.45, .70]}, leaves=11),
+    'lily_pad': _m('radial', True, 'broadleaf', 'one floating leaf from above, notched to the middle: lies on water', 'leaf leaf_dark leaf_light leaf_alt', target={'fringe': [.02, .32], 'rim': [.02, .61], 'top': [.35, .9]}, veins=11, notch=.42, turn=.06, spots=7),
+    'lily': _m('radial', True, 'flower', 'one water lily blossom from above', 'petal eye', target={'rim': [.05, .57]}, petals=9),
     'flowers': _m('radial', True, 'flower', 'blossoms over small leaves', _L + ' petal eye', blooms=9, petals=6, bloom=.105),
     'ivy': _m('radial', True, 'ivy', 'creeping runners with heart-shaped leaves: for trunks, walls and rock', _L, runners=12, leaf=.10),
     'moss': _m('radial', True, 'ivy', 'a soft cushion with a torn edge: over stone and logs', 'moss leaf_light', target={'fringe': [.05, .40], 'clear': [.40, .75], 'rim': [.02, .60]}),
@@ -103,8 +105,9 @@ MOTIFS = {
     'frond': _m('spray', True, 'frond', 'a fern leaf: toothed leaflets, widest below the middle', _L, _S, pairs=24),
     'palm': _m('spray', True, 'frond', 'a palm leaf: many narrow leaflets swept to the tip', _L, _S, {'fringe': [.04, .39]}, pairs=30),
     'leaf': _m('spray', True, 'big_leaf', 'one broad leaf with veins', _L, _S, {'lump': [.58, .95]}, veins=7),
-    'blades': _m('spray', True, 'grass', 'grass blades standing across the card, pale at the tips', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=38, spread=.8, dry=.25),
+    'blades': _m('spray', True, 'grass', 'grass blades standing across the card, pale at the tips', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=38, spread=.8, dry=.25, fine=1.0),
     'reeds': _m('spray', True, 'grass', 'tall stiff blades with brown seed heads', 'leaf leaf_dark leaf_light leaf_alt straw seed', _S, {'lump': [.55, .97], 'grain': [.04, .13]}, blades=9, heads=3),
+    'seedgrass': _m('spray', True, 'grass', 'fine meadow grass: low blades, thin stalks with loose plumes of seed', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=20, heads=6, dry=.3, fine=1.0),
     'bloom': _m('spray', True, 'flower', 'leafy stalks with a blossom on each', _L + ' petal eye', _S, stalks=3, petals=7),
     'twig': _m('spray', True, 'twig', 'a bare forking branch', 'twig bark_dark bark_light', _S),
     'vine': _m('spray', True, 'ivy', 'a strand of ivy; hang it by its bottom edge', _L, _S, leaf=.26),
@@ -637,11 +640,49 @@ def _leaf(A, a):
 
 
 def _blades(A, a):
-    R, w, h = A.R, A.w, A.h; n = max(4, min(a['blades'], int(w * a['spread'] / 3.0))); W = max(2.4, min(w * .04, h * .032)); g = _tones(A.pal, 'leaf')
+    R, w, h = A.R, A.w, A.h; n = max(4, min(a['blades'], int(w * a['spread'] / 3.0))); W = max(1.5, max(2.4, min(w * .04, h * .032)) * a['fine']); g = _tones(A.pal, 'leaf')
     for k in sorted(range(n), key=lambda k: (k * 7) % 3):
         lay = (k * 7) % 3; x = w / 2.0 + w * a['spread'] * ((k + R.uniform(.1, .9)) / n - .5) * .92; f = (x - w / 2.0) / w; L = h * (.98 - .20 * lay) * R.uniform(.62, 1.0) * (1 - .5 * f * f); dry = R.random() < a['dry']
         t = UP + f * .45 + R.uniform(-.13, .13); b = R.uniform(.1, .75) * (1 if R.random() < .5 + f else -1); t, b = A.kept(x, h, t, L, b); A.blade(x, h + 1, t, L, W * R.uniform(.8, 1.2), .39 + .16 * lay + R.uniform(-.12, .12), 'blade', bend=b, rim=.4, slope=.85, half=.06, ramp=_ramp([g(0), g(.3), _mix(g(.6), A.pal['straw'], .7), _mix(A.pal['straw'], (255, 255, 240), .12)]) if dry else g, alt=.35 * R.random())
     _root(A, w=max(3, w * .06), col=g(.3)); return A.finish(sharp=60, grain=.15)
+
+
+def _seedgrass(A, a):
+    """fine blades low down and thin stalks over them, each ending in a loose nodding plume of seeds"""
+    R, w, h = A.R, A.w, A.h; g = _tones(A.pal, 'leaf'); W = max(1.5, max(2.2, min(w * .032, h * .026)) * a['fine']); n = a['blades']; m = a['heads']; sd = _ramp([_mix(A.pal['straw'], (0, 0, 0), .55), A.pal['straw'], _mix(A.pal['straw'], (255, 250, 230), .35)])
+    for k in sorted(range(n), key=lambda k: (k * 7) % 3):
+        lay = (k * 7) % 3; f = (k + R.uniform(.1, .9)) / n - .5; x = w / 2.0 + w * .64 * f; t, b = A.kept(x, h, UP + f * .7 + R.uniform(-.1, .1), h * R.uniform(.42, .72), f * 1.2); A.blade(x, h + 1, t, h * R.uniform(.42, .72), W, .38 + .16 * lay + R.uniform(-.1, .1), 'blade', bend=b, rim=.35, slope=.8, half=.06, ramp=_ramp([g(0), g(.35), _mix(g(.6), A.pal['straw'], .6), A.pal['straw']]) if R.random() < a['dry'] else g, alt=.3 * R.random())
+    for k in range(m):
+        f = (k + R.uniform(.25, .75)) / m - .5; x = w / 2.0 + w * .44 * f; L = h * R.uniform(.74, .95); t, b = A.kept(x, h, UP + f * .55, L, f * .9 + R.uniform(-.15, .15)); P = A.path(x, h + 1, t, L, b, n=12); A.line(P, 1.8, 1.3, _mix(g(.2), A.pal['straw'], .25)); A.line(P, 1.1, .8, _mix(g(.7), A.pal['straw'], .5)); q = max(2.8, min(w * .040, h * .042) * (.45 + .55 * a['fine']))
+        for j in range(16):
+            u = .66 + .34 * j / 15.0; i = min(len(P) - 2, int(u * (len(P) - 1))); v = u * (len(P) - 1) - i; px, py = P[i][0] + (P[i + 1][0] - P[i][0]) * v, P[i][1] + (P[i + 1][1] - P[i][1]) * v; e = math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]); z = 1 - .55 * (j / 15.0)
+            A.blade(px, py, e + (.80 if j % 2 else -.80) * z + R.uniform(-.25, .25), q * (.9 + z) * .72, max(1.5, q * .30), .35 + .4 * j / 15.0 + R.uniform(-.12, .12), 'oval', rim=.4, half=.14, ramp=sd)
+    _root(A, w=max(3, w * .06), col=g(.3)); return A.finish(sharp=40, grain=.10)
+
+
+def _lily_pad(A, a):
+    """a floating leaf from above: round, a notch to the middle, the rim a little raised and lit, veins from the hub"""
+    R, M = A.R, min(A.w, A.h); cx, cy = A.w / 2.0, A.h / 2.0; r0 = M * .412; g = A.leaf; t0 = a['turn'] * TAU; w0 = a['notch'] * .5; N = 40; T = [t0 + w0 + (TAU - 2 * w0) * k / N for k in range(N + 1)]; q = [R.uniform(-1, 1) for _ in range(8)]
+    e = [1 + .018 * math.sin(3 * t + q[0] * 3) + .012 * math.sin(7 * t + q[1] * 3) for t in T]; ring = lambda f: [(cx + r0 * f * z * math.cos(t), cy + r0 * f * z * math.sin(t)) for t, z in zip(T, e)]; hub = (cx + r0 * .05 * math.cos(t0 + math.pi), cy + r0 * .05 * math.sin(t0 + math.pi))
+    for f, v in ((1, .12), (.965, .86), (.90, .60), (.80, .54), (.62, .50), (.42, .44), (.22, .36)): A.poly([hub] + ring(f), g(v))
+    for k in range(a['veins'] * 2):                                                       # each field between two veins is a shallow trough: one side in the light, one in shade
+        i, j = int(N * k / (a['veins'] * 2.0)), int(math.ceil(N * (k + 1) / (a['veins'] * 2.0)))
+        for f, d in ((.92, 0), (.66, -.06), (.40, -.12)): A.poly([hub] + ring(f)[i:j + 1], g(_clip((.63 if k % 2 else .47) + d + .05 * q[k % 8])))
+    for k in range(a['veins']):
+        t = t0 + w0 + (TAU - 2 * w0) * (k + .5) / a['veins']; L = r0 * .90; P = [(hub[0] + L * u * math.cos(t + .05 * q[k % 8] * u), hub[1] + L * u * math.sin(t + .05 * q[k % 8] * u)) for u in (0, .35, .7, 1)]; A.line([(x + 1, y + 1.2) for x, y in P], 2.0, .9, g(.20)); A.line(P, 1.7, .8, g(.88))
+        for s in (-1, 1): x, y = P[2]; A.line([(x, y), (x + r0 * .22 * math.cos(t + s * .42), y + r0 * .22 * math.sin(t + s * .42))], 1.2, .8, g(.62))
+    for _ in range(int(a['spots'])): t = R.uniform(t0 + w0 + .2, t0 + TAU - w0 - .2); d = r0 * R.uniform(.45, .88); A.dot(cx + d * math.cos(t), cy + d * math.sin(t), M * R.uniform(.008, .022), _mix(g(.5), A.pal['leaf_alt'], .8))
+    return A.finish(sharp=40, grain=.16)
+
+
+def _lily(A, a):
+    """a water lily's blossom from above: rings of pointed petals round a gold heart"""
+    R, M = A.R, min(A.w, A.h); cx, cy = A.w / 2.0, A.h / 2.0; r0 = M * .42; c = A.pal['petal']; p = _ramp([_mix(c, (0, 0, 0), .62), _mix(c, (0, 0, 0), .32), c, _mix(c, (255, 255, 255), .45)]); n = a['petals']
+    for lay, (z, v) in enumerate(((1, .42), (.84, .58), (.62, .74), (.40, .86))):
+        for k in range(n - lay): t = TAU * (k + .5 * (lay % 2) + R.uniform(-.08, .08)) / (n - lay); L = r0 * z * R.uniform(.94, 1.02); A.blade(cx, cy, t, L, L * .40, v + R.uniform(-.05, .05), 'oval', ramp=p, rim=.5, half=.10, slope=.42)
+    e = A.pal['eye']; A.dot(cx, cy, M * .07, _mix(e, (0, 0, 0), .45)); A.dot(cx, cy, M * .055, e)
+    for k in range(9): t = TAU * k / 9; A.dot(cx + M * .05 * math.cos(t), cy + M * .05 * math.sin(t), M * .014, _mix(e, (255, 255, 230), .4))
+    return A.finish(sharp=30, grain=.10)
 
 
 def _reeds(A, a):
@@ -882,7 +923,7 @@ _CUT = {
     'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .27, .7), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss, 'roots': _roots,
     'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense, 'leaf_pad': _leaf_pad, 'leaf_pad_lobed': lambda A, a: _leaf_pad(A, a, 'lobed', .72), 'sprig_full': _sprig_full, 'sprig_full_lobed': lambda A, a: _sprig_full(A, a, 'lobed', .72),
     'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'lance', (1.40, .85), .62, .10, .55, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .46, .34, .45, .30),
-    'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
+    'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'seedgrass': _seedgrass, 'lily_pad': _lily_pad, 'lily': _lily, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }
 _FLAT = {'bark': _bark, 'bark_plates': _bark_plates, 'bark_smooth': _bark_smooth, 'bark_fibre': _bark_fibre, 'palm_trunk': _palm_trunk, 'plank': _plank, 'stem': _stem, 'hollow': _hollow, 'rings': _rings, 'cap': _cap, 'gills': _gills, 'stone': _stone,
          'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal}
