@@ -26,8 +26,9 @@ the most general to the most specific:
 | `species/` | an animal: picks its kinds, adds its own rules and numbers | every build of that animal | `species/horse`, `species/red-fox`, `species/housecat` |
 | `colour/` | a colour variety: its palette, and which skin shows through | every animal of that colour | `colour/grey-horse` (dark skin at the nose, lips and eyes), `colour/flame-point-siamese` |
 | `scale/` | a size standard: the tier, the budget's range and how to split it | every animal of that size | `scale/small-animal` (housecat-sized: about 140 vertices, 280 triangles, 256 x 128) |
-| `temperament/` | how the model behaves toward the player: changes features the other layers describe. Always resolves after every other profile | every mob of that temperament | `temperament/hostile` (the glowing eye, `references/temperament.md`) |
-| the contract | this build only: its parts with their bones and budgets, its palette, its exceptions | one model | `agent_builds/alicorn/spec.json` |
+| `gait/` | a walk whose measured ranges differ from most animals' | every animal that walks that way | `gait/high-stepper` (a deer's walk) |
+| `temperament/` | how the model behaves toward the player: changes features the other layers describe. Always resolves after every other profile | every mob of that temperament | `temperament/hostile` (the glowing eye, `references/temperament.md`), `temperament/hostile-humanoid` (its size on a human face) |
+| the contract | this build only: its parts with their bones and budgets, its palette, its exceptions | one model | the `spec.json` beside the build |
 
 **How the layers combine.**
 - Each profile's `extends` comes first. `colour/grey-horse` extends `species/horse`, which extends `muzzle/soft-equine` and
@@ -38,6 +39,7 @@ the most general to the most specific:
 - `"palette"` and `"rules"` are for the builders.
 - `"supersedes"` lists the starts of earlier layers' rules that this layer replaces. The brief drops them and lists them
   under "Rules replaced by a later layer", so a builder never reads two rules that disagree (a pupil eye and a glow).
+  A check that does not apply to the result (eye.size on a glow) is listed as not judged.
 
 A contract for a red fox is only a few lines. It names its profiles, and everything else comes from them:
 

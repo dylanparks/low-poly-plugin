@@ -100,14 +100,24 @@ scales from fur.
   across the unrolled back into stripes, exactly as fur strokes did.
 - **Size cells on the surface, in texels.** Choose the cell size in metres from the photos, then check it in texels at the
   texture's density.
-  - **Below about 3 texels a cell can't read:** paint a lattice or mottling at 3-4 texels instead (the measured lizard), or
-    exaggerate the size.
-  - **Large plates need 25 texels or more** for the rim and dome to show.
+  A cell under its minimum in the table below becomes a lattice, or its size is exaggerated.
 - **Mirror symmetry:** a mirrored pelt makes the back symmetric about the spine. Put a row of scutes or a marking centred on
   the midline so the mirror looks deliberate.
 - **Light and form still come first** (§6, the coat's three layers). The cell pattern is the fine layer: under it, the
   large light, the colour zones (a dark back, a pale belly) and the form shapes still have to read.
 - **Check the gloss under the engine's lights** (§6): painted highlights at 0.7-0.99 clip on surfaces that face up.
+
+## Scale sizes in texels
+
+The minimum width of one cell, by how much is painted inside it:
+
+| Scale | Texels across | What has to show | From |
+|---|---|---|---|
+| Pebbles too small to paint singly | 3-4 between the lines | a lattice or mottling, not cells; under 3 nothing reads | the measured lizard |
+| Any cell painted singly (beads, head and leg scales) | 6 | a lit and a shaded side | the pangolin |
+| Side plates in a diamond grid | 8 | a rim inside the seam, a shadow under the lower edge | the Komodo dragon |
+| Overlapping back scales | 18 | grooves, a lit lip, the shadow of the row above, from the 3/4 camera | the pangolin |
+| Large separate plates (scutes, osteoderms) | 25 | a thick seam, a rim and a dome | the measured plates, 25-40 |
 
 ## Worked example: an alligator
 

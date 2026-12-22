@@ -116,7 +116,7 @@ person. Game and concept art supply shape language only, named as convention.
     chin; the mouth closed in the bind with tusks over the upper lip (`head-and-face.md`, "A snarling mouth"); bald,
     the scalp painted with form (broad lumps, temple hollows, the occipital shelf, warts), and a crown ring added: with
     the hair gone the skull read as a peaked roof;
-  - hostile glowing eyes (`lowpoly-core/references/temperament.md`), a crouched combat idle and a low scuttling run;
+  - glowing eyes if the user wants them ("Temperament" below: ask), a crouched combat idle and a low scuttling run;
   - the same base wears every outfit as layers (`outfits-and-layers.md`), and Height (`body.md`) separates a runt from a
     brute without a second model.
 
@@ -167,7 +167,8 @@ The human base with the body type toward thin and long:
 - **Hostile or docile** (`lowpoly-core/references/temperament.md`) is settled first, as for any model. That file was
   written from animals, and its `temperament/hostile` profile sets a glowing, pupil-less eye and modelled teeth. On a
   humanoid, hostility reads first from the brow, the jaw, tusks or teeth and the posture; whether a hostile orc or ogre
-  also takes the glowing eye is the user's choice: ask.
+  also takes the glowing eye is the user's choice: ask. If so, `temperament/hostile-humanoid` sizes it to a human face; if
+  not, leave the profile out and set `"eyes": "pupil"`.
 - **Part animal** (a centaur, a minotaur, a werewolf): the human parts from this skill, the animal parts from
   `lowpoly-animals` (`lowpoly-animals/references/parts.md` joins parts into composites), each checked against its own references.
   The spec's `body_plan` follows the legs: `"humanoid"` on human legs, `"biped"` or `"quadruped"` on an animal's.
