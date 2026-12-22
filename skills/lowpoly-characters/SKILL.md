@@ -92,11 +92,12 @@ triangles and 42 bones.
   are painted; a rim's thickness or a finger's third joint is what the tier can't buy.
 
 **In the background.** A figure the camera never comes near (one in a scene, one of a crowd) is `"tier": "background-character"`: 160-400 vertices, 300-760 triangles
-(working judgement, not yet tested on a build). Say in the notes that it is one, then:
-- take look and build from the picture or the request, proportions from `references/races.md` or the survey's median; ask nothing, gather no plates. Hostile only if the request says so;
-- mitten hands without finger joints, ears and mouth painted, hair as part of the head, clothes painted on or built in: nothing swaps;
-- one idle, or the one pose the scene shows; no body types, options or helper bones;
-- read lowpoly-core §2 to §5 and here §2 to §4, and no other reference until something looks wrong. Closed skin, joints where the bones are, planted feet and `lp check` hold as ever.
+(working judgement, not yet tested on a build). Say in the notes that it is one. These lines then override the rest of this skill, core and the race file:
+- take look and build from the picture or the request, proportions from `references/races.md` or the survey's median; ask nothing, gather no plates. Hostile, with or without glowing eyes, only if the request says so;
+- mitten hands without finger joints, ears and mouth painted, hair, ears and clothes one skin with the body or painted on: nothing swaps. What it holds is one rigid piece on the hand's bone;
+- one idle, or the one pose the scene shows; no body types, options, finger, toe or helper bones, so 16 to 20 bones;
+- the spec is `{"tier": "background-character", "body_plan": "humanoid", "feet": "shod", "skin": "cloth"}`, with no `measurements`;
+- read lowpoly-core §2 to §5, here §2 to §4 and, for another race, its paragraph in `references/races.md` with "How to adapt"; no other file until something looks wrong. Closed skin, joints where the bones are, planted feet and `lp check` hold as ever.
 
 ## 3. Topology for characters
 

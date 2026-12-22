@@ -5,7 +5,7 @@ numbers are in `lib/lowpoly/profiles/scn/` (`kind-*`, `style-*`, `biome-*`), whe
 
 | Kind | Triangles classic: typical (range) | Triangles rich: typical (range) | Pixels a metre, classic / rich | Height, metres |
 |---|---|---|---|---|
-| tree | 45 (30-120; a landmark to 420) | 160 (40-270) | 64 / 149 | 4 to 12, giants 34 |
+| tree | 45 (30-120) | 160 (40-270) | 64 / 149 | 4 to 12, giants 34 |
 | bush | 21 (9-60) | 30 (16-120) | 64 / 121 | 0.6 to 3 |
 | grass, plant | 48 (4-150) | 120 (18-260) | 116 / 114 | 0.1 to 1.6, reeds 3 |
 | mushroom | 64 (2-100) | 40 (29-76; a group to 200) | 127 / 126 | 0.2 to 1 |

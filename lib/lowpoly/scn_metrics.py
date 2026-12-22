@@ -234,9 +234,9 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
             h, (lo, hi) = t['hue'], rg['hue']; h = h - 360 if h > (hi + lo + 360) / 2.0 else h; M['scn.hue_off'] = round(max(0.0, lo - h, h - hi), 1)
             if M['scn.hue_off']: notes.append('hue %.0f; here %s (a flag, "autumn" or "dead", says it is meant)' % (h, rg['hue']))
     M['scn.low'] = min(s['low'] for s in S); M['scn.high_foot'] = max(s['low'] for s in S); M['scn.doubled'] = m['doubled']
-    if F['spread']: M['scn.differ'] = F['spread']['differ']
+    if F['spread'] and kind != 'building': M['scn.differ'] = F['spread']['differ']                 # a hut is one of its kind
     if d:
-        want = {'tree': 1, 'bush': 1}.get(kind, 0); c = d['camera']; M['scn.fade_wrong'] = int(bool(c['blocks_camera']) != bool(want) or bool(want) != (c['fade_alpha'] < 255))
+        want = {'tree': 1, 'bush': 1, 'building': 1}.get(kind, 0); c = d['camera']; M['scn.fade_wrong'] = int(bool(c['blocks_camera']) != bool(want) or bool(want) != (c['fade_alpha'] < 255))
         if kind in ('grass', 'plant'): off('scn.detail_off', [d['detail_min']], 'detail_min', 'detail_min')
         if d['sway']: M['scn.sway_s'] = d['sway']['period_s']
         if any(g['lod_drop'] for g in d['groups'].values()):

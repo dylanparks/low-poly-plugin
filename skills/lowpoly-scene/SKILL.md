@@ -14,13 +14,13 @@ Numbers marked * are working judgement, not measurements: start there, look, and
 Write these ten lines in the scene's notes before any asset. Ask the user only for what neither the request nor the picture answers **and** what would change the work;
 otherwise choose, and say what you chose.
 
-1. **Scale:** metres. A 1.8 m figure stands in every view. Read sizes in a picture off a figure, a door or a step.
+1. **Scale:** metres. A 1.8 m figure stands in every view. Read sizes in a picture off a human figure, a door or a step (an ogre is not 1.8 m), and state the guess.
 2. **Camera:** the game's, not the picture's. A concept picture is often at eye level; most games of this look see from above, 10 to 20 m away. Budgets and checks assume that.
    If the game really has the picture's camera (leaves at arm's length), say so: the few nearest assets then go to the top of their kind's range, never past it, with twice the pixels*.
 3. **Style:** scenery `rich` or `classic`, one for the whole scene.
 4. **Light:** one sun direction, and what the engine lights. Textures carry only soft shade from above (lighter tops, dark undersides and joins), never the picture's sun.
 5. **Palette:** 5 to 8 colours taken from the picture, dulled into the kinds' ranges. One accent, kept for what the player should look at.
-6. **Pixels a metre:** foliage about 150, solids 90 and up (`rich`), ground 60 and up; neighbours within a factor of about two.
+6. **Pixels a metre:** foliage about 150, solids 90 and up (`rich`), a building or the ground 40 to 60 and up; neighbours within a factor of about two.
 7. **Densities:** what is a landmark (one, two at most), what is a mass (tens), what is filler (hundreds).
 8. **What blocks** the player and what fades before the camera.
 9. **Names:** each piece its own; the arrangement is yours, never one from an existing game.
@@ -42,7 +42,7 @@ needs real anatomy references: for them the picture gives the look and the outli
 | ground, slope, bank, path | here, §4 | |
 | water's surface: pond, river, swamp, a falling sheet | here, §4 | its spray, foam, drips and ripples: `lowpoly-effects` |
 | animal, creature | `lowpoly-core`, then `lowpoly-animals` | the only case, with the next row, that needs core |
-| person, humanoid (ogre, goblin, a walking skeleton), and all they wear or hold | `lowpoly-core`, then `lowpoly-characters` | clothes and gear are layers: `lowpoly-characters/references/outfits-and-layers.md`. A small far figure: that skill's §2, "In the background" |
+| person, humanoid (ogre, goblin, a walking skeleton), and all they wear or hold | `lowpoly-core`, then `lowpoly-characters` | clothes and gear are layers: `lowpoly-characters/references/outfits-and-layers.md`. A small far figure: that skill's §2, "In the background", whose shortcuts win |
 | spell, fire, smoke, sparks, dust, rain, snow, low mist, falling leaves, drifting motes | `lowpoly-effects` | data, not meshes |
 | glow of an object (a lamp, a rune, a glowing cap) | the object's owner | a bright region of its texture. Our tools write one lit material: making that region glow is a step in the engine (say so). A halo or flicker round it is an effect |
 | distance fog, sun, sky, lamps' light | here, §4 | engine settings, not assets |
@@ -76,9 +76,9 @@ Rules of thumb*, checked by eye with `lp preview` or in the engine. A static mod
 cloth, small parts on `points` sockets; `lp scn check` holds it to 1,500 triangles. No finished example exists yet, so check the bare form early. Static: no rig, no mirrored half unless it is symmetric. Pieces may pass through each other (a beam into a wall), as long as nothing ends in the air. A small hut 300 to 800
 triangles, a landmark to 1,500, a wall section 40 to 150. Silhouette first: a roof that sags, one thing crooked. Bevel only outline edges the camera meets.
 Openings: a dark, shallow recess if nobody enters; a real room only if the player does, its roof then a separate piece that hides. An organic shell (a gourd, a snail's spiral) is a tube of 8 to 12 sides swept along its curve, ribs as rings.
-The tools cannot cut a hole in a tube: its open end is the door, a second opening is a dark patch with a rim round it. Over 5 m, let the surface texture tile (`tile_m`) and
+The tools cannot cut a hole in a tube: its open end is the door, a second opening is a dark patch with a rim round it. Over 5 m, let the surface texture tile (a tube does so when `tile_m` is left out; a box needs it) and
 carry ribs and stains in the shape, a trim piece or vertex colour; one huge region goes blurred.
-Cloth: a strip with a cut or torn lower edge, both sides drawn, sinking into the pole. Rope thinner than 4 cm is paint. Parts that repeat on several buildings are a kit on one grid (2 or 4 m).
+Cloth: a strip whose lower edge is cut in the shape (there is no cloth motif; a painted atlas of your own goes in `textures.file`), both sides drawn, sinking into the pole. Rope thinner than 4 cm is paint. Parts that repeat on several buildings are a kit on one grid (2 or 4 m).
 
 **Ground.** One mesh with quads of 1 to 4 m, finer only along banks and paths; smooth normals. Two or three tiling textures (256 px over 2 to 4 m) blended by vertex colour, the blend broken by noise. Hide
 every edge that meets something: rocks, tufts, a darker ring under trees.

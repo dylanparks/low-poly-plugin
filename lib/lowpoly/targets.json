@@ -1770,7 +1770,7 @@
    "measure": "scn.differ",
    "min": 0.08,
    "level": "warn",
-   "note": "1 - overlap of two seeds' outlines, median: under this they read as one object copied",
+   "note": "1 - overlap of two seeds' outlines, median: under this they read as one object copied (not asked of a building)",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {
@@ -1824,7 +1824,7 @@
    "measure": "scn.fade_wrong",
    "max": 0,
    "level": "warn",
-   "note": "trees and bushes fade when they hide the player (camera.blocks_camera, fade_alpha under 255); nothing else does",
+   "note": "trees, bushes and buildings fade when they hide the player (camera.blocks_camera, fade_alpha under 255); nothing else does",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {

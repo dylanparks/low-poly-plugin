@@ -106,7 +106,8 @@
   "solid_texel": [
    36,
    260
-  ]
+  ],
+  "building.solid_texel": [36, 420]
  },
  "rules": [
   "Canopy fans of 3 to 8 triangles, 1 to 4 m in radius.",
