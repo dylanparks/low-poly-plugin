@@ -1,0 +1,118 @@
+"""The guidance itself, checked like code: every skill loads, every pointer leads somewhere, and nothing private or borrowed is in
+the repository. A skill whose frontmatter does not parse is installed with no name and no description, so it is never used, and
+nothing says so: that is why the first test is strict."""
+import glob, hashlib, json, os, re, subprocess, sys, unittest
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILLS = sorted(glob.glob(os.path.join(ROOT, 'skills', '*', 'SKILL.md')))
+CLI = os.path.join(ROOT, 'lib', 'lowpoly', 'cli.py')
+# Names of commercial games this repository must not contain, as SHA-256 of the lower-case words joined without spaces, so that the
+# list does not itself name them. A hit prints where it is, not what it is. To add one: sha256(b'gamename').
+NAMES = {
+    '0a629377619e15cb32b5859c632dc94513059ca24984c4196a6cbc87659826b0',
+    '3338a5fdfc10e11cebdef7ffa6662e03257106eb43345c4436898c2370a92dc8',
+    '38d792ca0964c9253ad71dea27ff9bef2bedefcd30ca3fc1526fa0de5fc2bc3e',
+    '75e7a56a890f3b1a085c89ff77a4b51874d9142343c8c2e1d297cfc85b0f30cc',
+    '7a75f8b57fd66d97bafcf528aaefbae8d991055b31ca766e5332d4ac76cb11b5',
+    '8e989056e72c82d9b694eea9fd97007ed390792ebfbfebbd278f6b02f69dec7a',
+    'a9cb89c5edaebd17751afe2c16185be8ff443e5026692f3fb894e73e8fdf94ca',
+    'b0daedb8a133398d90953597e36f701a0c73f2a245fa24c3cc5e40d92a3ca326',
+    'd79bf316720024f12ca959083d4539206a60b76a24fc26bec7c9755d56da9463',
+    'da3ecf58095a5b24753e6c8b0ee0451dae58f72288889846239669c7f7d28e75',
+    'db14be6687dec83d507d23431e76aad5608551dac62e7377751b4063f58bb45c',
+    'fee8c4a08c1c792b3a5bb2f8827c658d38bf3e693c2a7a01874088cc968cfbe8',
+}
+PATHS = re.compile(r'[A-Za-z]:[\\/]+Users[\\/]|/home/\w+/|/Users/\w+/|[\w.+-]+@(?:gmail|outlook|hotmail|yahoo)\.')
+
+
+def read(p):
+    with open(p, encoding='utf-8') as f: return f.read()
+
+
+def tracked():
+    out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-z'], capture_output=True)
+    if out.returncode: raise unittest.SkipTest('not a git checkout')
+    return [f for f in out.stdout.decode('utf-8').split('\0') if f and os.path.exists(os.path.join(ROOT, f))]
+
+
+def frontmatter(text):
+    """The keys of a SKILL.md header, by the strict subset of YAML every loader reads alike: one `key: value` a line, and a value
+    that needs no quoting (or is quoted whole)."""
+    m = re.match(r'---\r?\n(.*?)\r?\n---\r?\n', text, re.S)
+    if not m: raise ValueError('no frontmatter between --- lines')
+    out = {}
+    for line in m.group(1).splitlines():
+        k, sep, v = line.partition(': ')
+        if not sep or not re.fullmatch(r'[\w-]+', k): raise ValueError('not "key: value": %r' % line[:60])
+        v = v.strip()
+        if v[:1] in '"\'':
+            if len(v) < 2 or v[-1] != v[0] or v[0] in v[1:-1]: raise ValueError('%s: broken quotes' % k)
+            v = v[1:-1]
+        elif ': ' in v or ' #' in v or v.endswith(':') or v[:1] in '[]{}>|*&!%#`@,?-':
+            i = max(v.find(': '), v.find(' #'), 0)
+            raise ValueError('%s: breaks YAML near %r; reword it or quote the value' % (k, v[max(0, i - 25):i + 15]))
+        out[k] = v
+    return out
+
+
+class Skills(unittest.TestCase):
+    def test_every_skill_loads(self):
+        self.assertTrue(SKILLS)
+        for p in SKILLS:
+            folder = os.path.basename(os.path.dirname(p))
+            with self.subTest(folder):
+                h = frontmatter(read(p))
+                self.assertEqual(h.get('name'), folder)
+                self.assertTrue(40 <= len(h.get('description', '')) <= 1536, 'description: %d characters' % len(h.get('description', '')))
+
+    def test_a_broken_header_is_caught(self):
+        for bad in ('a: b: c', 'a: b #c', 'a: [b', 'a', "a: 'b"):
+            with self.assertRaises(ValueError): frontmatter('---\n%s\n---\n' % bad)
+
+    def test_pointers(self):
+        """`references/x.md`, `lowpoly-<kind>/references/x.md` and `skills/...` in the guidance name files that exist."""
+        lost = []
+        for f in [p for p in tracked() if p.endswith('.md')]:
+            m = re.match(r'skills/([\w-]+)/', f)
+            for ref in re.findall(r'(?<![\w/-])((?:skills/)?(?:lowpoly-[\w-]+/)?references/[\w*-]+\.md)', read(os.path.join(ROOT, f))):
+                r = re.sub(r'^skills/', '', ref)
+                if r.startswith('references/'):
+                    if not m: continue
+                    r = m.group(1) + '/' + r
+                if not glob.glob(os.path.join(ROOT, 'skills', *r.split('/'))): lost.append('%s -> %s' % (f, ref))
+        self.assertEqual(lost, [])
+
+    def test_commands(self):
+        """Every `lp <command>` the guidance names has help."""
+        named = set()
+        for f in tracked():
+            if f.endswith('.md') and not f.startswith('docs/'): named |= set(re.findall(r'`lp ([a-z][a-z-]+)', read(os.path.join(ROOT, f))))
+        self.assertIn('check', named)
+        runs = {c: subprocess.Popen([sys.executable, CLI, c, '--help'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for c in sorted(named)}
+        bad = [c for c, p in runs.items() if (p.communicate()[0] is None) or p.returncode]
+        self.assertEqual(bad, [])
+
+
+class Repository(unittest.TestCase):
+    def test_json(self):
+        for f in tracked():
+            if f.endswith('.json'):
+                with self.subTest(f): json.loads(read(os.path.join(ROOT, f)))
+
+    def test_nothing_private_or_borrowed(self):
+        """No personal path or address, no commercial game's name (file names included)."""
+        bad = []
+        for f in tracked():
+            with open(os.path.join(ROOT, f), 'rb') as h: raw = h.read()
+            text = '' if b'\0' in raw[:8000] else raw.decode('utf-8', 'replace')
+            for n, line in enumerate([f] + text.splitlines()):
+                where = '%s:%d' % (f, n)
+                if PATHS.search(line): bad.append(where + ' a personal path or address')
+                w = re.findall(r'[a-z0-9]+', line.lower())
+                # (a name split over words counts from six letters: a shorter one meets arithmetic, `dx + 1`)
+                runs = {''.join(w[i:i + k]) for k in (1, 2, 3) for i in range(len(w) - k + 1) if k == 1 or len(''.join(w[i:i + k])) > 5}
+                if any(hashlib.sha256(x.encode()).hexdigest() in NAMES for x in runs):
+                    bad.append(where + ' a game\'s name')
+        self.assertEqual(bad, [])
+
+
+if __name__ == '__main__': unittest.main()

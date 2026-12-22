@@ -110,7 +110,7 @@ and thinner in the creases; smudged along a drag direction; darker and a little 
 signed-distance shape at full alpha read as a decal. Handprints, claw marks, bands round the arms, a band across the
 eyes, stripes on the cheeks all take the same treatment.
 
-**Supersample every painter** (lowpoly-core `references/texture-method.md`): without it each line edge is a hard
+**Supersample every painter** (`lowpoly-core/references/texture-method.md`): without it each line edge is a hard
 staircase of texels, which the reviewer read as "drawn in an old paint program".
 
 ## Attached pieces: the ear

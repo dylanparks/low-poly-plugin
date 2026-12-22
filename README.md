@@ -30,6 +30,10 @@ checks (motion.death_pin, motion.death_slide, motion.death_length with a game's 
 box-built quadruped written to glTF on the fly; and the effects (`test_fx.py`: known random numbers, exact counts, closed-form motion,
 the blends, validation, and an export played back from its own files; the drawing tests need Pillow).
 
+The guidance is tested too (`test_skills.py`): every skill's header parses, so it loads; every reference path and `lp` command it names
+exists; no personal path or commercial game's name is in the repository. `.github/workflows/checks.yml` runs all of this on every pull request, on
+Linux and Windows.
+
 ## Plans
 
 - `docs/automation-plan.md`: turning the process into a pipeline.
