@@ -149,6 +149,13 @@ combination: every new hairstyle would otherwise cost one model per face.
 - **The viewer composites the layers.** It joins the body and the hair into one mesh, applies the face's morph to both,
   and draws the face's texture, then the hairstyle's overlay, on a canvas (`character_view.py --help`: a style choice's
   `morph`, `texture`, `masks` and `attach`).
+- **Brows, eyes and lips can be parts too.** Paint a bare skin per face, and each feature as an RGBA layer over it with its own
+  tone-mask layers: a brow takes the hair's colour, an eyeball and its lashes neither tone, a lip the skin's. Each is a style
+  option whose choices attach a stub model (`layers.write_stub`) and an overlay; a face's `sets` picks its usual three.
+- **Paint that follows a slider.** A morph target moves the skin, not the shade painted on it: a heavier brow casts no deeper
+  shadow. Give the morph option a `shade`: a small grey map an end, the log of how much the skin's light changes with that
+  target full on (`character_view.py --help`). Logs add, so any mix of sliders is a sum of maps. Read the light off the moved
+  mesh (direction, occlusion, curvature), and leave out where one piece slides over another (the skin under an ear).
 
 ## Matching the skin of two builds
 
