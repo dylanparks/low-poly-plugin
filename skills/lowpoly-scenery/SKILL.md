@@ -78,6 +78,28 @@ In this order, for the first two cost no triangles:
 4. **Then bigger cards,** 5 to 10%, until `scn.texel` objects. For a conifer, keep the top boughs at a third of the lowest ones or more.
 
 `scn.outline` warns under 0.36 for a `rich` tree. A crown thin by nature (a palm) says so with `"flags": ["open"]`.
+**Anatomy first; density follows from it, never one for every tree.** Settle how the species grows (trunk, limb angle, where leaves sit, crown, age), then give it its own
+`"fill": [lo, hi]`, which replaces the kind's range. Light stopped by single crowns in full leaf, measured: birch 79%, oak 83%, beech 84%, lime 91%;
+so shape and branching tell species apart more than leaf count. By eye:
+
+| | Skeleton | Leaves | `fill` |
+|---|---|---|---|
+| Oak | short stout trunk, 4 to 6 crooked limbs at 45 to 85 degrees, crown as wide as tall | broad clumps at the limb and side-branch ends (`leaf_pad_lobed`), limbs visible between | .50 to .82 |
+| Birch | slim stem to the tip, 13 to 20 thin arms at 30 to 60 degrees | narrow clumps that hang 60 degrees down (`leaf_pad`), stem and sky between | .36 to .70 |
+| Box and other round shrubs | 3 or 4 stems from one foot | about ten small clumps that merge into a globe, down to the ground (`leaf_pad`) | .60 to .92 |
+| Evergreen | one stem | boughs hung on the trunk itself, below | .50 to .92 |
+
+A **leaf clump** is one part of three cards (6 triangles) laid through one another about its middle: a light one near level on top, darker ones 60 degrees up and 50 down (`references/formats.md`, radial). Many
+small clumps, not a few balls: fork each limb into 2 or 3 with a clump on every end, sizes .75 to 1.2, parted by sky, dark gaps and bare limbs. Hanging leaves: narrower cards, 60 to 70 degrees
+down, and a clump halfway along the branch too, or they look like balls on sticks.
+
+**Age is anatomy too, not scale.** A young tree is 4 to 8 m, leafed low; a full-grown one is its own species file with `"flags": ["grown"]` (11 to 32 m, 100 to 420 triangles, 512 px): a forest conifer 19 to 28 m,
+trunk about 1 m thick, bare for the lowest 35 to 47% but for dead stubs; an oak 13 to 16 m and as wide, its trunk 1.5 m; a birch 15 to 19 m, bare for 38%. A forest is full-grown trees over young ones over shrubs;
+the tall ones must fade when they hide the player.
+
+A thick evergreen is `"flags": ["dense"]`: 35 to 45 `needles_dense` cards on a spiral on the trunk (137.5 degrees, one a node), hung 35 to 50 degrees down, their pitch, swing and size
+uneven by 20 degrees and a fifth. Not sealed: the trunk runs to the tip and, with 5 to 8 short bare limbs (3-sided tubes, hung like the boughs), shows in small gaps: about 1% of the tree at eye level. Never put a dark solid inside: it shows as a black block. Below the
+crown the trunk bends 3 to 8 degrees, one tree in five up to 20.
 
 ## Faults that recur
 

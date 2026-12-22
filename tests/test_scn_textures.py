@@ -1,5 +1,5 @@
 """The generated scenery textures: each meets its class's ranges, tiles where it says so, keeps the frame's promises at any size, and takes every season."""
-import os, sys, tempfile, unittest
+import math, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
 from lowpoly import scenery, scn_textures as T  # noqa: E402
@@ -26,6 +26,26 @@ class Textures(unittest.TestCase):
                 im = T.paint(m, k['size'], seed=s); self.assertNotEqual(im.tobytes(), a.tobytes(), m); d = T.measure(im)
                 for name, (lo, hi) in T.targets(m).items(): n += 1; out += not lo <= d[name] <= hi; self.assertTrue(lo - .1 * max(.1, hi - lo) <= d[name] <= hi + .1 * max(.1, hi - lo), (m, s, name, d[name], lo, hi))
         self.assertLess(out, n / 50.0)
+
+    def test_a_leaf_pad_has_a_light_top_and_a_dark_underside(self):
+        def tone(l):
+            im = T.paint('leaf_pad', (96, 96), {}, {'light': l}, 3); q = [sum(p[:3]) for p in im.getdata() if p[3] > 127]; return len(q), sum(q) / len(q)
+        (n, a), (m, b) = tone(.72), tone(.36); self.assertEqual(n, m); self.assertGreater(a, b * 1.12)
+
+    def test_a_leaf_pad_thins_out_to_its_edge(self):
+        """solid in the middle, half gone two thirds out, only stray leaves at the end: no hard outline"""
+        for m in ('leaf_pad', 'leaf_pad_lobed'):
+            for s in range(4):
+                al = T.paint(m, (192, 192), seed=s).getchannel('A'); C = []
+                for lo, hi in ((.05, .20), (.28, .34), (.37, .42)):
+                    q = [al.getpixel((x, y)) > 127 for x in range(192) for y in range(192) if lo <= math.hypot(x - 95.5, y - 95.5) / 192 < hi]; C.append(sum(q) / len(q))
+                self.assertGreater(C[0], .9, (m, s)); self.assertTrue(.35 < C[1] < .9, (m, s, C)); self.assertTrue(.03 < C[2] < .4, (m, s, C))
+
+    def test_a_dense_bough_ends_in_sprigs(self):
+        """thick in the middle; along the two outer edges sprigs with gaps between them, not a line"""
+        for s in range(4):
+            al = T.paint('needles_dense', (192, 192), seed=s).getchannel('A'); on = lambda x0, x1, y0, y1: sum(al.getpixel((x, y)) > 127 for x in range(x0, x1) for y in range(y0, y1)) / float((x1 - x0) * (y1 - y0))
+            self.assertGreater(on(60, 130, 70, 140), .95, s); self.assertTrue(.05 < on(40, 175, 14, 26) < .75, (s, on(40, 175, 14, 26))); self.assertTrue(.05 < on(166, 178, 20, 150) < .75, (s, on(166, 178, 20, 150)))
 
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:

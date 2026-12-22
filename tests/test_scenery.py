@@ -285,6 +285,14 @@ class Measures(unittest.TestCase):
     def test_texel_and_cards(self):
         m = {'P': [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)]}; im = Image.new('RGBA', (64, 64), (90, 90, 60, 0)); im.paste((90, 90, 60, 255), (8, 8, 56, 56)); r = scn_metrics.mesh(m, im); self.assertEqual((r['texel'], r['cards'], r['flat'], r['up'], r['doubled']), (32, 1, 1, 1, 0))
 
+    def test_leaves_keep_their_shape(self):
+        """a card as wide for its length as its region is in pixels: true; half as wide: twice too narrow"""
+        def one(w):
+            d = {'scn_version': 1, 'name': 'T', 'kind': 'bush', 'style': 'rich', 'textures': {'size': [256, 256], 'regions': {'a': {'rect': [0, 0, 1, 1], 'motif': 'leaf_pad'}}}, 'bases': {'b': {'sockets': {'x': {'layout': 'scatter', 'count': 8, 'radius_m': .5}}}},
+                 'parts': {'p': {'shape': 'strip', 'region': 'a', 'length_m': 1.0, 'width_m': w}}, 'groups': {'x': {'pool': [{'part': 'p'}], 'size': [1, 1]}}}
+            sp = scenery.Species(d); return scn_metrics.leaves(sp, [scenery.assemble(sp, s) for s in range(3)])['a']
+        s, v, w = one(1.0); self.assertAlmostEqual(s, 1, 1); self.assertAlmostEqual(v, 1, 2); s, v, w = one(.5); self.assertAlmostEqual(s, 2, 1); self.assertLess(w, .6)
+
     def test_stretched_picture(self):
         im = Image.new('RGBA', (64, 64), (90, 90, 60, 255)); sq = lambda w: {'P': [(0, 0, 0), (w, 0, 0), (w, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)], 'cut': [False, False]}
         a, b = scn_metrics.mesh(sq(2), im), scn_metrics.mesh(sq(.25), im); self.assertAlmostEqual(a['stretch'], 1, 2); self.assertAlmostEqual(b['stretch'], 8, 1)
@@ -301,6 +309,18 @@ class Measures(unittest.TestCase):
         birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); bare = copy.deepcopy(birch); bare['groups']['along']['fill'] = 0; off = lambda d: scn_metrics.gather(d, 4)[0]['scn.solid_off']
         self.assertLessEqual(off(birch), 1.0005); self.assertGreater(off(bare), 1.05); self.assertLessEqual(off(dict(bare, flags=['autumn', 'open'])), 1.0005)
 
+
+    def test_dense_asks_for_more(self):
+        """the flag allows steeper boughs, never more of them or more triangles, and wants a fuller outline than any other tree"""
+        birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); a, b = (scn_metrics.gather(dict(birch, flags=f), 2)[2]['ranges'] for f in ([], ['dense']))
+        self.assertGreater(b['slope'][1], a['slope'][1]); self.assertGreaterEqual(b['solid'][0], .5); self.assertGreater(b['solid'][0], a['solid'][0]); self.assertEqual([b[k] for k in ('cards', 'triangles')], [a[k] for k in ('cards', 'triangles')])
+
+    def test_a_species_has_its_own_density_and_age(self):
+        """"fill" replaces the kind's outline range, also over the dense flag; "grown" allows forest scale and asks for it"""
+        birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); g = lambda **k: scn_metrics.gather(dict(birch, **k), 2)
+        self.assertEqual(g(fill=[.4, .7], flags=['dense'])[2]['ranges']['solid'], [.4, .7]); self.assertEqual(g(fill=[.1, .99])[2]['ranges']['solid'], [.3, .92])
+        a, b = g(flags=[])[2]['ranges'], g(flags=['grown'])[2]['ranges']
+        self.assertGreater(b['triangles'][1], a['triangles'][1]); self.assertGreater(b['height'][0], a['height'][0]); self.assertGreater(g(flags=['grown'])[0]['scn.height_off'], 1)
 
     def test_a_building_is_judged_as_one(self):
         """A hut on the ground passes what a small prop would fail (triangles, height, coarser walls); past the cap it is told so."""

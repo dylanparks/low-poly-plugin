@@ -105,7 +105,7 @@ class Routing(unittest.TestCase):
     def test_the_way_in_stays_short(self):
         """What is read for a scene before its first tree: descriptions, the scene skill and the scenery skill."""
         self.assertLess(sum(len(frontmatter(read(p))['description']) for p in SKILLS), 6000)
-        self.assertLess(sum(os.path.getsize(os.path.join(ROOT, 'skills', n, 'SKILL.md')) for n in ('lowpoly-scene', 'lowpoly-scenery')), 24000)
+        self.assertLess(sum(len(t) + t.count(b'\n') for t in (open(os.path.join(ROOT, 'skills', n, 'SKILL.md'), 'rb').read().replace(b'\r\n', b'\n') for n in ('lowpoly-scene', 'lowpoly-scenery'))), 24000)
 
 
 class Contracts(unittest.TestCase):
