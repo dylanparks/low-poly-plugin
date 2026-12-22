@@ -12,6 +12,16 @@ The measuring tools work on one in-memory model layout (the "viewer" layout, fro
 write_gltf() turns that into a .gltf (JSON) with a .bin and the texture PNG beside it; read_gltf() turns a .gltf or .glb back
 into it, so every tool reads glTF without changing its measuring code. Texture UVs follow glTF's convention (0, 0 at the
 image's top-left), the same as the layout's.
+
+What the layout has no field for is carried through a read and a write, so a pass that rewrites a model (the spring bake,
+the Height bake, the joined preview) does not strip what a build added after the plugin's own write:
+  clip['scale']  {bone name: [[t from 0 to 1, x, y, z], ...]}   the clip's scale keys
+  clip['extras'] the animation's extras other than 'duration' (e.g. 'events', 'material' curves)
+  A['keep'] = {'materials': [per material: its fields other than the name and the base colour texture, every other texture
+               as {'png': file path, ...}], 'extras': the root extras other than 'lowpoly', 'lowpoly': the extra keys
+               in extras.lowpoly, 'extensionsUsed' / 'extensionsRequired'}
+A pass that builds a new model from A with dict(A) / dict(clip, k=...) keeps them; one that builds the dict from scratch drops
+them on purpose.
 """
 import base64, json, math, os, struct, tempfile
 
@@ -43,6 +53,12 @@ def mat_to_q(m):
 
 
 # ---------------------------------------------------------------- write
+def _copy(src, dst):
+    """copy a file; the bytes are read before dst is opened, as dst is src when a model is written over itself"""
+    with open(src, 'rb') as f: raw = f.read()
+    with open(dst, 'wb') as f: f.write(raw)
+
+
 def write_gltf(A, out_path, texture_png=None):
     """Write model A (the layout above) to out_path (.gltf), with <name>.bin and the texture PNG beside it."""
     base = os.path.splitext(out_path)[0]; binname = os.path.basename(base) + '.bin'
@@ -117,7 +133,17 @@ def write_gltf(A, out_path, texture_png=None):
                 vi = acc(add(struct.pack('<%df' % len(vals), *vals)), 5126, len(keys), 'VEC4' if width == 4 else 'VEC3')
                 samps.append({'input': ti, 'output': vi, 'interpolation': 'LINEAR'})
                 chans.append({'sampler': len(samps) - 1, 'target': {'node': b, 'path': path}})
-        anims.append({'name': cname, 'channels': chans, 'samplers': samps, 'extras': {'duration': src['d']}})
+        bix = {n: i for i, n in enumerate(A['bones'])}
+        for bname, keys in (src.get('scale') or {}).items():  # scale keys (a dissolve, a squash), by bone name
+            if bname not in bix or not keys: continue
+            times = [k[0] * dur for k in keys]
+            ti = acc(add(struct.pack('<%df' % len(times), *times)), 5126, len(times), 'SCALAR', [min(times)], [max(times)])
+            vals = [x for k in keys for x in k[1:4]]
+            vi = acc(add(struct.pack('<%df' % len(vals), *vals)), 5126, len(keys), 'VEC3')
+            samps.append({'input': ti, 'output': vi, 'interpolation': 'LINEAR'})
+            chans.append({'sampler': len(samps) - 1, 'target': {'node': bix[bname], 'path': 'scale'}})
+        anims.append({'name': cname, 'channels': chans, 'samplers': samps,
+                      'extras': dict(src.get('extras') or {}, duration=src['d'])})
 
     images, textures, materials = [], [], []
     for k, tname in enumerate(A['tex']):
@@ -126,9 +152,25 @@ def write_gltf(A, out_path, texture_png=None):
             src_png = texture_png[k] if isinstance(texture_png, (list, tuple)) else texture_png
             if src_png and os.path.exists(src_png):
                 img_name = os.path.basename(base) + ('' if k == 0 else '_%d' % k) + '.png'
-                open(os.path.join(os.path.dirname(out_path) or '.', img_name), 'wb').write(open(src_png, 'rb').read())
+                _copy(src_png, os.path.join(os.path.dirname(out_path) or '.', img_name))
                 images.append({'uri': img_name}); textures.append({'source': len(images) - 1, 'sampler': 0})
                 materials[-1]['pbrMetallicRoughness']['baseColorTexture'] = {'index': len(textures) - 1}
+    keep = A.get('keep') or {}
+    for k, mk in enumerate(keep.get('materials') or []):       # the fields a build added: emissive, alpha, double-sided ...
+        if k >= len(materials) or not mk: continue
+        m = materials[k]
+        for key, val in json.loads(json.dumps(mk)).items():
+            if key == 'pbrMetallicRoughness': m['pbrMetallicRoughness'].update(val)   # the base colour texture stays this write's
+            else: m[key] = val
+        for owner in (m, m['pbrMetallicRoughness']):
+            for key, ref in list(owner.items()):
+                if not (isinstance(ref, dict) and 'png' in ref): continue
+                src_png = ref.pop('png')
+                if not (src_png and os.path.exists(src_png)): del owner[key]; continue
+                img_name = os.path.basename(base) + '_' + key.replace('Texture', '') + ('' if k == 0 else '_%d' % k) + '.png'
+                _copy(src_png, os.path.join(os.path.dirname(out_path) or '.', img_name))
+                images.append({'uri': img_name}); textures.append({'source': len(images) - 1, 'sampler': 0})
+                owner[key] = dict(ref, index=len(textures) - 1)
     doc = {'asset': {'version': '2.0', 'generator': 'lowpoly gltf_io'},
            'scene': 0, 'scenes': [{'nodes': roots + [mesh_node]}], 'nodes': nodes,
            'meshes': [dict({'name': A.get('name', 'animal'), 'primitives': prims},
@@ -139,6 +181,12 @@ def write_gltf(A, out_path, texture_png=None):
            'animations': anims, 'materials': materials, 'accessors': accs, 'bufferViews': views,
            'buffers': [{'uri': binname, 'byteLength': len(buf)}],
            'extras': {'lowpoly': {'id': A.get('id'), 'name': A.get('name'), 'tex': A['tex'], 'idle': A.get('idle', '')}}}
+    for key, val in (keep.get('extras') or {}).items():
+        if key != 'lowpoly': doc['extras'][key] = val
+    for key, val in (keep.get('lowpoly') or {}).items():
+        doc['extras']['lowpoly'].setdefault(key, val)
+    for key in ('extensionsUsed', 'extensionsRequired'):
+        if keep.get(key): doc[key] = list(keep[key])
     if images: doc['images'] = images; doc['textures'] = textures; doc['samplers'] = [{'magFilter': 9729, 'minFilter': 9729}]
     open(os.path.join(os.path.dirname(out_path) or '.', binname), 'wb').write(bytes(buf))
     open(out_path, 'w', encoding='utf-8').write(json.dumps(doc, indent=1))
@@ -237,11 +285,11 @@ def read_gltf(path):
                                                  'd': base64.b64encode(struct.pack('<%df' % len(fl), *fl)).decode()})
     anims = {}
     for an in doc.get('animations', []):
-        per = {b: {'rotation': [], 'translation': []} for b in range(len(joints))}
+        per = {b: {'rotation': [], 'translation': [], 'scale': []} for b in range(len(joints))}
         dur = 0.0
         for ch in an['channels']:
-            node = ch['target']['node']; path = ch['target']['path']
-            if node not in jix or path not in ('rotation', 'translation'): continue
+            node = ch['target'].get('node'); path = ch['target']['path']
+            if node not in jix or path not in ('rotation', 'translation', 'scale'): continue
             s = an['samplers'][ch['sampler']]
             times = [t[0] for t in _accessor(doc, bufs, s['input'])]; vals = _accessor(doc, bufs, s['output'])
             dur = max(dur, max(times) if times else 0.0)
@@ -257,7 +305,12 @@ def read_gltf(path):
             buf += [float(len(r)), float(len(t))]
             for tm, q in r: buf += [tm / norm] + list(q)
             for tm, p in t: buf += [tm / norm] + list(p)
-        anims[an.get('name', 'clip%d' % len(anims))] = {'d': D, 'k': base64.b64encode(struct.pack('<%df' % len(buf), *buf)).decode()}
+        clip = {'d': D, 'k': base64.b64encode(struct.pack('<%df' % len(buf), *buf)).decode()}
+        sc = {bones[b]: [[tm / norm] + list(v) for tm, v in per[b]['scale']] for b in range(len(joints)) if per[b]['scale']}
+        if sc: clip['scale'] = sc
+        ax = {k: v for k, v in (an.get('extras') or {}).items() if k != 'duration'}
+        if ax: clip['extras'] = ax
+        anims[an.get('name', 'clip%d' % len(anims))] = clip
     ex = doc.get('extras', {}).get('lowpoly', {})
     A = {'id': ex.get('id') or os.path.splitext(os.path.basename(path))[0], 'name': ex.get('name') or os.path.basename(path),
          'tex': ex.get('tex') or [m.get('name', '') for m in doc.get('materials', [])] or [''],
@@ -271,7 +324,56 @@ def read_gltf(path):
             data = _uri_bytes(im['uri'], d) if 'uri' in im else (lambda v: bufs[v['buffer']][v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])(doc['bufferViews'][im['bufferView']])
             tex_path = os.path.join(tempfile.gettempdir(), 'lowpoly_%s.png' % os.path.splitext(os.path.basename(path))[0])
             open(tex_path, 'wb').write(data)
+    keep = _keep(doc, bufs, d, path)
+    if keep: A['keep'] = keep
     return A, tex_path
+
+
+_STD_LOWPOLY = ('id', 'name', 'tex', 'idle')
+_STD_MATERIAL = {'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0}}
+
+
+def _image_file(doc, bufs, d, ti, path, tag):
+    """texture index ti -> a PNG file path (the image beside the glTF, or an embedded one written to the temp folder)"""
+    tx = doc.get('textures', [])
+    if not isinstance(ti, int) or ti >= len(tx) or 'source' not in tx[ti]: return None
+    im = doc.get('images', [])[tx[ti]['source']]
+    if 'uri' in im and not im['uri'].startswith('data:'): return os.path.join(d, im['uri'])
+    data = _uri_bytes(im['uri'], d) if 'uri' in im else (lambda v: bufs[v['buffer']][v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])(doc['bufferViews'][im['bufferView']])
+    out = os.path.join(tempfile.gettempdir(), 'lowpoly_%s_%s.png' % (os.path.splitext(os.path.basename(path))[0], tag))
+    open(out, 'wb').write(data); return out
+
+
+def _keep(doc, bufs, d, path):
+    """what the layout has no field for, to carry through a rewrite (see the module's docstring)"""
+    keep, mats = {}, []
+    for k, m in enumerate(doc.get('materials', [])):
+        mk = {}
+        for key, val in m.items():
+            if key == 'name': continue
+            if key == 'pbrMetallicRoughness':
+                pbr = {pk: pv for pk, pv in val.items() if pk != 'baseColorTexture'
+                       and _STD_MATERIAL['pbrMetallicRoughness'].get(pk, object()) != pv}
+                for pk, pv in list(pbr.items()):
+                    if pk.endswith('Texture') and isinstance(pv, dict):
+                        f = _image_file(doc, bufs, d, pv.get('index'), path, '%s_%d' % (pk, k))
+                        if f: pbr[pk] = dict({x: y for x, y in pv.items() if x != 'index'}, png=f)
+                        else: del pbr[pk]
+                if pbr: mk[key] = pbr
+            elif key.endswith('Texture') and isinstance(val, dict):
+                f = _image_file(doc, bufs, d, val.get('index'), path, '%s_%d' % (key, k))
+                if f: mk[key] = dict({x: y for x, y in val.items() if x != 'index'}, png=f)
+            else: mk[key] = json.loads(json.dumps(val))
+        mats.append(mk)
+    if any(mats): keep['materials'] = mats
+    ex = doc.get('extras') or {}
+    rx = {k: v for k, v in ex.items() if k != 'lowpoly'}
+    if rx: keep['extras'] = rx
+    lx = {k: v for k, v in (ex.get('lowpoly') or {}).items() if k not in _STD_LOWPOLY}
+    if lx: keep['lowpoly'] = lx
+    for key in ('extensionsUsed', 'extensionsRequired'):
+        if doc.get(key): keep[key] = list(doc[key])
+    return keep
 
 
 def load_viewer(root, aid):
