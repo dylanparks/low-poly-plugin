@@ -91,6 +91,8 @@ MOTIFS = {
     'sprig_lobed': _m('corner', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, leaves=.72, leaf=.098, twigs=7, fruit=0),
     'sprig_narrow': _m('corner', True, 'broadleaf', 'the same with narrow leaves: willow, ash, olive', _L, leaves=.95, leaf=.115, twigs=8, fruit=0),
     'sprig_bloom': _m('corner', True, 'flower', 'a twig under blossom, few leaves', _L + ' petal eye', target={'clear': [.42, .75], 'contrast': [.26, .70], 'grain': [.05, .21], 'lump': [.42, .96]}, leaves=.45, leaf=.075, twigs=9, fruit=0, blooms=1),
+    'sprig_full': _m('corner', True, 'broadleaf', 'a leafy branch end, several twigs deep, its leaves the only edge: full crowns; hang: they droop', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.075, twigs=9, layers=3, hang=0),
+    'sprig_full_lobed': _m('corner', True, 'broadleaf', 'the same with lobed leaves: a full oak or maple', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.10, twigs=8, layers=3, hang=0),
     'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
     'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15),
     # spray: for strips, crosses, tufts and folded cards
@@ -370,6 +372,21 @@ def _sprig(A, a, shape, wide, droop=0.0):
     R, w, h = A.R, A.w, A.h; M = min(w, h); L = max(5.0, a['leaf'] * M); t = math.atan2(-h, w); W = []; D = math.hypot(w, h); g = 2.6; b = R.uniform(-.16, .16); _twigs(A, 0, h, t + b, D * .84, max(2.2, M * .026), 1 if M < 56 else 2, max(3.0, a['twigs']), .22, W); P0 = W[0][0]
     W = W[:1] + [q for q in W[1:] if all(2 < x < w - 2 and 2 < y < h - 2 for x, y in q[0])]
     _leaves(A, W, L, wide, shape, lambda x, y: g < x < w - g and g < y < h - g, a['leaves'] * .80, .22, a['fruit'], a.get('blooms', 0), droop); _corner(A, P0); return A.finish()
+
+
+def _sprig_full(A, a, shape='oval', wide=.55):
+    """twigs fanned out of the corner in layers, the back ones dark, the front ones lit, inside an uneven oval along the diagonal: no straight edge, no cut twig. hang: the leaves droop"""
+    R, w, h = A.R, A.w, A.h; M = min(w, h); L = max(5.0, a['leaf'] * M); t = math.atan2(-h, w); D = math.hypot(w, h); n = max(2, int(a['layers'])); Q = [R.uniform(-.10, .10) for _ in range(24)]
+    def ok(x, y, less=0.0):
+        d, c = (x / w + 1 - y / h) / 2 - .50, (x / w - 1 + y / h) / 2; return (abs(d) / .415) ** 2 + (abs(c) / .385) ** 2 < (1 - less + Q[int((math.atan2(c, d) / TAU + .5) * 23.9)]) and 1.5 < x < w - 1.5 and 1.5 < y < h - 1.5 or d < -.30 and abs(c) < .10
+    for i in range(n):
+        z = i / float(n - 1); f = 0 if i == n - 1 else (-1 if i % 2 else 1) * R.uniform(.20, .50); W = []; _twigs(A, 0, h, t + f, D * (.88 - .35 * abs(f)), max(2.0, M * .022), 1 if M < 56 else 2, max(3.0, a['twigs']), .18, W); V = []
+        for q in W:
+            P = q[0]
+            while len(P) > 2 and not ok(P[-1][0], P[-1][1], .25): P = P[:-1]
+            if q is W[0] or all(ok(x, y, .15) for x, y in P): V.append((P,) + tuple(q[1:]))
+        _leaves(A, V, L, wide, shape, ok, a['leaves'], .10, 0, 0, a['hang'], (.08 + .20 * z, .40 + .34 * z))
+    _corner(A, A.path(0, h, t, D * .2, n=2)); return A.finish()
 
 
 def _corner(A, P, col=None):
@@ -826,7 +843,7 @@ def _crystal(w, h, R, pal, a, tr):
 _CUT = {
     'cluster': lambda A, a: _cluster(A, a, 'oval', .52), 'cluster_round': lambda A, a: _cluster(A, a, 'round', .78), 'cluster_lobed': lambda A, a: _cluster(A, a, 'lobed', .74),
     'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .27, .7), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss, 'roots': _roots,
-    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense,
+    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense, 'sprig_full': _sprig_full, 'sprig_full_lobed': lambda A, a: _sprig_full(A, a, 'lobed', .72),
     'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'lance', (1.40, .85), .62, .10, .55, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .46, .34, .45, .30),
     'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }

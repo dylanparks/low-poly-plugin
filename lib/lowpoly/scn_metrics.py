@@ -201,10 +201,14 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
     else:
         d, info = scenery.resolve(scenery.load(what) if isinstance(what, str) else what); kind, style, rg = d['kind'], d['style'], info['ranges']; flags = list(d['flags'] or []) + list(((d['textures']['sets'].get(set) or {}).get('flags') or []) if set else [])
     if 'dense' in flags:                                                                 # many boughs hung like shingles round a trunk that shows here and there: steeper cards, a fuller outline
-        flags = [f for f in flags if f != 'dense']; rg = dict(rg, slope=[8, 62], flat=[0, 1], clear=[.18, .85], solid=[max(.5, (rg.get('solid') or [0])[0]), .92])
+        flags = [f for f in flags if f != 'dense']; rg = dict(rg, slope=[8, 62], flat=[0, 1], clear=[.18, .85], solid=[max(.5, (rg.get('solid') or [0])[0]), .92], **({'solid_top': [.18, .88]} if rg.get('solid_top') else {}))
+    if 'grown' in flags:                                                                 # full-grown: forest scale, so more cards on a taller stem, its crown seen from further away
+        flags = [f for f in flags if f != 'grown']; up = {'height': [11, 32], 'triangles': [100, 420], 'cards': [20, 110], 'texel': [40, 224]}; rg = dict(rg, **{k: v for k, v in up.items() if rg.get(k)})
     if 'open' in flags:                                                                  # thin by nature: the outline's floor alone goes, the colours are still judged
         flags = [f for f in flags if f != 'open']
         if rg.get('solid'): rg = dict(rg, solid=[0.13, rg['solid'][1]])
+    own = (d or spec or {}).get('fill')
+    if own: rg = dict(rg, solid=[max(.3, own[0]), min(.92, own[1])])                         # what this species is, not one density for all
     F['kind'], F['style'], F['ranges'] = kind, style, rg; m, t, S = F['median'], F['texture'], F['seeds']; notes, M = [], {'scn.errors': 0, 'scn.materials': F['materials'], 'scn.floating': len(F['floating'])}
     for s, name, c, k in F['floating'][:8]: notes.append('seed %d: %s floats, or lies wholly inside another piece: %d triangle%s round (%.2f, %.2f, %.2f)' % ((s, name, k, '' if k == 1 else 's') + tuple(c)))
     def off(key, vals, name, what_, tip=''):

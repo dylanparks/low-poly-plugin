@@ -307,6 +307,13 @@ class Measures(unittest.TestCase):
         birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); a, b = (scn_metrics.gather(dict(birch, flags=f), 2)[2]['ranges'] for f in ([], ['dense']))
         self.assertGreater(b['slope'][1], a['slope'][1]); self.assertGreaterEqual(b['solid'][0], .5); self.assertGreater(b['solid'][0], a['solid'][0]); self.assertEqual([b[k] for k in ('cards', 'triangles')], [a[k] for k in ('cards', 'triangles')])
 
+    def test_a_species_has_its_own_density_and_age(self):
+        """"fill" replaces the kind's outline range, also over the dense flag; "grown" allows forest scale and asks for it"""
+        birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); g = lambda **k: scn_metrics.gather(dict(birch, **k), 2)
+        self.assertEqual(g(fill=[.4, .7], flags=['dense'])[2]['ranges']['solid'], [.4, .7]); self.assertEqual(g(fill=[.1, .99])[2]['ranges']['solid'], [.3, .92])
+        a, b = g(flags=[])[2]['ranges'], g(flags=['grown'])[2]['ranges']
+        self.assertGreater(b['triangles'][1], a['triangles'][1]); self.assertGreater(b['height'][0], a['height'][0]); self.assertGreater(g(flags=['grown'])[0]['scn.height_off'], 1)
+
     def test_a_building_is_judged_as_one(self):
         """A hut on the ground passes what a small prop would fail (triangles, height, coarser walls); past the cap it is told so."""
         wall = lambda n: {'id': 'w', 'shape': 'tube', 'region': 'wall', 'sides': 10, 'points': [[0, -.1 + 5.6 * i / n, 0, 2.4 + .3 * math.sin(3 * i / n)] for i in range(n + 1)]}

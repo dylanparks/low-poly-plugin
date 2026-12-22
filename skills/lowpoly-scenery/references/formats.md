@@ -10,7 +10,7 @@ same way. `lp scn-textures <out>` writes every motif as a picture; look before c
 | Frame | Motifs | For |
 |---|---|---|
 | radial (from above, hub in the middle) | `cluster` `cluster_round` `cluster_lobed` `cluster_narrow` (leaves on twigs), `skeleton` (bare), `whorl` `whorl_long` (spruce, pine), `tussock` (grass from above), `rosette`, `flowers`, `ivy`, `moss`, `litter`, `pebbles`, `roots` | fans, flat cards, `skirt`, `patch` |
-| corner (from the bottom left to the top right) | `sprig` (oval leaves), `sprig_lobed` (oak), `sprig_narrow` (willow, olive), `sprig_bloom`, `needles_dense` (thick evergreen, no gaps), `needles` | strips with `fold` `kite`: the rich look's leaf card |
+| corner (from the bottom left to the top right) | `sprig` (oval leaves), `sprig_lobed` (oak), `sprig_narrow` (willow, olive), `sprig_bloom`, `sprig_full` and `sprig_full_lobed` (a leafy branch end several twigs deep, for full crowns; `hang` for drooping leaves), `needles_dense` (thick evergreen, no gaps), `needles` | strips with `fold` `kite`: the rich look's leaf card |
 | spray (from the bottom middle) | `spray`, `bough`, `frond`, `palm`, `leaf`, `blades`, `reeds`, `bloom`, `twig`, `vine` (hang it by its foot) | strips, crosses, tufts |
 | strip (u wraps, v repeats) | `bark` (furrows), `bark_plates` (pine), `bark_smooth` (birch, beech), `bark_fibre` (cedar), `palm_trunk`, `plank`, `stem` (does not repeat), `hollow` (inside a log) | tubes, boxes |
 | disc | `rings`, `cap`, `gills` (the last two torn at the rim) | log ends, mushrooms |
