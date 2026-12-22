@@ -1,0 +1,60 @@
+{
+ "about": "Dusty straw and grey wood.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   20,
+   80
+  ],
+  "tree.saturation": [
+   0.08,
+   0.5
+  ],
+  "tree.value": [
+   0.28,
+   0.65
+  ],
+  "bush.hue": [
+   20,
+   80
+  ],
+  "bush.saturation": [
+   0.08,
+   0.5
+  ],
+  "bush.value": [
+   0.28,
+   0.65
+  ],
+  "grass.hue": [
+   20,
+   80
+  ],
+  "grass.saturation": [
+   0.08,
+   0.5
+  ],
+  "grass.value": [
+   0.28,
+   0.65
+  ],
+  "plant.hue": [
+   20,
+   80
+  ],
+  "plant.saturation": [
+   0.08,
+   0.5
+  ],
+  "plant.value": [
+   0.28,
+   0.65
+  ],
+  "rock.hue": [
+   10,
+   50
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

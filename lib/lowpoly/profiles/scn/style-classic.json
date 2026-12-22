@@ -1,0 +1,106 @@
+{
+ "about": "The older of the two measured looks: a few big fans, small textures, flat cards for a camera that looks down.",
+ "set": {
+  "textures": {
+   "size": [
+    128,
+    128
+   ]
+  }
+ },
+ "ranges": {
+  "tree.triangles": [
+   30,
+   120
+  ],
+  "bush.triangles": [
+   9,
+   60
+  ],
+  "grass.triangles": [
+   4,
+   150
+  ],
+  "plant.triangles": [
+   4,
+   150
+  ],
+  "mushroom.triangles": [
+   2,
+   100
+  ],
+  "rock.triangles": [
+   20,
+   190
+  ],
+  "crystal.triangles": [
+   24,
+   114
+  ],
+  "log.triangles": [
+   43,
+   170
+  ],
+  "prop.triangles": [
+   18,
+   340
+  ],
+  "tree.cards": [
+   4,
+   12
+  ],
+  "bush.cards": [
+   3,
+   13
+  ],
+  "tree.texel": [
+   32,
+   96
+  ],
+  "bush.texel": [
+   32,
+   96
+  ],
+  "grass.texel": [
+   58,
+   174
+  ],
+  "plant.texel": [
+   58,
+   174
+  ],
+  "mushroom.texel": [
+   64,
+   190
+  ],
+  "rock.texel": [
+   53,
+   159
+  ],
+  "crystal.texel": [
+   26,
+   80
+  ],
+  "log.texel": [
+   44,
+   134
+  ],
+  "prop.texel": [
+   58,
+   172
+  ],
+  "texture_px": [
+   32,
+   256
+  ],
+  "bush.flat": [
+   0.6,
+   1
+  ]
+ },
+ "rules": [
+  "Canopy fans of 3 to 8 triangles, 1 to 4 m in radius.",
+  "128 px a species, 256 for a big tree."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

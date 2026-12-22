@@ -32,6 +32,14 @@ part)), WJ ({position: [(bone, weight)]}), D ({morph: {position: delta}}), bone 
       (faces equally near go to the smaller signed distance; a card's two sides read unsigned); sample(tri, bary).
   model_surface(A, tris=None)    a gltf_io layout's first mesh as a Surface (the base skin: layers.skin_surface(G)).
   piece_surface(pc, parts=None, exclude=None)   a piece's faces (those parts) as a Surface, with its weights and morphs.
+  cluster_frame(surf, p, growth, up, depth) -> (point, growth, up)   where a part that is NOT a ring of vertices sits: a leaf card, a twig, a
+      cap. Its place is the nearest point of the surface, sunk; its direction is the asked growth, turned off the surface if it would run into it.
+  seat with carry='cluster' and frame={'at': point, 'growth': dir, 'up': dir, 'angle_deg': n} on the anchor: for a card, whose root of one or two
+      vertices (or three in a line) gives no rotation to fit. The body is turned so that its growth stands angle_deg off the surface normal
+      (default: the angle it was authored with), leaning toward where it was aimed. Three or more root vertices off one line need none of this.
+  size_gap(P, share=0.01)        an orphan gap that goes with the size: 1% of the height, never under ORPHAN_GAP. 2 mm is a hair on a 9 m tree
+  find_floating(P, T, parts, ground, gap) -> [(name, centre, triangles)]   the orphan check for scenery: a part also counts as held where it CROSSES what holds it
+      (a canopy fan whose hub sits inside the trunk is metres from its bark by vertices, and is held all the same)
   piece_sidecar(pc) -> dict      what the layer build writes beside the piece (<piece>_atlas.anchors.json): the face parts
       per triangle and the anchors in glTF corner indices.
 THE CHECK
@@ -44,7 +52,7 @@ THE CHECK
       orphans  every connected component of every part must be GROUNDED at the bind: linked to the skin, or to a declared
                anchored part, by a chain of components each within `gap` of the next (a feather whose two sheets touch only
                each other is not); any that is not fails, by name (its part, face parts, centre, nearest distance and the
-               rest of its island).
+               rest of its island). A sidecar with "gap_share": 0.01 (scenery) sets the gap by the model's height instead of 2 mm.
   lp anchors <joined.gltf> [--sidecar file] [--frames N] [--out dir]   (the same, from the command line; exit 1 on a fail)
 """
 import json, math, os, sys
@@ -149,6 +157,74 @@ class Surface:
         return [(b, x / tot) for b, x in top], D
 
 
+def seg_tri(p, q, a, b, c):
+    """does the segment pq cross triangle abc (both sides count; its plane alone does not)"""
+    e1, e2, d = _sub(b, a), _sub(c, a), _sub(q, p); h = _cross(d, e2); det = _dot(e1, h)
+    if abs(det) < 1e-15: return False
+    f = 1.0 / det; s = _sub(p, a); u = f * _dot(s, h)
+    if u < 0 or u > 1: return False
+    k = _cross(s, e1); v = f * _dot(d, k)
+    return v >= 0 and u + v <= 1 and 0 <= f * _dot(e2, k) <= 1
+
+
+def size_gap(P, share=0.01): return max(ORPHAN_GAP, share * (max(p[1] for p in P) - min(p[1] for p in P))) if P else ORPHAN_GAP
+
+
+def _held(P, T, A, B, bA, bB, gap):
+    """do triangle sets A and B cross, or come within gap of each other"""
+    box = lambda S, bx: [(min(bx[t][k][0] for t in S) - gap, max(bx[t][k][1] for t in S) + gap) for k in range(3)]
+    near = lambda S, bx, b: [t for t in S if all(bx[t][k][0] <= b[k][1] and bx[t][k][1] >= b[k][0] for k in range(3))]
+    B = near(B, bB, box(A, bA))
+    if not B: return False
+    A = near(A, bA, box(B, bB))
+    for X, Y, by in ((A, B, bB), (B, A, bA)):
+        for e in {(min(a, b), max(a, b)) for t in X for a, b in ((T[t][0], T[t][1]), (T[t][1], T[t][2]), (T[t][2], T[t][0]))}:
+            p, q = P[e[0]], P[e[1]]; lo, hi = [min(p[k], q[k]) for k in range(3)], [max(p[k], q[k]) for k in range(3)]
+            for t in Y:
+                b = by[t]
+                if b[0][0] <= hi[0] and b[0][1] >= lo[0] and b[1][0] <= hi[1] and b[1][1] >= lo[1] and b[2][0] <= hi[2] and b[2][1] >= lo[2] and seg_tri(p, q, P[T[t][0]], P[T[t][1]], P[T[t][2]]): return True
+    for X, Y, by in ((A, B, bB), (B, A, bA)):
+        for i in {i for t in X for i in T[t]}:
+            if any(_box_dist(P[i], by[t]) <= gap and math.dist(P[i], closest_on_tri(P[i], P[T[t][0]], P[T[t][1]], P[T[t][2]])[0]) <= gap for t in Y): return True
+    return False
+
+
+def find_floating(P, T, parts, ground, gap):
+    """parts: [(name, [triangle indices])]; ground: the triangles everything must be held by. Every connected piece of every part is held when it crosses
+    or comes within gap of the ground or of a piece that is held. Returns [(name, centre, triangles)] of those that are not"""
+    comps = [(n, c) for n, ts in parts for c in tri_components(P, T, [t for t in ts if _area2(P, T[t]) > 1e-12])]; ground = [t for t in ground if _area2(P, T[t]) > 1e-12]
+    bx = _boxes(P, T, ground + [t for _, c in comps for t in c]); left = [i for i, (_, c) in enumerate(comps) if not _held(P, T, c, ground, bx, bx, gap)]
+    held = [i for i in range(len(comps)) if i not in set(left)]
+    while held and left:                                       # each newly held piece may hold others: only the ones still loose are tested
+        now = [i for i in left if any(_held(P, T, comps[i][1], comps[j][1], bx, bx, gap) for j in held)]
+        held, left = now, [i for i in left if i not in set(now)]
+    out = []
+    for i in left:
+        cs = {v for t in comps[i][1] for v in T[t]}; out.append((comps[i][0], [round(sum(P[v][k] for v in cs) / len(cs), 3) for k in range(3)], len(comps[i][1])))
+    return out
+
+
+def _turn_to(a, b):
+    """the shortest rotation (3 rows) that takes unit a to unit b"""
+    v, c = _cross(a, b), _dot(a, b)
+    if c < -0.999999:
+        x = _norm(_cross(a, (1.0, 0.0, 0.0) if abs(a[0]) < 0.9 else (0.0, 1.0, 0.0))); return tuple(tuple(2 * x[i] * x[j] - (i == j) for j in range(3)) for i in range(3))
+    k = 1.0 / (1.0 + c); x, y, z = v
+    return ((c + k * x * x, k * x * y - z, k * x * z + y), (k * x * y + z, c + k * y * y, k * y * z - x), (k * x * z - y, k * y * z + x, c + k * z * z))
+
+
+def cluster_frame(surf, p, growth, up, depth=SEAT_DEPTH, angle_deg=None, tris=None):
+    """(point sunk under surf nearest p, growth, up) for a part grown from one point: growth stands angle_deg off the surface's normal in the plane of the
+    normal and the asked growth (None: keeps the asked direction, lifted to 85 degrees when it points into the surface). up is made square to it"""
+    d, s, ti, w, q, n, card = surf.nearest(p, tris); g = _norm(growth); side = _sub(g, _mul(n, _dot(g, n)))
+    if math.sqrt(_dot(side, side)) < 1e-6: side = _sub(up, _mul(n, _dot(up, n)))
+    side = _norm(side); a = math.radians(angle_deg) if angle_deg is not None else (math.radians(85) if _dot(g, n) < math.cos(math.radians(85)) and not card else None)
+    if a is not None: g = _norm(_add(_mul(n, math.cos(a)), _mul(side, math.sin(a))))
+    u = _sub(up, _mul(g, _dot(up, g)))
+    if math.sqrt(_dot(u, u)) < 1e-6: u = _sub(n, _mul(g, _dot(n, g)))
+    return _sub(q, _mul(n, 0.0 if card else depth)), g, _norm(u)
+
+
 def model_surface(A, tris=None, sub=0, name='skin'):
     """a gltf_io layout's mesh (corners of 16 floats: position, normal, uv, 4 weights, 4 joints) as a Surface"""
     import base64, struct
@@ -179,17 +255,19 @@ def piece_surface(pc, parts=None, exclude=None, name=None):
 
 # ------------------------------------------------------------------ declaring and seating
 def anchor(pc, id, base, parent='skin', parent_parts=None, body=None, depth=SEAT_DEPTH, carry='rigid', weights=None,
-           parent_tris=None):
+           parent_tris=None, frame=None):
     """declare that part `id` of piece pc is attached at ALL of `base` to `parent` (module docstring). Returns the dict"""
     groups = [list(g) for g in base] if base and isinstance(base[0], (list, tuple, set)) else [list(base)]
     if not any(groups): raise ValueError('anchor %s: no base vertices' % id)
-    if carry not in ('rigid', 'translate', 'blend', 'none'): raise ValueError('anchor %s: carry %r' % (id, carry))
+    if (carry == 'cluster') != (frame is not None): raise ValueError('anchor %s: carry "cluster" and a frame go together' % id)
+    if carry not in ('rigid', 'translate', 'blend', 'none', 'cluster'): raise ValueError('anchor %s: carry %r' % (id, carry))
     weights = weights or ('blend' if carry == 'blend' else 'mean')
     if weights not in ('mean', 'blend', 'keep'): raise ValueError('anchor %s: weights %r' % (id, weights))
     if parent == 'self' and not parent_parts: raise ValueError('anchor %s: a "self" parent needs parent_parts' % id)
     a = {'id': id, 'base': groups, 'parent': parent, 'parent_parts': ([parent_parts] if isinstance(parent_parts, str) else
          list(parent_parts)) if parent_parts else None, 'parent_tris': list(parent_tris) if parent_tris is not None else None,
          'body': body, 'depth': float(depth), 'carry': carry, 'weights': weights}
+    if frame is not None: a['frame'] = dict(frame)
     if not hasattr(pc, 'anchors'): pc.anchors = []
     pc.anchors = [x for x in pc.anchors if x['id'] != id] + [a]
     return a
@@ -291,7 +369,11 @@ def seat(pc, surfaces, ids=None):
             for m in set(D) | set(pc.D):
                 pc.D.setdefault(m, {})[i] = D.get(m, (0.0, 0.0, 0.0))
         angle = 0.0
-        if body and a['carry'] != 'none':
+        if a['carry'] == 'cluster':
+            f = a['frame']; at, g0, u0 = tuple(f['at']), _norm(f['growth']), _norm(f['up']); q, g1, u1 = cluster_frame(surf, at, g0, u0, a['depth'], f.get('angle_deg'), tris)
+            R = _turn_to(g0, g1); angle = math.degrees(math.acos(max(-1.0, min(1.0, (R[0][0] + R[1][1] + R[2][2] - 1) / 2))))
+            for i in body: pc.P[i] = _add(tuple(_dot(R[k], _sub(old[i], at)) for k in range(3)), q)      # the root keeps its own seating: every root vertex on the parent
+        elif body and a['carry'] != 'none':
             if a['carry'] in ('rigid', 'translate'):
                 R, t = _rigid_fit([old[i] for i in flat], [new[i] for i in flat]) if a['carry'] == 'rigid' else \
                     (((1, 0, 0), (0, 1, 0), (0, 0, 1)), _mul(tuple(map(sum, zip(*[_sub(new[i], old[i]) for i in flat]))), 1 / len(flat)))
@@ -479,6 +561,7 @@ def check_joined(model, sidecar=None, clips=None, frames=12, tol=TOUCH_TOL, gap=
     sidecar = sidecar or os.path.splitext(model)[0] + '.anchors.json'
     sc = json.load(open(sidecar, encoding='utf-8'))
     A, P0, N0, T = _read_corners(model)
+    if sc.get('gap_share'): gap = size_gap(P0, sc['gap_share'])
     skin = [ti for ti in range(*sc['skin']['tris']) if _area2(P0, T[ti]) > 1e-12]
     by_piece = {}
     for pt in sc['parts']:

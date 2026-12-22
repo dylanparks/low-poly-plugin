@@ -40,6 +40,10 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
+  lp scn validate|build|render|grove|metrics|check|export|schema ...        lp scn-textures <out>
+      Scenery as data (lowpoly/scenery.py): trees, bushes, grass, mushrooms, rocks, crystals, logs, props. A seed picks and poses hand-shaped
+      parts on a base's sockets; each instance is one mesh and one texture. lp scn --help has each command. Needs Pillow. A model whose spec
+      has body_plan "scenery" (or that lp scn wrote) goes from lp check to these checks, never to the creatures'.
   lp fx validate|render|metrics|check|export|view|schema ...        lp fx-textures <out>
       Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
       grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
@@ -51,7 +55,7 @@
       overlay.json, a picture per reference and overlay.html (over the photo). The refs.json format: lp overlay --help.
 
 spec.json (all optional) says what the model is, so that only the checks that apply to it run:
-  {"body_plan": "quadruped|biped|humanoid|bird|fish|lizard|arthropod|flyer", "skin": "fur|scales|plates|chitin|wet|feathers|cloth",
+  {"body_plan": "quadruped|biped|humanoid|bird|fish|lizard|arthropod|flyer|scenery", "skin": "fur|scales|plates|chitin|wet|feathers|cloth",
    "feet": "paw|clawed|long-toed|hoof|hand|shod|none", "tier": "large|medium|small|tiny|swarm|very-large|character",
    "eye": {"u": 307, "v": 34, "half_width": 4, "half_height": 3}, "walk_clip": "walk",
    "standing_clips": ["idle", "stand"], "refs": "refs.json", "cards": 16}   (standing_clips default: the idle clip and any
@@ -93,7 +97,7 @@ class UsageError(Exception):
     """a mistake in the command line or the inputs: reported as one line, exit code 2"""
 
 
-SPEC_VALUES = {'body_plan': ('quadruped', 'biped', 'humanoid', 'bird', 'fish', 'lizard', 'arthropod', 'flyer'),
+SPEC_VALUES = {'body_plan': ('quadruped', 'biped', 'humanoid', 'bird', 'fish', 'lizard', 'arthropod', 'flyer', 'scenery'),
                'skin': ('fur', 'scales', 'plates', 'chitin', 'wet', 'feathers', 'cloth'),
                'feet': ('paw', 'clawed', 'long-toed', 'hoof', 'hand', 'shod', 'none'),
                'tier': ('large', 'medium', 'small', 'tiny', 'swarm', 'very-large', 'character'),
@@ -899,6 +903,16 @@ def command_help(cmd):
     return '\n'.join(out)
 
 
+def _is_scenery(path, spec=None):
+    """the spec says body_plan scenery, or the file is a species or a piece lp scn wrote: a creature's checks would only misfire"""
+    try:
+        if spec: return json.load(open(spec, encoding='utf-8')).get('body_plan') == 'scenery'
+        if path.lower().endswith('.json'): return 'scn_version' in json.load(open(path, encoding='utf-8'))
+        from lowpoly import gltf_io
+        return 'scenery' in ((gltf_io._load(path)[0].get('extras') or {}).get('lowpoly') or {})
+    except Exception: return False                                # whatever is wrong with it, the check itself says so
+
+
 def run(argv):
     cmd, rest = argv[0], argv[1:]
     if cmd == 'bake-springs' and rest[:1] in (['-h'], ['--help']):
@@ -909,9 +923,10 @@ def run(argv):
         from lowpoly import anchor; print(anchor.__doc__); return 0
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
+    if cmd in ('scn', 'scn-textures'): return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py')] + (rest if cmd == 'scn' else argv)).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, fx, fx-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):
@@ -923,6 +938,8 @@ def run(argv):
         else: pos.append(rest[i]); i += 1
     if len(pos) != ARGS[cmd]:
         raise UsageError('lp %s takes %d argument%s, got %d (lp --help)' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
+    if cmd == 'check' and _is_scenery(pos[0], opts.get('spec')):
+        return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py'), 'check', pos[0]] + [x for k in ('out', 'spec') if k in opts for x in ('--' + k, opts[k])]).returncode
     if cmd == 'check':
         r, out = check(pos[0], opts.get('spec'), opts.get('stage', 'all'), opts.get('out'))
         sys.stdout.write(to_md(r)); print('\nreport: %s' % os.path.join(out, 'report.json'))

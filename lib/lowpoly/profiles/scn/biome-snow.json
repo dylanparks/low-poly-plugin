@@ -1,0 +1,60 @@
+{
+ "about": "Snow on dark needles: pale, nearly no colour.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   0,
+   360
+  ],
+  "tree.saturation": [
+   0.02,
+   0.3
+  ],
+  "tree.value": [
+   0.35,
+   0.85
+  ],
+  "bush.hue": [
+   0,
+   360
+  ],
+  "bush.saturation": [
+   0.02,
+   0.3
+  ],
+  "bush.value": [
+   0.35,
+   0.85
+  ],
+  "grass.hue": [
+   0,
+   360
+  ],
+  "grass.saturation": [
+   0.02,
+   0.3
+  ],
+  "grass.value": [
+   0.35,
+   0.85
+  ],
+  "plant.hue": [
+   0,
+   360
+  ],
+  "plant.saturation": [
+   0.02,
+   0.3
+  ],
+  "plant.value": [
+   0.35,
+   0.85
+  ],
+  "rock.hue": [
+   0,
+   360
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

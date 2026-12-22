@@ -1,0 +1,40 @@
+{
+ "scn_version": 1,
+ "name": "Marrow Alder",
+ "about": "A leaning wet-ground tree: one bent trunk that forks low, flat leaf fans in tiers, small sprays on the sides. The format's worked example.",
+ "kind": "tree",
+ "style": "classic",
+ "biome": "temperate",
+ "textures": {
+  "size": [256, 256],
+  "regions": {
+   "bark": {"rect": [0, 0, 0.25, 1], "motif": "bark"},
+   "leaves": {"rect": [0.25, 0, 1, 0.75], "motif": "cluster"}
+  }
+ },
+ "bases": {
+  "forked": {
+   "pieces": [
+    {"id": "trunk", "shape": "tube", "region": "bark", "length_m": 5.2, "radius_m": 0.24, "tip": 0.1, "sides": 5, "rings": [0.12, 0.5], "bend_deg": 14, "flare": 1.5, "flare_m": 0.7, "wobble_m": 0.05, "tile_m": 2},
+    {"id": "limb", "shape": "tube", "region": "bark", "on": "trunk", "t": 0.42, "azimuth_deg": 200, "angle_deg": 42, "length_m": 2.6, "radius_m": 0.12, "tip": 0.15, "sides": 3, "rings": 0, "tile_m": 2},
+    {"id": "roots", "shape": "roots", "region": "bark", "on": "trunk", "count": 3, "length_m": 0.5, "height_m": 0.45}
+   ],
+   "sockets": {
+    "top": {"layout": "tips", "on": ["trunk", "limb"], "level": 0.85},
+    "tier": {"layout": "axis", "on": "trunk", "count": 3, "from": 0.6, "to": 0.88, "level": 0.8},
+    "side": {"layout": "spiral", "on": "trunk", "count": 5, "from": 0.45, "to": 0.88, "level": 0.5, "angle_deg": [[0, 75], [1, 50]], "sink": 0.4}
+   }
+  }
+ },
+ "parts": {
+  "fan_wide": {"shape": "fan", "region": "leaves", "radius_m": 2.1, "sides": 6, "slope_deg": 14, "up": 0.9},
+  "fan_deep": {"shape": "fan", "region": "leaves", "radius_m": 1.7, "sides": 5, "slope_deg": 26, "squash": 0.85, "up": 0.9},
+  "fan_small": {"shape": "fan", "region": "leaves", "radius_m": 1.15, "sides": 5, "slope_deg": 20, "up": 0.9}
+ },
+ "groups": {
+  "top": {"pool": [{"part": "fan_deep"}, {"part": "fan_wide"}], "size": [0.75, 0.95], "pitch_deg": [-10, 10], "swing_deg": [-10, 10], "roll_deg": [0, 360]},
+  "tier": {"fill": [0.6, 1], "min": 2, "pool": [{"part": "fan_wide", "weight": 2}, {"part": "fan_deep"}], "by_height": [[0, 1.1], [1, 0.85]], "pitch_deg": [-12, 12], "swing_deg": [-12, 12], "roll_deg": [0, 360]},
+  "side": {"fill": [0.4, 1], "min": 2, "pool": [{"part": "fan_small"}], "size": [0.75, 1.15], "pitch_deg": [-8, 8], "roll_deg": [0, 360], "light_bias": 0.12, "lod_drop": 2}
+ },
+ "instance": {"scale": [0.8, 1.25], "width": [0.93, 1.07], "lean_deg": [1, 4], "lean_share": 0.1}
+}

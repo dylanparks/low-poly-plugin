@@ -1,0 +1,38 @@
+{
+ "about": "Shards in clusters.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    0.75,
+    1.2
+   ],
+   "width": [
+    0.9,
+    1.1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.2,
+   5
+  ],
+  "saturation": [
+   0.2,
+   0.8
+  ],
+  "value": [
+   0.4,
+   0.9
+  ]
+ },
+ "rules": [
+  "One leader and leaning followers from one foot. The only saturated scenery."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

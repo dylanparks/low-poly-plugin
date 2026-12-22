@@ -1,0 +1,60 @@
+{
+ "about": "Brighter, greener, still dull.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   60,
+   125
+  ],
+  "tree.saturation": [
+   0.22,
+   0.6
+  ],
+  "tree.value": [
+   0.28,
+   0.6
+  ],
+  "bush.hue": [
+   60,
+   125
+  ],
+  "bush.saturation": [
+   0.22,
+   0.6
+  ],
+  "bush.value": [
+   0.28,
+   0.6
+  ],
+  "grass.hue": [
+   60,
+   125
+  ],
+  "grass.saturation": [
+   0.22,
+   0.6
+  ],
+  "grass.value": [
+   0.28,
+   0.6
+  ],
+  "plant.hue": [
+   60,
+   125
+  ],
+  "plant.saturation": [
+   0.22,
+   0.6
+  ],
+  "plant.value": [
+   0.28,
+   0.6
+  ],
+  "rock.hue": [
+   30,
+   110
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

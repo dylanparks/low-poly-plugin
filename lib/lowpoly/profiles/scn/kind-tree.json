@@ -1,0 +1,61 @@
+{
+ "about": "A trunk with a cut-out canopy, or a bare one.",
+ "set": {
+  "camera": {
+   "blocks_camera": true,
+   "fade_alpha": 65,
+   "fade_time_s": 0.3
+  },
+  "detail_min": 0.05,
+  "instance": {
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "width": [
+    0.93,
+    1.07
+   ]
+  }
+ },
+ "ranges": {
+  "clear": [
+   0.3,
+   0.85
+  ],
+  "fringe": [
+   0,
+   0.4
+  ],
+  "saturation": [
+   0.1,
+   0.55
+  ],
+  "value": [
+   0.2,
+   0.6
+  ],
+  "hue": [
+   30,
+   120
+  ],
+  "height": [
+   1.6,
+   35
+  ],
+  "up_normals": [
+   0.7,
+   1
+  ],
+  "solid": [
+   0.22,
+   0.8
+  ]
+ },
+ "rules": [
+  "Few big cards that hide the trunk's top, never a solid leaf blob.",
+  "Branches leave by a botanical turn (137.5, 144, 180 or crossed pairs) and get shorter and steeper toward the top of a conifer.",
+  "Trunk and canopy share one atlas; the trunk has 4 to 6 sides."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

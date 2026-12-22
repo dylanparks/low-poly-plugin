@@ -1,0 +1,43 @@
+{
+ "about": "Stones, boulders and groups of them.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    0.6,
+    1.5
+   ],
+   "width": [
+    0.85,
+    1.15
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.15,
+   4
+  ],
+  "saturation": [
+   0.05,
+   0.46
+  ],
+  "value": [
+   0.24,
+   0.72
+  ],
+  "solid": [
+   0.5,
+   1
+  ]
+ },
+ "rules": [
+  "One closed lump with an open base sunk in the ground; a few big flat faces and a few small ones.",
+  "Its colour is the ground's."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

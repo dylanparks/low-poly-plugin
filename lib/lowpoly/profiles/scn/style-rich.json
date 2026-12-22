@@ -1,0 +1,106 @@
+{
+ "about": "The later look: many small folded cards, denser textures, standing blades.",
+ "set": {
+  "textures": {
+   "size": [
+    256,
+    256
+   ]
+  }
+ },
+ "ranges": {
+  "tree.triangles": [
+   40,
+   270
+  ],
+  "bush.triangles": [
+   16,
+   120
+  ],
+  "grass.triangles": [
+   18,
+   260
+  ],
+  "plant.triangles": [
+   18,
+   260
+  ],
+  "mushroom.triangles": [
+   29,
+   76
+  ],
+  "rock.triangles": [
+   35,
+   160
+  ],
+  "crystal.triangles": [
+   16,
+   60
+  ],
+  "log.triangles": [
+   37,
+   580
+  ],
+  "prop.triangles": [
+   20,
+   280
+  ],
+  "tree.cards": [
+   15,
+   65
+  ],
+  "bush.cards": [
+   5,
+   30
+  ],
+  "tree.texel": [
+   74,
+   224
+  ],
+  "bush.texel": [
+   60,
+   182
+  ],
+  "grass.texel": [
+   57,
+   171
+  ],
+  "plant.texel": [
+   57,
+   171
+  ],
+  "mushroom.texel": [
+   63,
+   189
+  ],
+  "rock.texel": [
+   116,
+   348
+  ],
+  "crystal.texel": [
+   56,
+   170
+  ],
+  "log.texel": [
+   46,
+   140
+  ],
+  "prop.texel": [
+   76,
+   228
+  ],
+  "texture_px": [
+   32,
+   512
+  ],
+  "grass.upright": [
+   0.5,
+   1
+  ]
+ },
+ "rules": [
+  "Quads of 0.5 to 3 m folded on the diagonal, 0.1 to 0.6 m apart.",
+  "256 px a species."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

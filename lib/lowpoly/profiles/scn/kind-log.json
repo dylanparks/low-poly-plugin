@@ -1,0 +1,38 @@
+{
+ "about": "Fallen logs, stumps, branches.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.05,
+  "instance": {
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "width": [
+    0.93,
+    1.07
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.3,
+   3.3
+  ],
+  "saturation": [
+   0.08,
+   0.5
+  ],
+  "value": [
+   0.2,
+   0.65
+  ]
+ },
+ "rules": [
+  "Opaque and nearly closed; the sawn or splintered end is the detail."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

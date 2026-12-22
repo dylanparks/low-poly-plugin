@@ -1,0 +1,60 @@
+{
+ "about": "Grey olive, low contrast.",
+ "set": {},
+ "ranges": {
+  "tree.hue": [
+   35,
+   110
+  ],
+  "tree.saturation": [
+   0.08,
+   0.4
+  ],
+  "tree.value": [
+   0.2,
+   0.48
+  ],
+  "bush.hue": [
+   35,
+   110
+  ],
+  "bush.saturation": [
+   0.08,
+   0.4
+  ],
+  "bush.value": [
+   0.2,
+   0.48
+  ],
+  "grass.hue": [
+   35,
+   110
+  ],
+  "grass.saturation": [
+   0.08,
+   0.4
+  ],
+  "grass.value": [
+   0.2,
+   0.48
+  ],
+  "plant.hue": [
+   35,
+   110
+  ],
+  "plant.saturation": [
+   0.08,
+   0.4
+  ],
+  "plant.value": [
+   0.2,
+   0.48
+  ],
+  "rock.hue": [
+   30,
+   110
+  ]
+ },
+ "rules": [],
+ "ref": "lowpoly-scenery/references/families.md"
+}

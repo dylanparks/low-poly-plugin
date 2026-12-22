@@ -1562,6 +1562,241 @@
    "level": "warn",
    "note": "with --model: body materials set to blend; see-through is for effect layers (a ghost declares \"spectral\")",
    "ref": "lowpoly-effects/references/formats.md"
+  },
+  {
+   "id": "scn.valid",
+   "stage": "scn",
+   "measure": "scn.errors",
+   "max": 0,
+   "level": "fail",
+   "note": "the species can be built (lp scn validate lists the faults)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.orphans",
+   "stage": "scn",
+   "measure": "scn.floating",
+   "max": 0,
+   "level": "fail",
+   "note": "pieces nothing holds, over 40 seeds: every part crosses or touches what it grows from, the base the ground, within 1% of the height",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.textures",
+   "stage": "scn",
+   "measure": "scn.materials",
+   "max": 1,
+   "level": "fail",
+   "note": "one object, one mesh, one texture: the measured scenery never had two",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.budget",
+   "stage": "scn",
+   "measure": "scn.triangles_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "triangles over the seeds, as a factor outside the range in profiles/scn (1 = inside): a classic tree 30-120, a rich one 40-270, a bush 9-60, a rock 20-190",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.height",
+   "stage": "scn",
+   "measure": "scn.height_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "height in metres, as a factor outside the range in profiles/scn (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.grounded_deep",
+   "stage": "scn",
+   "measure": "scn.low",
+   "min": -0.6,
+   "level": "warn",
+   "note": "the lowest point of any seed, metres: the pivot is the foot on the ground; roots and rocks may sink a little",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.grounded",
+   "stage": "scn",
+   "measure": "scn.high_foot",
+   "max": 0.05,
+   "level": "fail",
+   "note": "the lowest point must reach the ground",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.tex_size",
+   "stage": "scn",
+   "measure": "scn.texture_px_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the atlas's sides, as a factor outside the range in profiles/scn (1 = inside): 128 classic, 256 rich",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.texel",
+   "stage": "scn",
+   "measure": "scn.texel_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "pixels a metre, median by area, within half of its kind's median either way, as a factor outside the range in profiles/scn (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.cutout",
+   "stage": "scn",
+   "measure": "scn.clear_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "fully clear share of a foliage atlas, as a factor outside the range in profiles/scn (1 = inside): 0.30-0.85",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.fringe",
+   "stage": "scn",
+   "measure": "scn.fringe_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "half-clear share, as a factor outside the range in profiles/scn (1 = inside): up to 0.40, typically 0.06-0.16",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.matte",
+   "stage": "scn",
+   "measure": "scn.matte",
+   "max": 60,
+   "level": "warn",
+   "note": "how far the colour under the clear texels is from the leaves' (0 to 441): black there gives dark rims at a distance",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.saturation",
+   "stage": "scn",
+   "measure": "scn.saturation_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "mean saturation, as a factor outside the range in profiles/scn (1 = inside): foliage is dull, 0.14-0.49 measured",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.value",
+   "stage": "scn",
+   "measure": "scn.value_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "mean brightness, as a factor outside the range in profiles/scn (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.hue",
+   "stage": "scn",
+   "measure": "scn.hue_off",
+   "max": 0,
+   "level": "warn",
+   "note": "degrees outside the kind's or biome's hues; a flag (autumn, dead, snow, gem, blossom) lifts the palette checks",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.cards",
+   "stage": "scn",
+   "measure": "scn.cards_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "cut-out cards, as a factor outside the range in profiles/scn (1 = inside): a classic tree 4-12 fans, a rich one 15-65, a bush 3-13",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.flat",
+   "stage": "scn",
+   "measure": "scn.flat_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "share of cards lying flat, as a factor outside the range in profiles/scn (1 = inside): classic bushes 0.6 and up, for a camera that looks down",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.upright",
+   "stage": "scn",
+   "measure": "scn.upright_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "share of cards standing, as a factor outside the range in profiles/scn (1 = inside): rich grass",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.card_normals",
+   "stage": "scn",
+   "measure": "scn.up_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "corners of flat cards whose normal looks up, as a factor outside the range in profiles/scn (1 = inside): 0.7 and up, so a canopy is lit like the ground",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.double_sided",
+   "stage": "scn",
+   "measure": "scn.doubled",
+   "max": 0.2,
+   "level": "warn",
+   "note": "faces repeated the other way round: the material draws both sides",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.variety",
+   "stage": "scn",
+   "measure": "scn.differ",
+   "min": 0.08,
+   "level": "warn",
+   "note": "1 - overlap of two seeds' outlines, median: under this they read as one object copied",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.outline",
+   "stage": "scn",
+   "measure": "scn.solid_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the outline's area over its hull's from the side, as a factor outside the range in profiles/scn (1 = inside): trees and bushes 0.2-0.8, rocks 0.5 and up",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.fade",
+   "stage": "scn",
+   "measure": "scn.fade_wrong",
+   "max": 0,
+   "level": "warn",
+   "note": "trees and bushes fade when they hide the player (camera.blocks_camera, fade_alpha under 255); nothing else does",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.sway",
+   "stage": "scn",
+   "measure": "scn.sway_s",
+   "min": 0.8,
+   "max": 11.7,
+   "level": "warn",
+   "note": "seconds a swing: trees 2.3-11.7, reeds 3.3, a shaken twig 0.8-1",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.lod",
+   "stage": "scn",
+   "measure": "scn.lod",
+   "max": 0.85,
+   "level": "warn",
+   "note": "LOD 2's triangles as a share of the whole: a level that saves less is not worth its draw",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.detail",
+   "stage": "scn",
+   "measure": "scn.detail_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "small plants are left out at low detail: detail_min, as a factor outside the range in profiles/scn (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
   }
  ]
 }
