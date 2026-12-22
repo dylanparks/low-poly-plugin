@@ -22,10 +22,10 @@ yaw, a lean of 1 to 4 degrees on about one in ten, and a wider scale than one ex
 
 **Tree.** A trunk that tapers and is not straight; a foot that meets the ground (flare or roots); limbs or none; a mass at the top that hides where the trunk ends;
 masses under it that differ in size and tilt, with gaps. Classic: 4 to 12 fans of 3 to 8 triangles, 1 to 4 m in radius. Rich: 15 to 65 cards of 0.5 to 3 m folded on
-the diagonal (`fold` `kite`, `fold_deg` 10 to 20: each half's slope, so the crease opens about twice that), 14 to 37 degrees from level (`flat` 0.6 to 0.9), 0.1 to 0.6 m apart.
-Outline from the side: 0.22 to 0.8 of its hull.
+the diagonal (`fold` `kite`, `fold_deg` 20 to 38: each half's slope, so the crease opens about twice that; 10 to 20 looks bare from the side), 14 to 45 degrees from level (`flat` 0.5 to 0.9), 0.1 to 0.6 m apart.
+Outline from the side: 0.36 to 0.8 of its hull (`rich`), 0.45 to 0.55 for a tree in full leaf; less only for a palm (`open`) or a dead tree.
 - *Conifer:* closed tiers, six or more, shrinking upward; boughs 23 to 39 degrees under level near the ground, flatter at the top; infill between tiers; near-black green; about 8 m.
-- *Broadleaf:* two to four limbs or more, as parts, each ending in leaves; layers of level sprays with sky between; wood visible for a third of the height.
+- *Broadleaf:* two to four limbs or more, as parts, each ending in leaves; layers of sprays that overlap from above, some sky between; the trunk visible for a third of the height, limbs only in glimpses.
 - *Palm:* one point that fronds of several ages leave, the old ones hanging, a trunk that leans or curves.
 - *Dead:* no leaves, so more limb, forks of uneven size, a broken end; twig cards at the tips.
 

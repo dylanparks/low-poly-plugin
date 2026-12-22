@@ -29,7 +29,8 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 4. **Botany decides the places.** Branches turn by 137.5 degrees (elm and grass 180, ash and maple in crossed pairs 90), low ones flat and long, high ones
    steep and short. `spiral`, `by_height` and `angle_deg` along t do this. Even spacing and equal lengths look made by a machine.
 5. **Nothing floats.** Every part grows from a socket sunk in its parent. The check tries 40 seeds.
-6. **Gaps, and a trunk that shows.** Sky inside the crown is right. An outline that fills its hull is a blob.
+6. **Foliage first, wood second.** From the game camera one sees a full crown with a few gaps and hints of limbs, never limbs with some leaves on. An outline that
+   fills its hull is a blob.
 7. **Dull colours, crisp solids.** Foliage is olive and mid-dark (saturation 0.1 to 0.35, value about 0.35 to 0.4). Only crystals are vivid. Bark, wood and stone show grain,
    cracks, light flecks and drifting hue at 90 pixels a metre and more: smooth noise reads as plastic.
 8. **Variety is two or three bases and a pool, then seeded shapes** (below), not more jitter. If two seeds cannot be told apart at game distance, add a base.
@@ -63,6 +64,18 @@ The same number always gives the same object, so there is no end of them and non
 - It says when it cannot: under half passing means a range is too wide (the refused check names it); fewer kept than asked means the species has too little in it.
 - For a map: 6 to 20 kept varieties a species; per copy only yaw, size, lean and tint change, so they still draw in batches.
 
+## Filling a crown
+
+In this order, for the first two cost no triangles:
+
+1. **More leaves in the picture.** The motifs' defaults leave half the card empty. For a tree in leaf: `sprig_lobed` `{"leaves": 1.1, "twigs": 11}`, `sprig`
+   `{"leaves": 1.25, "twigs": 12}`, `needles` `{"twigs": 17}`: about 30% clear. Past `leaves` 1.5 the leafy edge goes and the card shows.
+2. **More fold.** `fold_deg` 28 to 38 gives a card depth from the side; at 10 to 20 it is a line at eye level. Let group `flat` down to 0.6 or 0.7.
+3. **Cards from nearer the trunk.** The spiral along a limb starts at 0.22 to 0.28 of it, not 0.4, with one card more.
+4. **Then bigger cards,** 5 to 10%, until `scn.texel` objects. For a conifer, keep the top boughs at a third of the lowest ones or more.
+
+`scn.outline` warns under 0.36 for a `rich` tree. A crown thin by nature (a palm) says so with `"flags": ["open"]`.
+
 ## Faults that recur
 
 | What you see | Why | Do |
@@ -81,6 +94,7 @@ The same number always gives the same object, so there is no end of them and non
 | a cap like a cut polygon | the rim is the mesh | the `cap` motif is torn at the rim; give the cap `wave` and `ragged` |
 | lumps are all one shape at one size | one hull scaled | two or three lumps in a pool on `points`, none over twice the next |
 | a cap or a leaf reported floating | its stem ends short of it, or the twig is thinner than the offset | run the stem up into the cap; `sink` 1 on twigs |
+| a tree looks bare, limbs with a few leaves | half-empty leaf pictures, flat cards, cards only at the limbs' ends | "Filling a crown" |
 | all seeds alike | one base and `roll_deg` 0 | a second base, `mirror` 0.5, fill 0.6 to 0.9 |
 | a fringe of the neighbour's colour on far trees | regions too close | leave 4 px and more between regions; the gutter fills them |
 | blurred leaves | a big card on a small region | more pixels a metre: a larger region or smaller cards |

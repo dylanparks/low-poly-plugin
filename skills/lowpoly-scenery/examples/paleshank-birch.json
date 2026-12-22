@@ -5,30 +5,70 @@
  "kind": "tree",
  "style": "rich",
  "biome": "autumn",
- "flags": ["autumn"],
+ "flags": [
+  "autumn"
+ ],
  "textures": {
-  "size": [256, 256],
+  "size": [
+   256,
+   256
+  ],
   "regions": {
    "bark": {
-    "rect": [0.0, 0.0, 0.234375, 1.0],
+    "rect": [
+     0.0,
+     0.0,
+     0.234375,
+     1.0
+    ],
     "motif": "bark_smooth",
-    "args": {"marks": 34}
+    "args": {
+     "marks": 34
+    }
    },
    "spray": {
-    "rect": [0.25, 0.0, 0.75, 0.5],
+    "rect": [
+     0.25,
+     0.0,
+     0.75,
+     0.5
+    ],
     "motif": "sprig",
-    "args": {"leaf": 0.095, "twigs": 9}
+    "args": {
+     "leaf": 0.095,
+     "twigs": 12,
+     "leaves": 1.25
+    }
    },
    "spray_b": {
-    "rect": [0.25, 0.515625, 0.734375, 1.0],
+    "rect": [
+     0.25,
+     0.515625,
+     0.734375,
+     1.0
+    ],
     "motif": "sprig",
-    "args": {"leaf": 0.1, "twigs": 8, "leaves": 0.9}
+    "args": {
+     "leaf": 0.1,
+     "twigs": 11,
+     "leaves": 1.2
+    }
    },
    "roots": {
-    "rect": [0.75, 0.515625, 1.0, 0.765625],
+    "rect": [
+     0.75,
+     0.515625,
+     1.0,
+     0.765625
+    ],
     "motif": "roots",
-    "args": {"moss": 0.6},
-    "palette": {"bark": "#6d6556", "bark_light": "#958c7a"}
+    "args": {
+     "moss": 0.6
+    },
+    "palette": {
+     "bark": "#6d6556",
+     "bark_light": "#958c7a"
+    }
    }
   },
   "palette": {
@@ -52,29 +92,65 @@
      "region": "bark",
      "length_m": 7.8,
      "radius_m": 0.13,
-     "tip": 0.25,
+     "tip": 0.12,
      "sides": 5,
-     "rings": [0.3, 0.65],
+     "rings": [
+      0.3,
+      0.65
+     ],
      "bend_deg": 9,
      "bend_az_deg": 40,
      "wobble_m": 0.08,
      "flare": 1.7,
      "flare_m": 0.45
     },
-    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+    {
+     "id": "collar",
+     "shape": "skirt",
+     "region": "roots",
+     "on": "stem0",
+     "reach": 2.4,
+     "height_m": 0.2
+    }
    ],
    "sockets": {
-    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "top": {
+     "layout": "tips",
+     "on": "stem*",
+     "sink": 1
+    },
     "arm": {
      "layout": "spiral",
      "on": "stem*",
      "count": 9,
      "from": 0.36,
-     "to": 0.9,
-     "angle_deg": [[0, 58], [1, 36]],
+     "to": 0.95,
+     "angle_deg": [
+      [
+       0,
+       58
+      ],
+      [
+       1,
+       36
+      ]
+     ],
      "jitter_deg": 12,
      "sink": 0.9,
-     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+     "scale": [
+      [
+       0,
+       0.85
+      ],
+      [
+       0.3,
+       1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ]
     }
    }
   },
@@ -86,9 +162,12 @@
      "region": "bark",
      "length_m": 7.2,
      "radius_m": 0.115,
-     "tip": 0.25,
+     "tip": 0.12,
      "sides": 5,
-     "rings": [0.3, 0.65],
+     "rings": [
+      0.3,
+      0.65
+     ],
      "bend_deg": 14,
      "bend_az_deg": 0,
      "wobble_m": 0.08,
@@ -101,29 +180,65 @@
      "region": "bark",
      "length_m": 5.9,
      "radius_m": 0.1,
-     "tip": 0.25,
+     "tip": 0.12,
      "sides": 5,
-     "rings": [0.3, 0.65],
+     "rings": [
+      0.3,
+      0.65
+     ],
      "bend_deg": -18,
      "bend_az_deg": 10,
      "wobble_m": 0.08,
      "flare": 1.7,
      "flare_m": 0.45
     },
-    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+    {
+     "id": "collar",
+     "shape": "skirt",
+     "region": "roots",
+     "on": "stem0",
+     "reach": 2.4,
+     "height_m": 0.2
+    }
    ],
    "sockets": {
-    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "top": {
+     "layout": "tips",
+     "on": "stem*",
+     "sink": 1
+    },
     "arm": {
      "layout": "spiral",
      "on": "stem*",
      "count": 4,
      "from": 0.36,
-     "to": 0.9,
-     "angle_deg": [[0, 58], [1, 36]],
+     "to": 0.95,
+     "angle_deg": [
+      [
+       0,
+       58
+      ],
+      [
+       1,
+       36
+      ]
+     ],
      "jitter_deg": 12,
      "sink": 0.9,
-     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+     "scale": [
+      [
+       0,
+       0.85
+      ],
+      [
+       0.3,
+       1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ]
     }
    }
   },
@@ -135,29 +250,65 @@
      "region": "bark",
      "length_m": 6.6,
      "radius_m": 0.13,
-     "tip": 0.25,
+     "tip": 0.12,
      "sides": 5,
-     "rings": [0.3, 0.65],
+     "rings": [
+      0.3,
+      0.65
+     ],
      "bend_deg": 26,
      "bend_az_deg": 200,
      "wobble_m": 0.08,
      "flare": 1.7,
      "flare_m": 0.45
     },
-    {"id": "collar", "shape": "skirt", "region": "roots", "on": "stem0", "reach": 2.4, "height_m": 0.2}
+    {
+     "id": "collar",
+     "shape": "skirt",
+     "region": "roots",
+     "on": "stem0",
+     "reach": 2.4,
+     "height_m": 0.2
+    }
    ],
    "sockets": {
-    "top": {"layout": "tips", "on": "stem*", "sink": 1},
+    "top": {
+     "layout": "tips",
+     "on": "stem*",
+     "sink": 1
+    },
     "arm": {
      "layout": "spiral",
      "on": "stem*",
      "count": 8,
      "from": 0.36,
-     "to": 0.9,
-     "angle_deg": [[0, 58], [1, 36]],
+     "to": 0.95,
+     "angle_deg": [
+      [
+       0,
+       58
+      ],
+      [
+       1,
+       36
+      ]
+     ],
      "jitter_deg": 12,
      "sink": 0.9,
-     "scale": [[0, 0.85], [0.3, 1], [1, 0.6]]
+     "scale": [
+      [
+       0,
+       0.85
+      ],
+      [
+       0.3,
+       1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ]
     }
    },
    "weight": 0.8
@@ -179,12 +330,16 @@
     }
    ],
    "sockets": {
-    "tuft": {"layout": "tips", "on": "arm", "sink": 1},
+    "tuft": {
+     "layout": "tips",
+     "on": "arm",
+     "sink": 1
+    },
     "along": {
      "layout": "spiral",
      "on": "arm",
-     "count": 4,
-     "from": 0.35,
+     "count": 5,
+     "from": 0.22,
      "to": 0.96,
      "start_deg": 70,
      "divergence_deg": 150,
@@ -208,12 +363,16 @@
     }
    ],
    "sockets": {
-    "tuft": {"layout": "tips", "on": "arm", "sink": 1},
+    "tuft": {
+     "layout": "tips",
+     "on": "arm",
+     "sink": 1
+    },
     "along": {
      "layout": "spiral",
      "on": "arm",
-     "count": 5,
-     "from": 0.35,
+     "count": 6,
+     "from": 0.22,
      "to": 0.96,
      "start_deg": 70,
      "divergence_deg": 150,
@@ -222,64 +381,157 @@
     }
    }
   },
-  "tuft": {"shape": "strip", "region": "spray", "length_m": 2.0, "width_m": 1.85, "fold": "kite", "fold_deg": 20, "up": 0.85},
-  "tuft_b": {"shape": "strip", "region": "spray_b", "length_m": 1.7, "width_m": 1.65, "fold": "kite", "fold_deg": 26, "up": 0.85}
+  "tuft": {
+   "shape": "strip",
+   "region": "spray",
+   "length_m": 2.0,
+   "width_m": 1.85,
+   "fold": "kite",
+   "fold_deg": 34,
+   "up": 0.85
+  },
+  "tuft_b": {
+   "shape": "strip",
+   "region": "spray_b",
+   "length_m": 1.7,
+   "width_m": 1.65,
+   "fold": "kite",
+   "fold_deg": 38,
+   "up": 0.85
+  }
  },
  "groups": {
   "top": {
-   "pitch_deg": [-30, 8],
-   "swing_deg": [-20, 20],
-   "roll_deg": [-20, 20],
-   "mirror": 0.5,
-   "flat": 0.5,
-   "pool": [
-    {"part": "tuft"},
-    {"part": "tuft_b"}
+   "pitch_deg": [
+    -30,
+    8
    ],
-   "size": [0.8, 1.05]
+   "swing_deg": [
+    -20,
+    20
+   ],
+   "roll_deg": [
+    -20,
+    20
+   ],
+   "mirror": 0.5,
+   "flat": 0.25,
+   "pool": [
+    {
+     "part": "tuft"
+    },
+    {
+     "part": "tuft_b"
+    }
+   ],
+   "size": [
+    1,
+    1.2
+   ]
   },
   "arm": {
-   "fill": [0.8, 1],
-   "pool": [
-    {"part": "wand", "weight": 1.2},
-    {"part": "wand_long"}
+   "fill": [
+    0.8,
+    1
    ],
-   "size": [0.8, 1.15],
-   "pitch_deg": [-8, 8],
-   "swing_deg": [-12, 12],
-   "roll_deg": [-30, 30],
+   "pool": [
+    {
+     "part": "wand",
+     "weight": 1.2
+    },
+    {
+     "part": "wand_long"
+    }
+   ],
+   "size": [
+    0.8,
+    1.15
+   ],
+   "pitch_deg": [
+    -8,
+    8
+   ],
+   "swing_deg": [
+    -12,
+    12
+   ],
+   "roll_deg": [
+    -30,
+    30
+   ],
    "mirror": 0.5
   },
   "tuft": {
-   "pitch_deg": [-30, 8],
-   "swing_deg": [-20, 20],
-   "roll_deg": [-20, 20],
-   "mirror": 0.5,
-   "flat": 0.75,
-   "pool": [
-    {"part": "tuft"},
-    {"part": "tuft_b"}
+   "pitch_deg": [
+    -30,
+    8
    ],
-   "size": [0.8, 1.15]
+   "swing_deg": [
+    -20,
+    20
+   ],
+   "roll_deg": [
+    -20,
+    20
+   ],
+   "mirror": 0.5,
+   "flat": 0.6,
+   "pool": [
+    {
+     "part": "tuft"
+    },
+    {
+     "part": "tuft_b"
+    }
+   ],
+   "size": [
+    0.9,
+    1.2
+   ]
   },
   "along": {
-   "pitch_deg": [-30, 8],
-   "swing_deg": [-20, 20],
-   "roll_deg": [-20, 20],
-   "mirror": 0.5,
-   "flat": 0.8,
-   "fill": [0.8, 1],
-   "pool": [
-    {"part": "tuft"},
-    {"part": "tuft_b"}
+   "pitch_deg": [
+    -30,
+    8
    ],
-   "size": [0.65, 1.0],
+   "swing_deg": [
+    -20,
+    20
+   ],
+   "roll_deg": [
+    -20,
+    20
+   ],
+   "mirror": 0.5,
+   "flat": 0.65,
+   "fill": [
+    0.9,
+    1
+   ],
+   "pool": [
+    {
+     "part": "tuft"
+    },
+    {
+     "part": "tuft_b"
+    }
+   ],
+   "size": [
+    0.8,
+    1.12
+   ],
    "lod_drop": 1
   }
  },
  "instance": {
-  "scale": [0.7, 1.25],
-  "lean_deg": [1, 5],
+  "scale": [
+   0.7,
+   1.25
+  ],
+  "lean_deg": [
+   1,
+   5
+  ],
   "lean_share": 0.25
  }
 }

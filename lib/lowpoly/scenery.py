@@ -123,7 +123,7 @@ SPECIES = {
     'detail_min': ('num', 0, 'left out under this detail setting (0 to 1)'),
     'sway': ({'period_s': ('num', 3.3, 'seconds a swing'), 'amount_m': ('num', 0.05, 'at the top')}, None, 'moves in the wind'),
     'ground_shade': ('vec2', None, '[strength, metres]: vertices near the ground darker'),
-    'flags': ('strs', [], 'why a palette is out of its kind\'s range on purpose: autumn, dead, snow, gem, blossom'),
+    'flags': ('strs', [], 'why a palette is out of its kind\'s range on purpose: autumn, dead, snow, gem, blossom. open: a crown that is thin by nature (a palm), so scn.outline does not call it bare'),
     'variants': ('int', 6, 'how many baked copies lp scn export writes'),
     'vary': ('vary', None, 'seeded shapes: "auto", or {"auto": bool, "<where>": {"<key>": [lo, hi]}}: what a number may change about the trunks, rocks and limbs themselves (lowpoly/scn_vary.py). Left out, the shapes are as drawn; lp scn vary then uses "auto"'),
     'varieties': ('ids', None, 'the numbers kept from lp scn vary, 7 for variety 7: what lp scn export bakes, instead of "variants"'),
