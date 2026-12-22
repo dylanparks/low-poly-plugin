@@ -179,6 +179,6 @@ The human base with the body type toward thin and long:
 - **Ears:** the canal at the side of the skull at the back of the jaw; the antihelix's Y and the bowl kept, the outline
   changed.
 - **Thumb:** bending across the palm about its own axis.
-- **Texture:** the charts, masks and tone ramps (a race's skin ramp is its own: greens, greys or blues on the same
-  `tone / painted` recolour), and normal transfer for attached pieces (ears, tusks, horns).
+- **Texture:** the charts, masks and tone ramps (a race's skin ramp is its own, on the same `tone / painted` recolour; how to
+  choose one, and vary it over a crowd: `lowpoly-core/references/crowds.md` §1), and normal transfer for attached pieces (ears, tusks, horns).
 - **Checks:** the same checks, against the race's own measurement table.

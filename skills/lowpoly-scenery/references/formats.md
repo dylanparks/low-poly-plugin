@@ -44,6 +44,8 @@ Two ways to use it. **Baked:** import the variants as prefabs and scatter them w
 
 - **Material:** alpha test at `texture.cutoff`, no blending (crystals with surface `blend` excepted); both sides drawn; back faces shaded with the normal as stored, not flipped.
 - **Texture:** repeat, mipmaps on, coverage kept across mips, or distant trees go bald.
+- **No sparkles:** with multisampling on, interpolate world position, normal, colour and fade as `centroid`. A blade seen edge-on is otherwise shaded from a point outside its own triangle: now and then one pixel
+  comes out far too bright, and bloom makes it glow. In one test 118 sparkles in 360 still frames became 0, at no cost. A graph editor may not offer it: then in the shader's code.
 - **Fade:** see below.
 - **Detail:** left out under `detail_min`. **Sway:** contract 6, phase per instance.
 - **Axes:** glTF is right-handed. A left-handed engine negates x; its glTF importer does this for the meshes, a port must do it for the sidecar's sockets.
@@ -56,8 +58,8 @@ Two ways to use it. **Baked:** import the variants as prefabs and scatter them w
    picture's own. Compression BC7 or none: low-colour block formats eat the grain.
 3. One material a species (Shader Graph, URP or HDRP lit): alpha clipping at `texture.cutoff`, render face Both, no metallic, smoothness near 0, GPU instancing on. Both faces take the stored
    normal: in Shader Graph do not flip it by *Is Front Face*, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
-4. One prefab a variant: an LOD Group with the base file and its `_lod1`, `_lod2`, the last level culled near 2% of the screen. Leave out a level that saves under 15% (`scn.lod`). A trunk collider, never the crown's.
-5. Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies. Mix 6 variants or more. Trees through instanced renderers or the terrain's detail system; not one object a leaf.
+4. One prefab a variant: an LOD Group with the base file and its `_lod1`, `_lod2`, the last level culled near 2% of the screen. Flat cards baked from many directions (impostors) paid only for trees under about a tenth of the screen's height, so in far views, not from a game camera looking down. Leave out a level that saves under 15% (`scn.lod`). A trunk collider, never the crown's.
+5. Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies. Mix 6 variants or more, all on the species' one material (tint and fade per instance), or they can't be drawn together. Trees through instanced renderers or the terrain's detail system; not one object a leaf.
 6. Baked variants are enough for most scenes. The trunk, the parts and `golden.json` are the species as drawn: a variety's own shapes exist only baked (`variants[].variety` is its number). Growing at edit time needs the port (contract in `scenery.py`), checked against `golden.json`.
 
 ## The near-camera fade

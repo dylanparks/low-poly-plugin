@@ -64,7 +64,7 @@ move between them without the feet sliding.
   from the blend, the cross-fade at the seam.
 - `lib/lowpoly/animate.py`: perhaps a shared stride helper (a foot's stance and swing from duty, stride and lift), if
   the first humanoid's gait function generalises.
-- `lib/lowpoly/cli.py` and `targets.json`: a ground-speed check for gaits, if it earns its place.
+- `targets.json`: a ground-speed check for gaits, if it earns its place. The measuring exists: `lp foot-slide`.
 - The skills' gait sections and the README.
 
 ## Sources so far

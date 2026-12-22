@@ -45,3 +45,6 @@
   slot and starts the class's idle, and the lessons in `skills/lowpoly-characters/references/outfits-and-layers.md`
   (the conforming fit, hanging flaps and the legs, anchors, one object one mesh, skull helms), `body.md` (the muscle cap
   and Height), `texture.md` (painted muscle, worn pigment), the closed-mouth snarl and the humanoid glow eye.
+- **The goblin crowd (2026-12-22):** two of the goblins by the hundred in an engine test. Their run skated at a crowd's speed, copies looked
+  alike and stood inside each other, and thin grass sparkled. It drove `skills/lowpoly-core/references/crowds.md`, `lp foot-slide` and the
+  `centroid` rule in `skills/lowpoly-scenery/references/formats.md`.
