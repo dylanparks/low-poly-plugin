@@ -8,6 +8,7 @@ most specific:
   species/  an animal (horse, red-fox, housecat): picks its kinds and adds its own rules and numbers
   colour/   a colour variety of a species (grey-horse, flame-point-siamese): its palette and which skin shows
   scale/    a size standard (small-animal: a housecat's size): the tier, the budget's range, how to split it
+  gait/     a walk outside the usual ranges (high-stepper)
   temperament/  how the model behaves toward the player (hostile): it changes features the other layers describe (a hostile
             mob's eye glows), so temperament layers always resolve after every other profile, wherever they are listed
   fx/       effects, not models (lowpoly/fx.py): effect-<family> and layer-<kind>, with "ranges" for lp fx check
@@ -76,19 +77,22 @@ def resolve(spec):
                         parts=spec.get('parts') or {}, refs={n: p.get('ref') for n, p in L if p.get('ref')})
 
 
-def describe(spec, res, tiers=None):
-    """the resolved contract as Markdown: the brief every builder of a part reads"""
+def describe(spec, res, tiers=None, unjudged=None):
+    """the resolved contract as Markdown: the brief every builder of a part reads. unjudged: {check id: why it does not apply}"""
     m, out = spec, []
     out += ['# Contract: %s' % m.get('name', '(unnamed)'), '', 'Layers, general to specific: ' + ' > '.join(res['layers']), '']
     out += ['## What the model is', '', '| Key | Value | From |', '|---|---|---|']
     for k in sorted(res['sources']):
         if k in ('eye', 'refs', 'standing_clips', 'walk_clip', 'ref_parts', 'name'): continue
         out.append('| %s | %s | %s |' % (k, json.dumps(m[k]) if not isinstance(m[k], str) else m[k], res['sources'][k]))
-    if res['checks']:
+    checks = {c: o for c, o in res['checks'].items() if c not in (unjudged or {})}
+    if checks:
         out += ['', '## Check ranges this contract sets', '', '| Check | Range | Level | From |', '|---|---|---|---|']
-        for cid, o in sorted(res['checks'].items()):
+        for cid, o in sorted(checks.items()):
             rng = '%s-%s' % (o.get('min', ''), o.get('max', '')) if 'min' in o and 'max' in o else ('at least %s' % o['min'] if 'min' in o else 'at most %s' % o.get('max'))
             out.append('| %s | %s | %s | %s |' % (cid, rng, o.get('level', '(default)'), o['source']))
+    left = ['%s, set by %s (%s)' % (c, o['source'], unjudged[c]) for c, o in sorted(res['checks'].items()) if c not in checks]
+    if left: out += ['', 'Not judged on this model: ' + '; '.join(left) + '.']
     if res['parts']:
         out += ['', '## Parts', '', '| Part | Bones | Triangle budget | Density x body | Joins | Contrast |', '|---|---|---|---|---|---|']
         total = 0

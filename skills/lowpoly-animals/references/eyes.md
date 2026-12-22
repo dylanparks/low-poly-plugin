@@ -23,7 +23,8 @@ All values are luminance (0 black, 1 white).
 | A grey horse, head-on photo | — | foreshortened almonds | no outline anywhere. Steps from the coat: rim −0.21 to −0.27, socket −0.14 to −0.17, surround −0.07 to −0.10, then the coat at 2.6 eye radii | — |
 | A grey horse, side photo (stock preview, measure-only, by eye) | — | a relaxed almond, the upper lid lowered over the top of the eye, about 2.5–3 times as wide as it is open; set high, about 0.4 of the head's length back from the poll | a dark upper-lid line with lashes, thickest toward the back; a parallel crease above it; a soft grey shadow in the hollow above and behind the eye. The lower lid is softer and lighter | pointed and slightly lower than the outer corner |
 
-The `lp check` eye.size check reads the painted eye's radius as a percentage of the model's height. It warns below 1.2%.
+The `lp check` eye.size check reads the painted eye's radius as a percentage of the model's height. It warns below 1.2%
+(a hostile mob's glow is not judged).
 
 ## The shape, in side view
 

@@ -179,6 +179,8 @@ character at the clip's speed.
 
 Run lowpoly-core's checklist first (§7 there); then:
 - [ ] `lp check` passes, with every warning explained (a deliberate asymmetry, a contact fold, a budget over by choice).
+      A joined model fails mesh.closed and mesh.loose by design (open cloth, separate pieces): the bare base passes both,
+      and the report says so (`references/outfits-and-layers.md`, "Checks for a layered character").
 - [ ] Body measures against the survey (or the race's scaled table): median within 4%, the worst within 15%.
 - [ ] Every body type viewed: thin, median and muscular, front, side, back, three-quarters, above and below; the idle and
       every clip played at each.

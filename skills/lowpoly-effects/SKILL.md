@@ -1,6 +1,6 @@
 ---
 name: lowpoly-effects
-description: Make or critique game effects (spells, particles, projectiles, impacts, explosions, auras, trails, dust, smoke, fire, water, weather, item glints, level-up events) in the style of late-90s/early-2000s RPGs, as data that a viewer or an engine plays. Use when asked for a spell or particle effect, a glow, a hit, a footstep's dust, a weapon trail, an aura or a torch for a low-poly game, when hooking an effect to a model's hand, eyes, weapon or feet, or when an effect looks too bright, too flat, too busy, square-edged or out of time with its animation. Everything is generated: sprites from formulas, motion from a descriptor; no game's texture or script is used.
+description: Make or critique game effects (spells, particles, projectiles, impacts, explosions, auras, trails, dust, smoke, fire, water, weather, item glints, level-up events) in the style of late-90s/early-2000s RPGs, as data that a viewer or an engine plays. Use when asked for a spell or particle effect, a glow, a hit, a footstep's dust, a weapon trail, an aura or a torch for a low-poly game, when hooking an effect to a model's hand, eyes, weapon or feet, or when an effect looks too bright, too flat, too busy, square-edged or out of time with its animation. Everything is generated (sprites from formulas, motion from a descriptor); no game's texture or script is used.
 ---
 
 # Low-poly effects (late-90s RPG style)

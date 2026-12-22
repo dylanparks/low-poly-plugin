@@ -43,8 +43,9 @@ tail.
 **Beads.** Irregular cells of uneven size (weights 0.8-1.2) with soft, wide seams (the seam ramp 0.04-0.17 of a cell), a
 lit dome, a dry glint on a few, a scatter of pale speckles (about 7% of cells) and of darker cells (about 10%).
 
-**Texel density.** At least 8 texels across a plate. The Komodo went from 260 to 330 texels a metre on the body by
-filling half of a 512 x 512 sheet that had been left empty: check how full the sheet is before accepting a low density.
+**Texel density.** At least 8 texels across a side plate (every kind of scale: `skin-types.md`, "Scale sizes in
+texels"). The Komodo went from 260 to 330 texels a metre on the body by filling half of a 512 x 512 sheet that had been
+left empty: check how full the sheet is before accepting a low density.
 
 ## 4. Crossfades and one colour scheme
 

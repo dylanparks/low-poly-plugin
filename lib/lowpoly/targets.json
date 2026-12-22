@@ -600,7 +600,7 @@
      "quadruped"
     ]
    },
-   "note": "highest foot lift, % of the model's height (high steppers 9-21)",
+   "note": "highest foot lift, % of the model's height (a high stepper, 9-21, adds gait/high-stepper to its profiles)",
    "ref": "lowpoly-animals/references/locomotion.md"
   },
   {
@@ -1092,6 +1092,11 @@
    "measure": "eye.size_pct",
    "min": 1.2,
    "level": "warn",
+   "excludes": {
+    "eyes": [
+     "glow"
+    ]
+   },
    "note": "the painted eye's radius (its dark body) in % of the model's height (without the contract's parts named horn, antler, crest or frill: a kudu's horns added a third): the reference game's animals 1.4-2.5 (cow 1.46, deer 1.43, bear 1.38, a mare 1.79, dog and pig 2.5), about 1.5-2 times a real eye. A first alicorn's 0.28 (a 2-texel dot) read as a button",
    "ref": "lowpoly-animals/references/eyes.md"
   },

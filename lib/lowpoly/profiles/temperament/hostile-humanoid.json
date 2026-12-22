@@ -1,0 +1,16 @@
+{
+ "about": "A hostile mob with a humanoid face (a goblin, an orc) whose glowing eyes the user has chosen: temperament/hostile, with the glow sized to the face.",
+ "extends": [
+  "temperament/hostile"
+ ],
+ "palette": {
+  "eyes": "a fierce glare: bulky half-moon glows, not slits, their flat tops sloping steeply down toward the nose; a near-white centre in a bright yellow core going to an orange edge, a hard one-texel border, no pupil, no catchlight; a faint orange halo on the lids and the dark socket round it, a heavy brow shadow on its top along the slope, the brow ridge lit above, frown creases between the brows leaning outward as they rise (a scowl, never a worried inverted V); the glow left out of the skin-tone mask and unshaded"
+ },
+ "supersedes": [
+  "The glow's size, by the head's width"
+ ],
+ "ref": "lowpoly-core/references/temperament.md; lowpoly-characters/references/races.md, Temperament",
+ "rules": [
+  "The glow is sized to the face, not the head: about 0.17 of the face's width (25 mm on the goblin's 0.143 m face). At 0.11-0.13 it read as amber dots at the 3/4 game camera."
+ ]
+}

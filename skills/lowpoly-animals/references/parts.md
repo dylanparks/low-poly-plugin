@@ -137,9 +137,9 @@ ground pangolin, 2026-11-24, with a curl-up clip; *approved by lp check*)
   - grooves from base to tip, at least 3 texels apart;
   - a bright lip 1-3 texels inside the free edge and a dark one-texel rim at the edge;
   - **the cast shadow of the row above**: 0.15 of a scale long, 60-75% dark. Without it the rows don't read.
-- **Size the cells in texels.** A back plate needs at least 18 texels to read as a scale from the 3/4 camera, any cell at
-  least 6. Check the head's and the legs' cells at the sheet you will ship, and take the larger sheet rather than lose
-  them (the pangolin needed 512 × 256 at the medium tier).
+- **Size the cells in texels.** The minimum for each kind is in `skin-types.md`, "Scale sizes in texels" (an overlapping
+  back scale 18, any cell 6). Check the head's and the legs' cells at the sheet you will ship, and take the larger sheet
+  rather than lose them (the pangolin needed 512 × 256 at the medium tier).
 - **Geometry goes only where it changes the outline.** At a medium budget about 40 vertices are spare, enough for 2-3% of
   a pangolin's scales. Spend them on:
   - **the tail's marginal scales**, as a saw edge in the skin itself: a tooth vertex between rings on the edge row,
@@ -457,8 +457,9 @@ hooked stinger.
 ## Skins
 
 Fur (fox), scutes and osteoderms (crocodile), chitin (scorpion), feathers (eagle): `references/skin-types.md` and
-`references/texture.md`. Two rules learned on them: a dark animal keeps its relief by contrast inside each scale (lit tops
-against near-black gaps), and every painted cell is at least about 6 texels across at its region's density.
+`references/texture.md`. Two rules learned on them: a dark animal keeps its relief by contrast inside each scale (lit
+tops against near-black gaps), and every painted cell is large enough to read (`references/skin-types.md`, "Scale sizes
+in texels").
 
 ## Joining parts (composite animals)
 

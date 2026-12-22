@@ -73,7 +73,7 @@ spec.json (all optional) says what the model is, so that only the checks that ap
    motion.leg_rings, motion.leg_stretch_min and motion.lockstep, whose joints are single hinges with tissue meeting in the
    fold (lowpoly-characters/references/joints-and-motion.md); "measurements": a survey table for the body.* checks; "eyes": "glow"
    marks a pupil-less glowing eye (a hostile mob's, lowpoly-core/references/temperament.md), which skips the pupil-eye checks eye.body,
-   eye.rim and eye.catchlight; the default is "pupil";
+   eye.rim, eye.catchlight and eye.size; the default is "pupil";
    "ref_parts": ["head", "wing"] names special parts that each need a reference with a matching "part" (refs.parts);
    "hero": true makes the reference checks fail instead of warn: refs.views wants a measurable reference in the side,
    front or rear, and top views, and a missing refs.json counts as all three missing)
@@ -127,8 +127,8 @@ def read_spec(path):
     said = ' '.join(r for _, r in res['rules']) + ' ' + str(spec.get('name', ''))
     if re.search(r'\bhostile\b', said, re.I) and spec.get('eyes', 'pupil') != 'glow' and 'temperament/hostile' not in res['layers'] \
             and res['sources'].get('eyes') != 'contract':
-        notes.append('spec: the name or rules call the model hostile, but its eyes are pupil eyes: add "temperament/hostile" to '
-                     '"profiles" (a glowing eye, lowpoly-core/references/temperament.md), or set "eyes": "pupil" to keep them on purpose')
+        notes.append('spec: the name or rules call the model hostile, but its eyes are pupil eyes: add "temperament/hostile" (a humanoid: '
+                     '"temperament/hostile-humanoid") to "profiles" (a glowing eye, lowpoly-core/references/temperament.md), or set "eyes": "pupil" to keep them on purpose')
     notes += read_levels(spec, path)
     return spec, notes
 
@@ -947,7 +947,8 @@ def run(argv):
     if cmd == 'contract':
         spec, notes = read_spec(pos[0])
         targets = json.load(open(os.path.join(HERE, 'targets.json'), encoding='utf-8'))
-        md = contract.describe(spec, spec['_contract'], targets['tiers'])
+        why = {c['id']: applies(c, spec) for c in targets['checks']}
+        md = contract.describe(spec, spec['_contract'], targets['tiers'], {k: v for k, v in why.items() if v})
         if notes: md += '\n## Notes\n\n' + '\n'.join('- ' + n for n in notes) + '\n'
         if opts.get('out'): open(opts['out'], 'w', encoding='utf-8').write(md); print('wrote', opts['out'])
         else: sys.stdout.write(md)

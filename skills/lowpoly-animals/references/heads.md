@@ -190,11 +190,12 @@ model with a mouth that opens is built. It is not the rest of this section: thos
 - **Never fully shut:** 7 degrees and a 2.7 cm lip gap (2.6% of the height) in the bind pose and every moving clip, so the
   painted teeth always show.
 - **The corner** is 3-5 cm ahead of the hinge; the upper lip 0.19 m ahead of it.
-- **Not the default for a hostile mob.** Copied onto a medium-tier mountain lion (2026-11-26), painted teeth behind a short
-  opening read from the game camera as a pink slit; the wolf's own teeth face the camera on its snout's underside and its
-  mouth is held open in every pose, which the lion's closed cavity did not give them. A hostile mob gets a modelled row at
-  every tier (`lowpoly-core/references/temperament.md`, "Which to build"): about 8 pyramids, 32 vertices, at the medium
-  tier. How far a jaw opens comes from the species' anatomy (`lowpoly-core/references/temperament.md`, "Open the jaw wide").
+- **Not the default for a hostile mob.** Copied onto a medium-tier mountain lion (2026-11-26), painted teeth behind a
+  short opening read from the game camera as a pink slit; the wolf's own teeth face the camera on its snout's underside
+  and its mouth is held open in every pose, which the lion's closed cavity did not give them. A hostile mob gets a
+  modelled row at the small tier and up (`lowpoly-core/references/temperament.md`, "Which to build"): about 8 pyramids,
+  32 vertices, at the medium tier. How far a jaw opens comes from the species' anatomy
+  (`lowpoly-core/references/temperament.md`, "Open the jaw wide").
 - **The motion that goes with it** (snapping bites with the head up) is in
   `lowpoly-core/references/temperament.md`, "Open the jaw wide".
 

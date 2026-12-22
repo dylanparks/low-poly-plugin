@@ -139,10 +139,10 @@ planes shaded, the underside only a soft shade, the nostrils dark, a faint warmt
 shadow on the upper lip (on the lip only, not on the nose's own underside). A red-brown tip over a dark underside read
 as a beak. A long nose's front face (ridge to tip) can land on a UV sliver under a texel high; it then shows the
 underside's dark through bilinear sampling as a notch at the tip. Repaint such squashed UV triangles from their own
-surface (lowpoly-core `references/texture-method.md`, "Supersample painted lines").
+surface (`lowpoly-core/references/texture-method.md`, "Supersample painted lines").
 
-**A hostile race's eyes** (a goblin, an orc mob): the glowing eye of lowpoly-core `references/temperament.md`, on a
-humanoid face; its size, its socket and the brow are there.
+**A hostile race's eyes** (a goblin, an orc mob): ask whether they glow (`races.md`, "Temperament"). If they do, the size on a
+humanoid face, the socket and the brow are in `lowpoly-core/references/temperament.md`.
 
 **A snarling mouth: close it in the bind.** A mouth built open in the bind (3.7-4 cm at the midline) and only opened
 further by the clips read as permanently gaping. Build the bind with the lips meeting at a seam (the lower inner lip a
