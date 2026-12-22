@@ -58,7 +58,7 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 | cards hang on edge, a crown of slats | they follow the limb's slant | group `flat` 0.6 to 0.9: the card is turned level first, then pitched and rolled a little |
 | a conifer like a fishbone | too few tiers, all alike | six tiers or more, 4 or 5 boughs a node, an `infill` spiral half a tier off, `power` under 1 to close the top; a small leader |
 | the leader or the top is a blob | an upright card too wide | a `cross` under a tenth of the height, half as wide as long |
-| bare forks above the leaves | limbs too steep or their tips too thick | flatter `angle_deg`, limb `tip` 0.06 to 0.12, the last spiral node at 0.95 |
+| bare forks above the leaves | limbs too steep or their tips too thick | flatter `angle_deg`, limb `tip` 0.06 to 0.12, the last spiral node at 0.95; tip cards only half level (`flat` about 0.5), so they carry on the limb's line |
 | the trunk ends in the ground like a pipe | no foot | `flare` 1.4 to 1.7 and a `skirt` collar with the `roots` motif, its colour the bark's, darker |
 | bark or stone looks smeared | stretched or thin pixels (`scn.stretch`, `scn.solid_texel`) | leave `tile_m` and `wraps` out: they are worked out for square, dense texels; keep thin twigs at 5 cm and up |
 | a shelf of moss with a straight edge | a card laid on the rock | `patch` over the piece: it takes the surface's own faces |
