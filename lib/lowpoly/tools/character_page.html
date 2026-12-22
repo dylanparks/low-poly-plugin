@@ -283,7 +283,10 @@ uniform vec3 tone0, painted0, tone1, painted1; uniform float sheen0, sheen1, sof
 // brow's edge isn't read as hair painted brighter: that lit a pale halo round the brows on dark skin)
 vec3 recolour(vec3 c, vec3 tone, vec3 painted, float sheen, float soften) { float lp = dot(painted, vec3(0.3, 0.59, 0.11)), lc = dot(c, vec3(0.3, 0.59, 0.11));
   float g = 1.0 - soften * smoothstep(0.35, 0.85, dot(tone, vec3(0.3, 0.59, 0.11)));
-  return min(vec3(1.0), pow(max(c / max(painted, vec3(0.004)), vec3(0.0)), vec3(g)) * tone + sheen * max(0.0, lc - lp) * vec3(1.0)); }
+  vec3 x = pow(max(c / max(painted, vec3(0.004)), vec3(0.0)), vec3(g)) * tone + sheen * max(0.0, lc - lp) * vec3(1.0);
+  // past full brightness the colour keeps its hue and eases toward white: clipped one channel at a time, red stopped first
+  // while green and blue climbed, so the painted highlights of platinum hair turned a little green
+  float pk = max(1.0, max(x.r, max(x.g, x.b))); x /= pk; return mix(x, vec3(1.0), clamp((pk - 1.0) * 0.7, 0.0, 0.6)); }
 void main() { vec3 n = normalize(vn); vec3 nm = vec3(n.x, n.y, -n.z); float h = 0.5 + 0.5 * nm.y;
   vec3 sun = normalize(vec3(3.0, 6.0, -4.0)); float d = max(0.0, dot(nm, sun)); vec3 gr = vec3(68.0, 80.0, 102.0) / 255.0;
   vec3 c0 = texture2D(tex, vuv).rgb; vec3 c = c0;

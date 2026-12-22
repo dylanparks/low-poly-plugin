@@ -52,6 +52,9 @@ smooth, interpolated normal and through a soft ramp:
 - **Masks are exactly what was painted, mixed by share.** The brows are in the hair colour's mask, not the skin's. Masks
   mixed one after the other, or a hair mask wider than the brow's paint, left a pale halo round the brows on dark skin.
 - **Hair colour.** Its shadows soften toward the platinum end, and a sheen keeps the highlights on black.
+  Paint light and shadow as brightness only, so they hold on every colour. Where a painted highlight passes full
+  brightness on a pale tone, scale the whole colour down and ease it toward white; clipping each channel on its own turned
+  platinum's highlights a little green.
 - **Texels shared by a masked region and an unmasked one.** The GPU blends neighbouring texels, so every edge has
   part-masked texels. The viewer unmixes them against the blend of both painted references: the unmasked share is the
   texel less the painted skin's share at the texel's shading. Without that, the unmasked share kept the painted pale
