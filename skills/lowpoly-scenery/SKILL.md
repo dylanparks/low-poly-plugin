@@ -84,13 +84,14 @@ the steps are small, so shape and branching tell species apart more than leaf co
 
 | | Skeleton | Leaves | `fill` |
 |---|---|---|---|
-| Oak | short stout trunk, 4 to 6 crooked limbs at 45 to 85 degrees, crown as wide as tall | heavy domes at the limb ends (`sprig_full_lobed`) | .55 to .85 |
-| Birch | slim stem to the tip, 13 to 20 thin arms at 30 to 60 degrees | small tufts that hang 50 to 60 degrees down (`sprig_full`, 2 layers, `hang`), stem and sky between | .40 to .70 |
-| Box and other round shrubs | 3 or 4 stems from one foot | three or four domes that merge into a globe, down to the ground | .60 to .92 |
+| Oak | short stout trunk, 4 to 6 crooked limbs at 45 to 85 degrees, crown as wide as tall | broad clumps at the limb and side-branch ends (`leaf_pad_lobed`), limbs visible between | .50 to .82 |
+| Birch | slim stem to the tip, 13 to 20 thin arms at 30 to 60 degrees | narrow clumps that hang 60 degrees down (`leaf_pad`), stem and sky between | .36 to .70 |
+| Box and other round shrubs | 3 or 4 stems from one foot | about ten small clumps that merge into a globe, down to the ground (`leaf_pad`) | .60 to .92 |
 | Evergreen | one stem | boughs hung on the trunk itself, below | .50 to .92 |
 
-A **leaf dome** is one part of several strips: 3 branch ends 60 degrees up, 4 about level, 4 drooping 40, each crossing the middle by a fifth of its length (from one point they look like propellers; with none upright
-the top is flat; with few upright and none level they look like wings). Set it on the limb's tip with `level` .85 and any roll.
+A **leaf clump** is one part of three cards (6 triangles) laid through one another about its middle: a light one near level on top, darker ones 60 degrees up and 50 down (recipe: `references/formats.md`, radial). Many
+small clumps, never a few big balls: fork each limb into 2 or 3 side branches with a clump on every end, sizes .75 to 1.2, so that sky, dark gaps and bare limbs part them. Hanging leaves: narrower cards, 60 to 70 degrees
+down, and a clump halfway along the branch too, or they look like balls on sticks.
 
 **Age is anatomy too, not scale.** A young tree is 4 to 8 m, leafed low. A full-grown one is a species file of its own with `"flags": ["grown"]` (11 to 32 m, 100 to 420 triangles, 512 px): a forest conifer 19 to 28 m,
 trunk about 1 m thick, bare for the lowest 35 to 47% but for dead stubs; an oak 13 to 16 m and as wide, its trunk 1.5 m; a birch 15 to 19 m, bare for 38%. A forest is full-grown trees over young ones over shrubs. The camera

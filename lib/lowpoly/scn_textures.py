@@ -93,6 +93,8 @@ MOTIFS = {
     'sprig_bloom': _m('corner', True, 'flower', 'a twig under blossom, few leaves', _L + ' petal eye', target={'clear': [.42, .75], 'contrast': [.26, .70], 'grain': [.05, .21], 'lump': [.42, .96]}, leaves=.45, leaf=.075, twigs=9, fruit=0, blooms=1),
     'sprig_full': _m('corner', True, 'broadleaf', 'a leafy branch end, several twigs deep, its leaves the only edge: full crowns; hang: they droop', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.075, twigs=9, layers=3, hang=0),
     'sprig_full_lobed': _m('corner', True, 'broadleaf', 'the same with lobed leaves: a full oak or maple', _L, target={'clear': [.10, .45], 'rim': [.05, .61]}, leaves=1, leaf=.10, twigs=8, layers=3, hang=0),
+    'leaf_pad': _m('radial', True, 'broadleaf', 'a loose round pad of small leaves with ragged edge and holes; light .3 for its underside, .7 for its top', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.10, bunches=8, light=.6),
+    'leaf_pad_lobed': _m('radial', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, target={'clear': [.10, .70], 'rim': [.05, .61]}, leaves=1, leaf=.11, bunches=8, light=.6),
     'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
     'needles_dense': _m('corner', True, 'conifer', 'many needled boughs over one another, their torn ends the only edge: thick evergreens', _N, target={'clear': [.10, .34], 'fringe': [.03, .30], 'rim': [.05, .50], 'value': [.14, .45], 'top': [.28, 1]}, boughs=15),
     # spray: for strips, crosses, tufts and folded cards
@@ -387,6 +389,21 @@ def _sprig_full(A, a, shape='oval', wide=.55):
             if q is W[0] or all(ok(x, y, .15) for x, y in P): V.append((P,) + tuple(q[1:]))
         _leaves(A, V, L, wide, shape, ok, a['leaves'], .10, 0, 0, a['hang'], (.08 + .20 * z, .40 + .34 * z))
     _corner(A, A.path(0, h, t, D * .2, n=2)); return A.finish()
+
+
+def _leaf_pad(A, a, shape='oval', wide=.55):
+    """a loose pad of small leaves: bunches side by side in an uneven round, dark leaves behind, lit ones in front, stray ones at the edge, a few holes. light: the whole pad brighter (its top) or darker (its underside)"""
+    R, M = A.R, min(A.w, A.h); cx, cy = A.w / 2.0, A.h / 2.0; L = max(4.6, a['leaf'] * M); n = max(4, int(a['bunches'])); B = []; g = a['light']; f = R.random() * TAU
+    for k in range(n): t = f + 2.39996 * k; q = M * .31 * math.sqrt((k + .35) / n) * R.uniform(.86, 1.14); B.append((cx + q * math.cos(t), cy + q * math.sin(t) * R.uniform(.86, 1.0), R.uniform(-.09, .09)))
+    for x, y, o in B: A.line([(cx, cy), ((cx + x) / 2 + R.uniform(-3, 3), (cy + y) / 2 + R.uniform(-3, 3)), (x, y)], max(1.0, M * .010), .8, A.wood(.32))
+    rb = M * .62 / math.sqrt(n) * .62; m = max(5, int(a['leaves'] * 9))
+    for lay, (many, out, lo, hi) in enumerate(((1.1, 1.15, .05, .16), (1.3, 1.0, .24, .42), (.75, .62, .50, .80))):
+        for x, y, o in sorted(B, key=lambda q: -math.hypot(q[0] - cx, q[1] - cy)):
+            for j in range(max(3, int(m * many))):
+                t = R.random() * TAU; q = rb * out * math.sqrt(R.random()); bx, by = x + q * math.cos(t), y + q * math.sin(t); h = math.atan2(by - cy, bx - cx) * 1.0 + R.uniform(-1.0, 1.0) if R.random() < .6 else t + R.uniform(-.7, .7); l = L * R.uniform(.80, 1.2)
+                if math.hypot(bx + l * math.cos(h) - cx, by + l * math.sin(h) - cy) > M * .43: continue
+                A.blade(bx, by, h, l, max(1.9, l * wide), min(.95, max(.03, R.uniform(lo, hi) * (.55 + .9 * g) + o)), shape, bend=R.uniform(-.25, .25), rim=.30 if lay else 0, rib=.2 if lay else 0, half=.16 if lay else .03, slope=.26, alt=.6 * R.random() ** 2)
+    return A.finish()
 
 
 def _corner(A, P, col=None):
@@ -843,7 +860,7 @@ def _crystal(w, h, R, pal, a, tr):
 _CUT = {
     'cluster': lambda A, a: _cluster(A, a, 'oval', .52), 'cluster_round': lambda A, a: _cluster(A, a, 'round', .78), 'cluster_lobed': lambda A, a: _cluster(A, a, 'lobed', .74),
     'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .27, .7), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss, 'roots': _roots,
-    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense, 'sprig_full': _sprig_full, 'sprig_full_lobed': lambda A, a: _sprig_full(A, a, 'lobed', .72),
+    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles, 'needles_dense': _needles_dense, 'leaf_pad': _leaf_pad, 'leaf_pad_lobed': lambda A, a: _leaf_pad(A, a, 'lobed', .72), 'sprig_full': _sprig_full, 'sprig_full_lobed': lambda A, a: _sprig_full(A, a, 'lobed', .72),
     'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'lance', (1.40, .85), .62, .10, .55, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .46, .34, .45, .30),
     'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }

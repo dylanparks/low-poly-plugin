@@ -27,6 +27,11 @@ class Textures(unittest.TestCase):
                 for name, (lo, hi) in T.targets(m).items(): n += 1; out += not lo <= d[name] <= hi; self.assertTrue(lo - .1 * max(.1, hi - lo) <= d[name] <= hi + .1 * max(.1, hi - lo), (m, s, name, d[name], lo, hi))
         self.assertLess(out, n / 50.0)
 
+    def test_a_leaf_pad_has_a_light_top_and_a_dark_underside(self):
+        def tone(l):
+            im = T.paint('leaf_pad', (96, 96), {}, {'light': l}, 3); q = [sum(p[:3]) for p in im.getdata() if p[3] > 127]; return len(q), sum(q) / len(q)
+        (n, a), (m, b) = tone(.72), tone(.36); self.assertEqual(n, m); self.assertGreater(a, b * 1.12)
+
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new('RGBA', (128, 128), (60, 200, 40, 255)).save(os.path.join(d, 'cluster.png'))                                        # a flat, bright, solid square
