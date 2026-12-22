@@ -1,5 +1,5 @@
 """The generated scenery textures: each meets its class's ranges, tiles where it says so, keeps the frame's promises at any size, and takes every season."""
-import os, sys, tempfile, unittest
+import math, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
 from lowpoly import scenery, scn_textures as T  # noqa: E402
@@ -31,6 +31,11 @@ class Textures(unittest.TestCase):
         def tone(l):
             im = T.paint('leaf_pad', (96, 96), {}, {'light': l}, 3); q = [sum(p[:3]) for p in im.getdata() if p[3] > 127]; return len(q), sum(q) / len(q)
         (n, a), (m, b) = tone(.72), tone(.36); self.assertEqual(n, m); self.assertGreater(a, b * 1.12)
+
+    def test_a_lily_pad_is_whole_but_for_its_notch(self):
+        im = T.paint('lily_pad', (96, 96), {}, {'turn': 0}, 3); al = im.getchannel('A'); r = 25
+        ring = [al.getpixel((int(48 + r * math.cos(math.radians(d))), int(48 + r * math.sin(math.radians(d))))) > 127 for d in range(0, 360, 5)]
+        self.assertFalse(ring[0]); self.assertTrue(all(ring[6:-6]))
 
     def test_the_check_sees_a_bad_picture(self):
         with tempfile.TemporaryDirectory() as d:
