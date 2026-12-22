@@ -66,9 +66,11 @@ points winking in it. *Fails as* neon: only the spit is light.
 **Drain, beam.** A dark cord under the bright ones (alpha, order -1), three bolts of 0.4-0.75 m with flicker, 80/s vapour and 80/s points going home to the hand.
 *Fails as* a rope with beads: the haze must hide the line.
 
-**Explosion.** 0 s: rays of 8.5 m and a flash; the wave to 19 m in 0.45 s at alpha 0.6. 0-0.1 s: 7 shells of 2-3.6 m, 150 fires of 0.8-1.6 m in and over them, 170 sparks,
-dark puffs and dust rolling out along the ground. Thrown: 9 lumps with fire at 600/s from them (`emit.from`) and smoke behind. 0.25-1.5 s: fire fed at 130/s. 0.7 s: 42 dark smokes, then a
-column at 42/s. After: scar, embers. 700 to 3,000 alive. *Fails as* a puff: no hard body, nothing thrown, no wave; or as a grey cloud: smoke that starts before 0.5 s.
+**Explosion.** Decide first where the force goes (up, out, along a line, inward) and what it leaves: that is the design, and it is what keeps two blasts from
+looking alike. Then fill four jobs, each with a layer or two of your own choosing: a *flash* of 3-11 m for 0.2-0.3 s; a *body* of 100 to 300 fires of 0.7-1.6 m,
+dense enough to hide what is behind it; something *thrown* that arcs and lands (sparks, lumps with `emit.from`, cinders); *smoke* from 0.5 s, dark, that takes the body's shape
+over. Then a scar and embers. 500 to 3,000 alive. `cinderwell` sends it all up: 0.5 s of swelling glow, a column at 420 fires a second for 0.75 s, a crown at 3 m from 0.4 s,
+150 cinders falling back, a canopy of smoke. *Fails as* a puff: no dense body, nothing thrown; or as a grey cloud: smoke that starts before 0.5 s.
 
 **Aura.** Two puff rings turning against each other (44/s and 16/s), a thin vapour standing to the knee, 42 embers a second climbing. A tenth of an attack's light; the
 body is never hidden. *Fails as* an emblem on the floor, as a lampshade (tubes at alpha over 0.3).

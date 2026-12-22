@@ -15,7 +15,7 @@ the measurements are used. Every effect is an original design with its own name.
 | `references/families.md` | the families, a recipe for each, the layer kinds: measured counts, lives, sizes, timing, colour |
 | `references/formats.md` | sockets, clip events, material curves, the export folder, what a player must do |
 | `references/sprites.md` | the sprite ids, their classes and how each blend uses them |
-| `examples/*.json` | `hearth-dart` (charge, flight, hit), `cinderwell` (blast), `rimeburst` (frost), `thornspark-relay` (chained bolts), `copper-crescent` (skill swing) |
+| `examples/*.json` | `hearth-dart` (charge, flight, hit), `cinderwell` (an eruption), `rimeburst` (frost), `thornspark-relay` (chained bolts), `copper-crescent` (skill swing) |
 | `lp fx schema` | every key, its type, default and meaning |
 | the docstring of `lib/lowpoly/fx.py` | the simulation contract |
 
@@ -40,7 +40,8 @@ the measurements are used. Every effect is an original design with its own name.
 
 1. **Say what it is in one sentence**, in game terms: who, from where, to where, how long, what it should feel like. Pick
    the family (`spell projectile impact explosion aura dust smoke fire water weather item event`). If the request names an
-   existing game's spell, take the kind of thing it is (a homing frost bolt), not that effect.
+   existing game's spell, take the kind of thing it is (a homing frost bolt), not that effect: matching an effect's layers one for one is
+   copying it, even with your own sprites and numbers.
 2. **Lay out the beats** as `stages`, before any layer: charge 0.3 to 1.6 s, travel by a mover at 10 to 20 m/s, the hit's
    flash at 0, sparks and fire at 0 to 0.1, smoke from 0.1 to 0.3, what stays. For a loop, what fades in, what fades out.
 3. **Name the sockets** (below). A projectile is a mover from `hand_r` to `target`; its layers use the mover's name.
@@ -95,7 +96,7 @@ place's effect, `"figure": [1, 0, 0]` stands it aside for scale.
 | confetti, beads that shrink | `size_curve` ending at 0: hold the size, end the alpha |
 | a string of smoke balls | born on one point: spread the birth by a third of the puff's size, use `textures` |
 | flat, one colour | no `rim`, or no `colour_2`; frost needs a white core, fire a yellow one |
-| an explosion that is a puff | no hard body: kind `shell` under the fire, `emit.from` arms, a wave over the ground |
+| an explosion that is a puff | no dense body, nothing thrown: 100 to 300 fires in one shape (or kind `shell` under fewer), and sparks, lumps or cinders that land |
 | gone on the light ground | light alone can't show over a bright floor: add smoke, a dark decal, a deeper tint |
 | square edges | the sprite's RGB doesn't fall to black (`add_hot`) or its alpha doesn't reach 0 at the border |
 | a lamp-lit fog | smoke that adds, or a tint over 0.6 (the sprite's own grey takes a fifth off) |
