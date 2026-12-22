@@ -117,7 +117,7 @@ checks fail instead of warn.
 - `lib/lowpoly/scenery.py`: the species descriptor, its shapes, sockets and seeded assembler; its docstring is the contract a port follows.
   Standard library only. `scn_vary.py` turns a species and a number into a descriptor with shapes of its own (seeded shapes) and picks the ones that differ.
   `scn_render.py` (Pillow) draws it, `scn_metrics.py` measures it or any static model, `scn_textures.py` draws the
-  atlas (48 painted motifs, 14 seasons and gems, each judged against its class's ranges), `scn_cli.py` is behind `lp scn`. `gltf_io.read_scene` and `write_scene` hold static models: several nodes,
+  atlas (47 painted motifs, 14 seasons and gems, each judged against its class's ranges), `scn_cli.py` is behind `lp scn`. `gltf_io.read_scene` and `write_scene` hold static models: several nodes,
   sockets as empty nodes, alpha test, colours. `tools/scn_asm.js` is the assembler in JavaScript and `tools/scn_page.html` the WebGL page that `tools/scn_view.py` (`lp scn view`) fills;
   it takes its style, GL helpers and camera controls from `fx_page.html` (the parts marked `// <<<`), and `test_scn_view.py` holds the two
   assemblers together (needs node). `test_scn_vary.py` holds the seeded shapes to their rules; `test_scenery.py` checks the rest, with a second assembler written from the contract (`scn_port.py`).

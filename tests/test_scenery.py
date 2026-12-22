@@ -302,6 +302,11 @@ class Measures(unittest.TestCase):
         self.assertLessEqual(off(birch), 1.0005); self.assertGreater(off(bare), 1.05); self.assertLessEqual(off(dict(bare, flags=['autumn', 'open'])), 1.0005)
 
 
+    def test_dense_asks_for_more(self):
+        """the flag allows more and steeper boughs, never more triangles, and wants a fuller outline than any other tree"""
+        birch = scenery.load(os.path.join(EXAMPLES, 'paleshank-birch.json')); a, b = (scn_metrics.gather(dict(birch, flags=f), 2)[2]['ranges'] for f in ([], ['dense']))
+        self.assertGreater(b['slope'][1], a['slope'][1]); self.assertGreaterEqual(b['solid'][0], .5); self.assertGreater(b['solid'][0], a['solid'][0]); self.assertGreater(b['cards'][1], a['cards'][1]); self.assertEqual(b['triangles'], a['triangles'])
+
     def test_a_building_is_judged_as_one(self):
         """A hut on the ground passes what a small prop would fail (triangles, height, coarser walls); past the cap it is told so."""
         wall = lambda n: {'id': 'w', 'shape': 'tube', 'region': 'wall', 'sides': 10, 'points': [[0, -.1 + 5.6 * i / n, 0, 2.4 + .3 * math.sin(3 * i / n)] for i in range(n + 1)]}

@@ -122,7 +122,6 @@ MOTIFS = {
     'stone_cracked': _m('solid', False, 'stone', 'angular blocks parted by dark cracks', _K, blocks=4, moss=0),
     'stone_layered': _m('solid', False, 'stone', 'ledges lying across: light tops, dark undercuts', _K, layers=7, moss=0),
     'masonry': _m('solid', False, 'stone', 'rough courses of fieldstone: dry walls, wells, ruins', _K + ' soil', rows=5, moss=.1),
-    'needle_shade': _m('solid', False, 'conifer', 'the dark inside of an evergreen: the closed core behind the boughs', _N, target={'clear': [0, 0], 'fringe': [0, 0], 'rim': [0, 1], 'value': [.05, .30], 'saturation': [.06, .50], 'top': [.08, .60], 'contrast': [.05, .40], 'grain': [.01, .17]}),
     'crystal': _m('solid', False, 'gem', 'glassy planes with pale edges, light at the tip; alpha under 1 for surface blend', 'crystal crystal_light', _S, alpha=1),
 }
 # The ranges of a class. clear, fringe: shares of the picture. contrast: the 10th to the 90th percentile of the brightness of the visible texels. grain: the mean step from one
@@ -811,12 +810,6 @@ def _masonry(w, h, R, pal, a, tr):
     return _dress(w, h, R, pal, _level(_lit(w, h, H, .50), .03, .92), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.38, over=[(J, _mix(pal['soil'], (0, 0, 0), .5))])
 
 
-def _needle_shade(w, h, R, pal, a, tr):
-    """short dark strokes over near black: nothing to look at, only no hole"""
-    f, g = _noise(R, w, h, max(3, w / 5.0), max(3, h / 9.0), 2), _noise(R, w, h, w / 1.6, h / 3.0, 1); T = [.17 + .24 * f[i] + .22 * (g[i] - .5) for i in range(w * h)]; r = _tones(pal, 'needle', deep=.6)
-    return _image(w, h, T, r)
-
-
 def _crystal(w, h, R, pal, a, tr):
     """glass: a few long straight-edged planes, each with its own tone and slope, some edges pale; faint veins inside, lighter to the tip"""
     n, k = 3, max(2, int(round(1.3 * h / w))); Q = [((i + .5 + R.uniform(-.40, .40)) / n, (j + .5 + (.5 if i % 2 else 0) + R.uniform(-.35, .35)) / k * h / w * .30, _clip(.40 + R.uniform(-.13, .13) + (-.17, .14, -.02)[(i + j) % 3]), R.uniform(-.5, .5), R.uniform(-.2, .9), R.random() < .5) for j in range(-1, k + 1) for i in range(n)]
@@ -838,7 +831,7 @@ _CUT = {
     'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }
 _FLAT = {'bark': _bark, 'bark_plates': _bark_plates, 'bark_smooth': _bark_smooth, 'bark_fibre': _bark_fibre, 'palm_trunk': _palm_trunk, 'plank': _plank, 'stem': _stem, 'hollow': _hollow, 'rings': _rings, 'cap': _cap, 'gills': _gills, 'stone': _stone,
-         'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal, 'needle_shade': _needle_shade}
+         'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal}
 
 
 # ------------------------------------------------------------------ the interface

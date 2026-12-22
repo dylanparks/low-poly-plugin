@@ -200,8 +200,8 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
         kind, style = (spec or {}).get('kind') or F['kind'] or 'prop', (spec or {}).get('style') or F['style'] or scenery.SPECIES['style'][1]; rg = scenery._merged({'kind': kind, 'style': style})[1]['ranges']; flags = (spec or {}).get('flags') or []
     else:
         d, info = scenery.resolve(scenery.load(what) if isinstance(what, str) else what); kind, style, rg = d['kind'], d['style'], info['ranges']; flags = list(d['flags'] or []) + list(((d['textures']['sets'].get(set) or {}).get('flags') or []) if set else [])
-    if 'dense' in flags:                                                                 # boughs hung like shingles over a dark closed core: steeper cards, and the core is meant to be a blur
-        flags = [f for f in flags if f != 'dense']; rg = dict(rg, slope=[8, 62], flat=[0, 1], solid=[max(.5, (rg.get('solid') or [0])[0]), .92]); rg.pop('solid_texel', None)
+    if 'dense' in flags:                                                                 # many boughs hung like shingles round a trunk they all but hide: steeper and more cards, a fuller outline
+        flags = [f for f in flags if f != 'dense']; rg = dict(rg, slope=[8, 62], flat=[0, 1], clear=[.18, .85], solid=[max(.5, (rg.get('solid') or [0])[0]), .92]); rg['cards'] = [rg['cards'][0], 95] if rg.get('cards') else None
     if 'open' in flags:                                                                  # thin by nature: the outline's floor alone goes, the colours are still judged
         flags = [f for f in flags if f != 'open']
         if rg.get('solid'): rg = dict(rg, solid=[0.13, rg['solid'][1]])
