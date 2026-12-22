@@ -1,6 +1,6 @@
 ---
 name: lowpoly-characters
-description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf or elf) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Load lowpoly-core first (the reference set, budgets, topology, weights, the texture method and the checks); this skill adds measuring a body against a survey, the torso and limbs built from muscle, body types as morph targets and blend spaces, the head's planes, ears, eyes, brows and mouth, hands and thumbs, joints that fold with soft tissue meeting, the texture charts and recolour masks of a character, hair, painted muscle and worn paint, outfits, armour, helmets and weapons as layers over a bare base (conforming fit, hanging flaps, anchored attachments, body hiding), muscle caps and a Height option from real anatomy, and how to change proportions for other races.
+description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
 ---
 
 # Low-poly humanoid characters (late-90s RPG style)
@@ -30,6 +30,7 @@ same construction. `references/races.md` says what to change and what to keep fo
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), hair painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
 | `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
+| `references/common-failures.md` | faults by what you see (folds, thumb, ears, seams, hair, floating gear, hovering cloth), cause and fix |
 | `references/case-study-human-male.md` | the first character, round by round, and a second round grafting a head with face and hairstyle options onto it: every fault the reviewer found, its cause and the fix |
 
 ## 1. The character's references
@@ -89,6 +90,14 @@ triangles and 42 bones.
   joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
 - **When the budget is spent,** spend paint before polygons: an ear's antihelix, the mouth's line and the eyes' sockets
   are painted; a rim's thickness or a finger's third joint is what the tier can't buy.
+
+**In the background.** A figure the camera never comes near (one in a scene, one of a crowd) is `"tier": "background-character"`: 160-400 vertices, 300-760 triangles
+(working judgement, not yet tested on a build). Say in the notes that it is one. These lines then override the rest of this skill, core and the race file:
+- take look and build from the picture or the request, proportions from `references/races.md` or the survey's median; ask nothing, gather no plates. Hostile, with or without glowing eyes, only if the request says so;
+- mitten hands without finger joints, ears and mouth painted, hair, ears and clothes one skin with the body or painted on: nothing swaps. What it holds is one rigid piece on the hand's bone;
+- one idle, or the one pose the scene shows; no body types, options, finger, toe or helper bones, so 16 to 20 bones;
+- the spec is `{"tier": "background-character", "body_plan": "humanoid", "feet": "shod", "skin": "cloth"}`, with no `measurements`;
+- read lowpoly-core §2 to §5, here §2 to §4 and, for another race, its paragraph in `references/races.md` with "How to adapt"; no other file until something looks wrong. Closed skin, joints where the bones are, planted feet and `lp check` hold as ever.
 
 ## 3. Topology for characters
 
@@ -202,34 +211,4 @@ Run lowpoly-core's checklist first (§7 there); then:
 
 ## Common failures
 
-| What showed | Cause | Fix |
-|---|---|---|
-| A V-shaped cutout behind a bent knee, inside a bent elbow or down from the armpit | the skin there blended between two bones only, so the fold opened as the joint closed | a helper bone presses the tissue into the fold (calf and hamstrings, biceps and flexors, the armpit's fold) |
-| The knee bent in two places, a block between creases | the bend spread over three rings, as an animal's leg is weighted | one shared ring at the joint's line |
-| The thumb stood out like a thorn | a separate spike bending about the fingers' curl axis | a jointed tube grown from the palm, bending across the palm about its own axis |
-| The fist had a tunnel through it | the mitten's middle joint folded no further than one real finger joint | fold it past either real joint (126 degrees): it stands for two |
-| The ears hung like fangs from the front | the lower ear stood furthest off the head | the upper back of the rim furthest out, the lobe tucked in |
-| The ear looked stuck on | its back fanned to one sunk point (a stalk); lit by its own faces | a broad root under the skin; normals blended with the head's |
-| A sawtooth of light and dark under the jaw | the jaw-to-neck strip split between the head's and body's charts, painted with two lights | the strip on one chart; the lights blended to agree at the seam |
-| Lines across the throat | the mouth's paint placed by height alone, landing on the jaw's underside | the face's lines on front-facing skin only |
-| A hair lock clipped through the bridge of the nose | the fringe's long lock swept onto the midline below the brow | the fringe's tips stop above the brows |
-| Hair like wood planks, then marble | stripes and noise with no flow | paint along a flow field from the whorl and the part, clumps big, medium and small |
-| The lower face heavy, the line under the chin long | the jaw's lower edge at 14 degrees, near level | about 25 degrees to the Frankfort line |
-| No chin from the side on a muscular build | the throat pushed forward with the neck's growth | the neck grows at the back and sides; the throat stays where the skeleton holds it |
-| The whites of the eyes glared | the white brighter than the skin | the white at 0.65-0.87 of the cheek, in the socket's shadow |
-| The variant clips judged wrong | checked on the average body | judge each variant clip on its own morph body |
-| A slot between the chest and the hanging arm, or a notch at the back of the armpit | the folds' points, built in the A-pose and part on the arm, swung inside the torso as the arm came down | place and weight them for the arm hanging; judge standing |
-| The shoulder a straight slope into a square corner | the deltoid's top swung down with the arm; the upper arm as wide as the deltoid | the cap's top on the clavicle; the upper arm's outside in |
-| A slit at the rear deltoid on a bodybuilder | the back grown deeper than the deltoid | the rear deltoid back with muscle; shared offsets fading with muscle |
-| A muscled character's arms far wider than the average body's in an arms-out stance | the build's arm push-out added in full to a pose whose arms already stand clear of the trunk | fade the push-out with the pose's own out-angle (`references/joints-and-motion.md`, blend spaces) |
-| The eyes' whites or a pale rim tinted by the skin tone | the eye's opening inside the skin mask, or left out to the lid's edge | the mask cut in from the lids by a texel |
-| A peach or pink edge where skin meets cloth on dark tones | part-masked texels keeping the painted pale skin | unmix in the viewer; masks raised to the paint's skin share |
-| Salmon skin on surfaces facing up | the viewer's light past full brightness, clipped per channel | scale the colour whole; bake shade where the light runs hot |
-| Floating attachments: a spike beside the arm wrap it should sit in, feathers and a trinket hovering over a headdress band | each part placed by its own rule (a lift off the skin, a ray, an offset), nothing tying it to what it sits on, so a refit of the band or wrap left it behind | declare and seat (`lib/lowpoly/anchor.py`): the part names its parent (the skin, another piece, or a sub-part of its own piece) and ALL its base vertices, every contact group of a strap or clasp; `seat`, run after the parent is final, sinks each base vertex 1.5 mm into the parent along its normal, copies the parent's weights and every morph delta there and carries the rest of the part with it. Check with `lp anchors <joined.gltf>`: every base vertex within 0.5 mm of its parent at the bind and in every frame of every clip, on every body; every component grounded: linked to the skin (or an anchored part, or a held weapon's grip) by a chain of components each within 2 mm of the next; the rest named as floating |
-| Clothing hovering off the body: fins of skirt, a collar ring, a band over the scalp | clearances of 2-5 cm added to stop crossings in motion | fit, don't clear: each vertex on the skin plus 3-6 mm (fur 6-10), with the skin's weights and morph deltas (`references/outfits-and-layers.md`, "The fit") |
-| A loincloth or fur panel torn by the thighs or swallowed into the groin in a run | a sheet spanning both thighs below the crotch, its rows shared between them; no weight split fixes it | a narrow flap rigid on the pelvis that the thighs pass beside (`layers.hang_rigid`); measure the thighs' sweep in the pelvis's frame first |
-| A hood or cape read as long hair from the front | the cape's front columns hanging past the face to the chest | end the cape at the collarbone; a cloth weave and a rolled lit lip at the face edge |
-| A helmet's snout or horns looked stuck on | built as blocks abutting the dome | one closed mesh with one chart: snout lofted from the cranium, orbits as sunk cone sockets, horns swelling from a boss |
-| The mouth read as permanently gaping | the bind built open and the clips only opening it further | close the mouth in the bind (lips meeting at a seam), open it in the clips; never below 0 |
-| A glowing eye's socket smeared dark onto the brow | the socket drawn as tall above the glow as below | the socket's upper half tight (0.70 of the glow's depth), the brow shadow on the glow's top doing the work above |
-| A line round the neck where two builds meet | a strip textured across a chart gap, stretched | the strip on its own chart, one gradient |
+`references/common-failures.md`: what showed, its cause and the fix. Look the symptom up there before changing anything, and read it once before a review.

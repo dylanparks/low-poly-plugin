@@ -86,6 +86,21 @@
     40
    ]
   },
+  "background-character": {
+   "vertices": [
+    160,
+    400
+   ],
+   "triangles": [
+    300,
+    760
+   ],
+   "bones": [
+    16,
+    32
+   ],
+   "note": "a person or humanoid the camera never comes near, one of a crowd or a figure in a scene. Working judgement: between the medium animal tier and character; no build has tested it yet"
+  },
   "character": {
    "vertices": [
     400,
@@ -248,7 +263,8 @@
      "very-large",
      "tiny",
      "swarm",
-     "character"
+     "character",
+     "background-character"
     ]
    },
    "note": "the head skin's triangles per square metre over the body's (torso, neck, tail). Separate pieces such as a hostile mob's modelled teeth are left out (counted on their own line). A first mountain lion ran 7.0, with too few triangles on its haunches; rebuilt from its references, 3.8. Not judged on a very large animal, whose head earns geometry",
@@ -1754,7 +1770,7 @@
    "measure": "scn.differ",
    "min": 0.08,
    "level": "warn",
-   "note": "1 - overlap of two seeds' outlines, median: under this they read as one object copied",
+   "note": "1 - overlap of two seeds' outlines, median: under this they read as one object copied (not asked of a building)",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {
@@ -1808,7 +1824,7 @@
    "measure": "scn.fade_wrong",
    "max": 0,
    "level": "warn",
-   "note": "trees and bushes fade when they hide the player (camera.blocks_camera, fade_alpha under 255); nothing else does",
+   "note": "trees, bushes and buildings fade when they hide the player (camera.blocks_camera, fade_alpha under 255); nothing else does",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {

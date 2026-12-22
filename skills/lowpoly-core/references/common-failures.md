@@ -2,7 +2,7 @@
 
 Failures that are not about one kind of model, each found in a real build, with the habits that catch them. Animal
 failures (limbs, feet, heads, coats, gaits) are in `lowpoly-animals/references/common-failures.md`; a humanoid's (faces,
-ears, hands, folds at the joints, a character's charts) are in `lowpoly-characters` SKILL.md, "Common failures".
+ears, hands, folds at the joints, a character's charts) are in `lowpoly-characters/references/common-failures.md`.
 
 | Failure | What it looks like | Fix |
 |---|---|---|

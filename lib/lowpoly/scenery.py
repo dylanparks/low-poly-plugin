@@ -71,7 +71,7 @@ from lowpoly import anchor, contract, fx, gltf_io  # noqa: E402
 from lowpoly.fx import _add, _sub, _mul, _dot, _cross, _norm, _lerp, _len, qrot, qmul, turn, curve, pick, span, rnd, hash32, TAU, QID, M32, _isnum  # noqa: E402
 
 SCN_VERSION = 1
-KINDS = ('tree', 'bush', 'grass', 'plant', 'mushroom', 'rock', 'crystal', 'log', 'prop')
+KINDS = ('tree', 'bush', 'grass', 'plant', 'mushroom', 'rock', 'crystal', 'log', 'prop', 'building')
 STYLES = ('classic', 'rich')
 GOLDEN = 137.50776
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))

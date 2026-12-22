@@ -302,6 +302,15 @@ class Measures(unittest.TestCase):
         self.assertLessEqual(off(birch), 1.0005); self.assertGreater(off(bare), 1.05); self.assertLessEqual(off(dict(bare, flags=['autumn', 'open'])), 1.0005)
 
 
+    def test_a_building_is_judged_as_one(self):
+        """A hut on the ground passes what a small prop would fail (triangles, height, coarser walls); past the cap it is told so."""
+        wall = lambda n: {'id': 'w', 'shape': 'tube', 'region': 'wall', 'sides': 10, 'points': [[0, -.1 + 5.6 * i / n, 0, 2.4 + .3 * math.sin(3 * i / n)] for i in range(n + 1)]}
+        hut = lambda kind, n: {'scn_version': 1, 'name': 'Test Round Hut', 'kind': kind, 'textures': {'size': [256, 256], 'regions': {'wall': {'rect': [0, 0, 1, 1], 'motif': 'bark_smooth'}}}, 'bases': {'a': {'pieces': [wall(n)]}}}
+        M = scn_metrics.gather(hut('building', 20), 2)[0]
+        self.assertEqual((M['scn.floating'], M['scn.fade_wrong'], M['scn.triangles_off'], M['scn.solid_texel_off']), (0, 0, 1, 1)); self.assertNotIn('scn.differ', M)
+        self.assertGreater(scn_metrics.gather(hut('prop', 20), 2)[0]['scn.triangles_off'], 1); self.assertGreater(scn_metrics.gather(hut('building', 90), 2)[0]['scn.triangles_off'], 1)
+
+
 @unittest.skipUnless(Image, 'needs Pillow')
 class Command(unittest.TestCase):
     def lp(self, *a): r = subprocess.run([sys.executable, '-I', os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')] + list(a), capture_output=True, text=True, encoding='utf-8'); return r.returncode, r.stdout + r.stderr

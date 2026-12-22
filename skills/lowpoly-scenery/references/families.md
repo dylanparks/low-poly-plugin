@@ -5,14 +5,17 @@ numbers are in `lib/lowpoly/profiles/scn/` (`kind-*`, `style-*`, `biome-*`), whe
 
 | Kind | Triangles classic: typical (range) | Triangles rich: typical (range) | Pixels a metre, classic / rich | Height, metres |
 |---|---|---|---|---|
-| tree | 45 (30-120; a landmark to 420) | 160 (40-270; to 500) | 64 / 149 | 4 to 12, giants 34 |
+| tree | 45 (30-120) | 160 (40-270) | 64 / 149 | 4 to 12, giants 34 |
 | bush | 21 (9-60) | 30 (16-120) | 64 / 121 | 0.6 to 3 |
 | grass, plant | 48 (4-150) | 120 (18-260) | 116 / 114 | 0.1 to 1.6, reeds 3 |
 | mushroom | 64 (2-100) | 40 (29-76; a group to 200) | 127 / 126 | 0.2 to 1 |
-| rock | 42 (20-190) | 56 (35-160) | 106 / 232 | 0.2 to 1.7 |
+| rock | 42 (20-190) | 56 (35-160) | 106 / 232 | 0.2 to 1.7, a cliff piece to 4 |
 | crystal | 67 (24-114) | 20 (16-60; a cluster to 114) | 53 / 113 | 1.5 to 4 / 0.2 to 0.8 |
 | log, stump | 68 (43-170) | 130 (37-580) | 89 / 93 | 0.5 to 1.9 |
+| building | 40-1500* | 40-1500* | 40 and up* | 1 to 16 |
 | prop | 64 (18-340) | 60 (20-280) | 115 / 152 | as made |
+
+\* Working judgement, not measured: `lowpoly-scene` §4 has the building rules.
 
 **Every kind.** One texture (32 to 256 px a side; 128 classic, 256 rich). Foliage atlases are 30 to 85% clear, 6 to 16% half-clear (0.40 at most), the clear texels
 holding the leaf tone. Bark: contrast 0.33 to 0.65, grain 0.07 to 0.17, a hue that drifts 4 to 28 degrees; stone: 0.35 to 0.42 with cracks that run one way. Saturation 0.14 / 0.30 / 0.49 and value 0.27 / 0.38 / 0.58 (low, middle, high); hues 30 to 120, most between 40 and 90. Placed with any
@@ -24,7 +27,7 @@ yaw, a lean of 1 to 4 degrees on about one in ten, and a wider scale than one ex
 masses under it that differ in size and tilt, with gaps. Classic: 4 to 12 fans of 3 to 8 triangles, 1 to 4 m in radius. Rich: 15 to 65 cards of 0.5 to 3 m folded on
 the diagonal (`fold` `kite`, `fold_deg` 20 to 38: each half's slope, so the crease opens about twice that; 10 to 20 looks bare from the side), 14 to 45 degrees from level (`flat` 0.5 to 0.9), 0.1 to 0.6 m apart.
 Outline from the side: 0.36 to 0.8 of its hull (`rich`), 0.45 to 0.55 for a tree in full leaf; less only for a palm (`open`) or a dead tree.
-- *Conifer:* closed tiers, six or more, shrinking upward; boughs 23 to 39 degrees under level near the ground, flatter at the top; infill between tiers; near-black green; about 8 m.
+- *Conifer:* closed tiers, six or more, shrinking upward; boughs 23 to 39 degrees under level near the ground, flatter at the top; infill between tiers; near-black green; about 8 m. A taller one gets longer boughs, not more of them.
 - *Broadleaf:* two to four limbs or more, as parts, each ending in leaves; layers of sprays that overlap from above, some sky between; the trunk visible for a third of the height, limbs only in glimpses.
 - *Palm:* one point that fronds of several ages leave, the old ones hanging, a trunk that leans or curves.
 - *Dead:* no leaves, so more limb, forks of uneven size, a broken end; twig cards at the tips.

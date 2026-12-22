@@ -45,7 +45,7 @@ class Numbers(unittest.TestCase):
         for p in L: self.assertAlmostEqual(p['length_m'] / p['radius_m'], 4 / 0.3, delta=0.2)          # one roll takes both: tall isn't thin
         r = V.variety(with_(vary={'auto': False, 'b/trunk': {'bend_deg': 1}}), 3); self.assertEqual(piece(r, 'trunk')['bend_deg'], 10)
 
-    def test_props_stay_as_drawn(self): self.assertEqual(V.plan(dict(TREE, kind='prop')), {}); self.assertTrue(V.plan(TREE)['b/trunk'])
+    def test_props_stay_as_drawn(self): self.assertEqual([V.plan(dict(TREE, kind=k)) for k in ('prop', 'building')], [{}, {}]); self.assertTrue(V.plan(TREE)['b/trunk'])
 
     def test_faults(self):
         for v, want in (('yes', 'auto'), ({'b/trunc': {'t': 0}}, "did you mean 'b/trunk'"), ({'b/trunk': {'lenght_m': 1}}, "did you mean 'length_m'"), ({'b/trunk': {'length_m': [2, 1]}}, '[lo, hi]'), ({'b/trunk': {'length_m': [0, 1]}}, 'over 0'),

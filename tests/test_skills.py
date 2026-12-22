@@ -92,6 +92,22 @@ class Skills(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+class Routing(unittest.TestCase):
+    def test_every_skill_is_reachable(self):
+        """The scene skill names every other skill, and so does the README; the marketplace offers the plugin under its own name."""
+        scene, readme = read(os.path.join(ROOT, 'skills', 'lowpoly-scene', 'SKILL.md')), read(os.path.join(ROOT, 'README.md'))
+        for p in SKILLS:
+            n = os.path.basename(os.path.dirname(p))
+            with self.subTest(n): self.assertIn(n, scene); self.assertIn('skills/%s/' % n, readme)
+        plug, shop = (json.loads(read(os.path.join(ROOT, '.claude-plugin', f))) for f in ('plugin.json', 'marketplace.json'))
+        self.assertEqual([(q['name'], q['source']) for q in shop['plugins']], [(plug['name'], './')])
+
+    def test_the_way_in_stays_short(self):
+        """What is read for a scene before its first tree: descriptions, the scene skill and the scenery skill."""
+        self.assertLess(sum(len(frontmatter(read(p))['description']) for p in SKILLS), 6000)
+        self.assertLess(sum(os.path.getsize(os.path.join(ROOT, 'skills', n, 'SKILL.md')) for n in ('lowpoly-scene', 'lowpoly-scenery')), 24000)
+
+
 class Contracts(unittest.TestCase):
     def test_hostile_replaces_the_pupil_eye(self):
         """No species or eye kind leaves a pupil eye's rule beside the glow, and every rule a profile replaces still exists."""

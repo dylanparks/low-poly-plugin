@@ -150,7 +150,8 @@ References rarely agree, and a build that averages them all pleases none. Rank t
 covers the view, and record each conflict (what disagreed, by how much, which you followed) in refs.json and the report:
 
 1. **The user's own markup** over a render of the model (red lines on a screenshot): their intent, stated directly.
-2. **A reference the user names as the hard one** ("use this as a hard reference").
+2. **A reference the user names as the hard one** ("use this as a hard reference"), and a concept picture they ask to have built: for the look
+   and the outline. A living thing's joints, bone lengths and widths still come from anatomy, as does every side the picture hides; the report lists what was invented.
 3. **Dead-on photos of the subject's own type** (a standing side view, a straight front).
 4. **Oblique, sitting or turned photos:** heights and ratios only, not lengths along the turned axis.
 5. **Illustrations, other breeds or other artists' 3D models:** a cross-check, weighted alongside the photos, never above them.
@@ -266,3 +267,11 @@ off the body to clear it came away from the shoulder, seen only close up from ab
    viewer lights them. Say what each view shows.
 4. **Then re-check what the change could have moved:** the neighbouring parts' landmarks, the folded and spread poses of
    anything that folds, and the colour where the part meets the body.
+
+## Where the style comes from
+
+The measured models were made for a 333 MHz machine with an 8 MB video card, in a world that
+streams without loading screens, so every creature competed for memory and for per-vertex work every frame. Lighting was per
+vertex, so form had to be painted. The artists built from a side drawing: trace the outline, give it half the width, build
+**one half, mirror it and weld the centre**, pose it, lay it out as one side-view pelt, paint over photos. Those limits are
+gone; the discipline is what makes the look, so the plugin keeps it.

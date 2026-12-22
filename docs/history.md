@@ -1,0 +1,47 @@
+# The builds behind the rules
+
+- **Red fox (2026-11-21):** built from the animal skill alone (before the core was split out), with no game reference.
+  See `skills/lowpoly-animals/references/case-study-fox.md`. It passed the skill's checks. The gaps it found are folded into
+  the skill: the scripts weren't bundled (they are now), the overlay's orientation, the stand-in renderer's brightness, painting texels
+  from their 3D points, and where to find reference plates.
+- **The agent trial (2026-11-21 to 22):** three builders (a Nile crocodile, a bald eagle, an emperor scorpion) worked from the
+  plugin alone, with a reviewer and the person between rounds. `docs/agent-trial-findings.md` has the patterns and what was
+  built from them (`lp preview`, `rig_parts.py`, `lp overlay`, `lp bake-springs`); `docs/agent-trial-log.md` has every
+  friction point.
+- **The bats (2026-11-22 to 23):** a docile flying fox and a hostile giant vampire bat, the first membrane wings and the
+  first temperament pair (`skills/lowpoly-core/references/temperament.md`). They drove `mesh.loose`, `motion.crossings`, the claw, ear, jaw,
+  glowing-eye and white-coat guidance, and the per-clip spring settings.
+- **The housecat QA (2026-11-23):** the oldest build re-checked against the newer checks and guidance; it led to the
+  reference checks (`refs.*`), the dense measuring tool and the preview's viewer-matched shading (two post-mortems).
+- **The alicorn (shipped at round 13, 2026-11-23):** the first fantasy animal assembled from parts (a horse, a swan's wings,
+  a horn, a mane). Its wing and flight lessons are `skills/lowpoly-animals/references/parts.md` ("Wing on a quadruped")
+  and `references/locomotion.md` ("Flying on a winged quadruped"); its swap overlap drove `motion.pieces`.
+- **The gorilla (hostile, 2026-11-23):** a knuckle-walker and a threat display; it shipped a docile eye from a sentence in
+  its rules, which led to the `temperament/hostile` profile and the hostile-eye warning in `lp contract`.
+- **The small-tier housecats (2026-11-23):** the flame point and blue point at about 280 triangles, now the standard for
+  animals about a housecat's size (`scale/small-animal`), with boot-shaped paws.
+- **The eagle's head (2026-11-23 to 24):** rebuilt from the user's concept images; feathers painted at about 0.03 detail,
+  the beak as smooth horn kept clear of the feather strokes.
+- **The Komodo dragon (hostile, 2026-11-23 to 24):** nine texture rounds, measured against two reference reptiles' bellies
+  mapped onto their meshes. Its lessons are `skills/lowpoly-animals/references/reptile-skin.md`: plates in a surface grid
+  (not domes), the head's beads on the back and feet, broad crossfades, colour matching by measurement, and the
+  underbelly as soft rolls contoured to the muscle. The hostile mobs' jaws were opened about 30% wider at the same time,
+  and the glow eye sized to the face (0.09 of the head's width on a short face, 0.12 on a long or broad one).
+- **The dragon-prep builds (2026-11-24):** five builders, each with a focus study, after a full QA of the plugin (which fixed
+  `limb_widths` reading a hip bone as the thigh, and led to `eye.size` leaving horns out of the height and noting a stale
+  spec eye size). A greater kudu (horns), a green iguana (crest spines), Temminck's ground pangolin (overlapping armour and
+  a curl), a mute swan (a long neck) and a hostile Kodiak bear (heavy legs and feet, the aggressive stance, rearing). Their
+  lessons are the "Horns", "Crests, spines and frills", "Overlapping armour" and "Long necks" modules in
+  `skills/lowpoly-animals/references/parts.md`, the heavy legs and plantigrade feet in `limbs.md` and `feet.md`, and the
+  aggressive stance and rearing in `skills/lowpoly-animals/references/rearing.md`.
+- **The player character (2026-11-26 to 27):** a median man from a body survey, with thin and muscular morph targets,
+  skin-tone and hair-colour options, and idle, run and attack clips, reviewed round by round in the character viewer. It
+  is the `lowpoly-characters` skill's case study (`skills/lowpoly-characters/references/case-study-human-male.md`), and
+  drove the character tier, the `humanoid` body plan, the body.* checks, `body_measure.py`, `character_view.py`, the
+  helper bones where soft tissue meets, and judging variant clips on their own morph body.
+- **The goblin (2026-12-17 to 18, thirteen rounds):** a hostile humanoid race re-proportioned from the human base, with
+  four outfit classes (a scout, a berserker, a shaman, a runt) built as layers over one bare body. It drove
+  `lib/lowpoly/layers.py`, `anchor.py` and `lp anchors`, `stature.py` and `lp height`, the Outfit choice that moves every
+  slot and starts the class's idle, and the lessons in `skills/lowpoly-characters/references/outfits-and-layers.md`
+  (the conforming fit, hanging flaps and the legs, anchors, one object one mesh, skull helms), `body.md` (the muscle cap
+  and Height), `texture.md` (painted muscle, worn pigment), the closed-mouth snarl and the humanoid glow eye.

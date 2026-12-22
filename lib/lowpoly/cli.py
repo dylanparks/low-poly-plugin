@@ -56,7 +56,7 @@
 
 spec.json (all optional) says what the model is, so that only the checks that apply to it run:
   {"body_plan": "quadruped|biped|humanoid|bird|fish|lizard|arthropod|flyer|scenery", "skin": "fur|scales|plates|chitin|wet|feathers|cloth",
-   "feet": "paw|clawed|long-toed|hoof|hand|shod|none", "tier": "large|medium|small|tiny|swarm|very-large|character",
+   "feet": "paw|clawed|long-toed|hoof|hand|shod|none", "tier": "large|medium|small|tiny|swarm|very-large|character|background-character",
    "eye": {"u": 307, "v": 34, "half_width": 4, "half_height": 3}, "walk_clip": "walk",
    "standing_clips": ["idle", "stand"], "refs": "refs.json", "cards": 16}   (standing_clips default: the idle clip and any
    clip named idle or stand, never a death; "clip_kinds": {"prowl": "gait", "roar": "action", "doze": "idle", "collapse": "death"} says
@@ -100,7 +100,7 @@ class UsageError(Exception):
 SPEC_VALUES = {'body_plan': ('quadruped', 'biped', 'humanoid', 'bird', 'fish', 'lizard', 'arthropod', 'flyer', 'scenery'),
                'skin': ('fur', 'scales', 'plates', 'chitin', 'wet', 'feathers', 'cloth'),
                'feet': ('paw', 'clawed', 'long-toed', 'hoof', 'hand', 'shod', 'none'),
-               'tier': ('large', 'medium', 'small', 'tiny', 'swarm', 'very-large', 'character'),
+               'tier': ('large', 'medium', 'small', 'tiny', 'swarm', 'very-large', 'character', 'background-character'),
                'eyes': ('pupil', 'glow'),
                'muzzle': ('leather-pad', 'soft-equine', 'muffle', 'small-bare', 'disc', 'split-lip', 'lipless', 'beak', 'primate'),
                'eye_shape': ('side-almond', 'forward'),
