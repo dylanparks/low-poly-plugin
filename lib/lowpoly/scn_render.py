@@ -131,13 +131,17 @@ def _shadow(cam, items, size):
     """how dark the ground is: the meshes thrown onto it along the sun, half size"""
     c = Camera(cam.yaw, cam.pitch, cam.width, cam.look, size, cam.dist); out = Image.new('L', size)
     for mesh, tex, _ in items:
-        S = [c.project(_sub(p, _mul(SUN, max(0.0, p[1]) / SUN[1]))) for p in mesh['P']]
-        for t in mesh['T']:
+        P, UV, T = list(mesh['P']), list(mesh['UV']), []
+        for t in mesh['T']:                                      # what is under the ground casts nothing: a sunk piece must not seem to hover over its own shadow
+            if min(P[i][1] for i in t) >= 0: T.append(t); continue
+            q = scenery._clip([(P[i], *UV[i][:2]) for i in t], None, lambda a: a[0][1]); o = len(P); P += [a[0] for a in q]; UV += [a[1:] for a in q]; T += [(o, o + j, o + j + 1) for j in range(1, len(q) - 1)]
+        S = [c.project(_sub(p, _mul(SUN, max(0.0, p[1]) / SUN[1]))) for p in P]
+        for t in T:
             s = [S[i] for i in t]; x0, y0, x1, y1 = max(0, int(min(p[0] for p in s))), max(0, int(min(p[1] for p in s))), min(size[0], int(max(p[0] for p in s)) + 2), min(size[1], int(max(p[1] for p in s)) + 2)
             if x1 <= x0 or y1 <= y0 or min(p[2] for p in s) <= 0.31: continue
             pts = [(p[0] - x0, p[1] - y0) for p in s]; mk = Image.new('L', (x1 - x0, y1 - y0)); ImageDraw.Draw(mk).polygon(pts, fill=255)
             if tex.surface == 'mask':
-                I = _warp(tex, pts, [1.0 / p[2] for p in s], [mesh['UV'][i] for i in t], mk.size)
+                I = _warp(tex, pts, [1.0 / p[2] for p in s], [UV[i] for i in t], mk.size)
                 if I is None: continue
                 mk = ImageChops.darker(mk, I.getchannel('A').point([255 if a >= tex.cut else 0 for a in range(256)]))
             out.paste(255, (x0, y0, x1, y1), mk)
@@ -222,7 +226,7 @@ ANGLES = (('turned 90', 125, 35), ('turned 180', 215, 35), ('turned 270', 305, 3
 def sheet(species, out, seeds=(0, 1, 2, 3, 4, 5), size=300, set=None, folder=None, yaw=35, pitch=40, posed=False, flip=False, ground=GROUND, angles=ANGLES, tex=None):
     """one scale for every seed; posed: with each one's own scale, yaw and lean. Returns {'sheet', 'seeds': {seed: triangles}}"""
     sp = species if isinstance(species, scenery.Species) else scenery.Species(species); tex = tex or texture(sp, set, folder); I = [scenery.assemble(sp, s) for s in seeds]; M = [i.posed() if posed else i.mesh() for i in I]; fig = beside(M, yaw)
-    cam = fit(M, (size, size), yaw, pitch, fig); cells = [_label(shot([(m, tex, 255)], cam, ground, fig, flip=flip), 'seed %d: %d tris' % (i.seed, len(m['T']))) for i, m in zip(I, M)]
+    cam = fit(M, (size, size), yaw, pitch, fig); cells = [_label(shot([(m, tex, 255)], cam, ground, fig, flip=flip), 'seed %d %s: %d tris' % (i.seed, i.base, len(m['T']))) for i, m in zip(I, M)]
     big = max(max(abs(c) for c in q) for q in M[0]['P']) > 0.9                                            # beside a small piece the figure would only shrink it
     for name, y, p in angles: f = beside(M[:1], y) if big else None; cells.append(_label(shot([(M[0], tex, 255)], fit(M[:1], (size, size), y, p, f), ground, f, flip=flip), 'seed %d %s' % (seeds[0], name)))
     im = _grid(cells, min(6, max(3, len(seeds)))); os.makedirs(out, exist_ok=True); p = os.path.join(out, 'sheet.png'); im.save(p); return {'sheet': p, 'seeds': {i.seed: len(m['T']) for i, m in zip(I, M)}}

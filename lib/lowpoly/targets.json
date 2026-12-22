@@ -1596,7 +1596,7 @@
    "measure": "scn.triangles_off",
    "max": 1.0005,
    "level": "warn",
-   "note": "triangles over the seeds, as a factor outside the range in profiles/scn (1 = inside): a classic tree 30-120, a rich one 40-270, a bush 9-60, a rock 20-190",
+   "note": "triangles over the seeds, as a factor outside the range in profiles/scn (1 = inside): classic then rich: tree 30-120, 40-270; bush 9-60, 16-120; rock 20-190, 35-160; the other kinds in style-*.json",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {
@@ -1759,6 +1759,42 @@
    "max": 1.0005,
    "level": "warn",
    "note": "the outline's area over its hull's from the side, as a factor outside the range in profiles/scn (1 = inside): trees and bushes 0.2-0.8, rocks 0.5 and up",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.airy",
+   "stage": "scn",
+   "measure": "scn.top_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "the same outline from the game camera: a rich bush 0.18-0.70. Over it the cards have closed into a cushion",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.slope",
+   "stage": "scn",
+   "measure": "scn.slope_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "median slope of the cards: rich foliage lies nearly level, 14-37 degrees measured",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.solid_texel",
+   "stage": "scn",
+   "measure": "scn.solid_texel_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "pixels a metre on faces without holes, the thinner way: 80 and up in the rich look, 36 in the classic one",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.stretch",
+   "stage": "scn",
+   "measure": "scn.stretch",
+   "max": 3,
+   "level": "warn",
+   "note": "how much denser the picture is one way than the other on faces without holes, median by area; the measured scenery 1.0-2.5, a few trunks more",
    "ref": "lowpoly-scenery/references/families.md"
   },
   {

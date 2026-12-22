@@ -186,18 +186,18 @@ __FX:figure__
 __FX:attribs__
 function init() {
   prog = program(`attribute vec3 p; attribute vec3 n; attribute vec2 uv; attribute vec3 c; uniform mat4 vp; uniform mat4 m; uniform mat3 nm; uniform vec4 sway; uniform vec4 sun; uniform float dot;
-     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q;
-     void main() { u = uv; k = c; e = nm * n; vec4 w = m * vec4(p, 1.0); float h = clamp(p.y / sway.z, 0.0, 1.0); w.xz += sway.xy * h * h;      // contract 6
-       if (sun.w > 0.5) { w.xyz -= sun.xyz * (max(0.0, w.y) / sun.y); w.y = 0.0; }        // thrown onto the ground
+     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q; varying float vHigh;
+     void main() { u = uv; k = c; e = nm * n; vec4 w = m * vec4(p, 1.0); vHigh = 0.0; float h = clamp(p.y / sway.z, 0.0, 1.0); w.xz += sway.xy * h * h;      // contract 6
+       if (sun.w > 0.5) { vHigh = w.y; w.xyz -= sun.xyz * (w.y / sun.y); w.y = 0.0; }        // thrown onto the ground; what is under it (vHigh < 0) casts nothing
        q = w.xyz; gl_Position = vp * w; gl_PointSize = dot; }`,
     // how: 0 lit with the picture, 1 lit with one colour, 2 one colour as it is, 3 ground (fades into the sky), 4 shadow. The normal is used as stored on both sides (contract 4) unless flip
     `precision highp float; uniform sampler2D t; uniform float how; uniform float cut; uniform float flip; uniform float fade; uniform vec4 base; uniform vec3 sky; uniform vec4 look; uniform vec3 sunDir; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 earthC;
-     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q;
+     varying vec2 u; varying vec3 k; varying vec3 e; varying vec3 q; varying float vHigh;
      float two(vec2 a) { return 2.0 * a.x + 3.0 * a.y - 4.0 * a.x * a.y; }
      void main() {
        if (how > 2.5 && how < 3.5) { gl_FragColor = vec4(mix(base.rgb, sky, smoothstep(look.w, 3.0 * look.w, distance(q.xz, look.xz))), 1.0); return; }
        vec4 T = how < 0.5 || how > 3.5 ? texture2D(t, u) : vec4(base.rgb, 1.0); if (T.a < cut) discard;
-       if (how > 3.5) { gl_FragColor = base; return; }
+       if (how > 3.5) { if (vHigh < 0.0) discard; gl_FragColor = base; return; }
        if (how > 1.5) { gl_FragColor = base; return; }
        vec2 c = mod(floor(gl_FragCoord.xy), 4.0), hi = floor(c / 2.0); if (fade <= (4.0 * two(c - 2.0 * hi) + two(hi) + 0.5) / 16.0) discard;      // contract 7: scenery.BAYER as a formula
        vec3 n = normalize(e); if (flip > 0.5 && !gl_FrontFacing) n = -n;

@@ -11,6 +11,8 @@ WHAT THE NUMBERS ARE
   height, width (larger of x and z), low (the lowest y), card_m (median card size: root of its area)
   outline, from four sides at eye level and one from the game camera: fill (share of its box), solid (area / its hull's area: 1 a blob, 0.5 a branchy thing),
     rough (perimeter / the hull's perimeter: 1 smooth, 2 and up leafy), aspect (height / width), gaps (sky seen inside the outline, share)
+  slope: degrees between a card's face and level, median.   solid_texel, stretch: on faces without holes, pixels a metre along the thinner way, and how much denser the other way
+    is, medians by area: over 3 the picture is smeared into stripes
   texel: pixels a metre, median by area.   up: corners of flat cards whose normal has y > 0.5.   doubled: faces repeated the other way round
   texture: clear (alpha 0), fringe (partly transparent), of all texels; hue (weighted by saturation), saturation, value: means over alpha >= 128;
     matte_off (distance, 0 to 441, of the clear texels' colour from the visible mean)
@@ -99,6 +101,24 @@ def _cards(m, cut):
     return list(G.values())
 
 
+def _thin(p, u, size):
+    """a face's picture density (pixels a metre) along its densest and its thinnest direction, and its area"""
+    e, f = _sub(p[1], p[0]), _sub(p[2], p[0]); l = _len(e)
+    if l < 1e-6: return None
+    x = [v / l for v in e]; dx = sum(a * b for a, b in zip(f, x)); h = _len([a - dx * b for a, b in zip(f, x)])
+    if h < 1e-6: return None
+    a = [(u[1][j] - u[0][j]) * size[j] / l for j in (0, 1)]; b = [((u[2][j] - u[0][j]) * size[j] - dx * a[j]) / h for j in (0, 1)]; E, G, F = a[0] ** 2 + a[1] ** 2, b[0] ** 2 + b[1] ** 2, a[0] * b[0] + a[1] * b[1]; q = math.sqrt((E - G) ** 2 + 4 * F * F)
+    return math.sqrt((E + G + q) / 2), math.sqrt(max(0.0, (E + G - q) / 2)), l * h / 2
+
+
+def _heavy(L):
+    """median of [(value, weight)]"""
+    L = sorted(L); half = sum(w for _, w in L) / 2
+    for v, w in L:
+        half -= w
+        if half <= 0: return v
+
+
 def mesh(m, im, cutoff=0.5, surface='mask', size=150, tex=None):
     P, T = m['P'], m['T']; cut = m.get('cut') or (cut_of(m, im, cutoff) if surface == 'mask' else [False] * len(T)); W, H = im.size; X = [_cross(_sub(P[b], P[a]), _sub(P[c], P[a])) for a, b, c in T]; A = [_len(x) / 2 for x in X]; dens = []
     for (a, b, c), ar in zip(T, A):
@@ -108,16 +128,16 @@ def mesh(m, im, cutoff=0.5, surface='mask', size=150, tex=None):
     for d, a in dens:
         run += a
         if run >= half: texel = d; break
-    flat = stand = 0; cs, ups = [], []
+    flat = stand = 0; cs, ups, slope = [], [], []; D = [x for x in (_thin([P[i] for i in t], [m['UV'][i] for i in t], (W, H)) for t, c in zip(T, cut) if not c) if x]
     for g in _cards(m, cut):
-        ar = sum(A[k] for k in g) or 1e-9; ny = sum(abs(X[k][1]) / 2 for k in g) / ar; cs.append(math.sqrt(ar)); flat += ny > 0.707; stand += ny < 0.34
+        ar = sum(A[k] for k in g) or 1e-9; ny = sum(abs(X[k][1]) / 2 for k in g) / ar; cs.append(math.sqrt(ar)); slope.append(math.degrees(math.acos(min(1.0, ny)))); flat += ny > 0.707; stand += ny < 0.34
         if ny > 0.707: ups += [m['N'][i][1] > 0.5 for k in g for i in T[k]]
     sides = {}; dup = 0; q = lambda i: tuple(round(c, 4) for c in P[i])
     for t in T:
         k = tuple(sorted(map(q, t))); dup += k in sides; sides[k] = 1
     lo, hi = [min(p[j] for p in P) for j in range(3)], [max(p[j] for p in P) for j in range(3)]; tx = tex or scn_render.Tex(im, cutoff, surface); O = [o for o in (outline(scn_render.mask(m, tx, size, y, p)[0]) for y, p in SIDES) if o]; n = float(len(cs) or 1)
     d = {'triangles': len(T), 'corners': len(P), 'cards': len(cs), 'flat': _r(flat / n) if cs else None, 'upright': _r(stand / n) if cs else None, 'card_m': _r(statistics.median(cs)) if cs else None, 'height': _r(hi[1] - max(0.0, lo[1]) if hi[1] > 0 else 0.0), 'width': _r(max(hi[0] - lo[0], hi[2] - lo[2])),
-         'low': _r(lo[1]), 'texel': _r(texel, 1), 'up': _r(sum(ups) / float(len(ups))) if ups else None, 'doubled': _r(dup / float(len(T)))}
+         'low': _r(lo[1]), 'texel': _r(texel, 1), 'up': _r(sum(ups) / float(len(ups))) if ups else None, 'doubled': _r(dup / float(len(T))), 'slope': _r(statistics.median(slope), 1) if slope else None, 'solid_texel': _r(_heavy([(b, w) for _, b, w in D]), 1) if D else None, 'stretch': _r(_heavy([(min(99.0, a / max(b, .01)), w) for a, b, w in D]), 2) if D else None}
     for k in ('fill', 'solid', 'rough', 'aspect'): d[k] = _r(statistics.median(o[k] for o in O[:4])) if O else None
     d['gaps'] = _r(O[-1]['gaps']) if O else None; d['solid_top'] = _r(O[-1]['solid']) if O else None; return d
 
@@ -165,18 +185,25 @@ def gather(what, n=12, set=None, spec=None):
     else:
         d, info = scenery.resolve(scenery.load(what) if isinstance(what, str) else what); kind, style, rg = d['kind'], d['style'], info['ranges']; flags = list(d['flags'] or []) + list(((d['textures']['sets'].get(set) or {}).get('flags') or []) if set else [])
     F['kind'], F['style'], F['ranges'] = kind, style, rg; m, t, S = F['median'], F['texture'], F['seeds']; notes, M = [], {'scn.errors': 0, 'scn.materials': F['materials'], 'scn.floating': len(F['floating'])}
-    for s, name, c, k in F['floating'][:8]: notes.append('seed %d: %s floats: %d triangle%s round (%.2f, %.2f, %.2f)' % ((s, name, k, '' if k == 1 else 's') + tuple(c)))
+    for s, name, c, k in F['floating'][:8]: notes.append('seed %d: %s floats, or lies wholly inside another piece: %d triangle%s round (%.2f, %.2f, %.2f)' % ((s, name, k, '' if k == 1 else 's') + tuple(c)))
     def off(key, vals, name, what_, tip=''):
         v = sorted(x for x in vals if x is not None)
         if not v or not rg.get(name): return
         f = _off([v[0], v[-1]], rg[name]); M[key] = round(f, 3)
         if f > 1.0005: notes.append('%s %s; a %s %s has %s%s' % (what_, v[0] if v[0] == v[-1] else '%s to %s' % (v[0], v[-1]), style, kind, rg[name], tip))
-    off('scn.triangles_off', [s['triangles'] for s in S], 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)'); off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
-    off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is a skeleton, over is a blob')
+    count = [s['triangles'] for s in S]
+    if d:                                                                                # adding up is cheap, so over many seeds: the rare full one is over the budget first
+        sp = scenery.Species(d_src(what)); count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (scenery.assemble(sp, s) for s in range(120))]
+    off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)'); off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
+    dead = 'dead' in flags
+    if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is a skeleton, over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')
+    off('scn.solid_texel_off', [m['solid_texel']], 'solid_texel', 'pixels a metre on solid faces, the thinner way', ': leave out tile_m, or give the bark a wider region')
+    if m['stretch'] and F['surface'] != 'blend': M['scn.stretch'] = m['stretch']
     off('scn.texture_px_off', t['size'], 'texture_px', 'texture side'); cut = F['surface'] == 'mask'
     if m['cards']:
         off('scn.cards_off', [m['cards']], 'cards', 'cut-out cards')
-        for k in ('flat', 'upright'): off('scn.%s_off' % k, [m[k]], k, 'share of cards that are ' + k)
+        if not dead: off('scn.slope_off', [m['slope']], 'slope', 'the cards\' slope in degrees', ': the group\'s "level" and "flat" lay them down')
+        for k in (('upright',) if dead else ('flat', 'upright')): off('scn.%s_off' % k, [m[k]], k, 'share of cards that are ' + k)
         off('scn.up_off', [m['up']], 'up_normals', 'flat cards\' corners lit from above', ': raise the parts\' "up"')
     if cut:
         if kind in VEG: off('scn.clear_off', [t['clear']], 'clear', 'clear texels'); off('scn.fringe_off', [t['fringe']], 'fringe', 'half-clear texels')

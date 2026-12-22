@@ -50,13 +50,14 @@ class Textures(unittest.TestCase):
             for s in range(4):
                 w, h = T.MOTIFS[m]['size']; im = T.paint(m, (w, h), seed=s); A = im.getchannel('A')
                 if T.MOTIFS[m]['frame'] == 'spray': self.assertEqual(T.measure(im)['root'], 1, (m, s)); side = max(sum(a > 127 for a in A.crop((x, 0, x + 1, h * 9 // 10)).tobytes()) for x in (0, w - 1)); self.assertLessEqual(side, 6, (m, s))
+                elif T.MOTIFS[m]['frame'] == 'corner': self.assertEqual(T.measure(im)['corner'], 1, (m, s)); self.assertLess(max(max(A.crop(b).tobytes()) for b in ((0, 0, w, 1), (w - 1, 0, w, h))), 128, (m, s))
                 else: self.assertLess(max(max(A.crop(b).tobytes()) for b in ((0, 0, w, 1), (0, h - 1, w, h), (0, 0, 1, h), (w - 1, 0, w, h))), 128, (m, s))
 
     def test_leaves_are_shapes_not_noise(self):
-        """light on top, dark between: the middle of a crown is lighter than its rim's shade, and every broadleaf holds near-black and lit texels"""
+        """dark at the hub, light at the tips, so that a flat card has depth; and every broadleaf holds near-black and lit texels"""
         for m in ('cluster', 'cluster_round', 'cluster_lobed', 'cluster_narrow'):
             im = T.paint(m, (128, 128)); px = [p for p in im.getdata() if p[3] > 200]; Y = sorted(sum(p[:3]) / 3 for p in px); self.assertLess(Y[len(Y) // 20], 45, m); self.assertGreater(Y[-len(Y) // 20], 105, m)
-            g = im.convert('L'); mean = lambda lo, hi: (lambda v: sum(v) / len(v))([g.getpixel((x, y)) for x in range(128) for y in range(128) if lo <= ((x - 63.5) ** 2 + (y - 63.5) ** 2) ** .5 / 128 < hi and im.getpixel((x, y))[3] > 200]); self.assertGreater(mean(0, .14), mean(.28, .43), m)
+            g = im.convert('L'); mean = lambda lo, hi: (lambda v: sum(v) / len(v))([g.getpixel((x, y)) for x in range(128) for y in range(128) if lo <= ((x - 63.5) ** 2 + (y - 63.5) ** 2) ** .5 / 128 < hi and im.getpixel((x, y))[3] > 200]); self.assertLess(mean(0, .12), mean(.24, .40), m)
 
     def test_seasons(self):
         for p, k in T.PALETTES.items():
@@ -80,6 +81,12 @@ class Textures(unittest.TestCase):
 
     def test_glass(self):
         A = T.paint('crystal', (32, 64), None, {'alpha': .7}).getchannel('A').getextrema(); self.assertGreaterEqual(A[0], 170); self.assertLess(A[0], 200); self.assertLessEqual(A[1], 255)
+
+    def test_region_palette_and_seed(self):
+        reg = lambda **k: dict({'rect': [0, 0, 1, 1], 'motif': 'bark'}, **k); d = lambda *R: {'textures': {'size': [128, 128], 'regions': {'r%d' % i: r for i, r in enumerate(R)}}}
+        from lowpoly import scenery
+        def pic(r): x = d(r); x.update(name='T', kind='rock', bases={'a': {'pieces': [{'shape': 'hull', 'region': 'r0'}]}}); return T.atlas(scenery.Species(x).d)
+        a, b, c = pic(reg()), pic(reg(seed=5)), pic(reg(palette={'bark': '#aa3322', 'bark_light': '#dd6644', 'bark_dark': '#661100'})); self.assertNotEqual(a.tobytes(), b.tobytes()); self.assertGreater(T.measure(c)['saturation'], T.measure(a)['saturation'] + .2); self.assertEqual(a.tobytes(), pic(reg()).tobytes())
 
 
 if __name__ == '__main__': unittest.main()

@@ -27,7 +27,7 @@
   ],
   "mushroom.triangles": [
    29,
-   76
+   200
   ],
   "rock.triangles": [
    35,
@@ -35,7 +35,7 @@
   ],
   "crystal.triangles": [
    16,
-   60
+   114
   ],
   "log.triangles": [
    37,
@@ -71,11 +71,11 @@
   ],
   "mushroom.texel": [
    63,
-   189
+   360
   ],
   "rock.texel": [
-   116,
-   348
+   75,
+   400
   ],
   "crystal.texel": [
    56,
@@ -86,8 +86,8 @@
    140
   ],
   "prop.texel": [
-   76,
-   228
+   70,
+   390
   ],
   "texture_px": [
    32,
@@ -96,11 +96,38 @@
   "grass.upright": [
    0.5,
    1
+  ],
+  "bark_texel": [
+   90,
+   260
+  ],
+  "solid_texel": [
+   80,
+   420
+  ],
+  "tree.flat": [
+   0.6,
+   1
+  ],
+  "tree.slope": [
+   8,
+   45
+  ],
+  "bush.slope": [
+   8,
+   60
+  ],
+  "bush.solid_top": [
+   0.18,
+   0.7
   ]
  },
  "rules": [
-  "Quads of 0.5 to 3 m folded on the diagonal, 0.1 to 0.6 m apart.",
-  "256 px a species."
+  "Quads of 0.5 to 3 m folded on the diagonal (fold \"kite\"), nearly level: slope 14 to 37 degrees, folded about 20, 0.1 to 0.6 m apart.",
+  "A conifer: five closed tiers or more, boughs 23 to 39 degrees down, near-black green.",
+  "Bark at 90 pixels a metre or more both ways.",
+  "256 px a species.",
+  "A single shard 16 to 60 triangles, a cluster up to about 110."
  ],
  "ref": "lowpoly-scenery/references/families.md"
 }

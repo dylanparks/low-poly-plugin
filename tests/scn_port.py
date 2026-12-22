@@ -21,6 +21,11 @@ def curve(c, u):
     return c[-1][1]
 
 
+def raised(q, axis, share):
+    if not share: return q
+    d = rot(q, axis); l = math.hypot(d[0], d[2]); a = (-d[2] / l, 0, d[0] / l) if l > 1e-6 else (1, 0, 0); return mul(ax(*a, share * math.degrees(math.acos(max(-1, min(1, d[1]))))), q)
+
+
 class Port:
     def __init__(self, folder, hash32, read_scene):
         self.h = hash32; self.s = json.load(open(next(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith('.scn.json')), encoding='utf-8')); self.mesh = {}
@@ -64,6 +69,7 @@ class Port:
             j = J[self.pick(r('PICK'), [g['pool'][x]['weight'] for x in J])]; self.used[L, j] = self.used.get((L, j), 0) + 1; d = rot(q, (0, 1, 0)); size = rng(g['size'], r('SIZE')) * curve(g['by_height'], so['t']) * sc
             if max(abs(d[0]), abs(d[2])) >= .05: size *= 1 + g['light_bias'] * math.cos(math.atan2(d[2], d[0]) - math.radians(self.light))
             if so['ground']: pos = [a + b for a, b in zip(pos, rot(q, (rng(g['shift_m'], r('SHIFT_X')), 0, rng(g['shift_m'], r('SHIFT_Z')))))]
+            q = raised(raised(q, (0, 1, 0), g['level']), (0, 0, 1), g['flat'])
             q = mul(mul(mul(q, ax(0, 0, 1, rng(g['swing_deg'], r('SWING')))), ax(1, 0, 0, rng(g['pitch_deg'], r('PITCH')))), ax(0, 1, 0, rng(g['roll_deg'], r('ROLL')) + g['roll_step_deg'] * k))
             new.append(dict(g=g, i=i, k=k, part=next(x for x in self.s['parts'] if x['id'] == g['pool'][j]['part']), pos=pos, q=q, s=size, mirror=r('MIRROR') < g['mirror'], parent=None if p is None else self.out.index(p)))
         self.out += new; return new

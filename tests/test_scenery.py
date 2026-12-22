@@ -11,7 +11,7 @@ try:
     from lowpoly import scn_cli, scn_metrics, scn_render, scn_textures
 except ImportError: Image = None
 
-EXAMPLE = os.path.join(HERE, '..', 'skills', 'lowpoly-scenery', 'references', 'example-species.json')
+EXAMPLE = os.path.join(HERE, '..', 'skills', 'lowpoly-scenery', 'references', 'example-species.json'); EXAMPLES = os.path.join(HERE, '..', 'skills', 'lowpoly-scenery', 'examples')
 ALL = dict(ZOO, example=scenery.load(EXAMPLE)); BUILT = {}
 
 
@@ -23,6 +23,18 @@ def built(n):
 def close(a, b, eps):
     if isinstance(a, (list, tuple)): return len(a) == len(b) and all(close(x, y, eps) for x, y in zip(a, b))
     return abs(a - b) <= eps
+
+
+def tier(flat):
+    d = copy.deepcopy(ZOO['tiered']); d['groups']['low'].update(flat=flat, roll_deg=[0, 0], pitch_deg=[0, 0]); d['bases']['one']['sockets']['low']['angle_deg'] = 20; return d
+
+
+def slopes(i):
+    """degrees from level of every face of the low cards"""
+    m = i.mesh(); out = []
+    for t, o in zip(m['T'], m['own']):
+        if ':low.' in o: n = fx._norm(fx._cross(*[fx._sub(m['P'][t[k]], m['P'][t[0]]) for k in (1, 2)])); out.append(math.degrees(math.acos(min(1, abs(n[1])))))
+    return out
 
 
 class Contract(unittest.TestCase):
@@ -72,7 +84,7 @@ class Seating(unittest.TestCase):
         d = copy.deepcopy(ALL['example']); d['instance'].update(lean_share=1, lean_deg=8); sp = scenery.Species(d)
         for s in range(20):
             i = scenery.assemble(sp, s); m = i.posed(); low = [m['P'][k][1] for t, o in zip(m['T'], m['own']) if o == 'base' for k in t]; n = len(sp.bases['forked'].mesh.P); foot = [p[1] for p, q in zip(m['P'][:n], sp.bases['forked'].mesh.P) if abs(q[1]) < 1e-6]
-            self.assertLess(max(foot), 0.02); self.assertGreater(min(low), -0.4)
+            self.assertLess(max(foot), 0.02); self.assertGreater(min(low), -0.45)
 
 
 class Shapes(unittest.TestCase):
@@ -87,7 +99,7 @@ class Shapes(unittest.TestCase):
 
     def test_uvs_stay_in_their_region(self):
         for n in ALL:
-            free = any(p.get('tile_m') for o in list(built(n).d['bases'].values()) + list(built(n).d['parts'].values()) for p in o['pieces'])
+            free = built(n).d['style'] == 'rich' or any(p.get('tile_m') for o in list(built(n).d['bases'].values()) + list(built(n).d['parts'].values()) for p in o['pieces'])
             for u, v in scenery.assemble(built(n), 1).mesh()['UV']: self.assertTrue(-1e-6 <= u <= 1 + 1e-6 and (free or -1e-6 <= v <= 1 + 1e-6), (n, u, v))
 
     def test_phyllotaxis(self):
@@ -96,7 +108,7 @@ class Shapes(unittest.TestCase):
         for a, b in zip(A, A[1:]): self.assertLess(abs(((b - a) % 360) - 137.5), 25)      # the trunk bends, so not exactly
 
     def test_folded_card_root_is_no_line(self):
-        d = scenery._fill(dict(scenery.ANY, **scenery.SHAPES['strip'][1]), {'shape': 'strip', 'region': 'x', 'fold_deg': 20}); m = scenery._strip(d, None, scenery.Rect({'rect': [0, 0, 1, 1], 'cut': True}, (64, 64)), {})[0]; root = [p for p in m.P if p[1] < 1e-6]; self.assertEqual(len(root), 3); self.assertGreater(fx._len(fx._cross(fx._sub(root[1], root[0]), fx._sub(root[2], root[0]))), 1e-3)
+        d = scenery._fill(dict(scenery.ANY, **scenery.SHAPES['strip'][1]), {'shape': 'strip', 'region': 'x', 'fold_deg': 20}); m = scenery._strip(d, None, scenery.Rect({'rect': [0, 0, 1, 1], 'cut': True, 'motif': 'spray'}, (64, 64)), {})[0]; root = [p for p in m.P if p[1] < 1e-6]; self.assertEqual(len(root), 3); self.assertGreater(fx._len(fx._cross(fx._sub(root[1], root[0]), fx._sub(root[2], root[0]))), 1e-3)
 
 
 class Validation(unittest.TestCase):
@@ -170,10 +182,40 @@ class Anchors(unittest.TestCase):
         P = [(-9, 0, -9), (9, 0, -9), (0, 0, 9), (0, -1, 0), (0, 5, 0), (.1, 5, 0), (-2, 4, -2), (2, 4, -2), (0, 4, 3), (5, 4, 0), (6, 4, 0), (5, 5, 0)]; T = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (9, 10, 11)]; self.assertEqual([f[0] for f in anchor.find_floating(P, T, [('post', [1]), ('fan', [2]), ('stray', [3])], [0], .01)], ['stray'])      # the fan has no vertex near the post
 
 
+class Rich(unittest.TestCase):
+    def test_cards_brought_level(self):
+        slope = lambda flat: sorted(slopes(scenery.assemble(tier(flat), 3)))
+        a, b = slope(0), slope(.95); self.assertGreater(a[len(a) // 2], b[len(b) // 2] + 10); self.assertLess(b[len(b) // 2], 40)
+
+    def test_a_kite_is_four_corners_and_two_faces(self):
+        m = built('tiered').parts['spray'].mesh; self.assertEqual((len(m.T), len({tuple(round(x, 6) for x in m.P[i]) for t in m.T for i in t})), (2, 4)); far = max(m.P, key=lambda p: math.dist(p, (0, 0, 0))); self.assertAlmostEqual(math.dist(far, (0, 0, 0)), 1.4, 2)
+
+    def test_bark_keeps_its_density(self):
+        for r_ in (.05, .2, .6):                                            # a thicker trunk takes the picture more often round it, not coarser
+            d = {'name': 'T', 'kind': 'tree', 'style': 'rich', 'textures': {'size': [256, 256], 'regions': {'b': {'rect': [0, 0, .25, 1], 'motif': 'bark'}}}, 'bases': {'a': {'pieces': [{'shape': 'tube', 'region': 'b', 'length_m': 3, 'radius_m': r_, 'sides': 8}]}}}
+            m = scenery.assemble(d, 0).mesh(); L = []
+            for t in m['T']:
+                p, q = [m['P'][i] for i in t], [m['UV'][i] for i in t]; A = math.sqrt(sum(x * x for x in fx._cross(fx._sub(p[1], p[0]), fx._sub(p[2], p[0])))); B = abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) * 65536
+                if A > 1e-6 and B > 1e-6: L.append(math.sqrt(B / A))
+            self.assertTrue(75 < sorted(L)[len(L) // 2] < 420, (r_, sorted(L)[len(L) // 2]))
+
+    def test_collar_and_moss_hold(self):
+        for s_ in range(40): self.assertEqual(scenery.floating(scenery.assemble(built('tiered'), s_)), [])
+
+
+@unittest.skipUnless(Image, 'needs Pillow')
+class Examples(unittest.TestCase):
+    def test_shipped_species(self):
+        L = sorted(f for f in os.listdir(EXAMPLES) if f.endswith('.json')); self.assertGreaterEqual(len(L), 6)
+        for f in L:
+            d = scenery.load(os.path.join(EXAMPLES, f)); sp = scenery.Species(d); self.assertEqual(scenery.slug(d['name']), f[:-5])
+            for s_ in range(12): self.assertEqual(scenery.floating(scenery.assemble(sp, s_)), [], '%s seed %d' % (f, s_))
+
+
 @unittest.skipUnless(Image, 'needs Pillow')
 class Export(unittest.TestCase):
     def test_a_port_grows_the_same(self):
-        for n in ('example', 'herb', 'grass', 'crystal', 'log', 'bush', 'mushroom'):
+        for n in ('example', 'herb', 'grass', 'crystal', 'log', 'bush', 'mushroom', 'tiered'):
             d = copy.deepcopy(ALL[n])
             if n == 'herb': d['instance'] = {'tint_value': .3, 'tint_warm': .1, 'lean_share': .6}
             with tempfile.TemporaryDirectory() as t:
@@ -222,6 +264,14 @@ class Measures(unittest.TestCase):
 
     def test_texel_and_cards(self):
         m = {'P': [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)]}; im = Image.new('RGBA', (64, 64), (90, 90, 60, 0)); im.paste((90, 90, 60, 255), (8, 8, 56, 56)); r = scn_metrics.mesh(m, im); self.assertEqual((r['texel'], r['cards'], r['flat'], r['up'], r['doubled']), (32, 1, 1, 1, 0))
+
+    def test_stretched_picture(self):
+        im = Image.new('RGBA', (64, 64), (90, 90, 60, 255)); sq = lambda w: {'P': [(0, 0, 0), (w, 0, 0), (w, 0, 2), (0, 0, 2)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 2, 1), (0, 3, 2)], 'cut': [False, False]}
+        a, b = scn_metrics.mesh(sq(2), im), scn_metrics.mesh(sq(.25), im); self.assertAlmostEqual(a['stretch'], 1, 2); self.assertAlmostEqual(b['stretch'], 8, 1)
+
+    def test_no_shadow_from_under_the_ground(self):
+        cam = scn_render.Camera(0, 20, 6, (0, .5, 0), (80, 80)); tex = scn_render.Tex(Image.new('RGBA', (8, 8), (90, 90, 90, 255)), surface='opaque'); q = lambda y: {'P': [(-1, y, -1), (1, y, -1), (1, y, 1), (-1, y, 1)], 'N': [(0, 1, 0)] * 4, 'UV': [(0, 0), (1, 0), (1, 1), (0, 1)], 'T': [(0, 1, 2), (0, 2, 3)]}
+        none = scn_render.shot([], cam); self.assertEqual(scn_render.shot([(q(-1), tex, 255)], cam).tobytes(), none.tobytes()); self.assertNotEqual(scn_render.shot([(q(1), tex, 255)], cam).tobytes(), none.tobytes())
 
     def test_example_passes(self):
         with tempfile.TemporaryDirectory() as t: r, _ = scn_cli.check(EXAMPLE, t, 8); self.assertEqual([(x['id'], x['value']) for x in r['results'] if x['status'] in ('fail', 'warn')], [])

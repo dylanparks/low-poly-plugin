@@ -1,0 +1,216 @@
+{
+ "scn_version": 1,
+ "name": "Lanternreef Palm",
+ "about": "A leaning jungle palm: a ringed grey trunk that swings out and up, a burst of arching feather fronds, and last year's dry ones hanging under them like a beard.",
+ "kind": "tree",
+ "style": "rich",
+ "biome": "jungle",
+ "textures": {
+  "size": [256, 256],
+  "regions": {
+   "bark": {
+    "rect": [0.0, 0.0, 0.203125, 1.0],
+    "motif": "palm_trunk"
+   },
+   "frond": {
+    "rect": [0.21875, 0.0, 0.5078125, 1.0],
+    "motif": "palm",
+    "args": {"pairs": 72}
+   },
+   "frond_b": {
+    "rect": [0.5234375, 0.0, 0.796875, 0.78125],
+    "motif": "palm",
+    "args": {"pairs": 58}
+   },
+   "dry": {
+    "rect": [0.8125, 0.0, 1.0, 0.78125],
+    "motif": "palm",
+    "args": {"pairs": 46},
+    "palette": {"leaf": "#7d6c48", "leaf_dark": "#3a3022", "leaf_light": "#ab9a6c", "leaf_alt": "#77583a"}
+   },
+   "roots": {
+    "rect": [0.53125, 0.796875, 0.734375, 1.0],
+    "motif": "roots",
+    "args": {"moss": 0.4}
+   }
+  },
+  "palette": {"from": "jungle", "leaf": "#566b38", "leaf_light": "#97a860", "bark": "#6c6752", "bark_dark": "#45402f", "bark_light": "#918b72"}
+ },
+ "bases": {
+  "swung": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 6.6,
+     "radius_m": 0.18,
+     "tip": 0.62,
+     "taper": 0.6,
+     "sides": 5,
+     "rings": [0.05, 0.35, 0.7],
+     "bend_deg": 36,
+     "bend_az_deg": 0,
+     "flare": 1.9,
+     "flare_m": 0.45,
+     "wobble_m": 0.05,
+     "cap": "flat"
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.0, "height_m": 0.2}
+   ],
+   "sockets": {
+    "frond": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 12,
+     "radius_m": 0.04,
+     "lean_deg": [12, 88],
+     "jitter_deg": 9
+    },
+    "skirt": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 6,
+     "radius_m": 0.07,
+     "height_m": -0.1,
+     "lean_deg": [130, 158],
+     "start_deg": 40,
+     "jitter_deg": 15
+    }
+   }
+  },
+  "upright": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 7.6,
+     "radius_m": 0.175,
+     "tip": 0.62,
+     "taper": 0.6,
+     "sides": 5,
+     "rings": [0.05, 0.35, 0.7],
+     "bend_deg": 12,
+     "bend_az_deg": 120,
+     "flare": 1.9,
+     "flare_m": 0.45,
+     "wobble_m": 0.1,
+     "cap": "flat"
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.0, "height_m": 0.2}
+   ],
+   "sockets": {
+    "frond": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 13,
+     "radius_m": 0.04,
+     "lean_deg": [12, 88],
+     "jitter_deg": 9
+    },
+    "skirt": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 6,
+     "radius_m": 0.07,
+     "height_m": -0.1,
+     "lean_deg": [130, 158],
+     "start_deg": 40,
+     "jitter_deg": 15
+    }
+   },
+   "weight": 0.8
+  },
+  "squat": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 4.6,
+     "radius_m": 0.2,
+     "tip": 0.62,
+     "taper": 0.6,
+     "sides": 5,
+     "rings": [0.05, 0.35, 0.7],
+     "bend_deg": 20,
+     "bend_az_deg": 240,
+     "flare": 1.9,
+     "flare_m": 0.45,
+     "wobble_m": 0.05,
+     "cap": "flat"
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.0, "height_m": 0.2}
+   ],
+   "sockets": {
+    "frond": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 11,
+     "radius_m": 0.04,
+     "lean_deg": [12, 88],
+     "jitter_deg": 9
+    },
+    "skirt": {
+     "layout": "ring",
+     "on": "trunk",
+     "count": 6,
+     "radius_m": 0.07,
+     "height_m": -0.1,
+     "lean_deg": [130, 158],
+     "start_deg": 40,
+     "jitter_deg": 15
+    }
+   },
+   "weight": 0.6
+  }
+ },
+ "parts": {
+  "frond": {"shape": "strip", "segments": 3, "up": 0.75, "region": "frond", "length_m": 3.0, "width_m": 1.05, "bend_deg": 72, "fold_deg": 22},
+  "frond_long": {"shape": "strip", "segments": 3, "up": 0.75, "region": "frond", "length_m": 3.4, "width_m": 1.1, "bend_deg": 95, "fold_deg": 16},
+  "frond_old": {
+   "shape": "strip",
+   "segments": 3,
+   "up": 0.75,
+   "region": "frond_b",
+   "length_m": 2.5,
+   "width_m": 1.0,
+   "bend_deg": 60,
+   "fold_deg": 30
+  },
+  "dry": {"shape": "strip", "region": "dry", "length_m": 2.0, "width_m": 0.75, "segments": 2, "bend_deg": 20, "fold_deg": 30, "up": 0.6}
+ },
+ "groups": {
+  "frond": {
+   "fill": [0.85, 1],
+   "pool": [
+    {"part": "frond"},
+    {"part": "frond_long"},
+    {
+     "part": "frond_old",
+     "t": [0.55, 1],
+     "weight": 0.7
+    }
+   ],
+   "size": [0.8, 1.12],
+   "pitch_deg": [-9, 9],
+   "swing_deg": [-9, 9],
+   "roll_deg": [-18, 18],
+   "mirror": 0.5
+  },
+  "skirt": {
+   "fill": [0.35, 1],
+   "pool": [
+    {"part": "dry"}
+   ],
+   "size": [0.7, 1.25],
+   "swing_deg": [-12, 12]
+  }
+ },
+ "instance": {
+  "scale": [0.7, 1.25],
+  "lean_deg": [2, 5],
+  "lean_share": 0.6
+ }
+}

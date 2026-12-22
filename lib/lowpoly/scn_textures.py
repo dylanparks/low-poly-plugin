@@ -16,16 +16,20 @@ FRAMES (u right, v down; the top of the picture is the tip, the bottom the root)
   radial   seen from above, hub in the middle. On a fan of 5 sides and more only the disc of radius 0.5 cos(180 / sides) is whole (0.40 of the width for five):
            the leaves should end inside it, or the outline is cut straight. 4 sides show the whole square
   spray    grows from the bottom middle: leaves, fronds, twigs with leaves, blades. The bottom 3% must hold the stem, opaque, or the part looks cut from its branch
+  corner   grows from the bottom left corner to the top right one: a strip with fold "kite", 2 triangles that meet in a ridge along the bough and waste no corner of the picture.
+           The corner itself must hold the stem, opaque
   strip    wraps a tube: u round (wraps without a seam), v along; repeats in v when the region has the whole height (not stem: its foot is darker)
   solid    no direction, opaque: stone, crystal, soil. The stones repeat both ways
   disc     opaque, radial: log ends, mushroom caps and gills
-RULES. Soft edges: 6 to 16% of the visible texels partly transparent, the rest clear or solid. Olive, dull, dark-to-mid colours. Light painted in from above.
+RULES. A leaf card is a BRANCH: twigs that fork, small separate leaves in two tones, clear picture between them, dark at the stem and light at the tips. Packed into a round medallion
+it reads as a cabbage. Bark, stone and wood are never one hue and never smooth: cracks at two or three scales, a slow drift between a warm and a cool tint, light flecks a texel or two wide.
+Soft edges: 6 to 16% of the visible texels partly transparent, the rest clear or solid. Olive, dull, dark-to-mid colours. Light painted in from above.
 
 HOW IT IS PAINTED. As a person with few texels would: a layer of near-black leaves first, the twigs over it, then lit leaves from the outside in, the top ones
 lightest. A leaf is never one flat shape: a dark rim parts it from the next, one half is lit, its tip is paler than its foot, broad ones have a rib. So the depth
 between the leaves is in the picture and the flat card needs no light to show it. Bark, stone and wood are a height first (ridges, cells, strata), then coloured by
 it: deep is dark, edges that look up are light. Light is a form and contact shade only, never a strong direction: cards are rolled any way round, and the scene has its own sun.
-Leaves never get under some 7 texels, needles and twigs never under one: on a small region there are fewer of them, not finer ones (a thin line vanishes at the cutoff).
+Leaves never get under some 5 texels, needles and twigs never under one: on a small region there are fewer of them, not finer ones (a thin line vanishes at the cutoff).
 
 CLASSES holds the ranges: the 10th to 90th percentile over a whole class of foliage, bark and stone textures of the measured games (5 to 30 pictures a class, never
 one), widened where our regions are parts of an atlas and theirs whole ones. A motif's own "target" replaces a
@@ -34,21 +38,23 @@ import colorsys, functools, json, math, os, random, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TAU, UP = 2 * math.pi, -math.pi / 2
-PALETTE = {'leaf': '#5c6638', 'leaf_dark': '#2c3520', 'leaf_light': '#98a05c', 'leaf_alt': '#76703a', 'twig': '#54483a', 'bark': '#5f5545', 'bark_dark': '#2c2721', 'bark_light': '#978c76', 'wood': '#8a7352',
-           'wood_dark': '#4a3b28', 'stone': '#716d5e', 'stone_dark': '#3b3931', 'stone_light': '#a39e8a', 'moss': '#5b6430', 'cap': '#865a34', 'cap_light': '#cdb088', 'gill': '#b5a282', 'stem': '#a89a80',
-           'crystal': '#36938e', 'crystal_light': '#a4e2da', 'soil': '#4a4031', 'straw': '#988a56', 'petal': '#9a7596', 'eye': '#c2a040', 'seed': '#5e4129', 'snow': '#e4e8ea'}
+PALETTE = {'leaf': '#5b6142', 'leaf_dark': '#2a2f23', 'leaf_light': '#999d6c', 'leaf_alt': '#767049', 'twig': '#54483a', 'bark': '#645a4b', 'bark_dark': '#2b2723', 'bark_light': '#9d9380', 'wood': '#8a7358',
+           'wood_dark': '#453829', 'stone': '#747064', 'stone_dark': '#38362f', 'stone_light': '#aaa592', 'moss': '#5a6236', 'cap': '#865a34', 'cap_light': '#cdb088', 'gill': '#b5a282', 'stem': '#a89a80',
+           'crystal': '#36938e', 'crystal_light': '#a4e2da', 'soil': '#4a4031', 'straw': '#968a60', 'petal': '#9a7596', 'eye': '#c2a040', 'seed': '#5e4129', 'snow': '#e4e8ea',
+           'warm': '#836850', 'cool': '#606a5c'}               # warm and cool: what bark, stone and wood drift toward
+NEEDLES = ('needle', 'needle_dark', 'needle_light', 'needle_alt')                       # what conifers are painted with: the leaf colours greyed by half, unless a palette names them
 
 
 def _p(about, colours='', snow=0, bare=0): return {'about': about, 'colours': dict(c.split('=') for c in colours.split()), 'snow': snow, 'bare': bare}
 PALETTES = {
     'olive': _p('the default: dull yellow-green, woods and meadows'),
-    'green': _p('fresher and greener, still dull', 'leaf=#4f6636 leaf_dark=#24331f leaf_light=#86a058 leaf_alt=#66703a'),
-    'jungle': _p('brighter and greener', 'leaf=#567534 leaf_dark=#233a20 leaf_light=#9cb85a leaf_alt=#6f7c34 bark=#5a5a40 bark_dark=#28291d bark_light=#8f8f68 moss=#5a7a30'),
-    'swamp': _p('grey olive, little contrast', 'leaf=#52543f leaf_dark=#2b2d24 leaf_light=#7f8263 leaf_alt=#625a44 twig=#4b463d bark=#504d44 bark_dark=#292823 bark_light=#7d7a6b moss=#565c38 stone=#5f6055 stone_dark=#33342e stone_light=#898a7a'),
+    'green': _p('fresher and greener, still dull', 'leaf=#4f603c leaf_dark=#242f21 leaf_light=#879b64 leaf_alt=#666c42'),
+    'jungle': _p('brighter and greener', 'leaf=#56703b leaf_dark=#243722 leaf_light=#9bb162 leaf_alt=#6f783e bark=#5a5a40 bark_dark=#28291d bark_light=#8f8f68 moss=#5a7a30'),
+    'swamp': _p('grey olive, little contrast', 'leaf=#52543f leaf_dark=#2b2d24 leaf_light=#7f8263 leaf_alt=#625a44 twig=#4b463d bark=#504d44 bark_dark=#292823 bark_light=#7d7a6b moss=#565c38 stone=#5f6055 stone_dark=#33342e stone_light=#898a7a warm=#6c5a44 cool=#4c6054'),
     'desert': _p('dusty: grey-green leaves, straw, warm stone', 'leaf=#7b7650 leaf_dark=#453f2a leaf_light=#b3ab7c leaf_alt=#907a4c twig=#6b5a45 bark=#7a6850 bark_dark=#3f3326 bark_light=#ae9a78 stone=#9a7a5e stone_dark=#543c2c stone_light=#c9a986 '
-                 'soil=#6e573e straw=#b39c62 moss=#837a48', bare=.15),
-    'autumn': _p('yellow, rust and olive', 'leaf=#806630 leaf_dark=#3e2f1c leaf_light=#b59a50 leaf_alt=#80492a straw=#a58a4a', bare=.15),
-    'rust': _p('red-brown autumn', 'leaf=#7e4430 leaf_dark=#3c2019 leaf_light=#b0704a leaf_alt=#8c6a34 straw=#a58a4a', bare=.15),
+                 'soil=#6e573e straw=#b39c62 moss=#837a48 warm=#a0633c cool=#7c7668', bare=.15),
+    'autumn': _p('yellow, rust and olive', 'leaf=#7e683c leaf_dark=#3c2f20 leaf_light=#b39c5e leaf_alt=#7e5034 straw=#a58a4a', bare=.15),
+    'rust': _p('red-brown autumn', 'leaf=#7c4a38 leaf_dark=#3a221c leaf_light=#ae7654 leaf_alt=#8a6c3e straw=#a58a4a', bare=.15),
     'dead': _p('few brown leaves left on grey wood', 'leaf=#6a5a42 leaf_dark=#33291d leaf_light=#968262 leaf_alt=#74563a twig=#6a6052 bark=#6b655a bark_dark=#33302b bark_light=#a09a8b straw=#8f8262 petal=#7d6a58 eye=#6a583c moss=#676244', bare=.75),
     'snow': _p('dark cold leaves under snow', 'leaf=#48564a leaf_dark=#242d29 leaf_light=#7e8c7e leaf_alt=#5a5e4c twig=#4c4640 straw=#8d8a72 moss=#5d6552', snow=.65),
     'frost': _p('a dusting: the colours still show', 'leaf=#525f48 leaf_dark=#283026 leaf_light=#87937a leaf_alt=#6a6a4c', snow=.25),
@@ -61,17 +67,17 @@ PALETTES = {
 
 def _m(frame, cut, cls, about, colours, size=(128, 128), target=None, **args):
     return {'frame': frame, 'cut': cut, 'class': cls, 'about': about, 'colours': colours.split(), 'size': list(size), 'target': target or {}, 'args': args}
-_L, _B = 'leaf leaf_dark leaf_light leaf_alt twig', 'bark bark_dark bark_light moss'
-_S, _T, _K = (64, 128), (64, 128), 'stone stone_dark stone_light moss'
+_L, _B, _N = 'leaf leaf_dark leaf_light leaf_alt twig', 'bark bark_dark bark_light moss warm cool', 'needle needle_dark needle_light needle_alt twig'
+_S, _T, _K = (64, 128), (64, 128), 'stone stone_dark stone_light moss warm cool'
 MOTIFS = {
     # radial: for fans and flat cards
-    'cluster': _m('radial', True, 'broadleaf', 'a clump of pointed leaves on forking twigs', _L, leaves=100, leaf=.105, boughs=8, fruit=0),
-    'cluster_round': _m('radial', True, 'broadleaf', 'small round leaves in loose sprigs, the twigs showing', _L, leaves=70, leaf=.080, boughs=9, fruit=0),
-    'cluster_lobed': _m('radial', True, 'broadleaf', 'large lobed leaves, few and heavy', _L, target={'rim': [.06, .40], 'fringe': [.03, .20]}, leaves=36, leaf=.150, boughs=7, fruit=0),
-    'cluster_narrow': _m('radial', True, 'broadleaf', 'long narrow leaves that droop outward', _L, target={'lump': [.42, .80]}, leaves=88, leaf=.145, boughs=9, fruit=0),
+    'cluster': _m('radial', True, 'broadleaf', 'boughs from a hub, small pointed leaves along their twigs', _L, leaves=1, leaf=.070, boughs=7, fruit=0),
+    'cluster_round': _m('radial', True, 'broadleaf', 'small round leaves, airy, the twigs showing', _L, leaves=.8, leaf=.060, boughs=8, fruit=0),
+    'cluster_lobed': _m('radial', True, 'broadleaf', 'lobed leaves, fewer and heavier', _L, leaves=.9, leaf=.092, boughs=7, fruit=0),
+    'cluster_narrow': _m('radial', True, 'broadleaf', 'long narrow leaves that droop outward', _L, leaves=1, leaf=.120, boughs=8, fruit=0),
     'skeleton': _m('radial', True, 'twig', 'bare branches forking from the hub: dead bushes, the inside of a crown', 'twig bark_dark bark_light', boughs=8),
-    'whorl': _m('radial', True, 'conifer', 'flat needled boughs round the trunk: spruce, fir', _L, target={'rim': [.09, .50]}, boughs=9),
-    'whorl_long': _m('radial', True, 'conifer', 'brushes of long needles at the ends of bare boughs: pine', _L, target={'fringe': [.05, .24]}, boughs=8),
+    'whorl': _m('radial', True, 'conifer', 'flat needled boughs round the trunk: spruce, fir', _N, boughs=8),
+    'whorl_long': _m('radial', True, 'conifer', 'brushes of long needles at the ends of bare boughs: pine', _N, target={'fringe': [.05, .24]}, boughs=8),
     'tussock': _m('radial', True, 'grass', 'a grass clump from above, the blades falling outward', 'leaf leaf_dark leaf_light leaf_alt straw', target={'lump': [.45, .97]}, blades=64, dry=.25),
     'rosette': _m('radial', True, 'big_leaf', 'broad ground leaves round a dark heart', _L, target={'lump': [.58, .95], 'clear': [.45, .70]}, leaves=11),
     'flowers': _m('radial', True, 'flower', 'blossoms over small leaves', _L + ' petal eye', blooms=9, petals=6, bloom=.105),
@@ -79,11 +85,18 @@ MOTIFS = {
     'moss': _m('radial', True, 'ivy', 'a soft cushion with a torn edge: over stone and logs', 'moss leaf_light', target={'fringe': [.05, .40], 'clear': [.40, .75], 'rim': [.02, .60]}),
     'litter': _m('radial', True, 'ivy', 'fallen leaves, twigs and needles on the ground', 'leaf leaf_alt soil twig straw', bits=85),
     'pebbles': _m('radial', True, 'pebbles', 'loose stones lying on the ground', 'stone stone_dark stone_light soil', stones=26),
+    'roots': _m('radial', True, 'bark_cut', 'root ridges running out from a trunk, moss and earth between them, torn at the edge: for a skirt', _B + ' soil', ridges=9, moss=.35),
+    # corner: for strips folded like a kite, the leafy boughs of rich trees and bushes
+    'sprig': _m('corner', True, 'broadleaf', 'a forking twig with small leaves standing clear of one another', _L, leaves=1, leaf=.078, twigs=9, fruit=0),
+    'sprig_lobed': _m('corner', True, 'broadleaf', 'the same with lobed leaves: oak, maple', _L, leaves=.72, leaf=.098, twigs=7, fruit=0),
+    'sprig_narrow': _m('corner', True, 'broadleaf', 'the same with narrow leaves: willow, ash, olive', _L, leaves=.95, leaf=.115, twigs=8, fruit=0),
+    'sprig_bloom': _m('corner', True, 'flower', 'a twig under blossom, few leaves', _L + ' petal eye', target={'clear': [.42, .75], 'contrast': [.26, .70], 'grain': [.05, .21], 'lump': [.42, .96]}, leaves=.45, leaf=.075, twigs=9, fruit=0, blooms=1),
+    'needles': _m('corner', True, 'conifer', 'a needled bough: spruce, fir', _N, twigs=11),
     # spray: for strips, crosses, tufts and folded cards
-    'spray': _m('spray', True, 'broadleaf', 'a twig with leaves both sides', _L, _S, leaves=12, leaf=.25),
-    'bough': _m('spray', True, 'conifer', 'one needled bough', _L, _S, {'clear': [.30, .70]}),
-    'frond': _m('spray', True, 'frond', 'a fern leaf: toothed leaflets, widest below the middle', _L, _S, pairs=13),
-    'palm': _m('spray', True, 'frond', 'a palm leaf: many narrow leaflets swept to the tip', _L, _S, pairs=20),
+    'spray': _m('spray', True, 'broadleaf', 'a twig with leaves both sides', _L, _S, leaves=16, leaf=.16),
+    'bough': _m('spray', True, 'conifer', 'one needled bough', _N, _S, {'clear': [.30, .72]}),
+    'frond': _m('spray', True, 'frond', 'a fern leaf: toothed leaflets, widest below the middle', _L, _S, pairs=24),
+    'palm': _m('spray', True, 'frond', 'a palm leaf: many narrow leaflets swept to the tip', _L, _S, {'fringe': [.04, .39]}, pairs=30),
     'leaf': _m('spray', True, 'big_leaf', 'one broad leaf with veins', _L, _S, {'lump': [.58, .95]}, veins=7),
     'blades': _m('spray', True, 'grass', 'grass blades standing across the card, pale at the tips', 'leaf leaf_dark leaf_light leaf_alt straw', (128, 128), blades=38, spread=.8, dry=.25),
     'reeds': _m('spray', True, 'grass', 'tall stiff blades with brown seed heads', 'leaf leaf_dark leaf_light leaf_alt straw seed', _S, {'lump': [.55, .97], 'grain': [.04, .13]}, blades=9, heads=3),
@@ -93,15 +106,16 @@ MOTIFS = {
     # strip: round trunks and along boards
     'bark': _m('strip', False, 'bark', 'deep furrows that part and meet round long plates: oak, ash', _B, _T, ridges=6, moss=0),
     'bark_plates': _m('strip', False, 'bark', 'thick scales with dark cracks between: pine', _B, _T, plates=5, moss=0),
-    'bark_smooth': _m('strip', False, 'bark', 'thin smooth skin with short dark cross-marks: birch, beech', _B, _T, {'contrast': [.15, .50], 'grain': [.03, .14]}, marks=26, moss=0),
+    'bark_smooth': _m('strip', False, 'bark', 'thin smooth skin with short dark cross-marks: birch, beech', _B, _T, {'contrast': [.15, .50], 'grain': [.03, .14], 'top': [.45, .90], 'drift': [1, 45]}, marks=26, moss=0),
     'bark_fibre': _m('strip', False, 'bark', 'long stringy strips: cedar, redwood, old wood', _B, _T, strands=9, moss=0),
     'palm_trunk': _m('strip', False, 'bark', 'ragged rings of old leaf feet', _B, _T, rings=9, moss=0),
-    'plank': _m('strip', False, 'plank', 'weathered boards, the grain along v', 'wood wood_dark', _T, boards=2),
+    'plank': _m('strip', False, 'plank', 'weathered boards, the grain along v', 'wood wood_dark warm cool', _T, boards=3),
+    'hollow': _m('strip', False, 'plank', 'the inside of a hollow log: rotten wood that runs into the dark', 'wood wood_dark warm cool', (64, 64), {'contrast': [.15, .60], 'value': [.12, .40], 'top': [.25, .80], 'lump': [.45, .95], 'grain': [.02, .19]}),
     'stem': _m('strip', False, 'mushroom', 'a pale stalk, darker at the foot', 'stem soil', (32, 64), {'contrast': [.15, .60], 'lump': [.45, .97]}),
     # disc
-    'rings': _m('disc', False, 'plank', 'a sawn end: year rings, drying cracks, a rim of bark', 'wood wood_dark bark_dark bark', (64, 64), {'contrast': [.15, .60]}, rings=7),
-    'cap': _m('disc', False, 'mushroom', 'a mushroom cap from above: dark middle, streaked rim, raised spots', 'cap cap_light', (64, 64), {'contrast': [.20, .66]}, spots=14, streaks=30),
-    'gills': _m('disc', False, 'mushroom', 'the underside of a cap', 'gill stem soil', (64, 64), {'contrast': [.25, .66], 'grain': [.05, .20], 'lump': [.40, .92], 'value': [.30, .62]}),
+    'rings': _m('disc', False, 'plank', 'a sawn end: year rings, drying cracks, a rim of bark', 'wood wood_dark bark_dark bark', (64, 64), {'contrast': [.15, .60], 'drift': [.4, 48]}, rings=7),
+    'cap': _m('disc', True, 'mushroom', 'a mushroom cap from above: dark middle, streaked rim, raised spots', 'cap cap_light warm', (64, 64), {'contrast': [.20, .66], 'clear': [.10, .35], 'fringe': [.02, .12], 'lump': [.45, .95]}, spots=14, streaks=30),
+    'gills': _m('disc', True, 'mushroom', 'the underside of a cap, cut a little inside its torn rim', 'gill stem soil', (64, 64), {'clear': [.30, .52], 'fringe': [.0, .12], 'contrast': [.25, .66], 'grain': [.05, .20], 'lump': [.40, .92], 'value': [.30, .62]}),
     # solid
     'stone': _m('solid', False, 'stone', 'weathered rock: lumps, pits, a few hairline cracks', _K, moss=.2),
     'stone_cracked': _m('solid', False, 'stone', 'angular blocks parted by dark cracks', _K, blocks=4, moss=0),
@@ -110,23 +124,25 @@ MOTIFS = {
     'crystal': _m('solid', False, 'gem', 'glassy planes with pale edges, light at the tip; alpha under 1 for surface blend', 'crystal crystal_light', _S, alpha=1),
 }
 # The ranges of a class. clear, fringe: shares of the picture. contrast: the 10th to the 90th percentile of the brightness of the visible texels. grain: the mean step from one
-# texel to the next. lump: how much of the contrast is left when 4 x 4 texels are one (low: all fine detail, near 1: blurred). rim: visible texels on the outline, a leafy edge has many
-_V = {'saturation': (.14, .50), 'value': (.27, .58), 'hue': (40, 115)}
+# texel to the next. lump: how much of the contrast is left when 4 x 4 texels are one (low: all fine detail, near 1: blurred). rim: visible texels on the outline, a leafy edge has many.
+# top: the 95th percentile of the brightness, the light flecks. drift: degrees the hue wanders between patches of 8 x 8
+_V = {'saturation': (.14, .50), 'value': (.25, .58), 'hue': (40, 115)}
 CLASSES = {
-    'broadleaf': dict(_V, clear=(.41, .80), fringe=(.06, .27), contrast=(.26, .50), grain=(.06, .15), lump=(.46, .80), rim=(.10, .61)),
-    'conifer': dict(_V, clear=(.44, .72), fringe=(.05, .20), contrast=(.22, .50), grain=(.07, .17), lump=(.42, .70), rim=(.11, .50), value=(.20, .45)),
+    'bark_cut': dict(clear=(.45, .75), fringe=(.04, .20), contrast=(.22, .64), grain=(.03, .18), lump=(.45, .90), rim=(.08, .50), saturation=(.07, .50), value=(.21, .50), hue=(15, 83)),
+    'broadleaf': dict(_V, top=(.45, .90), drift=(2, 80), clear=(.34, .80), fringe=(.06, .32), contrast=(.26, .55), grain=(.06, .16), lump=(.42, .80), rim=(.07, .61)),
+    'conifer': dict(_V, top=(.38, 1), drift=(1.4, 40), clear=(.38, .72), fringe=(.05, .30), contrast=(.22, .50), grain=(.06, .17), lump=(.42, .80), rim=(.11, .50), value=(.20, .45)),
     'frond': dict(_V, clear=(.19, .72), fringe=(.04, .30), contrast=(.15, .50), grain=(.03, .14), lump=(.45, .93), rim=(.12, .60)),
-    'grass': dict(_V, clear=(.35, .85), fringe=(.09, .38), contrast=(.22, .59), grain=(.05, .13), lump=(.60, .97), rim=(.20, .92), value=(.31, .60)),
+    'grass': dict(_V, clear=(.35, .85), fringe=(.09, .38), contrast=(.22, .59), grain=(.05, .13), lump=(.60, .97), rim=(.20, .92), value=(.29, .60)),
     'flower': dict(clear=(.48, .75), fringe=(.04, .30), contrast=(.28, .70), grain=(.05, .13), lump=(.60, .96), rim=(.12, .57), saturation=(.20, .60), value=(.32, .60)),
-    'twig': dict(clear=(.60, .86), fringe=(.05, .27), contrast=(.24, .50), grain=(.05, .16), lump=(.42, .88), rim=(.17, .80), saturation=(.06, .39), value=(.24, .47), hue=(15, 65)),
-    'ivy': dict(clear=(.40, .72), fringe=(.05, .27), contrast=(.22, .50), grain=(.05, .16), lump=(.50, .80), rim=(.11, .64), saturation=(.25, .60), value=(.26, .50), hue=(30, 110)),
+    'twig': dict(clear=(.60, .86), fringe=(.05, .27), contrast=(.24, .50), grain=(.05, .16), lump=(.40, .88), rim=(.17, .80), saturation=(.06, .39), value=(.24, .47), hue=(15, 65)),
+    'ivy': dict(clear=(.40, .72), fringe=(.05, .27), contrast=(.22, .50), grain=(.05, .16), lump=(.50, .80), rim=(.11, .64), saturation=(.25, .60), value=(.24, .50), hue=(30, 110)),
     'pebbles': dict(clear=(.50, .85), fringe=(.03, .20), contrast=(.22, .60), grain=(.04, .14), lump=(.45, .90), rim=(.08, .45), saturation=(.07, .38), value=(.27, .60), hue=(19, 100)),
     'big_leaf': dict(_V, clear=(.30, .65), fringe=(.02, .19), contrast=(.18, .52), grain=(.03, .11), lump=(.70, .95), rim=(.03, .30)),
-    'mushroom': dict(contrast=(.40, .67), grain=(.03, .12), lump=(.70, .95), saturation=(.18, .62), value=(.33, .66), hue=(10, 45)),
-    'stone': dict(contrast=(.24, .47), grain=(.04, .12), lump=(.52, .82), saturation=(.07, .38), value=(.27, .56), hue=(19, 102)),
-    'gem': dict(contrast=(.10, .45), grain=(.01, .07), lump=(.70, .95), saturation=(.20, .94), value=(.40, .90)),
-    'bark': dict(contrast=(.30, .64), grain=(.07, .18), lump=(.35, .72), saturation=(.07, .50), value=(.21, .50), hue=(15, 83)),
-    'plank': dict(contrast=(.22, .63), grain=(.04, .19), lump=(.45, .85), saturation=(.10, .45), value=(.22, .58), hue=(25, 50)),
+    'mushroom': dict(top=(.60, .88), contrast=(.40, .67), grain=(.03, .12), lump=(.70, .95), saturation=(.18, .62), value=(.33, .66), hue=(10, 45)),
+    'stone': dict(top=(.55, .88), drift=(1.4, 45), contrast=(.24, .47), grain=(.04, .12), lump=(.52, .82), saturation=(.07, .38), value=(.27, .56), hue=(19, 102)),
+    'gem': dict(top=(.55, .95), contrast=(.10, .45), grain=(.01, .07), lump=(.70, .95), saturation=(.20, .94), value=(.40, .90)),
+    'bark': dict(top=(.50, .88), drift=(2.5, 30), contrast=(.30, .64), grain=(.07, .18), lump=(.35, .72), saturation=(.07, .50), value=(.21, .50), hue=(15, 83)),
+    'plank': dict(top=(.36, .80), drift=(1.4, 48), contrast=(.22, .63), grain=(.04, .19), lump=(.45, .85), saturation=(.10, .45), value=(.22, .58), hue=(25, 50)),
 }
 
 
@@ -141,7 +157,13 @@ def colours(palette=None):
     """({name: (r, g, b)}, {"snow", "bare"}) of a palette dict, its "from" looked up"""
     p = dict(palette or {}); f = p.pop('from', None)
     if f is not None and f not in PALETTES: raise KeyError('no palette %r (have: %s)' % (f, ', '.join(PALETTES)))
-    P = PALETTES[f or 'olive']; return {k: _rgb(v) for k, v in dict(PALETTE, **dict(P['colours'], **p)).items()}, {'snow': P['snow'], 'bare': P['bare']}
+    P = PALETTES[f or 'olive']; C = {k: _rgb(v) for k, v in dict(PALETTE, **dict(P['colours'], **p)).items()}
+    for n in NEEDLES:
+        if n not in C: c = C[n.replace('needle', 'leaf')]; g = (c[0] * 3 + c[1] * 6 + c[2]) / 10.0; C[n] = _mix(c, (g * .92, g * 1.0, g * .93), .62)
+    return C, {'snow': P['snow'], 'bare': P['bare']}
+
+
+def tiles(motif): return MOTIFS.get(motif, {}).get('frame') in ('strip', 'solid') and motif not in ('crystal', 'stem', 'hollow')
 
 
 def _ramp(cols):
@@ -292,49 +314,98 @@ class _Art:
 def _hub(A): return A.w / 2.0, A.h / 2.0, .395 * min(A.w, A.h)
 
 
-def _cluster(A, a, shape, wide, droop=0.0, sprig=4, fan=1.0, bare_twigs=.6):
-    """leaves in sprigs on forking twigs: a black layer, the twigs, then lit sprigs from the outside in. Boughs of unequal length give the outline its lobes and gaps"""
-    R, M = A.R, min(A.w, A.h); cx, cy, r0 = _hub(A); L = max(7.0, a['leaf'] * M); n = max(8, int(a['leaves'] * min(1, a['leaf'] * M / L) ** 2)); B = max(3, a['boughs']); m = max(4, int(n / float(sprig) + .5)); S = []
-    K = [(TAU * (k + R.uniform(-.25, .25)) / B, 1.0 if k % 3 == 0 else R.uniform(.70, .96)) for k in range(B)]
-    def far(t): return max(.46, max(q * (1 - .58 * min(1, abs((t - b + math.pi) % TAU - math.pi) / (TAU / B)) ** 1.5) for b, q in K))
-    for k in range(m): s = math.sqrt((k + .5) / m); t = 2.39996 * k + R.uniform(-.35, .35); b = min((q for q, _ in K), key=lambda q: abs((t - q + math.pi) % TAU - math.pi)); S.append((min(1, s * R.uniform(.92, 1.06)), t - .55 * s * math.sin(t - b)))
-    def put(s, t, f, tone, size, **k):                                                    # its tip ends inside the lobe, its middle where the site is
-        l = L * size * R.uniform(.8, 1.15); e = r0 * far(t); r = min(s * e - l * .5, math.sqrt(max(0, e * e - (l * math.sin(f)) ** 2)) - l * math.cos(f)); A.blade(cx + r * math.cos(t), cy + r * math.sin(t), t + f, l, l * wide, tone, shape, bend=droop * R.uniform(-1, 1), **k)
-    for s, t in S:
-        for j in range(2):
-            if not (A.gone() or A.gone()): put(s * .93, t + R.uniform(-.15, .15), R.uniform(-1.3, 1.3), R.uniform(.03, .16), 1.0, rim=0, half=.03)
-    for b, q in K: A.grown(cx, cy, b, r0 * .43 * q, max(1.5, M * .02), 2, .58, .7, .4, bare_twigs)
-    for s, t in sorted(S, reverse=True):
-        for j in range(sprig):
-            if not A.gone(): put(s, t + R.uniform(-.10, .10) * (1 + (1 - s) * 4), fan * ((j + .5) / sprig - .5) * 2.6 + R.uniform(-.2, .2), .74 - .30 * s + R.uniform(-.17, .17), 1, rib=.2, alt=.55 * R.random() ** 2, half=.15, slope=.28)
-        if a['fruit'] and R.random() < a['fruit']: r = s * r0 * far(t) * .9; x, y = cx + r * math.cos(t), cy + r * math.sin(t); q = max(1.3, M * .016); A.dot(x, y, q + .6, _mix(A.pal['petal'], (0, 0, 0), .6)); A.dot(x, y, q, A.pal['petal']); A.dot(x - q * .3, y - q * .3, q * .4, _mix(A.pal['petal'], (255, 255, 255), .4))
-    return A.finish()
+def _twigs(A, x, y, t, L, wide, depth, fork, wild, out, u=0.0):
+    """the wood of a leafy branch: [(points, foot width, how far out at its foot and end 0..1, depth)], side twigs left and right by turns, longest a third of the way up"""
+    R = A.R; n = 6 if depth else 4; P = A.path(x, y, t, L, R.uniform(-wild, wild), n=n); q = 5.0
+    while len(P) > 2 and not (q < P[-1][0] < A.w - q and q < P[-1][1] < A.h - q): P.pop()          # ends inside the picture, never cut straight by it
+    n = len(P) - 1; u1 = u + (1 - u) * (.92 if depth else .8); out.append((P, wide, u, u1, depth))
+    if not depth: return
+    sg = R.choice((-1, 1)); m = max(2, int(fork))
+    for k in range(m):
+        f = .16 + .74 * (k + R.uniform(.1, .9)) / m; q = f * n; i = min(n - 1, int(q)); f1 = q - i; px, py = (P[i][j] + (P[i + 1][j] - P[i][j]) * f1 for j in (0, 1)); h = math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]); sg = -sg
+        _twigs(A, px, py, h + sg * R.uniform(.55, 1.05), L * R.uniform(.34, .50) * (1.25 - .75 * f), wide * .62, depth - 1, fork * .5, wild, out, u + (u1 - u) * f)
+
+
+def _leaves(A, W, L, wide, shape, inside, many=1.0, bare=.22, fruit=0.0, blooms=0.0, droop=0.0, tone=(.30, .74)):
+    """leaves along the twigs, standing clear of one another: a few dark ones behind, the wood, then the lit ones from the stem out. The nearer the stem the darker, so the depth
+    of the branch is in the picture. inside(x, y): where a leaf's tip may be"""
+    R = A.R; K = []
+    for P, w, u0, u1, depth in W:
+        S = [math.dist(a, b) for a, b in zip(P, P[1:])]; run = sum(S); m = max(1, int(run / (L * .66) * many + .5)); sg = R.choice((-1, 1))
+        for k in range(m + 1):
+            f = (k + R.uniform(.25, .75)) / m if k < m else 1.0; f = min(1.0, f); z = f * run; i = 0
+            while i < len(S) - 1 and z > S[i]: z -= S[i]; i += 1
+            q = z / max(1e-6, S[i]); x, y = (P[i][j] + (P[i + 1][j] - P[i][j]) * q for j in (0, 1)); h = math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]); sg = -sg
+            if f < bare and u0 < .1: continue                    # the foot of the bough is bare
+            K.append((u0 + (u1 - u0) * f, x, y, h + (0 if k == m else sg * R.uniform(.55, 1.15)), L * R.uniform(.78, 1.18) * (1 if depth or k == m else .92)))
+    def fits(x, y, t, l, b):
+        for _ in range(4):
+            if inside(x + l * math.cos(t + b / 2), y + l * math.sin(t + b / 2)): return l
+            l *= .82
+        return 0
+    G = [(k, A.gone()) for k in K]
+    for (u, x, y, t, l), no in G:
+        if not no and R.random() < .42: t += R.uniform(-.9, .9); l = fits(x, y, t, l * .95, 0); l and A.blade(x, y, t, l, l * wide, R.uniform(.06, .17), shape, rim=0, half=.03)
+    for P, w, u0, u1, depth in sorted(W, key=lambda q: q[4]): A.wooden(P, w, max(1.0, w * .5), .50 + .12 * u0)
+    for (u, x, y, t, l), no in sorted(G, key=lambda k: k[0][0] + .25 * R.random()):
+        if no: continue
+        b = droop * R.uniform(-1, 1); l = fits(x, y, t, l, b)
+        if l < 3.2: continue
+        if blooms and R.random() < blooms * (.35 + .5 * u): _bloom(A, x, y, max(2.4, l * R.uniform(.42, .60)), 5, R.uniform(.75, 1), tone=.80 + .2 * u); continue
+        A.blade(x, y, t, l, max(1.9, l * wide), tone[0] + (tone[1] - tone[0]) * u + R.uniform(-.15, .15), shape, bend=b, rim=.32, rib=.2, half=.16, slope=.26, alt=.6 * R.random() ** 2)
+        if fruit and R.random() < fruit: q = max(1.2, L * .17); A.dot(x, y, q + .5, _mix(A.pal['petal'], (0, 0, 0), .6)); A.dot(x, y, q, A.pal['petal']); A.dot(x - q * .3, y - q * .3, q * .4, _mix(A.pal['petal'], (255, 255, 255), .4))
+
+
+def _cluster(A, a, shape, wide, droop=0.0):
+    """boughs of unequal length from the hub, a third of them long: the outline gets its points and gaps from them"""
+    R, M = A.R, min(A.w, A.h); cx, cy, r0 = _hub(A); L = max(5.0, a['leaf'] * M); B = max(3, int(a['boughs'])); W = []; t0 = R.random() * TAU
+    for k in range(B): _twigs(A, cx, cy, t0 + TAU * (k + R.uniform(-.28, .28)) / B, (r0 - L * .55) * (1.0 if k % 3 == 0 else R.uniform(.62, .90)), max(1.5, M * .017), 1 if M < 56 else 2, 4.6, .5, W)
+    for k in range(B // 2): _twigs(A, cx, cy, t0 + 2.4 * k + .4, r0 * R.uniform(.30, .45), 1.2, 0, 0, .5, W)          # short ones over the hub
+    _leaves(A, W, L, wide, shape, lambda x, y: math.hypot(x - cx, y - cy) < r0, a['leaves'], .12, a['fruit'], droop=droop); return A.finish()
+
+
+def _sprig(A, a, shape, wide, droop=0.0):
+    """one bough across the picture, its foot in the corner, a little off the diagonal"""
+    R, w, h = A.R, A.w, A.h; M = min(w, h); L = max(5.0, a['leaf'] * M); t = math.atan2(-h, w); W = []; D = math.hypot(w, h); g = 2.6; b = R.uniform(-.16, .16); _twigs(A, 0, h, t + b, D * .84, max(2.2, M * .026), 1 if M < 56 else 2, max(3.0, a['twigs']), .22, W); P0 = W[0][0]
+    W = W[:1] + [q for q in W[1:] if all(2 < x < w - 2 and 2 < y < h - 2 for x, y in q[0])]
+    _leaves(A, W, L, wide, shape, lambda x, y: g < x < w - g and g < y < h - g, a['leaves'] * .80, .22, a['fruit'], a.get('blooms', 0), droop); _corner(A, P0); return A.finish()
+
+
+def _corner(A, P, col=None):
+    """the opaque foot in the corner"""
+    q = max(2.6, min(A.w, A.h) * .035); A.line([(-2, A.h + 2), P[1]], q, max(1.6, q * .6), col or A.wood(.5)); A.poly([(0, A.h), (q * 1.3, A.h), (0, A.h - q * 1.3)], col or A.wood(.42))
 
 
 def _whorl(A, a):
-    """flat boughs in two layers, each a stem with needled side twigs; a dark edge under every bough keeps them apart"""
+    """flat boughs in two layers, each a stem with needled side twigs, dark where they meet"""
     R, M = A.R, min(A.w, A.h); cx, cy, r0 = _hub(A); n = max(5, a['boughs'])
-    for lay, (size, tone, turn) in enumerate(((1.0, .36, 0), (.64, .56, .5))):
+    for lay, (size, tone, turn) in enumerate(((1.0, .0, 0), (.62, .10, .5))):
         for k in range(n):
-            t = TAU * (k + turn + R.uniform(-.18, .18)) / n; L = r0 * size * (1 if k % 3 == 0 else R.uniform(.78, .97)); _bough(A, cx, cy, t, L, tone + R.uniform(-.06, .06), R.uniform(-.25, .25), max(4, int(L / 5.5)), .33 if lay == 0 else .42)
-    A.dot(cx, cy, max(1.6, M * .02), A.wood(.25)); return A.finish(sharp=60, grain=.16)
+            t = TAU * (k + turn + R.uniform(-.18, .18)) / n; L = r0 * .95 * size * (1 if k % 3 == 0 else R.uniform(.74, .95)); _bough(A, cx, cy, t, L, R.uniform(-.25, .25), max(4, int(L / 4.6)), .36 if lay == 0 else .44, tone)
+    A.dot(cx, cy, max(1.6, M * .02), A.wood(.15)); return A.finish(sharp=95, grain=.30)
 
 
-def _bough(A, x, y, t, L, tone, bend, pairs, wide=.30):
-    """a stem with toothed side twigs, each a flat brush of needles: its dark shape first, then the lit ones from the foot to the tip, loose needles along their edges"""
-    R = A.R; pairs = min(pairs, 12); P = A.path(x, y, t, L * .93, bend, n=pairs); W = max(2.8, L / pairs * .82); K = []
-    for k in range(1, pairs + 1):
-        u = k / float(pairs); q = max(4.0, L * wide * (math.sin(math.pi * (.20 + .74 * u)) ** .8))
-        for sg in (-1, 1): K.append((P[k - 1], t + bend * u + sg * R.uniform(.70, 1.08) * (1 - .30 * u), q * R.uniform(.62, 1.22), tone + .18 * u + R.uniform(-.09, .09), sg))
-    e = P[-2]; K.append((e, t + bend, max(4, L * .07 + math.dist(e, P[-1])), tone + .24, 1))
-    lost = [A.gone() for _ in K]
-    for ((px, py), f, q, _, sg), no in zip(K, lost):
-        if not no: A.blade(px, py, f, q + 1.0, W + 1.5, .09, 'toothed', rim=0, half=0, slope=0)
-    for ((px, py), f, q, v, sg), no in zip(K, lost):
-        if no: A.wooden([(px, py), (px + math.cos(f) * q * .8, py + math.sin(f) * q * .8)], 1.2, 1.0, .5); continue
-        A.blade(px, py, f, q, W, v, 'toothed', bend=-sg * .15, rim=0, half=.13, slope=.42, alt=.3 * R.random())
-        for j in range(int(q / 3)): u = (j + R.random()) / (q / 3); s = R.choice((-1, 1)); z = W * R.uniform(.7, 1.15); bx, by = px + math.cos(f) * q * u, py + math.sin(f) * q * u; A.line([(bx, by), (bx + math.cos(f + s * .7) * z, by + math.sin(f + s * .7) * z)], 1.1, 1.0, A.leaf(v + R.uniform(.02, .26)))
-    A.wooden(P[:-1], max(1.3, L * .028), 1.0, .40)
+def _bough(A, x, y, t, L, bend, pairs, wide=.30, lift=0.0, inside=None):
+    """a stem hidden under side twigs, each a brush of single needles: near black at the stem, pale at the twigs' ends. The needles' ends are the outline"""
+    R = A.R; g = _tones(A.pal, 'needle', deep=.6); P = A.path(x, y, t, L * .95, bend, n=pairs); K = []; ok = inside or (lambda x, y: True)
+    for k in range(pairs + 1):
+        u = k / float(pairs); q = L * wide * (math.sin(math.pi * (.22 + .70 * u)) ** .8) * (1.2 if k % 4 == 1 else 1)
+        for sg in (-1, 1): K.append((P[k], t + bend * u + sg * R.uniform(.62, 1.0) * (1 - .35 * u), max(4.0, q * R.uniform(.60, 1.15)), u))
+    K.append((P[-1], t + bend, max(4.0, L * .07), 1.0)); N = max(3.2, L * .045)
+    for (px, py), f, q, u in K:                                                            # the shade under it
+        if not A.gone() and ok(px + math.cos(f) * q * .8, py + math.sin(f) * q * .8): A.blade(px, py, f, q * .82, N * 1.15, .07, 'lance', rim=0, half=0, slope=0)
+    A.line(P, max(1.5, L * .026), 1.0, A.wood(.16))
+    for (px, py), f, q, u in K:
+        while q > 3 and not ok(px + math.cos(f) * q, py + math.sin(f) * q): q *= .85
+        if A.gone(): A.wooden([(px, py), (px + math.cos(f) * q * .8, py + math.sin(f) * q * .8)], 1.2, 1.0, .5); continue
+        z = R.uniform(-.08, .08); m = max(3, int(q / 1.15)); A.line([(px, py), (px + math.cos(f) * q * .7, py + math.sin(f) * q * .7)], 1.1, 1.0, A.wood(.22))
+        for j in range(m):                                                                 # needles left and right by turns, the last ones straight on
+            v = (j + R.random() * .6) / m; bx, by = px + math.cos(f) * q * v, py + math.sin(f) * q * v; s = (1 if j % 2 else -1) * R.uniform(.45, .95) * (1 - .6 * v); n = N * R.uniform(.65, 1.15); e = bx + math.cos(f + s) * n, by + math.sin(f + s) * n
+            if ok(*e): A.line([(bx, by), e], 1.25, 1.0, _mix(g(.21 + lift + .42 * v + .28 * u + z + R.uniform(-.13, .13)), A.pal['needle_alt'], .35 * R.random() ** 2))
+
+
+def _needles(A, a):
+    w, h = A.w, A.h; g = 1.2; t = math.atan2(-h, w); D = math.hypot(w, h); b = A.R.uniform(-.16, .16); _bough(A, 0, h, t - b / 2, D * .93, b, max(6, int(a['twigs'] * min(1, D / 100))), .40, .0, lambda x, y: g < x < w - g and g < y < h - g); _corner(A, A.path(0, h, t - b / 2, D * .2, n=2), A.wood(.25)); return A.finish(sharp=95, grain=.30)
 
 
 def _pine(A, a):
@@ -347,7 +418,7 @@ def _pine(A, a):
             s = math.hypot(x - cx, y - cy) / r0; k = min(1, max(.35, (1.02 - s) * r0 / q + .1))
             for j in range(22):
                 if A.gone(): continue
-                f = (j / 21.0 - .5) * 4.4; z = q * (1 - .13 * abs(f)) * R.uniform(.8, 1.12) * (k if abs(f) < 1.4 else 1); c = A.leaf((.16 if lay == 0 else .66 - .22 * s) + R.uniform(-.16, .16)); A.line([(x, y), (x + z * math.cos(t + f), y + z * math.sin(t + f))], 1.4 if lay == 0 else 1.1, 1.0, _mix(c, A.pal['leaf_alt'], .3 * R.random()))
+                f = (j / 21.0 - .5) * 4.4; z = q * (1 - .13 * abs(f)) * R.uniform(.8, 1.12) * (k if abs(f) < 1.4 else 1); c = _tones(A.pal, 'needle', deep=.6)((.16 if lay == 0 else .66 - .22 * s) + R.uniform(-.16, .16)); A.line([(x, y), (x + z * math.cos(t + f), y + z * math.sin(t + f))], 1.4 if lay == 0 else 1.1, 1.0, _mix(c, A.pal['needle_alt'], .3 * R.random()))
     return A.finish(soft=.35, sharp=125)
 
 
@@ -469,29 +540,28 @@ def _root(A, x=None, w=None, col=None):
 
 
 def _spray(A, a):
-    R, w, h = A.R, A.w, A.h; L = max(8.0, a['leaf'] * h * .85); n = max(5, int(a['leaves'] * min(1, a['leaf'] * h * .85 / L))); b = R.uniform(-.3, .3); P = A.path(w / 2.0, h, UP - b / 2, h * .80, b, n=n); W = w * .47
-    J = [(k, k / float(n), (1 if k % 2 else -1) * R.uniform(.75, 1.30) * (1 - .35 * k / float(n))) for k in range(1, n + 1)]
-    for lay in (0, 1):
-        if lay: A.wooden(P, max(1.9, w * .04), 1.1, .5)
-        for k, u, f in J:
-            if A.gone(): continue
-            q = UP + (f if lay else -f * R.uniform(.7, 1.1)); l = L * (1.05 - .30 * u) * R.uniform(.80, 1.15) * (1 if lay else .85); l = min(l, (W - abs(P[k][0] - w / 2.0)) / max(.2, abs(math.cos(q)))); A.blade(P[k][0], P[k][1], q, l, l * .46, (.44 + .22 * u + R.uniform(-.14, .14) if lay else R.uniform(.05, .20)), 'oval', bend=R.uniform(-.2, .6) * (1 if f > 0 else -1), rib=.22 if lay else None, rim=.7 * lay, half=.16 if lay else .03, alt=.45 * R.random() ** 2 * lay)
-    if not A.gone(): A.blade(P[-1][0], P[-1][1] + 1, UP + b / 2, min(L * .8, P[-1][1] - 1), L * .36, .70, 'oval', rib=.2, half=.15)
-    _root(A); return A.finish()
+    R, w, h = A.R, A.w, A.h; L = max(5.0, a['leaf'] * h * .85); W = []; _twigs(A, w / 2.0, h, UP + R.uniform(-.06, .06), h * .90, max(1.8, w * .035), 1, a['leaves'] * .7, .25, W); W = [q for q in W if all(0 < x < w and y > 0 for x, y in q[0][:-1])]
+    _leaves(A, W, L, .50, 'oval', lambda x, y: 1.5 < x < w - 1.5 and y > 1.5, 1.0); _root(A); return A.finish()
 
 
-def _bough1(A, a): _bough(A, A.w / 2.0, A.h * .99, UP, A.h * .86, .42, A.R.uniform(-.12, .12), max(5, int(A.h / 9)), .47 * A.w / A.h * 1.2); _root(A); return A.finish()
+def _bough1(A, a): w = A.w; _bough(A, w / 2.0, A.h * .99, UP, A.h * .95, A.R.uniform(-.10, .10), max(6, int(A.h / 7)), .50 * w / A.h * 1.35, 0, lambda x, y: 1 < x < w - 1 and y > 1); _root(A, col=A.wood(.3)); return A.finish(sharp=95, grain=.30)
 
 
 def _feather(A, a, shape, lean, fat, top, base, droop):
-    """a midrib with leaflets in pairs. top, base: how long the leaflets are at the tip and at the foot against the longest"""
-    R, w, h = A.R, A.w, A.h; n = min(a['pairs'], max(5, int(h / 4.6))); b = R.uniform(-.10, .10); P = A.path(w / 2.0, h, UP - b / 2, h * .955, b, n=n + 2); step = h * .955 / (n + 2)
-    for k in range(1, n + 2):
-        u = k / float(n + 1); s = (base + (1 - base) * _step(0, .32, u)) * (1 - (1 - top) * _step(.35, 1.0, u)); x, y = P[k]
-        for sg in (-1, 1):
-            if A.traits['bare'] and R.random() < A.traits['bare'] * .5: continue
-            q = lean[0] + (lean[1] - lean[0]) * u + R.uniform(-.06, .06); L = w * .475 * s / math.sin(q) * R.uniform(.92, 1.03); L = min(L, y / max(.15, math.cos(q)) - 1); A.blade(x, y, UP + sg * q, L, max(2.3, step * fat), .42 + .16 * u + (.05 if sg < 0 else -.05) + R.uniform(-.06, .06), shape, bend=-sg * droop, rim=.45, half=.10, slope=.35, alt=.25 * R.random())
-    A.line(P[:-1], max(1.8, w * .035) + .8, 1.0, A.leaf(.12)); A.line(P[:-1], max(1.5, w * .03), .9, _mix(A.leaf(.72), A.pal['straw'], .4)); _root(A, col=_mix(A.leaf(.4), A.pal['twig'], .6)); return A.finish(sharp=25, grain=.08)
+    """a midrib with thin leaflets in pairs, a texel or two wide and clear between: a shadow line under each, dark at the rib, light at the ends. top, base: how long the leaflets are
+    at the tip and at the foot against the longest"""
+    R, w, h = A.R, A.w, A.h; n = min(a['pairs'], max(5, int(h / 3.1))); b = R.uniform(-.10, .10); P = A.path(w / 2.0, h, UP - b / 2, h * .955, b, n=n + 2); step = h * .955 / (n + 2); W = max(1.35, step * fat); D = _mix(A.leaf(.05), (0, 0, 0), .1)
+    one = R.random()
+    for lay in (0, 1):                                                                    # the same leaflets twice: their shade, then themselves
+        R.seed(one)
+        for k in range(1, n + 2):
+            u = k / float(n + 1); s = (base + (1 - base) * _step(0, .32, u)) * (1 - (1 - top) * _step(.35, 1.0, u)); x, y = P[k]; hub = _step(0, .30, u)
+            for sg in (-1, 1):
+                if A.traits['bare'] and R.random() < A.traits['bare'] * .5: continue
+                q = lean[0] + (lean[1] - lean[0]) * u + R.uniform(-.05, .05); L = w * .475 * s / math.sin(q) * R.uniform(.90, 1.04); L = min(L, y / max(.15, math.cos(q)) - 1); v = .34 + .16 * hub + .18 * u + (.06 if sg < 0 else -.05) + R.uniform(-.07, .07); alt = .3 * R.random()
+                if lay == 0: E = A.path(x, y + W * .5, UP + sg * q, L * .55, -sg * droop * .5, n=3); A.line(E, W * .9, 1.0, D)
+                else: A.blade(x, y, UP + sg * q, L, W, v, shape, bend=-sg * droop, rim=0, half=.03, slope=.50, alt=alt)
+    A.line(P[:-1], max(1.7, w * .03) + .6, 1.0, A.leaf(.10)); A.line(P[:-1], max(1.2, w * .02), .9, _mix(A.leaf(.62), A.pal['straw'], .3)); _root(A, col=_mix(A.leaf(.25), A.pal['twig'], .6)); return A.finish(sharp=25, grain=.10, soft=.5)
 
 
 def _leaf(A, a):
@@ -510,7 +580,7 @@ def _reeds(A, a):
     R, w, h = A.R, A.w, A.h; g = _tones(A.pal, 'leaf'); n = a['blades'] + a['heads']; W = max(2.6, w * .06); H = set(int((j + .5) * n / max(1, a['heads'])) for j in range(a['heads'])); seed = _ramp([_mix(A.pal['seed'], (0, 0, 0), .7), A.pal['seed'], _mix(A.pal['seed'], A.pal['straw'], .6)])
     for k in sorted(range(n), key=lambda k: k in H):
         f = (k + R.uniform(.2, .8)) / n - .5; x = w / 2.0 + f * w * .50; t = UP + f * .32
-        if k in H: L = h * R.uniform(.80, .93); P = A.path(x, h + 1, t, L, f * .15, n=8); A.line(P, 1.9, 1.5, g(.15)); A.line(P, 1.3, 1.1, g(.72)); q = max(2.0, w * .042); (x1, y1), (x0, y0) = P[-2], P[-4]; A.line([(x0, y0), (x1, y1)], q * 2 + 1, q * 2 + 1, seed(.05)); A.dot(x0, y0, q + .4, seed(.05)); A.dot(x1, y1, q + .4, seed(.05)); A.line([(x0, y0), (x1, y1)], q * 2, q * 2, seed(.45)); A.dot(x0, y0, q, seed(.4)); A.dot(x1, y1, q, seed(.5)); A.line([(x0 - q * .4, y0), (x1 - q * .4, y1)], q * .7, q * .7, seed(.85))
+        if k in H: L = h * R.uniform(.80, .93); P = A.path(x, h + 1, t, L, f * .15, n=8); A.line(P, 1.9, 1.5, g(.15)); A.line(P, 1.3, 1.1, g(.72)); q = max(1.6, w * .032); (x1, y1), (x0, y0) = P[-2], P[-4]; A.line([(x0, y0), (x1, y1)], q * 2 + 1, q * 2 + 1, seed(.05)); A.dot(x0, y0, q + .4, seed(.05)); A.dot(x1, y1, q + .4, seed(.05)); A.line([(x0, y0), (x1, y1)], q * 2, q * 2, seed(.38)); A.dot(x0, y0, q, seed(.34)); A.dot(x1, y1, q, seed(.42)); A.line([(x0 - q * .4, y0), (x1 - q * .4, y1)], q * .6, q * .6, seed(.68))
         else: L = h * R.uniform(.62, .97); t, b = A.kept(x, h, t + R.uniform(-.06, .06), L, f * R.uniform(0, .9)); A.blade(x, h + 1, t, L, W, .60 + R.uniform(-.16, .16), 'blade', bend=b, rim=.4, slope=.8, half=.18, alt=.4 * R.random())
     _root(A, w=max(3, w * .08), col=g(.3)); return A.finish(sharp=0, grain=.06)
 
@@ -540,30 +610,44 @@ def _vine(A, a):
 
 
 # ------------------------------------------------------------------ the opaque ones: f(w, h, R, palette, args, traits) -> RGB
-def _dress(w, h, R, pal, tone, ramp, moss=0.0, snow=0.0, H=None, over=(), grain=.60):
-    """the common last coat: colour by tone, moss and snow where it is high or damp, in patches"""
-    over = list(over); n = _noise(R, w, h, max(2, w / 20), max(2, h / 20), 4, gain=.7) if moss or snow else None; H = H or tone; g = _noise(R, w, h, w / 1.4, h / 1.4, 1); tone = [t + grain * (k - .5) for t, k in zip(tone, g)]
-    m = pal['moss']; warm = _noise(R, w, h, 3, max(2, 3 * h // w), 2); im_over = [([.30 * _step(.45, .8, q) for q in warm], pal['soil'])]
-    if moss: im_over.append(([.88 * _step(1 - moss * .9, 1.14 - moss * .9, q + .30 * (k - .5) + .12) for q, k in zip(n, H)], None))
-    out = _image(w, h, tone, ramp, im_over[:1] + over)
+def _tinted(c, t, k):
+    """c drawn toward the tint's hue, its own lightness kept"""
+    y, z = c[0] * .3 + c[1] * .59 + c[2] * .11, max(1.0, t[0] * .3 + t[1] * .59 + t[2] * .11); return tuple(int(min(255, a + (b * y / z - a) * k) + .5) for a, b in zip(c, t))
+
+
+def _dress(w, h, R, pal, tone, ramp, moss=0.0, snow=0.0, H=None, over=(), grain=.60, fleck=(1.0, 1.0), flecks=.5, drift=.5):
+    """the common last coat: colour by tone; a slow drift between the warm and the cool tint, with stray texels of either; light flecks on what stands out; moss and snow where it is
+    high or damp, in patches. fleck: their size in texels; flecks, drift: how strong. Grain comes last: alone it only makes noise"""
+    n = _noise(R, w, h, max(2, w / 20), max(2, h / 20), 4, gain=.7) if moss or snow else None; H = H or tone; g = _noise(R, w, h, w / 1.4, h / 1.4, 1); T = [t + grain * (k - .5) for t, k in zip(tone, g)]; m = pal['moss']
+    out = _image(w, h, T, ramp, list(over)); a, b = _level(_noise(R, w, h, 3, max(2, 3 * h // w), 3, gain=.7)), _level(_noise(R, w, h, 2, max(2, 2 * h // w), 3, gain=.7)); s1 = _noise(R, w, h, w / fleck[0], h / fleck[1], 1); s2 = _noise(R, w, h, w / 1.2, h / 1.6, 1); pale = _mix(ramp(1.0), (250, 246, 232), .50); W, C = pal['warm'], pal['cool']; px = []
+    for i, p in enumerate(out.getdata()):
+        k = drift * (_step(.45, 1.0, a[i]) - _step(.45, 1.0, b[i])); k = drift if s2[i] > .80 else -drift if s2[i] < .20 else k
+        if k: p = _tinted(p, W if k > 0 else C, abs(k))
+        f = flecks * _step(.66, .82, s1[i]) * _step(.34, .66, H[i])
+        px.append(_mix(p, pale, f) if f > 0 else p)
     if moss:                                                                              # moss keeps the light and dark of what it lies on
-        mr = _ramp([_mix(m, (0, 0, 0), .75), _mix(m, (0, 0, 0), .42), _mix(m, (0, 0, 0), .08), _mix(m, (210, 205, 150), .3)]); px = [p if k <= 0 else _mix(p, mr(.15 + .75 * t), k) for p, k, t in zip(out.getdata(), im_over[1][0], tone)]; out.putdata(px)
-    if snow: px = [_mix(p, tuple(min(255, int(x * (.72 + .32 * t))) for x in pal['snow']), _step(.46, .56, q * .75 + .32 * (k - .5) + snow * .20)) for p, q, k, t in zip(out.getdata(), n, H, tone)]; out.putdata(px)
-    return out
+        mr = _ramp([_mix(m, (0, 0, 0), .75), _mix(m, (0, 0, 0), .42), _mix(m, (0, 0, 0), .08), _mix(m, (210, 205, 150), .3)]); K = [.88 * _step(1 - moss * .9, 1.14 - moss * .9, q + .30 * (k - .5) + .12) for q, k in zip(n, H)]; px = [p if k <= 0 else _mix(p, mr(.15 + .75 * t), k) for p, k, t in zip(px, K, T)]
+    if snow: px = [_mix(p, tuple(min(255, int(x * (.72 + .32 * t))) for x in pal['snow']), _step(.46, .56, q * .75 + .32 * (k - .5) + snow * .20)) for p, q, k, t in zip(px, n, H, T)]
+    out.putdata(px); return out
+
+
+def _split(R, w, h, n, tall, warp, wide, gone=.5):
+    """cracks between long plates, broken off here and there: (how deep 0..1, the plates' own numbers)"""
+    C = _cells(R, w, h, n, max(3, int(round(n * h / (w * float(tall))))), warp); z = _noise(R, w, h, n, max(2, n * h // w), 2); return [_step(wide, wide * .2, g) * _step(gone - .12, gone + .06, 1 - q) for (g, _, _, _), q in zip(C, z)], [c[1] for c in C]
 
 
 def _bark(w, h, R, pal, a, tr):
-    n = max(2, min(a['ridges'], w // 7)); m = max(2, int(round(n * h / (w * 3.2)))); p, q = _noise(R, w, h, n, m * 2, 2), _noise(R, w, h, n, m * 2, 2); f = _noise(R, w, h, w / 2.2, h / 11.0, 2); c = _noise(R, w, h, n * 2, m * 9, 2); H = []
-    for y in range(h):
-        for x in range(w):
-            i = y * w + x; u = (x + .5) / w * n; t1 = abs(2 * ((u + 1.5 * (p[i] - .5)) % 1) - 1); t2 = abs(2 * ((u + .5 + 1.9 * (q[i] - .5)) % 1) - 1); g = _step(.02, .50, min(t1, .28 + t2)); H.append(.72 * g + .30 * f[i] * (.35 + .65 * g) - .30 * _step(.66, .80, c[i]) * g)
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, .35), .04, .92), _tones(pal, 'bark'), a['moss'], tr['snow'], H)
+    """long plates in two sizes with broken furrows between them, each its own height, stringy along the trunk"""
+    n = max(3, min(a['ridges'], w // 7)); c1, K1 = _split(R, w, h, n, 3.6, .9, .34, .62); c2, K2 = _split(R, w, h, n * 2, 3.0, .8, .30, .48); f = _noise(R, w, h, w / 1.7, h / 6.0, 2, gain=.8); g = _noise(R, w, h, w / 1.2, h / 2.6, 1); Q = [R.uniform(-.5, .5) for _ in range(4096)]
+    H = [.62 + .26 * Q[K1[i] % 4096] + .20 * Q[(K2[i] + 900) % 4096] + .46 * (f[i] - .5) + .30 * (g[i] - .5) - .66 * c1[i] - .36 * c2[i] for i in range(w * h)]
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .40), .02, .90), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.30, fleck=(1.0, 2.2))
 
 
 def _bark_plates(w, h, R, pal, a, tr):
-    n = max(2, min(a['plates'], w // 9)); C = _cells(R, w, h, n, max(3, int(round(n * h / (w * 1.7)))), .55); f = _noise(R, w, h, w / 3.0, h / 5.0, 2); lay = _noise(R, w, h, w / 8.0, h / 5.0, 2); K = [R.uniform(-.13, .13) for _ in range(4096)]; H = []
-    for i, (g, k, dx, dy) in enumerate(C): e = _step(.03, .24, g); H.append(.62 * e + e * (K[k] + .16 * (round(lay[i] * 5) / 5 - .5) * 2) + .30 * (f[i] - .5) + .10 * e * -dy)
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, .40), .04, .92), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.70)
+    """scales that lie over one another, flaking: a dark crack below and beside each, ledges of older layers on it"""
+    n = max(3, min(a['plates'], w // 8)); C = _cells(R, w, h, n, max(3, int(round(n * h / (w * 2.0)))), .65); c2, K2 = _split(R, w, h, n * 2, 1.7, .8, .26, .50); f = _noise(R, w, h, w / 1.8, h / 3.6, 2, gain=.8); lay = _noise(R, w, h, w / 7.0, h / 6.0, 3); Q = [R.uniform(-.5, .5) for _ in range(4096)]; H = []
+    for i, (g, k, dx, dy) in enumerate(C): e = _step(.02, .20, g); H.append((.62 + .24 * Q[k % 4096] + .16 * Q[(K2[i] + 700) % 4096] + .26 * (round(lay[i] * 6) / 6 - .5) - .16 * dy) * (.18 + .82 * e) + .44 * (f[i] - .5) - .30 * c2[i])
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .45), .02, .92), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.32, fleck=(1.4, 1.4))
 
 
 def _bark_smooth(w, h, R, pal, a, tr):
@@ -575,14 +659,14 @@ def _bark_smooth(w, h, R, pal, a, tr):
             for oy in (-h, 0, h): d.ellipse(((x + ox - l / 2) * S, (y + oy - t / 2) * S, (x + ox + l / 2) * S, (y + oy + t / 2) * S), fill=230 if k % 6 else 255)
     M = [v / 255.0 for v in im.resize((w, h), Image.BOX).tobytes()]; tone = [.74 + .34 * (b - .5) + .26 * (g - .5) - .62 * m for b, g, m in zip(big, f, M)]
     tone = [t + .16 * max(0, M[i - w] - M[i]) for i, t in enumerate(tone)]                 # a lit lip under each mark
-    return _dress(w, h, R, pal, tone, _tones(pal, 'bark'), a['moss'], tr['snow'], tone, grain=.50)
+    return _dress(w, h, R, pal, tone, _tones(pal, 'bark'), a['moss'], tr['snow'], tone, grain=.42, fleck=(1.2, 1.2), flecks=.40, drift=.28)
 
 
 def _bark_fibre(w, h, R, pal, a, tr):
-    n = max(3, min(a['strands'], w // 5)); p = _noise(R, w, h, max(2, n // 2), 3, 2); f, g = _noise(R, w, h, w / 2.2, 5, 3, gain=.7), _noise(R, w, h, n, 2, 2); cut = _noise(R, w, h, n * 2, h / 9.0, 2); H = []
-    for y in range(h):
-        for x in range(w): i = y * w + x; u = (x + .5) / w * n + 1.3 * (p[i] - .5); t = u % 1; H.append(.50 * _step(0, .30, t) * (1 - .55 * t) + .50 * f[i] + .30 * (g[i] - .5) - .22 * _step(.68, .78, cut[i]))
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, .15), .02, .94), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.80)
+    """long strips, some lifted, with splits that run along and end"""
+    n = max(3, min(a['strands'], w // 5)); c1, K1 = _split(R, w, h, n, 8.0, .8, .30, .66); p = _noise(R, w, h, n, 3, 2); f = _noise(R, w, h, w / 1.3, h / 14.0, 3, gain=.85); g = _noise(R, w, h, w / 1.1, h / 5.0, 1); Q = [R.uniform(-.5, .5) for _ in range(4096)]
+    H = [.55 + .34 * Q[K1[i] % 4096] + .20 * (p[i] - .5) + .62 * (f[i] - .5) + .34 * (g[i] - .5) - .58 * c1[i] for i in range(w * h)]
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .20), .02, .92), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.26, fleck=(1.0, 4.0))
 
 
 def _palm_trunk(w, h, R, pal, a, tr):
@@ -590,16 +674,22 @@ def _palm_trunk(w, h, R, pal, a, tr):
     for y in range(h):
         for x in range(w):
             i = y * w + x; u = (x + .5) / w * m; v = (y + .5) / h * n + .5 * (p[i] - .5) + (.12 + .30 * e[0][int(u) % m]) * abs(2 * (u % 1) - 1); k = math.floor(v) % n; t = v % 1; j = int(u + (.5 if k % 2 else 0)) % m; H.append(.85 * (1 - t) ** .7 * _step(0, .14, t) + .22 * (e[k][j] - .5) + .55 * (f[i] - .5) - .2 * _step(.12, 0, min((u + (.5 if k % 2 else 0)) % 1, 1 - (u + (.5 if k % 2 else 0)) % 1)))
-    return _dress(w, h, R, pal, _level(H, .05, .90), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.82)
+    return _dress(w, h, R, pal, _level(H, .03, .88), _tones(pal, 'bark'), a['moss'], tr['snow'], H, grain=.45, fleck=(1.4, 1.0))
 
 
 def _plank(w, h, R, pal, a, tr):
-    n = max(1, min(a['boards'], w // 8)); f, g = _noise(R, w, h, w / 2.0, 4, 3, gain=.75), _noise(R, w, h, max(2, n * 2), 3, 2); K = [(R.uniform(-.10, .10), R.random(), R.uniform(.35, .65)) for _ in range(n)]; H = []
+    """boards side by side: dark joints, each its own tone and grain, a nail or a knot here and there, a split that runs in from nowhere"""
+    n = max(1, min(int(a['boards']), w // 6)); f, g = _noise(R, w, h, w / 1.3, h / 22.0, 3, gain=.85), _noise(R, w, h, n * 3, 4, 2); z = _noise(R, w, h, w / 1.1, h / 9.0, 1); K = [(R.uniform(-.17, .17), R.random(), R.uniform(.3, .7), R.random() < .5, R.randrange(h)) for _ in range(n)]; bw = w / float(n); H = []
     for y in range(h):
         for x in range(w):
-            i = y * w + x; u = (x + .5) / w * n; k = int(u) % n; t = u % 1; b, kv, ku = K[k]; dv = ((y + .5) / h - kv + .5) % 1 - .5; r = math.hypot((t - ku) * w / n, dv * h * .42) / max(3.0, w / n * .15); edge = _step(0, 1.6, min(t, 1 - t) * w / n)
-            wave = math.sin(TAU * (t * 3.2 + .9 * (g[i] - .5) * 2 + (1.1 / (1 + r * r)) * (1 if t > ku else -1))); H.append((.50 + b + .55 * (f[i] - .5) + .11 * wave) * (.25 + .75 * edge) + .10 * (1 - t) * edge - (.42 * _step(1.1, .5, r) + .15 * _step(.35, 0, abs(r - 1.35))))
-    return _dress(w, h, R, pal, _level(H, .08, .92), _ramp([_mix(pal['wood_dark'], (0, 0, 0), .55), pal['wood_dark'], pal['wood'], _mix(pal['wood'], (235, 225, 200), .32)]), 0, tr['snow'], H, grain=.25)
+            u = (x + .5) / bw; k = int(u) % n; t = u % 1; b, kv, ku, knot, dy = K[k]; i = (y + dy) % h * w + x; dv = ((y + .5) / h - kv + .5) % 1 - .5; r = math.hypot((t - ku) * bw, dv * h * .40) / max(2.0, bw * .16) if knot else 9; e = min(t, 1 - t) * bw
+            wave = math.sin(TAU * (t * max(1.5, bw / 6) + 1.6 * (g[i] - .5) + (1.0 / (1 + r * r)) * (1 if t > ku else -1))); H.append((.54 + b + .60 * (f[i] - .5) + .26 * (z[i] - .5) + .10 * wave + .10 * _step(3.0, 1.0, e)) * (.10 + .90 * _step(.2, 1.3, e)) - .40 * _step(1.0, .5, r) - .14 * _step(.35, 0, abs(r - 1.35)) - .34 * _step(.70, .78, g[i]) * _step(.5, .62, f[i]))
+    return _dress(w, h, R, pal, _level(H, .04, .90), _ramp([_mix(pal['wood_dark'], (0, 0, 0), .6), pal['wood_dark'], pal['wood'], _mix(pal['wood'], (235, 225, 200), .36)]), 0, tr['snow'], H, grain=.22, fleck=(1.0, 5.0), flecks=.42, drift=.5)
+
+
+def _hollow(w, h, R, pal, a, tr):
+    f, g = _noise(R, w, h, w / 1.4, h / 7.0, 3, (True, False), .8), _noise(R, w, h, 5, 3, 2, (True, False)); T = [(.66 + .70 * (f[i] - .5) + .34 * (g[i] - .5)) * _step(1.02, .0, i // w / float(h) + .16 * (g[i] - .5)) for i in range(w * h)]
+    return _dress(w, h, R, pal, T, _ramp([_mix(pal['wood_dark'], (0, 0, 0), .84), _mix(pal['wood_dark'], (0, 0, 0), .35), _mix(pal['wood_dark'], pal['wood'], .6), _mix(pal['wood'], (235, 225, 200), .15)]), 0, 0, T, grain=.18, fleck=(1.0, 3.0), flecks=.25, drift=.4)
 
 
 def _stem(w, h, R, pal, a, tr):
@@ -625,24 +715,39 @@ def _rings(w, h, R, pal, a, tr):
 
 
 def _cap(w, h, R, pal, a, tr):
+    """a dark middle, a lighter ring, a stained and torn rim; skin cracked and mottled to the texel; spots raised on it"""
     from PIL import Image
     from lowpoly import fx_textures
-    G = _polar(w, h); f, g = _noise(R, w, h, w / 2.0, h / 2.0, 1, (False, False)), _noise(R, w, h, 4, 4, 2, (False, False)); n = max(6, min(a['streaks'], int(min(w, h) * .55))); W = fx_textures._wob(R, (1, 2, 3), .05); K = [R.uniform(.3, 1) for _ in range(n)]
-    tone = [.62 - .34 * _step(.40, .05, r) - .46 * _step(.62, 1.0, r * (1 + W(t))) + .14 * _step(.25, .6, r) + .26 * (g[i] - .5) + .34 * (f[i] - .5) - .26 * _step(.45, .95, r) * K[int((t / TAU % 1) * n) % n] * (abs(2 * ((t / TAU * n) % 1) - 1)) for i, (x, y, r, t) in enumerate(G)]
-    im = _image(w, h, tone, _ramp([_mix(pal['cap'], (0, 0, 0), .72), _mix(pal['cap'], (0, 0, 0), .38), pal['cap'], _mix(pal['cap'], pal['cap_light'], .75)]))
+    G = _polar(w, h); f, g, z = _noise(R, w, h, w / 1.5, h / 1.5, 1, (False, False)), _noise(R, w, h, 5, 5, 3, (False, False)), _noise(R, w, h, w / 1.1, h / 1.1, 1, (False, False)); n = max(6, min(a['streaks'], int(min(w, h) * .55))); W, E = fx_textures._wob(R, (1, 2, 3), .05), fx_textures._wob(R, (2, 5, 9, 14), .035); K = [R.uniform(.3, 1) for _ in range(n)]; c = _level(_carved(R, w, h, max(3, w // 11), max(3, h // 11), 3, .7))
+    tone = [.66 - .30 * _step(.34, .05, r) - .44 * _step(.60, .93, r * (1 + W(t))) + .46 * (g[i] - .5) + .52 * (f[i] - .5) - .30 * _step(.22, .0, c[i]) - .22 * _step(.45, .95, r) * K[int((t / TAU % 1) * n) % n] * (abs(2 * ((t / TAU * n) % 1) - 1)) for i, (x, y, r, t) in enumerate(G)]
+    im = _image(w, h, tone, _ramp([_mix(pal['cap'], (0, 0, 0), .74), _mix(pal['cap'], (0, 0, 0), .38), pal['cap'], _mix(pal['cap'], pal['cap_light'], .75)])); px = [_mix(_tinted(p, pal['warm'], .55 * _step(.45, .75, g[i])), pal['cap_light'], .75 * _step(.80, .90, z[i]) * _step(.95, .6, G[i][2])) for i, p in enumerate(im.getdata())]; im.putdata(px); im = im.convert('RGBA')
     if a['spots']:
         A = _Art(w, h, R, pal, {'snow': 0, 'bare': 0}); M = min(w, h); wart = _ramp([_mix(pal['cap'], (0, 0, 0), .7), _mix(pal['cap_light'], pal['cap'], .45), pal['cap_light'], _mix(pal['cap_light'], (255, 255, 245), .3)])
-        for k in range(a['spots']):
-            s = math.sqrt((k + .4) / a['spots']) * .82; t = 2.39996 * k + R.uniform(-.3, .3); q = max(1.4, M * .060 * (1.12 - .62 * s) * R.uniform(.7, 1.25)); x, y = w / 2.0 + s * w / 2 * math.cos(t), h / 2.0 + s * h / 2 * math.sin(t); _stone_shape(A, x, y, q, .66 - .14 * s, wart)
+        for k in range(int(a['spots'])):
+            s = math.sqrt((k + .4) / a['spots']) * .82; t = 2.39996 * k + R.uniform(-.5, .5); q = max(1.1, M * .062 * (1.12 - .62 * s) * R.uniform(.45, 1.35)); x, y = w / 2.0 + s * w / 2 * math.cos(t), h / 2.0 + s * h / 2 * math.sin(t); _stone_shape(A, x, y, q, .60 - .14 * s, wart)
         top = A.im.resize((w, h), Image.BOX); im.paste(top, (0, 0), top)
-    return im
+    im.putalpha(Image.frombytes('L', (w, h), bytes(int(255 * _step(.920, .870, r + 1.25 * E(t) + .05 * (f[i] - .5))) for i, (x, y, r, t) in enumerate(G)))); return matte(im)
+
+
+def _roots(A, a):
+    """ridges that wander out from the trunk and thin away; moss and earth hold them together near it, nothing further out"""
+    from PIL import Image
+    w, h, R = A.w, A.h, A.R; pal = A.pal; n = max(4, int(a['ridges'])); G = _polar(w, h); p, q = _noise(R, w, h, 4, 4, 3, (False, False)), _noise(R, w, h, 9, 9, 3, (False, False), .7); f, z = _noise(R, w, h, w / 1.8, h / 1.8, 2, (False, False), .8), _noise(R, w, h, w / 1.2, h / 1.2, 1, (False, False)); L = [R.uniform(.58, .76) * (1.0 if k % 2 else .86) for k in range(n)]; O = [R.uniform(-.25, .25) for _ in range(n)]; bark, m = _tones(pal, 'bark'), pal['moss']; mr = _ramp([_mix(m, (0, 0, 0), .75), _mix(m, (0, 0, 0), .4), m, _mix(m, (210, 205, 150), .3)]); er = _ramp([_mix(pal['soil'], (0, 0, 0), .6), pal['soil'], _mix(pal['soil'], pal['bark_light'], .4)]); s = A.traits['snow']; out = []
+    for i, (x, y, r, t) in enumerate(G):
+        k = (t / TAU + .10 * (p[i] - .5) * (.4 + r)) % 1 * n; j = int(k) % n; d = abs(k % 1 - .5 - O[j] * .5) * 2; reach = L[j]; ridge = _step(.95, .30, d / max(.12, 1.25 - .95 * r / reach)) * _step(reach + .06, reach - .10, r + .12 * (q[i] - .5)); bed = _step(.68, .54, r + .46 * (q[i] - .5) + .08 * (z[i] - .5)); al = max(ridge, bed) * _step(.86, .76, r); v = .50 * ridge + .85 * (f[i] - .5) + .60 * (z[i] - .5) + .10 - .16 * _step(.55, .90, r) - .20 * _step(.30, .16, r)
+        c = _mix(er(v + .16), bark(v), _step(.25, .55, ridge)); k = _step(1.0 - a['moss'], 1.12 - a['moss'], q[i] * .8 + .25 * (1 - ridge) + .25 * (z[i] - .5)); c = _mix(c, mr(v + .2), k * .9) if k else c
+        if s: c = _mix(c, pal['snow'], _step(.46, .58, q[i] * .7 + s * .35))
+        out.append(c + ((255 if al > .92 else int(255 * al) if al > .08 else 0),))
+    im = Image.new('RGBA', (w, h)); im.putdata(out); return matte(im)
 
 
 def _gills(w, h, R, pal, a, tr):
+    from PIL import Image
     G = _polar(w, h); n = max(10, int(math.pi * min(w, h) * .78 / 4.4)); f = _noise(R, w, h, 6, 6, 2, (False, False)); K = [R.uniform(-.14, .14) for _ in range(2 * n)]; T, S = [], []
     for i, (x, y, r, t) in enumerate(G):
         u = t / TAU * n + .5 * (f[i] - .5); a1 = abs(2 * (u % 1) - 1); a2 = abs(2 * ((u + .5) % 1) - 1); g = max(a1, a2 * _step(.42, .60, r)); T.append(.34 + .52 * g * _step(.12, .55, r) + K[int(u * 2) % (2 * n)] - .30 * _step(.36, .20, r) - .26 * _step(.90, 1.02, r) + .2 * (f[i] - .5)); S.append(_step(.215, .175, r))
-    im = _image(w, h, T, _ramp([_mix(pal['soil'], (0, 0, 0), .4), _mix(pal['gill'], pal['soil'], .75), _mix(pal['gill'], pal['soil'], .12), _mix(pal['gill'], (255, 250, 235), .3)])); px = [_mix(p, _mix(pal['stem'], (0, 0, 0), .15 + .4 * (.5 - f[i])), S[i]) for i, p in enumerate(im.getdata())]; im.putdata(px); return im
+    im = _image(w, h, T, _ramp([_mix(pal['soil'], (0, 0, 0), .4), _mix(pal['gill'], pal['soil'], .75), _mix(pal['gill'], pal['soil'], .12), _mix(pal['gill'], (255, 250, 235), .3)])); px = [_mix(p, _mix(pal['stem'], (0, 0, 0), .15 + .4 * (.5 - f[i])), S[i]) for i, p in enumerate(im.getdata())]; im.putdata(px); im = im.convert('RGBA')
+    im.putalpha(Image.frombytes('L', (w, h), bytes(int(255 * _step(.86, .80, r + .06 * (f[i] - .5))) for i, (x, y, r, t) in enumerate(G)))); return matte(im)
 
 
 def _cracks(R, w, h, n, wide=.030):
@@ -657,23 +762,32 @@ def _carved(R, w, h, cu, cv, octaves=4, gain=.6, warp=2.2):
     return out
 
 
+def _slant(w, h, H, k=1):
+    """the picture sheared by k whole heights over its width, which still wraps both ways: beds and cracks that run aslant"""
+    return [H[(y + k * x * h // w) % h * w + x] for y in range(h) for x in range(w)]
+
+
 def _stone(w, h, R, pal, a, tr):
-    k = max(2, w // 32); big, r, f = _noise(R, w, h, 3, max(2, 3 * h // w), 2), _carved(R, w, h, k, max(2, int(k * 1.7 * h / w))), _carved(R, w, h, k * 3, max(3, k * 4 * h // w), 3, .7); c = _cracks(R, w, h, k); H = [.50 * x + .60 * y + .26 * z - .40 * q for x, y, z, q in zip(big, r, f, c)]
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, 1.0), .05, .94), _tones(pal, 'stone'), a['moss'], tr['snow'], big, grain=.36)
+    """weathered beds running aslant, a few long cracks across them, hairlines, pits"""
+    k = max(2, w // 32); sl = R.choice((-1, 1)); big = _level(_noise(R, w, h, 3, max(2, 3 * h // w), 2)); beds = _slant(w, h, _carved(R, w, h, k, max(3, int(k * 4.5 * h / w)), 4, .7), sl); f = _slant(w, h, _noise(R, w, h, w / 3.0, h / 1.5, 2, gain=.8), sl); c = _slant(w, h, _cracks(R, w, h, k, .045), sl); d = _slant(w, h, _cracks(R, w, h, k * 3, .05), -sl); z = _noise(R, w, h, w / 1.2, h / 1.2, 1)
+    H = [.42 * x + .62 * y + .46 * v + .22 * u - .75 * p - .42 * q for x, y, v, u, p, q in zip(big, beds, f, z, c, d)]
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .8), .02, .92), _tones(pal, 'stone'), a['moss'], tr['snow'], big, grain=.20, fleck=(1.3, 1.1))
 
 
 def _stone_cracked(w, h, R, pal, a, tr):
-    n = max(2, a['blocks']); C = _cells(R, w, h, n, max(2, int(round(n * h / float(w)))), .75, 1.0); D = _cells(R, w, h, n * 3, n * 3 * h // w, .6, 1.0); f = _carved(R, w, h, max(3, w // 14), max(3, h // 9), 3, .7); K = [(R.uniform(-.13, .13), R.uniform(-.5, .5), R.uniform(-.15, .75)) for _ in range(4096)]; H = []
-    for i, (g, k, dx, dy) in enumerate(C):                                                 # each block a tilted plane, most of them looking up; small chips on it
-        t, sx, sy = K[k]; e = _step(.0, .11, g); s = _step(0, .10, D[i][0]); dx, dy = max(-.5, min(.5, dx)), max(-.5, min(.5, dy)); H.append((.55 + t + .42 * (sx * dx - sy * dy) + .10 * K[D[i][1] + 700][0] * 4 * .6) * (.22 + .78 * e) * (.86 + .14 * s) + .34 * (f[i] - .5))
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, .55), .03, .93), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.26)
+    """broken rock: flat chips in three sizes, each turned its own way, so that they part by a step of light; only some of the borders are open cracks"""
+    n = max(2, int(a['blocks'])); m = max(2, int(round(n * h / float(w)))); K = [(R.uniform(-.5, .5), R.uniform(-1, 1), R.uniform(-.4, 1), R.random()) for _ in range(8192)]; z = _noise(R, w, h, n + 1, m + 1, 2); f = _slant(w, h, _noise(R, w, h, w / 3.2, h / 1.5, 2, gain=.8)); g = _noise(R, w, h, w / 1.2, h / 1.2, 1); H = [.55 + .52 * (x - .5) + .24 * (y - .5) for x, y in zip(f, g)]
+    for lay, (k, tilt, step, deep, wide) in enumerate(((1, .55, .34, .62, .075), (2.6, .38, .26, .40, .13), (6, .20, .20, .0, 0))):
+        C = _slant(w, h, _cells(R, w, h, int(n * k + .5), int(m * k * 1.5 + .5), .55, 1.0), 1 if lay % 2 else -1)
+        for i, (e, c, dx, dy) in enumerate(C): t, sx, sy, o = K[(c + 1500 * lay) % 8192]; H[i] += step * t + tilt * (sx * max(-.6, min(.6, dx)) - sy * max(-.6, min(.6, dy))) * .6 - (deep * _step(wide, wide * .15, e) * _step(.44, .56, z[i] + .18 * (o - .5)) if deep else 0)
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .45), .02, .92), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.18, fleck=(1.3, 1.1))
 
 
 def _stone_layered(w, h, R, pal, a, tr):
     n = max(2, min(a['layers'], h // 9)); p = _noise(R, w, h, 3, 2, 4, gain=.5); f = _carved(R, w, h, max(3, w // 16), max(3, h // 7), 3, .7); b = _noise(R, w, h, 4, n, 2); C = _cells(R, w, h, max(3, w // 22), n, .5, 1.0); K = [R.uniform(-.12, .12) for _ in range(256)]; H = []
     for y in range(h):
         for x in range(w): i = y * w + x; v = (y + .5) / h * n + 1.5 * (p[i] - .5); t = v % 1; k = int(math.floor(v)) % n; H.append(.66 * (1 - t) ** 1.2 * _step(0, .10, t) + .16 * _step(.0, .10, C[i][0]) + K[k] + .40 * (f[i] - .5) + .30 * (b[i] - .5))
-    return _dress(w, h, R, pal, _level(_lit(w, h, H, .35), .04, .93), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.38)
+    return _dress(w, h, R, pal, _level(_lit(w, h, H, .35), .04, .93), _tones(pal, 'stone'), a['moss'], tr['snow'], H, grain=.30, fleck=(2.0, 1.0))
 
 
 def _masonry(w, h, R, pal, a, tr):
@@ -688,20 +802,21 @@ def _crystal(w, h, R, pal, a, tr):
     f, g = _noise(R, w, h, 4, max(3, 4 * h // w), 3, (False, False)), _noise(R, w, h, w / 2.0, h / 5.0, 2, (False, False)); T = []
     for y in range(h):
         for x in range(w):
-            u, v = (x + .5) / w, (y + .5) / w * .30; i = y * w + x; z = sorted(((u - p[0]) ** 2 + (v - p[1]) ** 2, j) for j, p in enumerate(Q))[:2]; p, q = Q[z[0][1]], Q[z[1][1]]; e = (z[1][0] - z[0][0]) / (2 * math.hypot(p[0] - q[0], p[1] - q[1])) * w; vein = _step(.035, 0, abs(f[i] - .5))
-            T.append(p[2] + .8 * p[3] * (u - p[0]) - p[4] * (v - p[1]) + (.24 if p[5] or q[5] else .05) * _step(1.2, .2, e) + .10 * vein + .36 * (f[i] - .5) + .16 * (g[i] - .5) + .24 * (.5 - (y + .5) / h))
+            u, v = (x + .5) / w, (y + .5) / w * .30; i = y * w + x; z = sorted(((u - p[0]) ** 2 + (v - p[1]) ** 2, j) for j, p in enumerate(Q))[:2]; p, q = Q[z[0][1]], Q[z[1][1]]; e = (z[1][0] - z[0][0]) / (2 * math.hypot(p[0] - q[0], p[1] - q[1])) * w; own, oth = (c[2] + .8 * c[3] * (u - c[0]) - c[4] * (v - c[1]) for c in (p, q)); own += (oth - own) * .5 * _step(1.6, 0, e); vein = _step(.035, 0, abs(f[i] - .5))
+            T.append(own + (.24 if p[5] or q[5] else .05) * _step(1.2, .2, e) + .10 * vein + .36 * (f[i] - .5) + .16 * (g[i] - .5) + .24 * (.5 - (y + .5) / h))
     c = pal['crystal']; im = _image(w, h, T, _ramp([_mix(c, (0, 0, 20), .60), _mix(c, (0, 0, 20), .22), c, _mix(c, pal['crystal_light'], .6), pal['crystal_light'], _mix(pal['crystal_light'], (255, 255, 255), .6)])).convert('RGBA')
     if a['alpha'] < 1: from PIL import Image; im.putalpha(Image.frombytes('L', (w, h), bytes(int(255 * min(1, a['alpha'] + .5 * (1 - a['alpha']) * _clip(t))) for t in T)))
     return im
 
 
 _CUT = {
-    'cluster': lambda A, a: _cluster(A, a, 'oval', .50), 'cluster_round': lambda A, a: _cluster(A, a, 'round', .80, sprig=4, fan=1.1, bare_twigs=.7), 'cluster_lobed': lambda A, a: _cluster(A, a, 'lobed', .72, sprig=2, fan=.8),
-    'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .25, .7, sprig=4, fan=.8), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss,
-    'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'toothed', (1.45, .95), 1.0, .10, .62, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .76, .42, .45, .30),
+    'cluster': lambda A, a: _cluster(A, a, 'oval', .52), 'cluster_round': lambda A, a: _cluster(A, a, 'round', .78), 'cluster_lobed': lambda A, a: _cluster(A, a, 'lobed', .74),
+    'cluster_narrow': lambda A, a: _cluster(A, a, 'lance', .27, .7), 'skeleton': _skeleton, 'whorl': _whorl, 'whorl_long': _pine, 'tussock': _tussock, 'rosette': _rosette, 'flowers': _flowers, 'ivy': _ivy, 'moss': _moss, 'roots': _roots,
+    'sprig': lambda A, a: _sprig(A, a, 'oval', .50), 'sprig_lobed': lambda A, a: _sprig(A, a, 'lobed', .72), 'sprig_narrow': lambda A, a: _sprig(A, a, 'lance', .27, .5), 'sprig_bloom': lambda A, a: _sprig(A, a, 'oval', .50), 'needles': _needles,
+    'litter': _litter, 'pebbles': _pebbles, 'spray': _spray, 'bough': _bough1, 'frond': lambda A, a: _feather(A, a, 'lance', (1.40, .85), .62, .10, .55, .25), 'palm': lambda A, a: _feather(A, a, 'lance', (1.05, .45), .46, .34, .45, .30),
     'leaf': _leaf, 'blades': _blades, 'reeds': _reeds, 'bloom': _blooms, 'twig': _twig, 'vine': _vine,
 }
-_FLAT = {'bark': _bark, 'bark_plates': _bark_plates, 'bark_smooth': _bark_smooth, 'bark_fibre': _bark_fibre, 'palm_trunk': _palm_trunk, 'plank': _plank, 'stem': _stem, 'rings': _rings, 'cap': _cap, 'gills': _gills, 'stone': _stone,
+_FLAT = {'bark': _bark, 'bark_plates': _bark_plates, 'bark_smooth': _bark_smooth, 'bark_fibre': _bark_fibre, 'palm_trunk': _palm_trunk, 'plank': _plank, 'stem': _stem, 'hollow': _hollow, 'rings': _rings, 'cap': _cap, 'gills': _gills, 'stone': _stone,
          'stone_cracked': _stone_cracked, 'stone_layered': _stone_layered, 'masonry': _masonry, 'crystal': _crystal}
 
 
@@ -715,7 +830,7 @@ def paint(motif, size, palette=None, args=None, seed=0):
 @functools.lru_cache(128)
 def _painted(motif, w, h, palette, args, seed):
     M = MOTIFS[motif]; pal, tr = colours(json.loads(palette)); a = dict(M['args'], **json.loads(args)); R = random.Random('%s/%d' % (motif, seed)); W, H = max(8, w), max(8, h)
-    im = _CUT[motif](_Art(W, H, R, pal, tr), a) if M['cut'] else _FLAT[motif](W, H, R, pal, a, tr).convert('RGBA'); return im if (W, H) == (w, h) else im.resize((w, h))
+    im = _CUT[motif](_Art(W, H, R, pal, tr), a) if motif in _CUT else _FLAT[motif](W, H, R, pal, a, tr).convert('RGBA'); return im if (W, H) == (w, h) else im.resize((w, h))
 
 
 def matte(im):
@@ -740,8 +855,17 @@ def atlas(d, set=None, folder=None):
     out = Image.new('RGBA', (W, H), colours(pal)[0]['leaf_dark'] + (0,))
     for k, (n, r) in enumerate(tx['regions'].items()):
         u0, v0, u1, v1 = r['rect']; x0, y0, x1, y1 = int(round(u0 * W)), int(round(v0 * H)), int(round(u1 * W)), int(round(v1 * H))
-        out.paste(paint(r['motif'], (max(1, x1 - x0), max(1, y1 - y0)), pal, r['args'], d['seed'] * 31 + k), (x0, y0))
+        im = paint(r['motif'], (max(1, x1 - x0), max(1, y1 - y0)), dict(pal, **(r.get('palette') or {})), r['args'], d['seed'] * 31 + (k if r.get('seed') is None else r['seed'])); out.paste(_gutter(im, MOTIFS[r['motif']]['frame']) if MOTIFS[r['motif']]['cut'] else im, (x0, y0))
     return out
+
+
+def _gutter(im, frame):
+    """a clear border, so that neighbours in the atlas don't run into a card when mipmaps halve the picture: every side but a foot, which the parent hides"""
+    w, h = im.size; g = 3 if min(w, h) >= 90 else 2 if min(w, h) >= 40 else 1; al = im.getchannel('A'); q = al.load(); f = max(4, int(.10 * min(w, h)))
+    for y in range(h):
+        for x in range(w):
+            if (x < g and not (frame == 'corner' and y > h - f)) or x >= w - g or y < g or (y >= h - g and frame != 'spray' and not (frame == 'corner' and x < f)): q[x, y] = 0
+    im.putalpha(al); return im
 
 
 def write_samples(out, keep=False):
@@ -769,7 +893,7 @@ def measure(im):
     from any column, or row, to the next: over about 1.3 it shows; a lower number does not prove there is none), root (how solid the foot is in the bottom 3%, 0 to 1) and reach (how far from the middle anything visible is, 0.5 the border)"""
     from lowpoly import scn_metrics
     im = im.convert('RGBA'); w, h = im.size; b = im.tobytes(); n = w * h; A = b[3::4]; Y = [(b[i] * 299 + b[i + 1] * 587 + b[i + 2] * 114) / 255000.0 for i in range(0, 4 * n, 4)]; see = [a >= 128 for a in A]; k = sum(see); d = scn_metrics.texture(im)
-    d.update(dict.fromkeys(('contrast', 'grain', 'lump', 'rim', 'seam_u', 'seam_v', 'root', 'reach')))
+    d.update(dict.fromkeys(('contrast', 'grain', 'lump', 'top', 'drift', 'rim', 'seam_u', 'seam_v', 'root', 'reach')))
     if not k: return d
     ys = sorted(y for y, v in zip(Y, see) if v); m = sum(ys) / k; sd = math.sqrt(sum((y - m) ** 2 for y in ys) / k); g = c = rim = 0; reach = 0.0
     for i in range(n):
@@ -783,8 +907,14 @@ def measure(im):
         for x in range(0, w - 3, 4):
             z = [Y[(y + p) * w + x + q] for p in range(4) for q in range(4) if see[(y + p) * w + x + q]]
             if len(z) >= 8: B.append(sum(z) / len(z))
-    bm = sum(B) / max(1, len(B)); r = lambda v, p=3: round(v, p); f = max(1, int(h * .03 + .5)); mid = range(w // 3, w - w // 3)
-    d.update(contrast=r(ys[min(k - 1, int(.9 * k))] - ys[int(.1 * k)]), grain=r(g / max(1, c)), rim=r(rim / float(k)), reach=r(reach), root=r(min(max(A[y * w + x] for x in mid) for y in range(h - f, h)) / 255.0))
+    Z = []                                                                               # the hue of 8 x 8 texels together: single stray ones don't count
+    for y in range(0, h - 7, 8):
+        for x in range(0, w - 7, 8):
+            q = [i for i in ((y + p) * w + x + o for p in range(8) for o in range(8)) if see[i]]
+            if len(q) >= 32: hs = colorsys.rgb_to_hsv(*(sum(b[4 * i + j] for i in q) / 255.0 / len(q) for j in range(3))); Z.append((hs[0] * TAU, hs[1]))
+    if len(Z) > 5: u, v = (sum(c * f(t) for t, c in Z) for f in (math.cos, math.sin)); t0 = math.atan2(v, u); d['drift'] = round(math.degrees(math.sqrt(sum(c * ((t - t0 + math.pi) % TAU - math.pi) ** 2 for t, c in Z) / max(1e-6, sum(c for _, c in Z)))), 1)
+    d['top'] = round(ys[int(.95 * (k - 1))], 3); bm = sum(B) / max(1, len(B)); r = lambda v, p=3: round(v, p); f = max(1, int(h * .03 + .5)); mid = range(w // 3, w - w // 3)
+    d.update(contrast=r(ys[min(k - 1, int(.9 * k))] - ys[int(.1 * k)]), grain=r(g / max(1, c)), rim=r(rim / float(k)), reach=r(reach), corner=r(min(A[(h - 1 - i) * w + i] for i in range(max(1, int(min(w, h) * .03)))) / 255.0), root=r(min(max(A[y * w + x] for x in mid) for y in range(h - f, h)) / 255.0))
     if len(B) > 4 and sd: d['lump'] = r(math.sqrt(sum((v - bm) ** 2 for v in B) / len(B)) / sd)
     if k == n and w > 2 and h > 2:
         U = [sum(abs(Y[y * w + x] - Y[y * w + (x + 1) % w]) for y in range(h)) for x in range(w)]; V = [sum(abs(Y[y * w + x] - Y[(y + 1) % h * w + x]) for x in range(w)) for y in range(h)]; d.update(seam_u=r(U[-1] / max(1e-6, max(U[:-1]))), seam_v=r(V[-1] / max(1e-6, max(V[:-1]))))
@@ -798,8 +928,9 @@ def targets(motif):
     else: t['clear'] = (0, 0)
     if M['frame'] == 'radial': t['reach'] = (.28, .43)
     if M['frame'] == 'spray': t['root'] = (1, 1)
+    if M['frame'] == 'corner': t['corner'] = (1, 1)
     if M['frame'] in ('strip', 'solid') and motif != 'crystal': t['seam_u'] = (0, 1.3)
-    if M['frame'] in ('strip', 'solid') and motif not in ('crystal', 'stem'): t['seam_v'] = (0, 1.3)
+    if M['frame'] in ('strip', 'solid') and tiles(motif): t['seam_v'] = (0, 1.3)
     return t
 
 

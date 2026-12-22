@@ -41,4 +41,10 @@ ZOO = {
               {'shelf': {'shape': 'shelf', 'region': 'fungus', 'radius_m': .16, 'thick_m': .05}}, {'shelf': {'fill': [.2, .8], 'pool': [{'part': 'shelf'}], 'size': [.6, 1.3]}}),
     'prop': sp('Test Crate and Jar', 'prop', {'plank': ([0, 0, .5, 1], 'plank'), 'clay': ([.5, 0, 1, .5], 'stem'), 'rings': ([.5, .5, 1, 1], 'rings')},
                {'a': {'pieces': [{'shape': 'box', 'region': 'plank', 'size_m': [.7, .6, .5], 'warp': .03}, {'shape': 'lathe', 'region': 'clay', 'at': [.75, 0, .1], 'profile': [[.12, 0], [.2, .2], [.18, .35], [.09, .42]], 'cap_region': 'rings'}]}}),
+    'tiered': sp('Test Tiers', 'tree', {'bark': ([0, 0, .25, 1], 'bark'), 'spray': ([.25, 0, .75, .5], 'sprig'), 'roots': ([.25, .5, .5, .75], 'roots', {'palette': {'bark': '#6d6556'}, 'seed': 3}), 'moss': ([.5, .5, .75, .75], 'moss'), 'rot': ([.8, 0, 1, 1], 'hollow')},
+                 {'one': {'pieces': [{'id': 'trunk', 'shape': 'tube', 'region': 'bark', 'length_m': 4, 'radius_m': .22, 'tip': .5, 'sides': 6, 'rings': 1, 'cap': 'hollow', 'cap_region': 'rot', 'bend_deg': 10},
+                                     {'id': 'collar', 'shape': 'skirt', 'region': 'roots', 'on': 'trunk'}, {'id': 'stone', 'shape': 'hull', 'region': 'bark', 'size_m': [.8, .5, .7], 'points': 12, 'at': [.25, 0, .2]}, {'shape': 'patch', 'region': 'moss', 'over': 'stone', 'size_m': .6}],
+                          'sockets': {'low': {'layout': 'spiral', 'on': 'trunk', 'count': 6, 'from': .3, 'to': .7, 'angle_deg': 75}, 'high': {'layout': 'spiral', 'on': 'trunk', 'count': 5, 'from': .6, 'to': .95, 'angle_deg': 40, 'level': .3}}}},
+                 {'spray': {'shape': 'strip', 'region': 'spray', 'length_m': 1.4, 'width_m': 1.3, 'fold': 'kite', 'fold_deg': 12, 'up': .85}},
+                 {'low': {'flat': .8, 'pool': [{'part': 'spray'}], 'pitch_deg': [-15, 15], 'roll_deg': [-20, 20], 'mirror': .5}, 'high': {'level': .6, 'flat': .5, 'fill': [.6, 1], 'pool': [{'part': 'spray'}], 'swing_deg': [-20, 20]}}, style='rich'),
 }

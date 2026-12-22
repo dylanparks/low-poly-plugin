@@ -44,7 +44,7 @@
    3.3
   ],
   "up_normals": [
-   0.7,
+   0.65,
    1
   ],
   "solid": [
@@ -53,7 +53,7 @@
   ]
  },
  "rules": [
-  "Mostly flat cards, seen from above; a few tilted ones break the outline.",
+  "Two to three times as wide as tall, twigs showing, gaps in the outline; mostly flat cards, seen from above; a few tilted ones break the outline.",
   "Set in clumps of six to eight."
  ],
  "ref": "lowpoly-scenery/references/families.md"

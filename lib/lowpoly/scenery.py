@@ -41,8 +41,11 @@ THE ASSEMBLY CONTRACT (what a port must reproduce; tests/test_scenery.py has kno
     pick   of the pool entries whose t window holds the socket's t and whose "max" (over the whole instance, per group) is not reached: as "base", on PICK. None left: empty
     size   s = range(SIZE) * curve(by_height, t) * socket scale * (1 + light_bias * cos(a - light)), a = atan2(growth.z, growth.x) of the socket on the
            instance; 1 when the growth is within 0.05 of vertical in x and z both. (curve: fx.py's contract 2)
+    level  q0 = socket q, brought up in the unposed instance's own space, wherever its parent has carried it: with "level" L, q0 = turn(d, L A) * q0, d = q0 (0, 1, 0)
+           its growth; then with "flat" F, q0 = turn(d, F A) * q0, d = q0 (0, 0, 1) its upper side. A is the angle between d and straight up, and turn(d, a) the
+           rotation by a about (-d.z, 0, d.x), normalised (that is under 1e-6 long: about (1, 0, 0)): the shortest way up. A fan's face looks along its growth, a card's along its upper side
     turn   pitch, swing, roll = range(PITCH), range(SWING), range(ROLL) + roll_step * k, degrees
-           q = socket q * Rz(swing) * Rx(pitch) * Ry(roll)      (pitch lifts the growth toward the upper side, swing turns it sideways, roll spins it)
+           q = q0 * Rz(swing) * Rx(pitch) * Ry(roll)      (pitch lifts the growth toward the upper side, swing turns it sideways, roll spins it)
     shift  position = socket position + socket q * (range(SHIFT_X), 0, range(SHIFT_Z)) metres: ground sockets only, so nothing leaves its parent
     mirror when rnd(MIRROR) < mirror, the part's x is negated first (positions, normals) and its triangles are wound the other way
   A part's vertex v goes to position + q * (s v); a socket on a part goes the same way: part q * socket q, scale times s. On a
@@ -98,7 +101,7 @@ SPECIES = {
     'name': ('str', None, 'the piece\'s own name (required)'),
     'about': ('str', '', 'what it is, for people'),
     'kind': (KINDS, None, 'what it is (required): picks profiles/scn/kind-<kind>.json, its defaults and check ranges'),
-    'style': (STYLES, 'classic', 'classic: a few big canopy fans, 128 px, 40 to 70 triangles; rich: many small folded cards, 256 px, about twice that. profiles/scn/style-<style>.json'),
+    'style': (STYLES, 'rich', 'rich: many small folded cards, nearly level, 256 px, 100 to 270 triangles a tree; classic: a few big canopy fans, 128 px, 40 to 70 triangles. profiles/scn/style-<style>.json'),
     'biome': ('str', None, 'a palette range: profiles/scn/biome-<biome>.json'),
     'profiles': ('strs', [], 'more profile layers'),
     'seed': ('int', 0, 'the AUTHORING seed: another set of lumps and jitters in the shapes themselves, the same for every instance'),
@@ -128,6 +131,8 @@ REGION = {
     'motif': ('str', None, 'what scn_textures draws there (required): scn_textures.MOTIFS'),
     'cut': ('bool', None, 'has transparent texels (default: the motif\'s; say it when textures.file has a motif of your own)'),
     'args': ('dict', {}, 'the motif\'s own arguments'),
+    'palette': ('dict', {}, 'colours of this region alone, over the species\' and the set\'s: a brown skirt under a green crown'),
+    'seed': ('int', None, 'another drawing of the same motif (default: its place in the list)'),
 }
 BASE = {
     'weight': ('num', 1, 'chance against the other bases'),
@@ -137,13 +142,15 @@ BASE = {
 PART = {
     'pieces': ('list', None, 'its geometry, its pivot the attach point (or write one piece\'s keys straight into the part)'),
     'sockets': ('dict', {}, '{group: Sockets}: parts on this part (a twig that holds leaves); two levels at most'),
-    'up': ('num', 0.8, 'how far the normals of its cut-out faces are turned to straight up: canopies 0.8 to 1, upright blades 0.3 to 0.5'),
+    'up': ('num', None, 'how far the normals of its cut-out faces are turned to straight up (default 0.8; 0.25 for caps and shelves, which are solid things): canopies 0.8 to 1, upright blades and reeds 0.7 to 0.8, or half of them turn black'),
     'about': ('str', '', ''),
 }
 GROUP = {
     'fill': ('range', 1, 'share of the sockets that get a part'), 'min': ('int', 0, 'and at least this many'),
     'pool': ('list', None, '[{"part", "weight": 1, "max": per instance, "t": [from, to]}] (required)'),
     'size': ('range', [0.85, 1.15], 'part scale'), 'by_height': ('curve', 1, 'times this along t (a cone: [[0, 1], [1, 0.4]])'),
+    'level': ('num', 0, '0 to 1: the growth turned to straight up, wherever the parent leans: 0.7 to 1 for canopy fans on limbs, which otherwise hang like umbrellas in the wind'),
+    'flat': ('num', 0, '0 to 1: the upper side turned to straight up, so the growth goes level: 0.6 to 0.9 for leaf cards (strips) on limbs. pitch, swing and roll come after'),
     'pitch_deg': ('range', 0, 'growth lifted toward the upper side'), 'swing_deg': ('range', 0, 'growth turned sideways'),
     'roll_deg': ('range', 0, 'spun about its growth; [0, 360] for canopy fans'), 'roll_step_deg': ('num', 0, 'and this much more for each next socket'),
     'shift_m': ('range', 0, 'ground sockets: moved this far each way'), 'mirror': ('num', 0, 'share that is mirrored: twice the shapes for no more parts'),
@@ -171,37 +178,49 @@ ANY = {
     'on': ('str', None, 'or: grown from an earlier tube of this base or part'), 't': ('num', 0.5, 'on: how far along it'), 'azimuth_deg': ('num', 0, 'on: round it'),
     'angle_deg': ('num', 45, 'on: from its direction'), 'sink': ('num', 1, 'on: 0 at the bark, 1 at the middle line (its whole foot hidden)'),
 }
+_END = ('none', 'flat', 'broken', 'hollow')
 _TIP = (('point', 'square'), 'square', 'square: a card, the picture has the outline; point: a triangle, for blades')
 SHAPES = {
     'tube': ('trunk, limb, twig, stem, log', {
         'length_m': ('num', 1, ''), 'radius_m': ('num', 0.1, 'at the foot'), 'tip': ('num', 0, 'end radius, share of the foot\'s; 0 is a point'), 'taper': ('num', 1, 'under 1 thins early, over 1 late'),
         'sides': ('int', 5, 'trunks 4 to 6, twigs 3'), 'rings': ('rings', 0, 'rings between the ends: a count, or shares of the length'), 'bend_deg': ('num', 0, 'curves toward its upper side'), 'bend_az_deg': ('num', 0, 'or toward this side'),
         'wobble_m': ('num', 0, 'rings moved off the line, authoring seed'), 'lumps': ('num', 0, 'radius uneven by this share'), 'flare': ('num', 1, 'foot this much wider'), 'flare_m': ('num', 0.3, 'over this length'),
-        'points': ('list', None, 'or the middle line itself: [[x, y, z, radius], ...]'), 'tile_m': ('num', None, 'the region repeats every so many metres along it'),
-        'cap': (('none', 'flat', 'broken'), 'none', 'the end: open or pointed, sawn, splintered'), 'cap_foot': ('bool', False, 'the foot closed too'), 'cap_region': ('str', None, ''), 'splinter_m': ('num', 0.1, 'broken')}),
-    'roots': ('spurs round a tube\'s foot (on: the tube)', {
-        'count': ('int', 3, ''), 'length_m': ('num', 0.6, 'out from the trunk'), 'height_m': ('num', 0.4, 'up the trunk'), 'width': ('num', 0.8, 'share of the trunk\'s radius'), 'start_deg': ('num', 20, '')}),
+        'points': ('list', None, 'or the middle line itself: [[x, y, z, radius], ...]'), 'tile_m': ('num', None, 'the region repeats every so many metres along it (default, for bark, planks and stone of the atlas\' whole height: whatever keeps the texels square)'),
+        'wraps': ('int', None, 'the region goes this many times round it (default: as many as the style\'s texel density asks for)'),
+        'cap': (_END, 'none', 'the end: open or pointed; flat: sawn; broken: torn into tongues, closed inside; hollow: torn, and one looks in'), 'cap_foot': ('end', 'none', 'the foot end, the same four'), 'cap_region': ('str', None, 'flat, broken: a disc (rings); hollow: a strip (hollow)'),
+        'splinter_m': ('num', 0.1, 'broken, hollow: how far the tongues stand out, uneven and higher on one side'), 'hollow_m': ('num', None, 'hollow: how deep (default 1.6 radii)')}),
+    'roots': ('ridged roots round a tube\'s foot (on: the tube), 4 triangles each', {
+        'count': ('int', 4, ''), 'length_m': ('num', 0.6, 'out from the trunk'), 'height_m': ('num', 0.4, 'up the trunk'), 'width': ('num', 1, 'share of the trunk\'s radius'), 'start_deg': ('num', 20, '')}),
+    'skirt': ('a low collar round a tube\'s foot (on: the tube) that runs out over the ground; the region a radial picture whose torn edge is the rim: roots, moss, litter, pebbles', {
+        'reach': ('num', 2.2, 'its radius, times the foot\'s'), 'height_m': ('num', 0.3, 'up the trunk'), 'sides': ('int', 6, ''), 'ragged': ('num', 0.12, 'rim uneven by this share'), 'lift_m': ('num', 0.015, 'the rim over the ground')}),
+    'patch': ('moss or snow lying on an earlier piece (over): its own upward faces once more, a finger\'s breadth out, cut to one picture seen from above, whose torn edge is the border', {
+        'over': ('str', None, 'the piece it lies on (required)'), 'size_m': ('num', 1, 'the picture spans this'), 'long_m': ('num', None, 'and this along long_deg (default: the same)'), 'long_deg': ('num', 0, 'azimuth of the long side'),
+        'steep_deg': ('num', 65, 'faces steeper than this stay bare'), 'lift_m': ('num', 0.012, 'off the surface')}),
     'fan': ('a canopy umbrella: triangles round a hub, the region a picture seen from above', {
         'radius_m': ('num', 1, ''), 'sides': ('int', 5, '4 shows the whole square, 5 and up a disc, 3 a triangle'), 'slope_deg': ('num', 25, 'rim under the hub; negative is a cup'),
         'ragged': ('num', 0.08, 'rim uneven by this share'), 'squash': ('num', 1, 'z times this')}),
     'strip': ('a leaf, frond, blade or bent card, from its root edge out', {
         'length_m': ('num', 1, ''), 'width_m': ('num', 0.4, ''), 'segments': ('int', 1, 'along it'), 'bend_deg': ('num', 0, 'droops by this much at the tip'), 'fold_deg': ('num', 0, 'the two halves drop from the midrib'),
-        'fold': (('rib', 'corner'), 'rib', 'rib: along the middle; corner: a 2-triangle quad bent on its diagonal'), 'root': ('num', 1, 'root width, share'), 'tip': _TIP}),
+        'fold': (('rib', 'corner', 'kite'), 'rib', 'rib: along the middle; corner: a 2-triangle quad bent on its diagonal; kite: 2 triangles that meet in a ridge from root to tip, for the motifs that grow from corner to corner (sprig, needles): the cheapest leafy bough'), 'root': ('num', 1, 'root width, share'), 'tip': _TIP}),
     'cross': ('upright cards through one line', {'length_m': ('num', 1, 'height'), 'width_m': ('num', 1, ''), 'planes': ('int', 2, ''), 'segments': ('int', 1, ''), 'bend_deg': ('num', 0, ''), 'fold_deg': ('num', 0, ''), 'tip': _TIP}),
     'tuft': ('a rosette or tussock of strips from one point', {
         'count': ('int', 8, ''), 'length_m': ('range', [0.4, 0.7], ''), 'width_m': ('num', 0.08, ''), 'segments': ('int', 1, ''), 'lean_deg': ('range', [10, 45], 'innermost to outermost'), 'bend_deg': ('num', 20, ''), 'fold_deg': ('num', 0, ''),
         'radius_m': ('num', 0.05, 'the foot'), 'divergence_deg': ('num', GOLDEN, ''), 'root': ('num', 1, ''), 'tip': (('point', 'square'), 'point', _TIP[2])}),
     'cap': ('a mushroom cap; its pivot the top of the stem', {
         'radius_m': ('num', 0.2, ''), 'height_m': ('num', 0.12, ''), 'sides': ('int', 8, ''), 'rings': ('int', 1, 'between rim and top'), 'lip_m': ('num', 0.02, 'the rim hangs under the pivot'), 'round': ('num', 0.6, '0 a cone, 1 a dome'),
-        'gills': ('str', None, 'region of the underside (none: open)'), 'squash': ('num', 1, 'z times this')}),
+        'gills': ('str', None, 'region of the underside (none: open)'), 'squash': ('num', 1, 'z times this'), 'wave': ('num', 0.12, 'the rim dips and rises by this share of the radius, lowest on one side'), 'ragged': ('num', 0.07, 'rim uneven by this share')}),
     'shelf': ('a bracket: half a disc growing out of what it sits on', {'radius_m': ('num', 0.2, ''), 'thick_m': ('num', 0.06, ''), 'sides': ('int', 4, '')}),
     'hull': ('a rock: the hull of scattered points, chipped by planes, its base open in the ground', {
         'size_m': ('vec3', [1, 0.7, 0.9], 'width, height over the ground, depth'), 'points': ('int', 16, 'how many corners it starts from: about 2 triangles each'), 'rough': ('num', 0.2, 'how uneven'), 'chips': ('int', 2, 'flat faces cut off'),
         'sink_m': ('num', 0.08, 'the open base this far down'), 'facet': ('num', 0.6, '0 smooth shading, 1 hard faces'), 'tile_m': ('num', None, 'a region that is the whole image repeats every so many metres')}),
     'shard': ('a crystal: a prism with an off-centre point', {'length_m': ('num', 1, ''), 'radius_m': ('num', 0.15, ''), 'sides': ('int', 5, ''), 'foot': ('num', 0.7, 'foot width, share'), 'shoulder': ('num', 0.7, 'where the point begins'), 'sink_m': ('num', 0.05, '')}),
-    'box': ('planks, posts, crates, blocks; its pivot the middle of the bottom', {'size_m': ('vec3', [0.5, 0.5, 0.5], ''), 'top': ('num', 1, 'top size, share'), 'warp': ('num', 0, 'corners off by this share of the smallest side'), 'bottom': ('bool', False, 'closed below'), 'grain': (('y', 'x', 'z'), 'y', 'the side the image\'s height runs along')}),
+    'box': ('planks, posts, crates, blocks; its pivot the middle of the bottom', {'size_m': ('vec3', [0.5, 0.5, 0.5], ''), 'top': ('num', 1, 'top size, share'), 'warp': ('num', 0, 'corners off by this share of the smallest side'), 'bottom': ('bool', False, 'closed below'), 'grain': (('y', 'x', 'z'), 'y', 'the side the image\'s height runs along; its width is laid across the widest side square to that, and narrower sides take a strip of it'),
+        'tile_m': ('num', None, 'the region repeats every so many metres along the grain (default: once over the length)')}),
     'lathe': ('a turned form (jar, barrel, post, stalk) from a profile', {'profile': ('list', None, '[[radius, height], ...] from the foot up'), 'sides': ('int', 7, ''), 'tile_m': ('num', None, ''), 'cap': ('bool', True, 'closed on top'), 'cap_region': ('str', None, '')}),
 }
+
+
+SOLIDS = ('cap', 'shelf')                                  # cut out at the rim, but lit as what they are
 
 
 def schema_md():
@@ -220,7 +239,7 @@ def schema_md():
 
 
 # ------------------------------------------------------------------ validation
-_OWN = {'yaw': (lambda x: x == 'free' or _isnum(x), '"free" or degrees'), 'names': (lambda x: isinstance(x, str) or (isinstance(x, list) and x and all(isinstance(v, str) for v in x)), 'a piece\'s id or a list of them'),
+_OWN = {'end': (lambda x: isinstance(x, bool) or x in _END, 'one of ' + ', '.join(_END)), 'yaw': (lambda x: x == 'free' or _isnum(x), '"free" or degrees'), 'names': (lambda x: isinstance(x, str) or (isinstance(x, list) and x and all(isinstance(v, str) for v in x)), 'a piece\'s id or a list of them'),
         'rings': (lambda x: (isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24) or (isinstance(x, list) and all(_isnum(v) and 0 < v < 1 for v in x) and x == sorted(x)), 'a count (0 to 24) or rising shares between 0 and 1')}
 
 
@@ -285,7 +304,7 @@ def validate(species):
             has = scn_textures.MOTIFS[r['motif']]['args']; err += ['%s.args.%s: %s has %s' % (w, k, r['motif'], ', '.join(has) or 'no arguments') for k in r['args'] if k not in has] + ['%s.args.%s: a number' % (w, k) for k, v in r['args'].items() if k in has and (isinstance(v, bool) or not isinstance(v, (int, float)))]
     for n, s in (tx.get('sets') or {}).items():
         if not isinstance(s, dict) or set(s) - {'file', 'palette', 'about', 'flags'} or not (s.get('file') or s.get('palette')): err.append('textures.sets.%s: {"file" or "palette", "about", "flags"}' % n)
-    for w, pal in [('textures.palette', tx.get('palette') or {})] + [('textures.sets.%s.palette' % n, s['palette']) for n, s in (tx.get('sets') or {}).items() if isinstance(s, dict) and isinstance(s.get('palette'), dict)]:
+    for w, pal in [('textures.regions.%s.palette' % n, r['palette']) for n, r in regions.items() if isinstance(r, dict) and isinstance(r.get('palette'), dict)] + [('textures.palette', tx.get('palette') or {})] + [('textures.sets.%s.palette' % n, s['palette']) for n, s in (tx.get('sets') or {}).items() if isinstance(s, dict) and isinstance(s.get('palette'), dict)]:
         for k, v in pal.items():
             if k == 'from':
                 if v not in scn_textures.PALETTES: err.append('%s.from: no palette %r%s' % (w, v, _near(str(v), scn_textures.PALETTES)))
@@ -314,7 +333,7 @@ def validate(species):
             if p.get('shape') not in SHAPES: err.append('%s.shape: no shape %r%s' % (w, p.get('shape'), _near(p.get('shape'), SHAPES))); continue
             tab2 = dict(ANY, **SHAPES[p['shape']][1])
             if not _check(tab2, p, '%s (%s)' % (w, p['id']), err): continue
-            _piece_faults(p, '%s (%s)' % (w, p['id']), regions, tubes, err)
+            _piece_faults(p, '%s (%s)' % (w, p['id']), regions, tubes, err, ids)
             if p['id'] in ids: err.append('%s: the id %r is used twice' % (w, p['id']))
             ids.append(p['id'])
             if p['shape'] == 'tube': tubes.append(p['id'])
@@ -345,6 +364,8 @@ def validate(species):
             if not _isnum(e.get('weight', 1)) or e.get('weight', 1) <= 0: err.append('%s.pool[%d].weight: over 0' % (w, j))
             if 'max' in e and (not isinstance(e['max'], int) or e['max'] < 1): err.append('%s.pool[%d].max: a whole number from 1' % (w, j))
             if 't' in e and (fx._bad('vec2', e['t']) or e['t'][0] > e['t'][1]): err.append('%s.pool[%d].t: [from, to]' % (w, j))
+        for k in ('level', 'flat'):
+            if d.get(k) is not None and not 0 <= d[k] <= 1: err.append('%s.%s: 0 to 1' % (w, k))
         f = d.get('fill')
         if f is not None and not 0 <= span(f)[0] <= span(f)[1] <= 1: err.append('%s.fill: 0 to 1, low then high' % w)
         if d.get('size') is not None and span(d['size'])[0] <= 0: err.append('%s.size: over 0' % w)
@@ -366,18 +387,22 @@ def validate(species):
     return err
 
 
-def _piece_faults(p, w, regions, tubes, err):
+def _piece_faults(p, w, regions, tubes, err, have=()):
     def reg(k, need):
         if not p.get(k):
             if need: err.append('%s: needs a "%s"' % (w, k))
         elif p[k] not in regions: err.append('%s.%s: no region %r%s' % (w, k, p[k], _near(p[k], regions)))
+    from lowpoly import scn_textures
     reg('region', True); reg('cap_region', False); reg('gills', False); f = _fill(dict(ANY, **SHAPES[p['shape']][1]), p); s = p['shape']
     if f['on'] is not None and f['on'] not in tubes: err.append('%s.on: %r is not an earlier tube%s' % (w, f['on'], _near(f['on'], tubes)))
-    if s == 'roots' and f['on'] is None: err.append('%s: roots need "on", the trunk' % w)
+    if s in ('roots', 'skirt') and f['on'] is None: err.append('%s: %s need%s "on", the trunk' % (w, s, '' if s == 'roots' else 's'))
+    if s == 'patch' and f['over'] not in have: err.append('%s.over: %r is not an earlier piece%s' % (w, f['over'], _near(f['over'], have)))
+    fr = scn_textures.MOTIFS.get((regions.get(p.get('region')) or {}).get('motif'), {}).get('frame') if isinstance(regions.get(p.get('region')), dict) else None
+    if fr and (fr == 'corner') != (s == 'strip' and f['fold'] == 'kite'): err.append('%s: %s' % (w, 'the motif %s grows from corner to corner: a strip with "fold": "kite"' % regions[p['region']]['motif'] if fr == 'corner' else 'a kite needs a motif that grows from corner to corner (%s)' % ', '.join(k for k, m in scn_textures.MOTIFS.items() if m['frame'] == 'corner')))
     if not 0 <= f['t'] <= 1: err.append('%s.t: 0 to 1' % w)
-    for k in ('length_m', 'radius_m', 'width_m', 'height_m', 'thick_m', 'tile_m'):
+    for k in ('length_m', 'radius_m', 'width_m', 'height_m', 'thick_m', 'tile_m', 'hollow_m', 'size_m' if s == 'patch' else 'tile_m', 'long_m', 'reach'):
         if k in f and f[k] is not None and k not in ('points',) and span(f[k])[0] <= 0 and not (s == 'tuft' and k == 'radius_m' and f[k] == 0): err.append('%s.%s: over 0' % (w, k))
-    lo = {'tube': 3, 'fan': 3, 'cap': 4, 'shelf': 2, 'shard': 3, 'lathe': 3}
+    lo = {'tube': 3, 'fan': 3, 'cap': 4, 'shelf': 2, 'shard': 3, 'lathe': 3, 'skirt': 4}
     if 'sides' in f and not lo[s] <= f['sides'] <= 24: err.append('%s.sides: %d to 24' % (w, lo[s]))
     for k in ('segments', 'planes', 'count'):
         if k in f and not 1 <= f[k] <= 64: err.append('%s.%s: 1 to 64' % (w, k))
@@ -437,6 +462,8 @@ def resolve(species, check=True):
     d['bases'] = {n: _fill(BASE, b) for n, b in d['bases'].items()}; d['parts'] = {n: dict(_fill(PART, {k: v for k, v in p.items() if k in PART}), pieces=_pieces(p)) for n, p in d['parts'].items()}
     for o in list(d['bases'].values()) + list(d['parts'].values()):
         o['pieces'] = [_fill(dict(ANY, **SHAPES[p['shape']][1]), p) for p in _pieces(o)]; o['sockets'] = {g: _fill(SOCKETS, s) for g, s in o['sockets'].items()}
+    for p in d['parts'].values():
+        if p['up'] is None: p['up'] = 0.25 if all(x['shape'] in SOLIDS or not d['textures']['regions'].get(x['region'], {}).get('cut') for x in p['pieces']) else 0.8
     d['groups'] = {g: _fill(GROUP, x) for g, x in d['groups'].items()}
     for g in d['groups'].values(): g['pool'] = [dict({'weight': 1}, **e) for e in g['pool']]
     if d['textures']['surface'] == 'auto': d['textures']['surface'] = 'mask' if any(r['cut'] for r in d['textures']['regions'].values()) else 'opaque'
@@ -505,8 +532,11 @@ class Line:
 class Rect:
     """an atlas region, held half a texel inside its border so that neighbours never bleed in. At the picture's own edge only a cut-out needs it: the texture
     repeats, so a card's tip would show the opaque root of the row below as a dashed line; bark must reach the edge to tile"""
-    def __init__(self, r, size):
-        u0, v0, u1, v1 = r['rect']; h, w = 0.5 / size[1], 0.5 / size[0]; self.cut = c = r['cut']
+    def __init__(self, r, size, want=0):
+        """want: the pixels a metre the style asks of bark; only a region of the atlas' whole height, with a motif that repeats, can be tiled for it"""
+        from lowpoly import scn_textures
+        u0, v0, u1, v1 = r['rect']; self.px = ((u1 - u0) * size[0], (v1 - v0) * size[1]); self.want = want if v0 == 0 and v1 == 1 and scn_textures.tiles(r['motif']) else 0
+        h, w = 0.5 / size[1], 0.5 / size[0]; self.cut = c = r['cut']
         self.u0, self.u1 = u0 + w * (u0 > 0 or c), u1 - w * (u1 < 1 or c); self.v0, self.v1 = v0 + h * (v0 > 0 or c), v1 - h * (v1 < 1 or c)
 
     def __call__(self, u, v): return (self.u0 + (self.u1 - self.u0) * u, self.v0 + (self.v1 - self.v0) * v)
@@ -532,43 +562,102 @@ def _tube(k, R, rg, regs):
                 if k['wobble_m']: a = R(0, TAU); w = k['wobble_m'] * math.sqrt(R(0.2, 1)); p = _add(p, (w * math.cos(a), 0.0, w * math.sin(a)))
                 r *= 1 + R(-1, 1) * k['lumps']
             P.append(p); rad.append(r)
-    line = Line(P, rad); m = Mesh(); rows = []; end = len(P) - 1; T = k['tile_m']; up = [R(-1, 1) * k['splinter_m'] for _ in range(n)] if k['cap'] == 'broken' else [0.0] * n
-    vof = lambda i: rg(0, 1)[1] - line.L[i] / T if T else rg(0, 1 - line.L[i] / line.L[-1])[1]
+    line = Line(P, rad); m = Mesh(); rows = []; end = len(P) - 1; T, W = k['tile_m'], k.get('wraps'); want = getattr(rg, 'want', 0); girth = TAU * max(1e-6, k['radius_m'] if not k['points'] else sorted(rad)[len(rad) // 2])
+    if want:                                                     # square texels, and enough of them: a thick trunk takes the picture more than once round
+        need = want * girth / rg.px[0] - 0.25; even = [w for w in range(1, n + 1) if -(-n // w) <= 1.5 * (n // w)]; W = W or next((w for w in even if w >= need), even[-1]); T = T or rg.px[1] / min(2.2 * want, W * rg.px[0] / girth)
+    W = max(1, min(n, W or 1)); cuts = [int(n * j / float(W) + 0.5) for j in range(W + 1)]; cols = [(a, (a - x) / float(y - x)) for x, y in zip(cuts, cuts[1:]) for a in range(x, y + 1)]; at0 = {}
+    for j, (a, _) in enumerate(cols): at0.setdefault(a, j)
+    line.du, line.dv = W / girth, 1.0 / T if T else None
+    def torn(i, how):
+        """how far each side of an end stands out: tongues, longer on one side"""
+        if how not in ('broken', 'hollow'): return [0.0] * n
+        f = R(0, TAU); lim = 0.45 * (line.L[1] if i == 0 else line.L[-1] - line.L[-2]); return [max(-lim, k['splinter_m'] * (0.55 * math.cos(TAU * a / n - f) + (0.6 if a % 2 else -0.35) * R(0.5, 1.2))) for a in range(n)]
+    hf = {True: 'flat', False: 'none'}.get(k['cap_foot'], k['cap_foot']); out_ = {end: torn(end, k['cap'])}; out_[0] = [-x for x in torn(0, hf)] if hf in ('broken', 'hollow') else [0.0] * n
+    vof = lambda x: rg(0, 1)[1] - x / T if T else rg(0, 1 - max(0.0, min(1.0, x / line.L[-1])))[1]
     for i, (p, r, (e1, d, e2)) in enumerate(zip(P, rad, line.F)):
         j = min(i, end - 1); sl = (rad[j] - rad[j + 1]) / max(1e-9, line.L[j + 1] - line.L[j]); row = []
-        for a in range(n + 1):
-            c, s = math.cos(TAU * a / n), math.sin(TAU * a / n); o = _add(_mul(e1, c), _mul(e2, s)); q = _add(p, _mul(o, r)); u = (a + 0.5) / n if r <= 1e-6 else a / float(n)
-            if i == end and r > 1e-6: q = _add(q, _mul(d, up[a % n]))
-            row.append(m.v(q, _norm(_add(o, _mul(d, sl))), (rg(u, 0)[0], vof(i))))
+        for x, (a, u) in enumerate(cols):
+            c, s = math.cos(TAU * a / n), math.sin(TAU * a / n); o = _add(_mul(e1, c), _mul(e2, s)); q = _add(p, _mul(o, r)); y = 0.0
+            if r <= 1e-6: u = (u + cols[x + 1][1]) / 2 if x + 1 < len(cols) and cols[x + 1][0] > a else u
+            elif i in out_: y = out_[i][a % n]; q = _add(q, _mul(d, y))
+            row.append(m.v(q, _norm(_add(o, _mul(d, sl))), (rg(u, 0)[0], vof(line.L[i] + y))))
         rows.append(row)
     for i, (A, B) in enumerate(zip(rows, rows[1:])):
-        for a in range(n):
+        for a in range(len(cols) - 1):
+            if cols[a + 1][0] == cols[a][0]: continue
             if rad[i] > 1e-6: m.tri(A[a], B[a], A[a + 1], rg.cut)
             if rad[i + 1] > 1e-6: m.tri(A[a + 1], B[a], B[a + 1], rg.cut)
     cr = regs.get(k['cap_region']) or rg
-    for on, i, sg in ((k['cap'] != 'none', end, 1), (k['cap_foot'], 0, -1)):
-        if not on or rad[i] <= 1e-6: continue
-        ring = [m.P[x] for x in rows[i][:n]]; uv = [cr(0.5 + 0.5 * math.cos(TAU * a / n), 0.5 + 0.5 * math.sin(TAU * a / n)) for a in range(n)]
-        if sg > 0 and k['cap'] == 'broken':                      # the splintered end is a hollow cone
-            c = _sub(P[i], _mul(line.F[i][1], 0.6 * k['splinter_m']))
-            for a in range(n): b = (a + 1) % n; m.flat([c, ring[b], ring[a]], [cr(0.5, 0.5), uv[b], uv[a]], cr.cut)
+    for how, i, sg in ((k['cap'], end, 1), (hf, 0, -1)):
+        if how == 'none' or rad[i] <= 1e-6: continue
+        ring = [m.P[rows[i][at0[a]]] for a in range(n)]; uv = [cr(0.5 + 0.5 * math.cos(TAU * a / n), 0.5 + 0.5 * math.sin(TAU * a / n)) for a in range(n)]; d = _mul(line.F[i][1], -sg)          # d looks in
+        if how == 'broken':                                      # a hollow cone behind the tongues
+            c = _add(P[i], _mul(d, 0.6 * k['splinter_m']))
+            for a in range(n): b = (a + 1) % n; q = [c, ring[b], ring[a]] if sg > 0 else [c, ring[a], ring[b]]; m.flat(q, [cr(0.5, 0.5), uv[b], uv[a]] if sg > 0 else [cr(0.5, 0.5), uv[a], uv[b]], cr.cut)
+        elif how == 'hollow':                                    # an inner wall down into the dark, the strip's foot
+            z = min(0.45 * line.L[-1], k.get('hollow_m') or 1.6 * rad[i]); c, _, e1, e2, r = line.at(1 - z / line.L[-1] if sg > 0 else z / line.L[-1]); deep = [_add(c, _mul(_add(_mul(e1, math.cos(TAU * a / n)), _mul(e2, math.sin(TAU * a / n))), r * 0.72)) for a in range(n)]
+            for a in range(n):
+                b = (a + 1) % n; q, t = [ring[a], ring[b], deep[b], deep[a]], [cr(a / float(n), 0), cr((a + 1.0) / n, 0), cr((a + 1.0) / n, 1), cr(a / float(n), 1)]; m.flat(*((q, t) if sg > 0 else (q[::-1], t[::-1])), cr.cut)
+            m.flat(deep[::-1] if sg > 0 else deep, [cr(0.5, 1)] * n, cr.cut)
         else: m.flat(ring[::-1] if sg > 0 else ring, uv[::-1] if sg > 0 else uv, cr.cut)
     return m, line
 
 
 def _roots(k, R, rg, regs):
-    """each spur two triangles from a point up the bark down to a toe under the ground; its back lies inside the trunk"""
-    m, base = Mesh(), k['_on']; p0, d, e1, e2, r0 = base.at(0); hs = min(0.9, k['height_m'] / base.L[-1])
+    """each a ridge: from a point up the bark over a knee to a toe under the ground, its foot inside the trunk. Textured at the trunk's own scale"""
+    m, base = Mesh(), k['_on']; p0, d, e1, e2, r0 = base.at(0); hs = min(0.9, k['height_m'] / base.L[-1]); du, dv = getattr(base, 'du', 1 / (TAU * r0)), getattr(base, 'dv', None); whole = rg.px[1] and dv
     for i in range(k['count']):
-        a = math.radians(k['start_deg'] + 360.0 * i / k['count'] + R(-18, 18)); L = k['length_m'] * R(0.75, 1.2); o, s = _add(_mul(e1, math.cos(a)), _mul(e2, math.sin(a))), _sub(_mul(e2, math.cos(a)), _mul(e1, math.sin(a)))
-        c, _, _, _, r = base.at(hs * R(0.8, 1.15)); top = _add(c, _mul(o, r * 0.75)); w = r0 * k['width'] / 2; toe = _add(_add(p0, _mul(o, r0 + L)), (0, -0.04, 0)); toe = _add(toe, _mul(s, R(-0.2, 0.2) * L))
-        l, q = _add(_add(p0, _mul(o, r0 * 0.6)), _add(_mul(s, -w), (0, -0.04, 0))), _add(_add(p0, _mul(o, r0 * 0.6)), _add(_mul(s, w), (0, -0.04, 0)))
-        m.flat([top, toe, l], [rg(0.5, 0.3), rg(0.5, 1), rg(0, 1)], rg.cut); m.flat([top, q, toe], [rg(0.5, 0.3), rg(1, 1), rg(0.5, 1)], rg.cut)
-    for i in range(0, len(m.T)):                                 # wound outward whatever the trunk's own frame
-        a, b, c = m.T[i]; n = _norm(_cross(_sub(m.P[b], m.P[a]), _sub(m.P[c], m.P[a])))
-        if n[1] < 0: m.T[i] = (a, c, b); n = _mul(n, -1)
-        for x in m.T[i]: m.N[x] = n
+        a = math.radians(k['start_deg'] + 360.0 * i / k['count'] + R(-18, 18)); L = k['length_m'] * R(0.7, 1.25); o, s = _add(_mul(e1, math.cos(a)), _mul(e2, math.sin(a))), _sub(_mul(e2, math.cos(a)), _mul(e1, math.sin(a)))
+        c, _, _, _, r = base.at(hs * R(0.75, 1.2)); h = c[1] - p0[1]; w = r0 * k['width'] * R(0.42, 0.58); top = _add(c, _mul(o, r * 0.92)); knee = _add(_add(p0, _mul(o, r0 + L * 0.34)), _add((0, h * 0.20, 0), _mul(s, R(-0.07, 0.07) * L))); toe = _add(_add(p0, _mul(o, r0 + L)), _add((0, -0.05, 0), _mul(s, R(-0.22, 0.22) * L)))
+        l, q = (_add(_add(p0, _mul(o, r0 * 0.7)), _add(_mul(s, x), (0, -0.05, 0))) for x in (-w, w)); y1 = math.dist(top, knee); y2 = y1 + math.dist(knee, toe); mid = _add(p0, _mul(o, r0 * 0.7)); f = dv if whole else 0.98 / (y2 + 0.01)
+        at = lambda x, y: (rg(max(0.0, min(1.0, 0.5 + x * du)), 0)[0], rg(0, 0)[1] + y * f if whole else rg(0, y * f)[1])
+        for tri, uv in (((top, knee, l), ((0, 0), (0, y1), (-w - h * 0.5, y1))), ((knee, toe, l), ((0, y1), (0, y2), (-w, y1 * 0.9))), ((top, q, knee), ((0, 0), (w + h * 0.5, y1), (0, y1))), ((knee, q, toe), ((0, y1), (w, y1 * 0.9), (0, y2)))):
+            if _dot(_cross(_sub(tri[1], tri[0]), _sub(tri[2], tri[0])), _sub(tri[0], mid)) < 0: tri, uv = (tri[0], tri[2], tri[1]), (uv[0], uv[2], uv[1])
+            m.flat(tri, [at(*x) for x in uv], rg.cut)
     return m, None
+
+
+def _skirt(k, R, rg, regs):
+    """three rings: on the bark, a low knee, the rim. The picture seen from above, so its torn edge is the rim"""
+    base, n, m = k['_on'], k['sides'], Mesh(); p0, d, e1, e2, r0 = base.at(0); far = r0 * k['reach']; c, _, _, _, r = base.at(min(0.9, k['height_m'] / base.L[-1])); rows = []; q = [1 + R(-1, 1) * k['ragged'] for _ in range(n)]
+    for mid, rad, y in ((c, r * 0.97, c[1] - p0[1]), (p0, r0 + (far - r0) * 0.28, k['height_m'] * 0.24), (p0, far, k['lift_m'])):
+        row = []
+        for a in range(n): f = TAU * (a + 0.5) / n; z = rad * (q[a] if rad == far else 1); x = (z * math.cos(f), z * math.sin(f)); e = math.hypot(*x) / far * 0.5; row.append(m.v((mid[0] + x[0], p0[1] + y, mid[2] + x[1]), UP, rg(0.5 + min(0.5, e) * math.cos(f), 0.5 + min(0.5, e) * math.sin(f))))
+        rows.append(row)
+    for A, B in zip(rows, rows[1:]):
+        for a in range(n): b = (a + 1) % n; m.tri(A[a], A[b], B[a], rg.cut); m.tri(A[b], B[b], B[a], rg.cut)
+    _smooth(m); return m, None
+
+
+def _clip(P, keep, of=None):
+    """a polygon [(point, u, v)] cut where a linear measure of its corners goes under 0: keep(u, v), or of(corner)"""
+    out = []; of = of or (lambda a: keep(a[1], a[2]))
+    for a, b in zip(P, P[1:] + P[:1]):
+        x, y = of(a), of(b)
+        if x >= 0: out.append(a)
+        if (x >= 0) != (y >= 0): t = x / (x - y); out.append((_lerp(a[0], b[0], t), a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t))
+    return out
+
+
+def _patch(k, R, rg, regs):
+    """at is the middle of the picture, looked at from above; what the faces under it leave out of its square is cut away, so it never hangs over an edge"""
+    src, m, seen = k['_over'], Mesh(), {}; X, Z = k['long_m'] or k['size_m'], k['size_m']; f = math.radians(k['long_deg']); c, s = math.cos(f), math.sin(f); lim = math.cos(math.radians(k['steep_deg'])); ox, _, oz = k['at']; F, N = [], {}
+    for t in src.T:
+        q = [src.P[i] for i in t]; n = _cross(_sub(q[1], q[0]), _sub(q[2], q[0]))
+        if _len(n) > 1e-12 and _norm(n)[1] >= lim: F.append((q, n))
+    for q, n in F:
+        for p in q: j = tuple(round(x, 4) for x in p); N[j] = _add(N.get(j, (0, 0, 0)), n)
+    for q, n in F:
+        P = [(_add(p, _mul(_norm(N[tuple(round(x, 4) for x in p)]), k['lift_m'])), 0.5 + ((p[0] - ox) * c + (p[2] - oz) * s) / X, 0.5 + ((p[2] - oz) * c - (p[0] - ox) * s) / Z) for p in q]
+        for keep in (lambda u, v: u - 0.03, lambda u, v: 0.97 - u, lambda u, v: v - 0.03, lambda u, v: 0.97 - v):
+            if P: P = _clip(P, keep)
+        i = [seen.setdefault(tuple(round(x, 5) for x in p), len(seen)) for p, _, _ in P]
+        for x, (p, u, v) in zip(i, P):
+            if x == len(m.P): m.v(p, _norm(n), rg(u, v))
+        for a in range(1, len(i) - 1):
+            if len({i[0], i[a], i[a + 1]}) == 3: m.tri(i[0], i[a], i[a + 1], rg.cut)
+    if not m.T: raise ScnError('patch %r: nothing of %r lies under it' % (k['id'], k['over']))
+    _smooth(m); return m, None
 
 
 def _fan(k, R, rg, regs):
@@ -589,6 +678,9 @@ def _strip(k, R, rg, regs, L=None):
     if k.get('fold') == 'corner' and n == 1:                     # two triangles bent on the diagonal: the two other corners drop, the root edge's middle stays on the pivot
         z = -math.tan(math.radians(k['fold_deg'])) * W * L / math.hypot(W, L); w0 = W / 2 * k['root']; P = [(-w0, 0.0, -z / 2), (w0, 0.0, z / 2), (W / 2, L, -z / 2), (-W / 2, L, z / 2)]; uv = [rg(0, 1), rg(1, 1), rg(1, 0), rg(0, 0)]
         i = [m.v(p, (0.0, 0.0, 1.0), u) for p, u in zip(P, uv)]; m.tri(i[0], i[1], i[2], rg.cut); m.tri(i[0], i[2], i[3], rg.cut); _smooth(m); return m, None
+    if k.get('fold') == 'kite':                                   # root and tip at two corners of the picture, the ridge between them
+        e = at(1.0); z = -math.tan(math.radians(k['fold_deg'])) * W / 2; h = _mul(e, 0.47); i = [m.v(p, (0.0, 0.0, 1.0), rg(*u)) for p, u in ((((0.0, 0.0, 0.0)), (0, 1)), (_add(h, (W / 2, 0.0, z)), (1, 1)), (e, (1, 0)), (_add(h, (-W / 2, 0.0, z)), (0, 0)))]
+        m.tri(i[0], i[1], i[2], rg.cut); m.tri(i[0], i[2], i[3], rg.cut); _smooth(m); return m, None
     rib = k.get('fold_deg', 0) != 0; rows = []; pt = k.get('tip') == 'point'; fd = math.radians(k.get('fold_deg', 0))
     for j in range(n + 1):
         t = j / float(n); p = at(t); b = math.radians(k.get('bend_deg', 0)) * t; w = W / 2 * (k.get('root', 1) + (1 - k.get('root', 1)) * min(1.0, t * 2)) * ((1 - t) ** 0.8 if pt else 1.0)
@@ -618,9 +710,9 @@ def _tuft(k, R, rg, regs):
 
 
 def _cap(k, R, rg, regs):
-    n, m, q = k['sides'], Mesh(), k['squash']; H, lip, rd = k['height_m'], k['lip_m'], k['round']; prof = [(k['radius_m'], -lip)]
+    n, m, q = k['sides'], Mesh(), k['squash']; H, lip, rd = k['height_m'], k['lip_m'], k['round']; prof = [(k['radius_m'], -lip)]; f, g = R(0, TAU), R(0, TAU); D = [1 + R(-1, 1) * k['ragged'] for _ in range(n)]; Y = [-k['wave'] * k['radius_m'] * (0.55 * math.cos(TAU * a / n - f) + 0.45 * math.cos(2 * TAU * a / n - g) + R(-0.25, 0.25)) for a in range(n)]
     for j in range(1, k['rings'] + 1): t = j / (k['rings'] + 1.0); r = 1 - t; prof.append((k['radius_m'] * r, -lip + (H + lip) * ((1 - rd) * t + rd * math.sqrt(1 - r * r))))
-    rows = [[m.v((r * math.cos(TAU * a / n), y, r * q * math.sin(TAU * a / n)), UP, rg(0.5 + 0.5 * r / k['radius_m'] * math.cos(TAU * a / n), 0.5 + 0.5 * r / k['radius_m'] * math.sin(TAU * a / n))) for a in range(n)] for r, y in prof]; top = m.v((0.0, H, 0.0), UP, rg(0.5, 0.5))
+    rows = [[m.v((r * (D[a] if not j else 1) * math.cos(TAU * a / n), y + Y[a] * (1 if not j else 0.3 * r / k['radius_m']), r * (D[a] if not j else 1) * q * math.sin(TAU * a / n)), UP, rg(0.5 + 0.5 * r / k['radius_m'] * math.cos(TAU * a / n), 0.5 + 0.5 * r / k['radius_m'] * math.sin(TAU * a / n))) for a in range(n)] for j, (r, y) in enumerate(prof)]; top = m.v((0.0, H, 0.0), UP, rg(0.5, 0.5))
     for A, B in zip(rows, rows[1:]):
         for a in range(n): b = (a + 1) % n; m.tri(A[a], B[a], A[b], rg.cut); m.tri(A[b], B[a], B[b], rg.cut)
     for a in range(n): m.tri(rows[-1][a], top, rows[-1][(a + 1) % n], rg.cut)
@@ -691,24 +783,24 @@ def _shard(k, R, rg, regs):
 
 
 def _box(k, R, rg, regs):
-    X, H, Z = k['size_m']; w = k['warp'] * min(k['size_m']); m = Mesh(); C = {}; big = max(k['size_m'])
+    X, H, Z = k['size_m']; w = k['warp'] * min(k['size_m']); m = Mesh(); C = {}; g = 'xyz'.index(k['grain']); E = (X, H, Z); wide = max(E[x] for x in range(3) if x != g); T = k['tile_m'] or max(E[g], 1e-6)
     for i in (0, 1):
         for j in (0, 1):
             for l in (0, 1): s = k['top'] if j else 1.0; C[i, j, l] = ((i - 0.5) * X * s + R(-1, 1) * w, j * H + (R(-1, 1) * w if j else 0.0), (l - 0.5) * Z * s + R(-1, 1) * w)
-    g = 'xyz'.index(k['grain']); ax = lambda c, d: (c[0] * X, c[1] * H, c[2] * Z)[d] / big
     for d, s in ((0, 0), (0, 1), (2, 0), (2, 1), (1, 1)) + (((1, 0),) if k['bottom'] else ()):
         o = [x for x in range(3) if x != d]; vd = g if g in o else o[1]; ud = o[0] if o[1] == vd else o[1]; q = []
         for a, b in ((0, 0), (0, 1), (1, 1), (1, 0)): c = [0, 0, 0]; c[d] = s; c[ud], c[vd] = a, b; q.append(tuple(c))
         if (_dot(_cross(_sub(C[q[1]], C[q[0]]), _sub(C[q[2]], C[q[0]])), _sub(C[q[0]], (0, H / 2, 0))) < 0): q = q[::-1]
-        m.flat([C[c] for c in q], [rg(ax(c, ud), 1 - ax(c, vd)) for c in q], rg.cut)
+        su, sv = E[ud] / wide, E[vd] / (T if vd == g else wide * rg.px[1] / rg.px[0]); u0, v0 = R() * max(0.0, 1 - su), R() * (max(0.0, 1 - sv) if not k['tile_m'] else 1.0); sv = sv if k['tile_m'] else min(1.0, sv)          # each face another strip of the picture: no two boards show the same knot
+        m.flat([C[c] for c in q], [rg(u0 + c[ud] * su, 1 - v0 - c[vd] * sv) for c in q], rg.cut)
     return m, None
 
 
 def _lathe(k, R, rg, regs):
-    pr = k['profile']; P = [(0.0, y, 0.0) for _, y in pr]; m, ln = _tube(dict(k, points=[p + (r,) for p, (r, _) in zip(P, pr)], cap='flat' if k['cap'] else 'none', cap_foot=False, splinter_m=0), R, rg, regs); return m, ln
+    pr = k['profile']; P = [(0.0, y, 0.0) for _, y in pr]; m, ln = _tube(dict(k, points=[p + (r,) for p, (r, _) in zip(P, pr)], cap='flat' if k['cap'] else 'none', cap_foot='none', splinter_m=0, radius_m=max(r for r, _ in pr)), R, rg, regs); return m, ln
 
 
-BUILD = {'tube': _tube, 'roots': _roots, 'fan': _fan, 'strip': _strip, 'cross': _cross_cards, 'tuft': _tuft, 'cap': _cap, 'shelf': _shelf, 'hull': _hull, 'shard': _shard, 'box': _box, 'lathe': _lathe}
+BUILD = {'tube': _tube, 'roots': _roots, 'skirt': _skirt, 'patch': _patch, 'fan': _fan, 'strip': _strip, 'cross': _cross_cards, 'tuft': _tuft, 'cap': _cap, 'shelf': _shelf, 'hull': _hull, 'shard': _shard, 'box': _box, 'lathe': _lathe}
 
 
 def _smooth(m):
@@ -736,7 +828,8 @@ class Built:
         for p in o['pieces']:
             R = Rolls(sp['seed'] * 7919 + p['seed'], '%s/%s' % (name, p['id'])); k = dict(p); at, q = tuple(p['at']), QID
             for ax, d in (((1.0, 0.0, 0.0), p['rot_deg'][0]), (UP, p['rot_deg'][1]), ((0.0, 0.0, 1.0), p['rot_deg'][2])): q = qmul(axis_q(ax, d), q)
-            if p['shape'] == 'roots': k['_on'] = self.lines[p['on']]
+            if p['shape'] in ('roots', 'skirt'): k['_on'] = self.lines[p['on']]
+            elif p['shape'] == 'patch': k['_over'] = self.meshes[p['over']]; at, q = (0.0, 0.0, 0.0), QID
             elif p['on']:
                 c, d, e1, e2, r = self.lines[p['on']].at(p['t']); az, an = math.radians(p['azimuth_deg']), math.radians(p['angle_deg']); o_ = _add(_mul(e1, math.cos(az)), _mul(e2, math.sin(az)))
                 g = _add(_mul(d, math.cos(an)), _mul(o_, math.sin(an))); at = _add(at, _add(c, _mul(o_, r * (1 - p['sink'])))); q = qmul(frame_q(g, UP if abs(_norm(g)[1]) < 0.98 else o_), q)
@@ -748,7 +841,8 @@ class Built:
             if cut: self.cut_v, self.cut_t = len(self.mesh.P), len(self.mesh.T)
             for m in raw: self.mesh.add(m, only=cut)
         if base:                                                 # a base's own canopy pieces get their up normals and winding here; a part's after its pose
-            _finish(self.mesh.P, self.mesh.N, self.mesh.T, self.cut_v, self.cut_t, 0.8)
+            v, t = self.cut_v, self.cut_t
+            for p, m in zip(o['pieces'], raw): nv, nt = v + len({i for x, c in zip(m.T, m.cut) if c for i in x}), t + sum(m.cut); _finish(self.mesh.P, self.mesh.N, self.mesh.T, v, t, 0.25 if p['shape'] in SOLIDS else 0.8, nv, nt); v, t = nv, nt
         P = self.mesh.P; self.foot = max([math.hypot(p[0], p[2]) for p in P if p[1] < 0.02 + 0.01 * max(q[1] for q in P)] or [0.0]) if P else 0.0
         self.sockets = [s for g, d in o['sockets'].items() for s in self._place(sp, g, d)]
 
@@ -774,7 +868,7 @@ class Built:
             c, tan, e1, e2, r = self.lines[_match(d['on'], self.lines)[0]].at(0.97) if d['on'] else ((0.0, 0.0, 0.0), UP, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), 0.0); c = _add(c, _mul(tan, d['height_m']))
             for k in range(n):
                 a = st + (div * k if d['divergence_deg'] != 0 else TAU * k / n) + jit(); s = (k + 0.5) / n; o = _add(_mul(e1, math.cos(a)), _mul(e2, math.sin(a))); l = math.radians(pick(d['lean_deg'], s))
-                put(_add(c, _mul(o, d['radius_m'])), _add(_mul(tan, math.cos(l)), _mul(o, math.sin(l))), _sub(_mul(tan, math.sin(l)), _mul(o, math.cos(l))), s, r)
+                put(_add(c, _mul(o, d['radius_m'])), _add(_mul(tan, math.cos(l)), _mul(o, math.sin(l))), _sub(_mul(tan, math.sin(l)), _mul(o, math.cos(l))), s, r, ground=not d['on'] and d['height_m'] <= 0)
         elif lay == 'dome':
             for k in range(n):
                 a = st + div * k + jit(); s = (k + 0.5) / n; e = math.radians(pick(d['elev_deg'], s)); v = (math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
@@ -787,6 +881,7 @@ class Built:
             for pid in _match(d['on'], self.meshes):
                 m = self.meshes[pid]; surf = _surface(m); mid = _mul(tuple(map(sum, zip(*m.P))), 1.0 / len(m.P)); far = 2 * max(math.dist(p, mid) for p in m.P)
                 for k in range(n):
+                    if pid in self.lines: mid = self.lines[pid].at(0.1 + 0.8 * ((k * 0.754878 + 0.5) % 1.0))[0]          # all along a log, not in a bunch round its middle
                     s = (k + 0.5) / n; a = st + div * k + jit(); e = math.radians(pick(d['elev_deg'], (k * 0.618034 + 0.5) % 1.0)); v = (math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
                     hit = _ray(m, mid, _mul(v, far)); q = surf.nearest(hit or _add(mid, _mul(v, far))); p, growth, up = anchor.cluster_frame(surf, q[4], q[5], UP, d['sink'], 0.0); put(p, growth, UP if abs(growth[1]) < 0.95 else (v[0], 0.0, v[2]), s)
         else:
@@ -806,11 +901,11 @@ def _ray(m, o, d):
     return None if best is None else _add(o, _mul(d, best))
 
 
-def _finish(P, N, T, cut_v, cut_t, up):
+def _finish(P, N, T, cut_v, cut_t, up, end_v=None, end_t=None):
     """contract 4, in place: up normals and winding of what is cut out"""
     if up:
-        for i in range(cut_v, len(P)): N[i] = _norm(_lerp(N[i], UP, up), UP)
-    for k in range(cut_t, len(T)):
+        for i in range(cut_v, len(P) if end_v is None else end_v): N[i] = _norm(_lerp(N[i], UP, up), UP)
+    for k in range(cut_t, len(T) if end_t is None else end_t):
         a, b, c = T[k]
         if _dot(_cross(_sub(P[b], P[a]), _sub(P[c], P[a])), _add(_add(N[a], N[b]), N[c])) < 0: T[k] = (a, c, b)
 
@@ -818,7 +913,7 @@ def _finish(P, N, T, cut_v, cut_t, up):
 class Species:
     """a resolved descriptor with its geometry built"""
     def __init__(self, species, check=True):
-        self.src = species; self.d, self.info = resolve(species, check); d = self.d; size = d['textures']['size']; regs = {n: Rect(r, size) for n, r in d['textures']['regions'].items()}
+        self.src = species; self.d, self.info = resolve(species, check); d = self.d; size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
         self.bases = {n: Built(d, n, b, regs, True) for n, b in d['bases'].items()}; self.parts = {n: Built(d, n, p, regs, False) for n, p in d['parts'].items()}; self.groups = list(d['groups'].items())
         for n, b in list(self.bases.items()) + list(self.parts.items()):
             if any(not all(map(math.isfinite, p)) for p in b.mesh.P): raise ScnError('%s: its geometry is not finite' % n)
@@ -835,6 +930,12 @@ def _weighted(x, W):
         run += w
         if x < run: return j
     return len(W) - 1
+
+
+def _raised(q, axis, share):
+    """contract 3, level: q turned the shortest way until its axis has gone that share of the way to straight up"""
+    if not share: return q
+    d = qrot(q, axis); l = math.hypot(d[0], d[2]); a = (-d[2] / l, 0.0, d[0] / l) if l > 1e-6 else (1.0, 0.0, 0.0); return qmul(axis_q(a, share * math.degrees(math.acos(max(-1.0, min(1.0, d[1]))))), q)
 
 
 class Instance:
@@ -878,7 +979,7 @@ class Instance:
             j = pool[_weighted(r(CH.PICK, i), [G['pool'][x]['weight'] for x in pool])]; self.used[g, j] = self.used.get((g, j), 0) + 1
             gr = qrot(q, UP); lb = 1.0 if abs(gr[0]) < 0.05 and abs(gr[2]) < 0.05 else 1 + G['light_bias'] * math.cos(math.atan2(gr[2], gr[0]) - math.radians(self.light))
             size = pick(G['size'], r(CH.SIZE, i)) * curve(G['by_height'], s.t) * sc * lb; sh = (pick(G['shift_m'], r(CH.SHIFT_X, i)), 0.0, pick(G['shift_m'], r(CH.SHIFT_Z, i))) if s.ground else (0.0, 0.0, 0.0)
-            Q = qmul(qmul(qmul(q, axis_q((0.0, 0.0, 1.0), pick(G['swing_deg'], r(CH.SWING, i)))), axis_q((1.0, 0.0, 0.0), pick(G['pitch_deg'], r(CH.PITCH, i)))), axis_q(UP, pick(G['roll_deg'], r(CH.ROLL, i)) + G['roll_step_deg'] * k))
+            q0 = _raised(_raised(q, UP, G['level']), (0.0, 0.0, 1.0), G['flat']); Q = qmul(qmul(qmul(q0, axis_q((0.0, 0.0, 1.0), pick(G['swing_deg'], r(CH.SWING, i)))), axis_q((1.0, 0.0, 0.0), pick(G['pitch_deg'], r(CH.PITCH, i)))), axis_q(UP, pick(G['roll_deg'], r(CH.ROLL, i)) + G['roll_step_deg'] * k))
             out.append(Placement(g, i, k, G['pool'][j]['part'], _add(pos, qrot(q, sh)), Q, size, r(CH.MIRROR, i) < G['mirror'], parent, s.name, G['lod_drop']))
         self.placements += out; return out
 
@@ -911,7 +1012,7 @@ def floating(inst, gap_share=0.01, mesh=None):
     """what nothing holds. The base's own pieces must reach the ground (y = 0) or each other; every part must cross or touch, within 1% of the height, the
     base or a part that is itself held. Where there are ground sockets, or no base, the ground holds too"""
     m = mesh or inst.mesh(); P, T = list(m['P']), list(m['T']); n = len(T); r = 2 * max([1.0] + [max(abs(p[0]), abs(p[2])) for p in P]); o = len(P); P += [(-r, 0.0, -r), (r, 0.0, -r), (r, 0.0, r), (-r, 0.0, r)]; T += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
-    gap = anchor.size_gap(m['P'], gap_share); own = {}
+    gap = max([anchor.size_gap(m['P'], gap_share)] + [1.3 * p['lift_m'] for o in list(inst.sp.d['bases'].values()) + list(inst.sp.d['parts'].values()) for p in o['pieces'] if p['shape'] == 'patch']); own = {}
     for k in range(n): own.setdefault(m['own'][k], []).append(k)
     base = own.pop('base', []); ground = [n, n + 1]; out = anchor.find_floating(P, T, [('base', base)], ground, gap) if base else []
     on_ground = {p.label for p in inst.placements if p.parent is None and any(s.ground and s.name == p.socket for s in inst.sp.bases[inst.base].sockets)}

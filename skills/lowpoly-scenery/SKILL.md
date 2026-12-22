@@ -14,30 +14,34 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 |---|---|
 | `references/families.md` | each kind: the jobs its parts must do, budgets, cards, texel density, palette, heights |
 | `references/formats.md` | regions and motifs, the export folder, the sidecar, what an importer and a shader must do |
-| `references/example-species.json` | a worked example of the format |
+| `examples/*.json` | seven finished species in the `rich` look (palm, birch, snag, log, crystals, toadstools, flowers): read one for how the parts fit, then design your own |
+| `references/example-species.json` | the smallest worked example, in the `classic` look |
 | `lp scn schema` | every key, its type, default and meaning, every shape and socket layout |
 | the docstring of `lib/lowpoly/scenery.py` | the assembly contract, for a port |
 
 ## What makes it read
 
-1. **Few big pieces, placed by hand.** A tree is a trunk of four to six sides and a handful of cards. Shape the bases and parts yourself; chance only
-   chooses and tilts them.
-2. **The texture is the leaves.** The mesh says where the masses are, the cut-out says what they are made of. Its outline must be leafy, not round.
+1. **Few pieces, placed by hand.** A tree is a trunk of four to six sides, a few limbs and cards: 15 to 65 nearly level folded ones in the `rich` look (the
+   default), 4 to 12 big fans in the `classic`. Shape the bases and parts yourself; chance only chooses and tilts them.
+2. **The texture is the leaves.** The mesh says where the masses are, the cut-out says what they are made of. Its outline must be leafy, not round; the twig is
+   dark, the leaves lighten toward the tips, and the picture runs corner to corner (`sprig`, `needles`) so a card has no straight edge.
 3. **Lit like the ground.** Canopy normals look up (`up` 0.8 to 1), both sides of a card are shaded with them, and the crown reads as one mass.
 4. **Botany decides the places.** Branches turn by 137.5 degrees (elm and grass 180, ash and maple in crossed pairs 90), low ones flat and long, high ones
    steep and short. `spiral`, `by_height` and `angle_deg` along t do this. Even spacing and equal lengths look made by a machine.
 5. **Nothing floats.** Every part grows from a socket sunk in its parent. The check tries 40 seeds.
 6. **Gaps, and a trunk that shows.** Sky inside the crown is right. An outline that fills its hull is a blob.
-7. **Dull colours.** Foliage is olive and mid-dark (saturation about 0.3, value about 0.35 to 0.4). Only crystals are vivid.
+7. **Dull colours, crisp solids.** Foliage is olive and mid-dark (saturation 0.1 to 0.35, value about 0.35 to 0.4). Only crystals are vivid. Bark, wood and stone show grain,
+   cracks, light flecks and drifting hue at 90 pixels a metre and more: smooth noise reads as plastic.
 8. **Variety is two or three bases and a pool,** not more jitter. If two seeds cannot be told apart at game distance, add a base.
 9. **It gets out of the way.** Trees and bushes fade when they hide the player; small plants are dropped at low detail.
 
 ## From a request to a species
 
-1. Say in a sentence what it is, how it grows and what its outline is. Pick `kind`, `style` (`classic`: big flat fans, 128 px; `rich`: many small folded
-   cards, 256 px) and `biome`. Name it. Do not lay it out after any one existing game object: take ranges, never an arrangement.
+1. Say in a sentence what it is, how it grows and what its outline is. Pick `kind`, `style` (`rich`, the default: many small folded cards, 256 px;
+   `classic`: big flat fans, 128 px) and `biome`. Name it. Do not lay it out after any one existing game object: take ranges, never an arrangement.
 2. Write one base. `lp scn validate`, then `lp scn render` with the groups' fill at 0 if the trunk itself is in doubt. Fix the bare form first.
-3. Add the pool and groups, the biggest masses first. Put a part on every branch end (`tips`), always filled, so no bare stub sticks out.
+3. Add the pool and groups, the biggest masses first. **Make limbs parts, not base pieces:** a limb with leaf sockets of its own (`tips` and a `spiral` along it) gives each seed another
+   skeleton. Put a part on every branch end (`tips`), always filled, so no bare stub sticks out.
 4. `lp scn render`: **look at the sheet**, at six seeds, turned round, from above and at eye level. Then `lp scn grove`, where repetition shows. `lp scn view <pieces> <out dir>` is the same live:
    any seed, each part alone, sockets, wind, grounds, and the figure walking behind while the piece fades.
 5. `lp scn check`. A warning is a question; answer it or say why it stands. Passing says it is not absurd, never that it looks right.
@@ -50,7 +54,17 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 | a stub poking out of the crown | no part at the tip, or a thick tip | a `tips` group with fill 1; tube `tip` 0.1 or less |
 | a stack of plates at eye level | flat fans all level and alike | tilt (`pitch_deg`, `swing_deg` 10 to 15), two fan shapes, side sprays with `level` 0.5 |
 | straight cut edges on leaves | the picture runs past the fan | keep the motif within 0.40 of the width, or 4 sides |
-| dark half on grass and ferns | `up` too low for upright cards | `up` 0.4 to 0.7 |
+| dark half on grass and ferns | `up` too low for upright cards | `up` 0.7 to 0.8 for blades and reeds; 0.25 for solid things (caps, shelves) |
+| cards hang on edge, a crown of slats | they follow the limb's slant | group `flat` 0.6 to 0.9: the card is turned level first, then pitched and rolled a little |
+| a conifer like a fishbone | too few tiers, all alike | six tiers or more, 4 or 5 boughs a node, an `infill` spiral half a tier off, `power` under 1 to close the top; a small leader |
+| the leader or the top is a blob | an upright card too wide | a `cross` under a tenth of the height, half as wide as long |
+| bare forks above the leaves | limbs too steep or their tips too thick | flatter `angle_deg`, limb `tip` 0.06 to 0.12, the last spiral node at 0.95 |
+| the trunk ends in the ground like a pipe | no foot | `flare` 1.4 to 1.7 and a `skirt` collar with the `roots` motif, its colour the bark's, darker |
+| bark or stone looks smeared | stretched or thin pixels (`scn.stretch`, `scn.solid_texel`) | leave `tile_m` and `wraps` out: they are worked out for square, dense texels; keep thin twigs at 5 cm and up |
+| a shelf of moss with a straight edge | a card laid on the rock | `patch` over the piece: it takes the surface's own faces |
+| a cap like a cut polygon | the rim is the mesh | the `cap` motif is torn at the rim; give the cap `wave` and `ragged` |
+| lumps are all one shape at one size | one hull scaled | two or three lumps in a pool on `points`, none over twice the next |
 | a cap or a leaf reported floating | its stem ends short of it, or the twig is thinner than the offset | run the stem up into the cap; `sink` 1 on twigs |
 | all seeds alike | one base and `roll_deg` 0 | a second base, `mirror` 0.5, fill 0.6 to 0.9 |
+| a fringe of the neighbour's colour on far trees | regions too close | leave 4 px and more between regions; the gutter fills them |
 | blurred leaves | a big card on a small region | more pixels a metre: a larger region or smaller cards |

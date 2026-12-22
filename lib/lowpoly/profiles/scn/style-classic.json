@@ -96,6 +96,14 @@
   "bush.flat": [
    0.6,
    1
+  ],
+  "bark_texel": [
+   45,
+   180
+  ],
+  "solid_texel": [
+   36,
+   260
   ]
  },
  "rules": [

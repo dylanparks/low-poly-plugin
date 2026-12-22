@@ -1,0 +1,376 @@
+{
+ "scn_version": 1,
+ "name": "Widowfinger Snag",
+ "about": "A lightning-killed tree: a grey splintered bole and a few crooked arms that end in bare twigs. No leaf left.",
+ "kind": "tree",
+ "style": "rich",
+ "flags": ["dead"],
+ "textures": {
+  "size": [256, 256],
+  "regions": {
+   "bark": {
+    "rect": [0.0, 0.0, 0.28125, 1.0],
+    "motif": "bark_fibre"
+   },
+   "twig": {
+    "rect": [0.3125, 0.0546875, 0.640625, 0.6640625],
+    "motif": "twig"
+   },
+   "twig_b": {
+    "rect": [0.6484375, 0.0546875, 0.96875, 0.5859375],
+    "motif": "twig"
+   },
+   "twig_c": {
+    "rect": [0.6484375, 0.6328125, 0.96875, 0.9765625],
+    "motif": "twig"
+   },
+   "roots": {
+    "rect": [0.3125, 0.6875, 0.625, 1.0],
+    "motif": "roots",
+    "args": {"moss": 0.35}
+   }
+  },
+  "palette": {"from": "dead", "twig": "#6c6458", "bark": "#746d60", "bark_light": "#a8a295"}
+ },
+ "bases": {
+  "snapped": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 4.4,
+     "radius_m": 0.34,
+     "tip": 0.52,
+     "sides": 5,
+     "rings": [0.1, 0.35, 0.65],
+     "bend_deg": 8,
+     "bend_az_deg": 30,
+     "flare": 1.7,
+     "flare_m": 0.6,
+     "lumps": 0.12,
+     "wobble_m": 0.16,
+     "cap": "broken",
+     "splinter_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.1, "height_m": 0.35, "sides": 7}
+   ],
+   "sockets": {
+    "arm": {
+     "layout": "spiral",
+     "on": "trunk",
+     "count": 4,
+     "from": 0.45,
+     "to": 0.93,
+     "start_deg": 20,
+     "jitter_deg": 15,
+     "angle_deg": [[0, 66], [1, 34]],
+     "sink": 0.8,
+     "scale": [[0, 1.1], [1, 0.85]]
+    },
+    "stub": {"layout": "spiral", "on": "trunk", "count": 3, "from": 0.35, "to": 0.8, "start_deg": 90, "angle_deg": 60}
+   }
+  },
+  "crooked": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 5.6,
+     "radius_m": 0.3,
+     "tip": 0.3,
+     "sides": 5,
+     "rings": [0.1, 0.35, 0.65],
+     "bend_deg": 24,
+     "bend_az_deg": 150,
+     "flare": 1.7,
+     "flare_m": 0.6,
+     "lumps": 0.12,
+     "wobble_m": 0.16,
+     "cap": "broken",
+     "splinter_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.1, "height_m": 0.35, "sides": 7}
+   ],
+   "sockets": {
+    "arm": {
+     "layout": "spiral",
+     "on": "trunk",
+     "count": 5,
+     "from": 0.42,
+     "to": 0.96,
+     "start_deg": 190,
+     "jitter_deg": 15,
+     "angle_deg": [[0, 66], [1, 34]],
+     "sink": 0.8,
+     "scale": [[0, 1.1], [1, 0.85]]
+    },
+    "stub": {"layout": "spiral", "on": "trunk", "count": 3, "from": 0.35, "to": 0.8, "start_deg": 260, "angle_deg": 60}
+   }
+  },
+  "stump": {
+   "pieces": [
+    {
+     "id": "trunk",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 3.0,
+     "radius_m": 0.4,
+     "tip": 0.62,
+     "sides": 5,
+     "rings": [0.1, 0.35, 0.65],
+     "bend_deg": 12,
+     "bend_az_deg": 270,
+     "flare": 1.7,
+     "flare_m": 0.6,
+     "lumps": 0.12,
+     "wobble_m": 0.16,
+     "cap": "broken",
+     "splinter_m": 0.45
+    },
+    {"id": "collar", "shape": "skirt", "region": "roots", "on": "trunk", "reach": 2.1, "height_m": 0.35, "sides": 7}
+   ],
+   "sockets": {
+    "arm": {
+     "layout": "spiral",
+     "on": "trunk",
+     "count": 3,
+     "from": 0.55,
+     "to": 0.92,
+     "start_deg": 100,
+     "jitter_deg": 15,
+     "angle_deg": [[0, 66], [1, 34]],
+     "sink": 0.8,
+     "scale": [[0, 1.1], [1, 0.85]]
+    },
+    "stub": {"layout": "spiral", "on": "trunk", "count": 3, "from": 0.35, "to": 0.8, "start_deg": 170, "angle_deg": 60}
+   },
+   "weight": 0.6
+  }
+ },
+ "parts": {
+  "arm_up": {
+   "pieces": [
+    {
+     "id": "arm",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 2.8,
+     "radius_m": 0.15,
+     "tip": 0.15,
+     "sides": 3,
+     "rings": 2,
+     "bend_deg": 32,
+     "wobble_m": 0.12
+    },
+    {
+     "id": "side0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 1.2,
+     "radius_m": 0.075,
+     "tip": 0,
+     "sides": 3,
+     "bend_deg": 12,
+     "on": "arm",
+     "t": 0.45,
+     "azimuth_deg": 200,
+     "angle_deg": 45
+    }
+   ],
+   "sockets": {
+    "twig": {
+     "layout": "tips",
+     "on": ["arm", "side*"],
+     "sink": 1
+    },
+    "spur": {
+     "layout": "spiral",
+     "on": "arm",
+     "count": 2,
+     "from": 0.45,
+     "to": 0.8,
+     "start_deg": 0,
+     "divergence_deg": 180,
+     "angle_deg": 48,
+     "sink": 1
+    }
+   }
+  },
+  "arm_fork": {
+   "pieces": [
+    {
+     "id": "arm",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 2.3,
+     "radius_m": 0.14,
+     "tip": 0.15,
+     "sides": 3,
+     "rings": 2,
+     "bend_deg": 18,
+     "wobble_m": 0.14
+    },
+    {
+     "id": "side0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 1.3,
+     "radius_m": 0.07,
+     "tip": 0,
+     "sides": 3,
+     "bend_deg": 12,
+     "on": "arm",
+     "t": 0.4,
+     "azimuth_deg": 160,
+     "angle_deg": 50
+    },
+    {
+     "id": "side1",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 0.9,
+     "radius_m": 0.07,
+     "tip": 0,
+     "sides": 3,
+     "bend_deg": 12,
+     "on": "arm",
+     "t": 0.65,
+     "azimuth_deg": 350,
+     "angle_deg": 45
+    }
+   ],
+   "sockets": {
+    "twig": {
+     "layout": "tips",
+     "on": ["arm", "side*"],
+     "sink": 1
+    },
+    "spur": {
+     "layout": "spiral",
+     "on": "arm",
+     "count": 2,
+     "from": 0.45,
+     "to": 0.8,
+     "start_deg": 0,
+     "divergence_deg": 180,
+     "angle_deg": 48,
+     "sink": 1
+    }
+   }
+  },
+  "arm_claw": {
+   "pieces": [
+    {
+     "id": "arm",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 2.5,
+     "radius_m": 0.13,
+     "tip": 0.15,
+     "sides": 3,
+     "rings": 2,
+     "bend_deg": -30,
+     "wobble_m": 0.1
+    },
+    {
+     "id": "side0",
+     "shape": "tube",
+     "region": "bark",
+     "length_m": 1.0,
+     "radius_m": 0.065,
+     "tip": 0,
+     "sides": 3,
+     "bend_deg": 12,
+     "on": "arm",
+     "t": 0.5,
+     "azimuth_deg": 90,
+     "angle_deg": 50
+    }
+   ],
+   "sockets": {
+    "twig": {
+     "layout": "tips",
+     "on": ["arm", "side*"],
+     "sink": 1
+    },
+    "spur": {
+     "layout": "spiral",
+     "on": "arm",
+     "count": 2,
+     "from": 0.45,
+     "to": 0.8,
+     "start_deg": 0,
+     "divergence_deg": 180,
+     "angle_deg": 48,
+     "sink": 1
+    }
+   }
+  },
+  "twig_x": {"shape": "cross", "region": "twig", "length_m": 1.7, "width_m": 1.05, "planes": 2, "up": 0.75},
+  "twig_a": {"shape": "strip", "region": "twig_b", "length_m": 1.35, "width_m": 1.05, "up": 0.75},
+  "twig_b": {"shape": "strip", "region": "twig_c", "length_m": 1.1, "width_m": 1.1, "up": 0.75},
+  "stub": {
+   "shape": "tube",
+   "region": "bark",
+   "length_m": 0.5,
+   "radius_m": 0.06,
+   "tip": 0.4,
+   "sides": 3,
+   "cap": "broken",
+   "splinter_m": 0.08
+  }
+ },
+ "groups": {
+  "arm": {
+   "fill": [0.7, 1],
+   "min": 3,
+   "pool": [
+    {"part": "arm_up", "weight": 1.3},
+    {"part": "arm_fork", "weight": 1.3},
+    {"part": "arm_claw", "max": 1}
+   ],
+   "size": [0.7, 1.15],
+   "pitch_deg": [-10, 10],
+   "swing_deg": [-12, 12],
+   "roll_deg": [-40, 40],
+   "mirror": 0.5
+  },
+  "stub": {
+   "fill": [0.3, 1],
+   "pool": [
+    {"part": "stub"}
+   ],
+   "size": [0.7, 1.3],
+   "pitch_deg": [-20, 20]
+  },
+  "twig": {
+   "pool": [
+    {"part": "twig_x", "max": 3},
+    {"part": "twig_a"}
+   ],
+   "size": [0.8, 1.15],
+   "pitch_deg": [-10, 10],
+   "swing_deg": [-15, 15],
+   "roll_deg": [0, 360],
+   "mirror": 0.5
+  },
+  "spur": {
+   "fill": [0.5, 1],
+   "pool": [
+    {"part": "twig_a"},
+    {"part": "twig_b", "weight": 1.5}
+   ],
+   "size": [0.75, 1.15],
+   "swing_deg": [-15, 15],
+   "roll_deg": [-40, 40],
+   "mirror": 0.5
+  }
+ },
+ "instance": {
+  "scale": [0.7, 1.25],
+  "lean_deg": [2, 6],
+  "lean_share": 0.4
+ }
+}
