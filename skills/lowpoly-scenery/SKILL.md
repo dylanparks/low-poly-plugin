@@ -78,9 +78,9 @@ In this order, for the first two cost no triangles:
 4. **Then bigger cards,** 5 to 10%, until `scn.texel` objects. For a conifer, keep the top boughs at a third of the lowest ones or more.
 
 `scn.outline` warns under 0.36 for a `rich` tree. A crown thin by nature (a palm) says so with `"flags": ["open"]`.
-**Anatomy first, and density follows from it: never one density for every tree.** Settle how the species grows (trunk, limb angle, where the leaves sit, crown shape, age), then give it its own
-outline as `"fill": [lo, hi]`, which replaces the kind's range. Single crowns in full leaf were measured to stop this much light: ash 76%, birch 79%, sycamore 80%, oak 83%, beech 84%, horse chestnut 85%, lime 91%;
-the steps are small, so shape and branching tell species apart more than leaf count does. Worked by eye:
+**Anatomy first; density follows from it, never one for every tree.** Settle how the species grows (trunk, limb angle, where leaves sit, crown, age), then give it its own
+`"fill": [lo, hi]`, which replaces the kind's range. Single crowns in full leaf were measured to stop this much light: ash 76%, birch 79%, sycamore 80%, oak 83%, beech 84%, horse chestnut 85%, lime 91%;
+so shape and branching tell species apart more than leaf count. By eye:
 
 | | Skeleton | Leaves | `fill` |
 |---|---|---|---|
@@ -89,7 +89,7 @@ the steps are small, so shape and branching tell species apart more than leaf co
 | Box and other round shrubs | 3 or 4 stems from one foot | about ten small clumps that merge into a globe, down to the ground (`leaf_pad`) | .60 to .92 |
 | Evergreen | one stem | boughs hung on the trunk itself, below | .50 to .92 |
 
-A **leaf clump** is one part of three cards (6 triangles) laid through one another about its middle: a light one near level on top, darker ones 60 degrees up and 50 down (recipe: `references/formats.md`, radial). Many
+A **leaf clump** is one part of three cards (6 triangles) laid through one another about its middle: a light one near level on top, darker ones 60 degrees up and 50 down (`references/formats.md`, radial). Many
 small clumps, never a few big balls: fork each limb into 2 or 3 side branches with a clump on every end, sizes .75 to 1.2, so that sky, dark gaps and bare limbs part them. Hanging leaves: narrower cards, 60 to 70 degrees
 down, and a clump halfway along the branch too, or they look like balls on sticks.
 
@@ -98,7 +98,7 @@ trunk about 1 m thick, bare for the lowest 35 to 47% but for dead stubs; an oak 
 looks down on their crowns, so they must fade when they hide the player.
 
 A thick evergreen is `"flags": ["dense"]`: 35 to 45 `needles_dense` cards on a spiral on the trunk (137.5 degrees, one a node), hung 35 to 50 degrees down, their pitch, swing and size
-uneven by 20 degrees and a fifth. Dense, not sealed: the trunk runs to the tip and, with 5 to 8 short bare limbs (3-sided tubes, hung like the boughs), shows in small gaps: about 1% of the tree at eye level. Never fill the crown with a dark solid: it shows as a black block. Below the
+uneven by 20 degrees and a fifth. Not sealed: the trunk runs to the tip and, with 5 to 8 short bare limbs (3-sided tubes, hung like the boughs), shows in small gaps: about 1% of the tree at eye level. Never put a dark solid inside: it shows as a black block. Below the
 crown the trunk bends 3 to 8 degrees, one tree in five up to 20.
 
 ## Faults that recur
