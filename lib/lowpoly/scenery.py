@@ -125,6 +125,8 @@ SPECIES = {
     'ground_shade': ('vec2', None, '[strength, metres]: vertices near the ground darker'),
     'flags': ('strs', [], 'why a palette is out of its kind\'s range on purpose: autumn, dead, snow, gem, blossom'),
     'variants': ('int', 6, 'how many baked copies lp scn export writes'),
+    'vary': ('vary', None, 'seeded shapes: "auto", or {"auto": bool, "<where>": {"<key>": [lo, hi]}}: what a number may change about the trunks, rocks and limbs themselves (lowpoly/scn_vary.py). Left out, the shapes are as drawn; lp scn vary then uses "auto"'),
+    'varieties': ('ids', None, 'the numbers kept from lp scn vary, 7 for variety 7: what lp scn export bakes, instead of "variants"'),
 }
 REGION = {
     'rect': ('nums', None, '[u0, v0, u1, v1], 0 to 1, top left first (required). Bark that repeats along a trunk (tile_m) needs v 0 to 1'),
@@ -239,7 +241,8 @@ def schema_md():
 
 
 # ------------------------------------------------------------------ validation
-_OWN = {'end': (lambda x: isinstance(x, bool) or x in _END, 'one of ' + ', '.join(_END)), 'yaw': (lambda x: x == 'free' or _isnum(x), '"free" or degrees'), 'names': (lambda x: isinstance(x, str) or (isinstance(x, list) and x and all(isinstance(v, str) for v in x)), 'a piece\'s id or a list of them'),
+_OWN = {'vary': (lambda x: x == 'auto' or isinstance(x, dict), '"auto" or an object'), 'ids': (lambda x: isinstance(x, list) and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= M32 for v in x) and len(set(x)) == len(x), 'a list of different whole numbers, 0 and up'),
+        'end': (lambda x: isinstance(x, bool) or x in _END, 'one of ' + ', '.join(_END)), 'yaw': (lambda x: x == 'free' or _isnum(x), '"free" or degrees'), 'names': (lambda x: isinstance(x, str) or (isinstance(x, list) and x and all(isinstance(v, str) for v in x)), 'a piece\'s id or a list of them'),
         'rings': (lambda x: (isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24) or (isinstance(x, list) and all(_isnum(v) and 0 < v < 1 for v in x) and x == sorted(x)), 'a count (0 to 24) or rising shares between 0 and 1')}
 
 
@@ -255,8 +258,10 @@ def _check(tab, d, where, err):
 def _inst_check(sp, err):
     i = sp.get('instance')
     if isinstance(i, dict) and 'yaw' in i and not _OWN['yaw'][0](i['yaw'] if i['yaw'] is not None else 'free'): err.append('species.instance.yaw: %s is not "free" or degrees' % json.dumps(i['yaw'])[:60])
-    t = dict(SPECIES); sub = dict(t['instance'][0]); del sub['yaw']; t['instance'] = (sub, {}, '')
-    s = dict(sp)
+    t = dict(SPECIES); sub = dict(t['instance'][0]); del sub['yaw']; t['instance'] = (sub, {}, ''); s = dict(sp)
+    for k in ('vary', 'varieties'):
+        del t[k]; v = s.pop(k, None)
+        if v is not None and not _OWN[SPECIES[k][0]][0](v): err.append('species.%s: %s is not %s' % (k, json.dumps(v)[:80], _OWN[SPECIES[k][0]][1]))
     if isinstance(i, dict): s['instance'] = {k: v for k, v in i.items() if k != 'yaw'}
     fx._check(t, s, 'species', err)
 
@@ -356,6 +361,7 @@ def validate(species):
     for g, d in groups.items():
         w = 'groups.%s' % g
         if not _check(GROUP, d, w, err): continue
+        if d.get('size') is not None and not 0 < span(d['size'])[0] <= span(d['size'])[1] <= 100: err.append('%s.size: over 0, at most 100, low before high' % w)
         if g not in has: err.append('%s: no base or part has sockets of this name%s' % (w, _near(g, has)))
         pool = d.get('pool')
         if not pool: err.append('%s: needs a "pool"' % w); continue
@@ -387,8 +393,9 @@ def validate(species):
         if not b.get('pieces') and all(int(span(groups[g].get('fill') if groups[g].get('fill') is not None else 1)[0] * (s.get('count') or len(s.get('points') or []) or 1) * (s.get('per_node') or 1) + 0.5) < 1 and not groups[g].get('min') for g, s in (b.get('sockets') or {}).items()): err.append('bases.%s: no pieces, and every group on it may come out empty: give one a "min" or a higher "fill"' % n)
     if err: return err
     try: Species(species, check=False)
-    except ScnError as e: err += e.errors
-    return err
+    except ScnError as e: return err + e.errors
+    from lowpoly import scn_vary
+    return err + scn_vary.faults(species)
 
 
 def _piece_faults(p, w, regions, tubes, err, have=()):

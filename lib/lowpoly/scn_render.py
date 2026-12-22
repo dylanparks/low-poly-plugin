@@ -245,12 +245,13 @@ def spots(n, gap, seed=0):
 
 
 def grove(species, out, count=24, seed=0, size=(1400, 900), yaw=35, pitch=38, gap=None, sets=None, folders=None, ground=GROUND, flip=False, name='grove.png', zoom=1.0):
-    """species: a list of (species, share). Each copy is one of its species' baked variants (seeds 0 to variants - 1) under a pose of its own, as a scene will have it"""
+    """species: a list of (species, share). Each copy is one of its species' baked variants (its "varieties", or seeds 0 to variants - 1) under a pose of its own, as a scene will have it"""
     L = [(s if isinstance(s, scenery.Species) else scenery.Species(s), w) for s, w in species]; tx = [texture(s, (sets or {}).get(k), (folders or {}).get(k)) for k, (s, _) in enumerate(L)]; items = []; base = {}
     wide = [max(math.hypot(p[0], p[2]) for p in scenery.assemble(s, 0).mesh()['P']) for s, _ in L]; pts = spots(count, gap or max(0.4, 1.35 * max(wide)), seed)
+    from lowpoly import scn_vary
     for n, at in enumerate(pts):
-        k = scenery._weighted(fx.rnd(seed, 78, n, 0), [w for _, w in L]); sp = L[k][0]; v = int(fx.rnd(seed, 78, n, 1) * max(1, sp.d['variants'])); who = scenery.assemble(sp, fx.hash32(seed, 78, n, 2))
-        if (k, v) not in base: a = scenery.assemble(sp, v); base[k, v] = (a, a.mesh())
+        k = scenery._weighted(fx.rnd(seed, 78, n, 0), [w for _, w in L]); sp = L[k][0]; kept = sp.d['varieties'] or []; v = int(fx.rnd(seed, 78, n, 1) * max(1, len(kept) or sp.d['variants'])); who = scenery.assemble(sp, fx.hash32(seed, 78, n, 2))
+        if (k, v) not in base: a = scn_vary.grow(sp.src, kept[v]) if kept else scenery.assemble(sp, v); base[k, v] = (a, a.mesh())
         a, m = base[k, v]; pose = a.pose; a.pose = who.pose; items.append((a.posed(at, mesh=m), tx[k], 255)); a.pose = pose
     fig = max(((x, 0.0, z) for x in [q * 0.5 - 3 for q in range(13)] for z in [q * 0.5 - 3 for q in range(13)]), key=lambda p: min(math.dist(p, q) for q in pts) - 0.2 * math.hypot(p[0], p[2])); cam = fit([m for m, _, _ in items], size, yaw, pitch, fig, zoom, 18.0)
     im = shot(items, cam, ground, fig, flip=flip, ss=2); os.makedirs(out, exist_ok=True); p = os.path.join(out, name); _label(im, '%d copies, %d triangles' % (count, sum(len(m['T']) for m, _, _ in items))).save(p); return {'grove': p, 'copies': count, 'triangles': sum(len(m['T']) for m, _, _ in items)}

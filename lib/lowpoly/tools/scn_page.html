@@ -96,7 +96,7 @@ function rebuild() {
   for (const b of $('strip').querySelectorAll('[data-seed]')) b.setAttribute('aria-pressed', !st.grove && +b.dataset.seed === seed);
 }
 function pick(i) {
-  const d = DATA.pieces[i]; if (!d) return; st.i = i; st.piece = d; st.hide = new Set(); st.solo = null; st.first = 0; $('seed').value = 0;
+  const d = DATA.pieces[i]; if (!d) return; st.i = i; st.piece = d; st.hide = new Set(); st.solo = null; st.first = d.seed || 0; $('seed').value = st.first;
   const sets = Object.keys(d.pictures); $('set').textContent = ''; for (const s of sets) $('set').append(el('option', { value: s, textContent: s })); $('setbox').hidden = sets.length < 2; st.set = 'default'; matchSet();
   $('lodbox').hidden = !d.groups.some(g => g.lod_drop); $('lod').value = 0;
   $('sway').disabled = !d.sway; $('swayopt').setAttribute('aria-disabled', !d.sway); $('swaynote').textContent = d.sway ? d.sway.amount_m + ' m at the top, ' + d.sway.period_s + ' s a swing' : 'This piece stands still.';

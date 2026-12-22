@@ -17,7 +17,7 @@ WHAT THE NUMBERS ARE
   texture: clear (alpha 0), fringe (partly transparent), of all texels; hue (weighted by saturation), saturation, value: means over alpha >= 128;
     matte_off (distance, 0 to 441, of the clear texels' colour from the visible mean)
 Numbers inside their range say a piece is not absurd. They never say it looks right."""
-import colorsys, math, os, statistics, struct, sys
+import colorsys, json, math, os, statistics, struct, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw  # noqa: E402
@@ -169,20 +169,33 @@ def _middle(L):
     return out
 
 
-def measure(what, n=12, set=None, folder=None):
+_ATLAS = {}
+
+
+def _pictures(d, set, folder):
+    """(the atlas, its measures, each region's): drawn once for all the varieties of a species, which share it"""
+    tx = d['textures']; key = json.dumps([tx, set], sort_keys=True); keep = not tx['file'] and not any(s.get('file') for s in tx['sets'].values())
+    if keep and key in _ATLAS: return _ATLAS[key]
+    im = scn_textures.atlas(d, set, folder); out = (im, texture(im), {k: texture(im, r['rect']) for k, r in tx['regions'].items()})
+    if keep: _ATLAS.clear(); _ATLAS[key] = out
+    return out
+
+
+def measure(what, n=12, set=None, folder=None, inst=None):
+    """inst: judge these instances, all of one species, instead of seeds 0 to n - 1"""
     if isinstance(what, str) and what.lower().endswith(('.gltf', '.glb')):
         m, im, cutoff, surface, e, mats = _model(what); one = mesh(m, im, cutoff, surface)
         return {'kind': e.get('kind'), 'style': e.get('style'), 'materials': mats, 'surface': surface, 'texture': texture(im), 'regions': {}, 'seeds': [one], 'median': one, 'spread': {}, 'floating': []}
     if isinstance(what, str): folder = folder or os.path.dirname(os.path.abspath(what)); what = scenery.load(what)
-    sp = what if isinstance(what, scenery.Species) else scenery.Species(what); tx = sp.d['textures']; im = scn_textures.atlas(sp.d, set, folder); tex = scn_render.Tex(im, tx['cutoff'], tx['surface']); I = [scenery.assemble(sp, s) for s in range(max(1, n))]; M = [i.mesh() for i in I]
+    sp = what if isinstance(what, scenery.Species) else scenery.Species(what); tx = sp.d['textures']; im, whole, parts = _pictures(sp.d, set, folder); tex = scn_render.Tex(im, tx['cutoff'], tx['surface']); I = inst or [scenery.assemble(sp, s) for s in range(max(1, n))]; M = [i.mesh() for i in I]
     L = [dict(mesh(m, im, tx['cutoff'], tx['surface'], tex=tex), seed=i.seed, base=i.base) for i, m in zip(I, M)]
-    fl = [[s] + list(f) for s in range(max(40, n)) for f in scenery.floating(I[s] if s < len(I) else scenery.assemble(sp, s))]
-    return {'kind': sp.d['kind'], 'style': sp.d['style'], 'materials': 1, 'surface': tx['surface'], 'texture': texture(im), 'regions': {k: texture(im, r['rect']) for k, r in tx['regions'].items()}, 'seeds': L, 'median': _middle([{k: v for k, v in d.items() if k not in ('seed', 'base')} for d in L]), 'spread': seeds(M[:6], tex), 'floating': fl}
+    fl = [[i.seed] + list(f) for i in I + ([] if inst else [scenery.assemble(sp, s) for s in range(len(I), 40)]) for f in scenery.floating(i)]
+    return {'kind': sp.d['kind'], 'style': sp.d['style'], 'materials': 1, 'surface': tx['surface'], 'texture': whole, 'regions': parts, 'seeds': L, 'median': _middle([{k: v for k, v in d.items() if k not in ('seed', 'base')} for d in L]), 'spread': seeds(M[:6], tex), 'floating': fl}
 
 
-def gather(what, n=12, set=None, spec=None):
+def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
     """what the scn.* checks read. *_off: how far outside its range, as a factor (1 = inside)"""
-    F = measure(what, n, set); d = None
+    F = measure(what, n, set, folder, inst); d = None
     if isinstance(what, str) and what.lower().endswith(('.gltf', '.glb')):
         kind, style = (spec or {}).get('kind') or F['kind'] or 'prop', (spec or {}).get('style') or F['style'] or scenery.SPECIES['style'][1]; rg = scenery._merged({'kind': kind, 'style': style})[1]['ranges']; flags = (spec or {}).get('flags') or []
     else:
@@ -196,7 +209,7 @@ def gather(what, n=12, set=None, spec=None):
         if f > 1.0005: notes.append('%s %s; a %s %s has %s%s' % (what_, v[0] if v[0] == v[-1] else '%s to %s' % (v[0], v[-1]), style, kind, rg[name], tip))
     count = [s['triangles'] for s in S]
     if d:                                                                                # adding up is cheap, so over many seeds: the rare full one is over the budget first
-        sp = scenery.Species(d_src(what)); count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (scenery.assemble(sp, s) for s in range(120))]
+        sp = inst[0].sp if inst else scenery.Species(d_src(what)); count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (inst or (scenery.assemble(sp, s) for s in range(120)))]
     off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)'); off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
     dead = 'dead' in flags
     if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is a skeleton, over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')

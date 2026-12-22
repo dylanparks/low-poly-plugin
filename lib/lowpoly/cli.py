@@ -939,6 +939,7 @@ def run(argv):
     if len(pos) != ARGS[cmd]:
         raise UsageError('lp %s takes %d argument%s, got %d (lp --help)' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
     if cmd == 'check' and _is_scenery(pos[0], opts.get('spec')):
+        if opts.get('stage', 'all') not in ('all', 'scn'): raise UsageError('scenery has one stage, scn: leave out --stage %s' % opts['stage'])
         return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py'), 'check', pos[0]] + [x for k in ('out', 'spec') if k in opts for x in ('--' + k, opts[k])]).returncode
     if cmd == 'check':
         r, out = check(pos[0], opts.get('spec'), opts.get('stage', 'all'), opts.get('out'))

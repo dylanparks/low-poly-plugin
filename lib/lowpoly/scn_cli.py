@@ -19,6 +19,11 @@
       For an engine: <name>_v00.gltf ... (merged, unposed), their _lod1 and _lod2 where groups have lod_drop, <name>.png and one picture per texture
       set, <name>.trunk.gltf and <name>.parts.gltf (the authoring form: bases with their sockets as empty nodes, parts), <name>.scn.json (the
       sidecar: every range an assembler needs) and golden.json (known answers to test a port of the contract in lowpoly/scenery.py).
+  lp scn vary <species.json> [--count 12] [--from 0] [--tries 48] [--out dir] [--keep 7,31,44]
+      Seeded shapes: numbers that also change the trunk or the rock itself, inside the species' "vary" ranges ("auto" without one). Tries --tries numbers
+      from --from on, drops what fails lp scn check or looks like another, and keeps the --count most different: varieties.png with their numbers,
+      scenery.html to turn them round, varieties.json. Fewer are kept when the ranges don't hold that many, and it says so. --keep draws just the numbers given,
+      writes "varieties" into the species file and stops; lp scn export then bakes those. The same numbers always give the same shapes.
   lp scn view <species.json | export folder | folder | pattern ...> <out dir> [--title text]
       scenery.html: one self-contained page that grows the pieces live, any seed, alone or as a grove, parts on and off, sockets, wind, and the figure
       walking behind while the piece fades (tools/scn_view.py).
@@ -36,8 +41,8 @@ from lowpoly.cli import UsageError, judge, to_md  # noqa: E402
 from lowpoly.fx_cli import _plain, _write  # noqa: E402
 
 OPTIONS = {'validate': (), 'schema': (), 'build': ('seed', 'lod', 'set', 'posed'), 'render': ('out', 'seeds', 'size', 'set', 'yaw', 'pitch', 'posed', 'flip'),
-           'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb'), 'view': ('title',)}
-ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'grove': 2, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2}
+           'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb'), 'view': ('title',), 'vary': ('count', 'from', 'tries', 'out', 'keep')}
+ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'grove': 2, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'vary': 1}
 GOLDEN_SEEDS = (0, 1, 7, 2026, 4294967295)
 
 
@@ -106,11 +111,14 @@ def _png(sp, folder, src, set=None):
 def export(path, folder, variants=None, seeds=None, glb=False):
     sp = scenery.Species(scenery.load(path)); d = sp.d; src = os.path.dirname(os.path.abspath(path)); n = scenery.slug(d['name']); png = _png(sp, folder, src); made = [png]; V = []; ext = '.glb' if glb else '.gltf'
     sets = {s: os.path.basename(_png(sp, folder, src, s)) for s in d['textures']['sets']}; made += [os.path.join(folder, f) for f in sets.values()]; drops = [g['lod_drop'] for g in d['groups'].values()]
-    for k, s in enumerate(seeds if seeds is not None else range(d['variants'] if variants is None else variants)):
-        row = {'seed': s, 'files': [], 'triangles': []}
+    from lowpoly import scn_vary
+    kept = d['varieties'] if seeds is None and variants is None else None                # the varieties somebody picked; asked for by seed or number: the shapes as drawn
+    for k, s in enumerate(kept or (seeds if seeds is not None else range(d['variants'] if variants is None else variants))):
+        row = {'seed': s, 'files': [], 'triangles': []}; own = scenery.Species(scn_vary.variety(sp.src, s)) if kept else sp
+        if kept: row['variety'] = s
         for lod in range(3):
             if lod and not any(x >= 3 - lod > 0 for x in drops if x): continue
-            i = scenery.assemble(sp, s, lod); S = scene(i, png); t = len(S['meshes'][0]['prims'][0]['T'])
+            i = scenery.assemble(own, s, lod); S = scene(i, png); t = len(S['meshes'][0]['prims'][0]['T'])
             if lod and t >= row['triangles'][-1]: continue
             p = os.path.join(folder, '%s_v%02d%s%s' % (n, k, '_lod%d' % lod if lod else '', ext)); gltf_io.write_scene(S, p); made.append(p); row['base'] = i.base; row['files'].append(os.path.basename(p)); row['triangles'].append(t)
         V.append(row)
@@ -121,21 +129,27 @@ def export(path, folder, variants=None, seeds=None, glb=False):
     return made
 
 
-def check(path, out=None, n=12, set=None, spec=None):
-    """(report in lp check's form, its folder)"""
-    from lowpoly import scn_metrics
-    tag = os.path.splitext(os.path.basename(path))[0]; out = out or os.path.join(os.path.dirname(os.path.abspath(path)), tag + '_report'); os.makedirs(out, exist_ok=True); t0 = time.time(); targets = fx.load(os.path.join(HERE, 'targets.json')); full = {}; sp = None
-    if path.lower().endswith(('.gltf', '.glb')): M, notes, full = scn_metrics.gather(path, spec=spec)
-    else:
-        sp = scenery.load(path); errs = scenery.validate(sp); M, notes = {'scn.errors': len(errs)}, list(errs)
-        if not errs: M, notes, full = scn_metrics.gather(path, n, set)
-        elif not isinstance(sp, dict): sp = {}
-    results = []
+def verdict(M):
+    """the scn.* measures judged against targets.json: one row a check"""
+    targets = fx.load(os.path.join(HERE, 'targets.json')); out = []
     for c in targets['checks']:
         if c['stage'] != 'scn': continue
         v = M.get(c['measure'])
-        if v is None: results.append(dict(id=c['id'], stage='scn', status='n/a', value=None, note='nothing here to measure', ref=c.get('ref', ''))); continue
-        lo, hi, status, why = judge(c, v, targets, {}); results.append(dict(id=c['id'], stage='scn', measure=c['measure'], value=v, min=lo, max=hi, level=c['level'], status=status, note=why or c.get('note', ''), ref=c.get('ref', '')))
+        if v is None: out.append(dict(id=c['id'], stage='scn', status='n/a', value=None, note='nothing here to measure', ref=c.get('ref', ''))); continue
+        lo, hi, status, why = judge(c, v, targets, {}); out.append(dict(id=c['id'], stage='scn', measure=c['measure'], value=v, min=lo, max=hi, level=c['level'], status=status, note=why or c.get('note', ''), ref=c.get('ref', '')))
+    return out
+
+
+def check(path, out=None, n=12, set=None, spec=None):
+    """(report in lp check's form, its folder)"""
+    from lowpoly import scn_metrics
+    tag = os.path.splitext(os.path.basename(path))[0]; out = out or os.path.join(os.path.dirname(os.path.abspath(path)), tag + '_report'); os.makedirs(out, exist_ok=True); t0 = time.time(); full = {}; sp = None
+    if path.lower().endswith(('.gltf', '.glb')): M, notes, full = scn_metrics.gather(path, spec=spec)
+    else:
+        sp = scenery.load(path); errs = scenery.validate(sp); M, notes = {'scn.errors': len(errs)}, list(errs)
+        if not errs: M, notes, full = scn_metrics.gather(path, n, set, folder=os.path.dirname(os.path.abspath(path)))
+        elif not isinstance(sp, dict): sp = {}
+    results = verdict(M)
     counts = {k: sum(1 for r in results if r['status'] == k) for k in ('pass', 'fail', 'warn', 'skip', 'n/a')}
     r = dict(model=os.path.abspath(path), name=(sp or {}).get('name') or tag, spec={k: full.get(k) or (sp or {}).get(k) for k in ('kind', 'style')}, stages=['scn'], counts=counts, passed=not counts['fail'], seconds=round(time.time() - t0, 1), measures=M, results=results, notes=notes, metrics=full)
     _write(os.path.join(out, 'report.json'), json.dumps(r, indent=1)); _write(os.path.join(out, 'report.md'), to_md(r)); return r, out
@@ -192,7 +206,7 @@ def run(argv):
         if k not in o: return d
         try: v = [int(x) for x in o[k].split(',')]
         except ValueError: v = []
-        if not v or min(v) < 0: raise UsageError('--%s takes whole numbers, 0,1,2' % k)
+        if not v or min(v) < 0 or max(v) > scenery.M32: raise UsageError('--%s takes whole numbers, 0,1,2 (to 4294967295)' % k)
         return v
     def flag(k):
         if o.get(k, 'no') not in ('yes', 'no'): raise UsageError('--%s takes yes or no' % k)
@@ -210,7 +224,7 @@ def run(argv):
     if model and not os.path.isfile(pos[0]): raise UsageError('not found: %s' % pos[0])
     if cmd == 'build':
         if not pos[1].lower().endswith(('.gltf', '.glb')): raise UsageError('lp scn build writes a .gltf or a .glb, got %s' % pos[1])
-        sp = scenery.Species(species(pos[0])); I = scenery.assemble(sp, num('seed', 0, int, 0), num('lod', 0, int, 0, 2)); folder = os.path.dirname(os.path.abspath(pos[1])); S = scene(I, _png(sp, folder, src, o.get('set')), flag('posed')); gltf_io.write_scene(S, pos[1])
+        sp = scenery.Species(species(pos[0])); I = scenery.assemble(sp, num('seed', 0, int, 0, scenery.M32), num('lod', 0, int, 0, 2)); folder = os.path.dirname(os.path.abspath(pos[1])); S = scene(I, _png(sp, folder, src, o.get('set')), flag('posed')); gltf_io.write_scene(S, pos[1])
         print('wrote %s: seed %d, base %s, %d triangles' % (pos[1], I.seed, I.base, len(S['meshes'][0]['prims'][0]['T']))); return 0
     if cmd == 'render':
         from lowpoly import scn_render
@@ -222,9 +236,27 @@ def run(argv):
         from lowpoly import scn_render
         L, F = [], []
         for p in pos[:-1]:
-            m = re.match(r'(.*\.json):([0-9.]+)$', p); f = m.group(1) if m else p; L.append((scenery.Species(species(f)), float(m.group(2)) if m else 1.0)); F.append(os.path.dirname(os.path.abspath(f)))
-        r = scn_render.grove(L, pos[-1], num('count', 24, int, 1, 400), num('seed', 0, int, 0), yaw=num('yaw', 35.0), pitch=num('pitch', 38.0, float, 0, 89), gap=num('gap', None, float, 0.01), sets={k: o['set'] for k in range(len(L))} if 'set' in o else None, folders=dict(enumerate(F)), zoom=num('zoom', 1.0, float, 0.1, 20))
+            m = re.match(r'(.*\.json):([0-9.]+)$', p); f = m.group(1) if m else p
+            if m and (m.group(2).count('.') > 1 or not re.search('[1-9]', m.group(2))): raise UsageError('%s: the share is a number over 0' % p)
+            L.append((scenery.Species(species(f)), float(m.group(2)) if m else 1.0)); F.append(os.path.dirname(os.path.abspath(f)))
+        r = scn_render.grove(L, pos[-1], num('count', 24, int, 1, 400), num('seed', 0, int, 0, scenery.M32), yaw=num('yaw', 35.0), pitch=num('pitch', 38.0, float, 0, 89), gap=num('gap', None, float, 0.01), sets={k: o['set'] for k in range(len(L))} if 'set' in o else None, folders=dict(enumerate(F)), zoom=num('zoom', 1.0, float, 0.1, 20))
         print('wrote %s: %d copies, %d triangles' % (r['grove'], r['copies'], r['triangles'])); return 0
+    if cmd == 'vary':
+        from lowpoly import scn_vary
+        if model: raise UsageError('lp scn vary takes a species, not a model')
+        sp = species(pos[0]); out = o.get('out') or tag + '_varieties'; errs = scenery.validate(sp)
+        if errs: raise scenery.ScnError(errs)
+        if 'keep' in o:
+            for k in ('count', 'from', 'tries'):
+                if k in o: raise UsageError('--keep takes the numbers as they are; leave out --%s' % k)
+            N = list(dict.fromkeys(ints('keep', None)))
+            if max(N) > scenery.M32: raise UsageError('--keep takes numbers up to 4294967295')
+            print('wrote', scn_vary.sheet(sp, N, out, src, name='kept.png')); scn_vary.keep(pos[0], N); print('wrote "varieties" into %s: %s' % (pos[0], ', '.join(map(str, N)))); return 0
+        count = num('count', 12, int, 1, 60); first = num('from', 0, int, 0, scenery.M32 - 2000); r = scn_vary.choose(sp, count, first, src, num('tries', max(24, count * 4), int, 1, 2000)); os.makedirs(out, exist_ok=True); p = os.path.join(out, 'varieties.json'); _write(p, json.dumps(r, indent=1)); print('wrote', p)
+        print(scn_vary.report(r))
+        if not r['kept']: return 1
+        from lowpoly.tools import scn_view
+        print('wrote', scn_vary.sheet(sp, r['kept'], out, src)); print('wrote', scn_view.build([pos[0]], out, 'Varieties of ' + sp['name'], r['kept'])); return 0
     if cmd == 'metrics':
         from lowpoly import scn_metrics
         if not model: species(pos[0])
@@ -234,6 +266,7 @@ def run(argv):
         return 0
     if cmd == 'check':
         if not model: species(pos[0])
+        if 'spec' in o and not os.path.isfile(o['spec']): raise UsageError('--spec: not found: %s' % o['spec'])
         spec = fx.load(o['spec']) if 'spec' in o else None
         for k, have in (('kind', scenery.KINDS), ('style', scenery.STYLES)):
             if spec and spec.get(k) is not None and spec[k] not in have: raise UsageError('%s in %s: one of %s, got %r' % (k, o['spec'], ', '.join(have), spec[k]))

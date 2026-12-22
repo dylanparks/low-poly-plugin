@@ -30,7 +30,7 @@ same way. `lp scn-textures <out>` writes every motif as a picture; look before c
 
 | File | What |
 |---|---|
-| `<name>_v00.gltf` ... | baked instances: one mesh, one material, unposed, the pivot on the ground. `_lod1`, `_lod2` where groups have `lod_drop` |
+| `<name>_v00.gltf` ... | baked instances, one for each of the species' kept `varieties` (else seeds 0 to `variants` - 1): one mesh, one material, unposed, the pivot on the ground. `_lod1`, `_lod2` where groups have `lod_drop` |
 | `<name>.png`, `<name>_<set>.png` | the shared picture and its other sets |
 | `<name>.trunk.gltf` | the bases as nodes `base.<id>`, their sockets as empty children `socket.<group>.<NN>` (+Y the growth, +Z the upper side) |
 | `<name>.parts.gltf` | the parts as nodes `part.<id>`, each at its pivot, growing along +Y |
@@ -58,7 +58,7 @@ Two ways to use it. **Baked:** import the variants as prefabs and scatter them w
    normal: in Shader Graph do not flip it by *Is Front Face*, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
 4. One prefab a variant: an LOD Group with the base file and its `_lod1`, `_lod2`, the last level culled near 2% of the screen. Leave out a level that saves under 15% (`scn.lod`). A trunk collider, never the crown's.
 5. Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies. Mix 6 variants or more. Trees through instanced renderers or the terrain's detail system; not one object a leaf.
-6. Baked variants are enough for most scenes. Growing at edit time needs the port (contract in `scenery.py`), checked against `golden.json`.
+6. Baked variants are enough for most scenes. The trunk, the parts and `golden.json` are the species as drawn: a variety's own shapes exist only baked (`variants[].variety` is its number). Growing at edit time needs the port (contract in `scenery.py`), checked against `golden.json`.
 
 ## The near-camera fade
 

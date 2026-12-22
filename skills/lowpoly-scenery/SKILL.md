@@ -32,7 +32,7 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 6. **Gaps, and a trunk that shows.** Sky inside the crown is right. An outline that fills its hull is a blob.
 7. **Dull colours, crisp solids.** Foliage is olive and mid-dark (saturation 0.1 to 0.35, value about 0.35 to 0.4). Only crystals are vivid. Bark, wood and stone show grain,
    cracks, light flecks and drifting hue at 90 pixels a metre and more: smooth noise reads as plastic.
-8. **Variety is two or three bases and a pool,** not more jitter. If two seeds cannot be told apart at game distance, add a base.
+8. **Variety is two or three bases and a pool, then seeded shapes** (below), not more jitter. If two seeds cannot be told apart at game distance, add a base.
 9. **It gets out of the way.** Trees and bushes fade when they hide the player; small plants are dropped at low detail.
 
 ## From a request to a species
@@ -45,7 +45,23 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 4. `lp scn render`: **look at the sheet**, at six seeds, turned round, from above and at eye level. Then `lp scn grove`, where repetition shows. `lp scn view <pieces> <out dir>` is the same live:
    any seed, each part alone, sockets, wind, grounds, and the figure walking behind while the piece fades.
 5. `lp scn check`. A warning is a question; answer it or say why it stands. Passing says it is not absurd, never that it looks right.
-6. `lp scn export <species.json> <folder>`.
+6. `lp scn vary <species.json>`: many trunks or rocks from this one species. Look at `varieties.png`, then `--keep` the numbers you like.
+7. `lp scn export <species.json> <folder>`. It bakes the kept varieties, or seeds 0 to `variants` - 1 without any.
+
+**Budget the nesting.** A tree's triangles are the trunk + limbs x (limb + its sockets x card): 6 limbs with 7 kite cards each are already 84 for the leaves.
+Add it up before drawing.
+
+## Many of one kind: seeded shapes
+
+A seed only picks and poses parts; every copy keeps the same trunk. A **variety** also rolls the shapes: lengths, thickness, bends, where limbs sit, a rock's
+sides and chips. `lp scn vary` tries 48 numbers, drops what fails the checks, floats or looks like another at game distance, and keeps the 12 most different.
+The same number always gives the same object, so there is no end of them and none has to be stored.
+
+- `"vary": "auto"` (also when left out) is right for trees, rocks, crystals, mushrooms and logs. Props and leaf cards stay as drawn.
+- Say more only where the species needs it, as factors or additions on its own numbers: `{"trunk/bole": {"bend_deg": [0.5, 3]}, "limb*/*": {"size": [0.7, 1.3]}, "*@limb": {"count": [-1, 1]}}`.
+  Ranges come from how the thing grows or breaks, never from the family of any one game.
+- It says when it cannot: under half passing means a range is too wide (the refused check names it); fewer kept than asked means the species has too little in it.
+- For a map: 6 to 20 kept varieties a species; per copy only yaw, size, lean and tint change, so they still draw in batches.
 
 ## Faults that recur
 
