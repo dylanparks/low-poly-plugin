@@ -1,6 +1,6 @@
 ---
 name: lowpoly-effects
-description: Make or critique game effects (spells, particles, projectiles, impacts, explosions, auras, trails, dust, smoke, fire, water, weather, item glints, level-up events) in the style of late-90s/early-2000s RPGs, as data that a viewer or an engine plays. Use when asked for a spell or particle effect, a glow, a hit, a footstep's dust, a weapon trail, an aura or a torch for a low-poly game, when hooking an effect to a model's hand, eyes, weapon or feet, or when an effect looks too bright, too flat, too busy, square-edged or out of time with its animation. Everything is generated (sprites from formulas, motion from a descriptor); no game's texture or script is used.
+description: Make or critique game effects (spells, particles, projectiles, impacts, explosions, auras, trails, dust, smoke, fire, splashing water, weather, item glints, level-up events) in the style of late-90s/early-2000s RPGs, as data that a viewer or an engine plays. Use when asked for a spell or particle effect, a glow, a hit, a footstep's dust, a weapon trail, an aura or a torch for a low-poly game, when hooking an effect to a model's hand, eyes, weapon or feet, or when an effect looks too bright, too flat, too busy, square-edged or out of time with its animation. Everything is generated (sprites from formulas, motion from a descriptor); no game's texture or script is used. Not for the glow painted on an object, a still pond or river surface, distance fog or scene lighting (lowpoly-scene says who owns those).
 ---
 
 # Low-poly effects (late-90s RPG style)
@@ -26,7 +26,7 @@ the measurements are used. Every effect is an original design with its own name.
 2. **Light adds, matter covers.** Glows, fire and magic are `add`; smoke, dust and debris are `alpha` and dark; `add_hot` is
    for a flash or a bolt that lasts a fifth of a second.
 3. **Two tints a layer.** `rim` colours each sprite's thin edge, `colour` its core: overlaps burn pale, the outline keeps its hue. The core's
-   weakest channel stays under 0.3 (frost and lightning excepted, whose cores are white).
+   weakest channel stays under 0.3 (except frost, lightning and plain blue-white magic, whose cores are near white: there the rim holds the hue).
 4. **Short lives, fast beats.** Fire 0.5 s, sparks 0.6, smoke 0.8, glows 1.3, mist 1.5. Beats 0.05 to 0.5 s apart.
 5. **Born invisible.** Alpha starts at 0 and is up in about 0.1 s. Only a flash starts at full.
 6. **It goes by alpha, at its size.** Shrinking to nothing reads as beads. One channel of the tint near 1; strength is alpha. Fire goes yellow, orange, deep red.
@@ -43,7 +43,7 @@ the measurements are used. Every effect is an original design with its own name.
    existing game's spell, take the kind of thing it is (a homing frost bolt), not that effect: matching an effect's layers one for one is
    copying it, even with your own sprites and numbers.
 2. **Lay out the beats** as `stages`, before any layer: charge 0.3 to 1.6 s, travel by a mover at 10 to 20 m/s, the hit's
-   flash at 0, sparks and fire at 0 to 0.1, smoke from 0.1 to 0.3, what stays. For a loop, what fades in, what fades out.
+   flash at 0, sparks and fire at 0 to 0.1, smoke from 0.1 to 0.3 (an explosion's from 0.5, or it hides the fire), what stays. For a loop, what fades in, what fades out.
 3. **Name the sockets** (below). A projectile is a mover from `hand_r` to `target`; its layers use the mover's name.
 4. **Block it with kinds.** `{"kind": "fire", "socket": "bolt", "stage": "travel", "emit": {"rate": 140}}` is a whole layer:
    the kind (`profiles/fx/layer-*.json`) supplies texture, blend, life, size and curves. Three to six layers first; start from the family's

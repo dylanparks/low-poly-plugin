@@ -64,7 +64,7 @@ reviewing it), *built* (built and checked in code, with known gaps), or *unteste
   - **Measure it:** the visible membrane area in the front, 3/4 and side views (`lib/lowpoly/tools/visible_area.py
     --bones` with the arm and finger bones), together with `lp check` motion.crossings (`self_cross.py --where` names the
     triangles).
-- **No transparency:** the pipeline's textures have no alpha, so a torn or ragged membrane edge is geometry (notches
+- **No transparency:** the creature pipeline's textures have no alpha (scenery and effects do have it), so a torn or ragged membrane edge is geometry (notches
   between the fingertips, about 12 open edges for a bat), and the open edges it adds are declared as the spec's "cards".
 - **Fantasy use:** the dragon's wing in most illustration is this wing scaled up, with the thumb kept as a claw on the
   wing's leading edge.
@@ -350,7 +350,7 @@ head spines, a frill's edge) is a fin strip welded into the back, not cards, sep
   the root, so the join reads without a texture seam; a coloured blade, a pale, warm, translucent tip, a lit leading edge
   and a dark trailing edge; dark gaps between the painted spines, stopping short of the outline.
 - **Rejected, with numbers:** separate sunk spines (twice the cost, 31 crossings as the back bends under their roots); a
-  zero-thickness card (70 open edges, 62 crossings, one-sided shading); an alpha card (the pipeline writes an opaque
+  zero-thickness card (70 open edges, 62 crossings, one-sided shading); an alpha card (the creature pipeline writes an opaque
   material and an RGB texture: untested).
 - **For the dragon:** a 10-15 m dragon sees its spines 7-10 times larger on screen, so each real spine earns its own tooth
   and its head spines become geometry. Keep the rules (the welded ridge pair, valleys on the stations, at most two teeth a

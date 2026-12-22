@@ -1,6 +1,6 @@
 ---
 name: lowpoly-core
-description: The shared method for building or critiquing any low-poly, game-ready 3D model (an animal, a creature, a character) in the style of late-90s/early-2000s RPGs. Use whenever a low-poly model is generated in code, built from photos or a description, textured, rigged, animated or reviewed, before any skill for one kind of model (load lowpoly-animals after it for animals, lowpoly-characters for people and humanoid races). Covers the reference set and measuring the model against it in every view, budgets scaled to size and camera distance, one-skin topology (holes and bridges, rings at landmarks, winding, normals, bind pose), rigs and skin weights, the painted mirrored texture (continuity and seams, density, stretched faces, lighting judged as the engine shades it), docile against hostile temperament, researching a clip's real motion before building it (deaths, hit reactions, falls), secondary motion and parts crossing in motion, the lp check pipeline, and the failures that recur in every build.
+description: The shared method under lowpoly-animals and lowpoly-characters, for low-poly, game-ready models of living things (animals, creatures, people, humanoid races) in the style of late-90s/early-2000s RPGs. Those two skills say when to load it; load it on its own only to critique or fix a rigged creature model of no clear kind. Holds the reference set and measuring against it, budgets by size, one-skin topology, rigs and skin weights, the painted mirrored texture, docile against hostile temperament, motion that reads as alive, the stage gates and the lp check pipeline. Not for scenery, props, buildings, terrain, water or effects, which have no skeleton (lowpoly-scenery, lowpoly-effects), nor for planning a scene (lowpoly-scene).
 ---
 
 # Low-poly game models: the shared method (late-90s RPG style)
@@ -8,7 +8,8 @@ description: The shared method for building or critiquing any low-poly, game-rea
 The goal is a model that reads as the real thing at a glance from a 3/4 game camera, on a small budget. The detail goes
 into the **silhouette, the joints and the painted texture**, not into round geometry.
 
-This skill is the method every kind of model shares. A skill for one kind of model adds what is particular to it:
+This skill is the method every model **of a living thing** shares: one with a skeleton, a skin and clips. Trees, rocks, props, buildings,
+ground, water and effects do not use it (`lowpoly-scenery`, `lowpoly-effects`; a whole scene: `lowpoly-scene`). A skill for one kind of model adds what is particular to it:
 `lowpoly-animals` (body plans, limbs, feet, heads, coats, gaits) or `lowpoly-characters` (people and humanoid races: a
 body measured against a survey, faces, hands, body types, a character's texture charts). Load this one first; its rules
 hold for every kind. Where a kind of model does something differently, this skill says so and names the place.
@@ -61,13 +62,9 @@ tidy and wrong.
 > paid for in **rendered vertices and texels**. A triangle earns its place only if it (a) changes the outline from that
 > camera, (b) lets a joint bend without collapsing, or (c) holds a texture feature the pelt cannot. Everything else is painted.
 
-**Where this comes from.** The measured models were made for a 333 MHz machine with an 8 MB video card, in a world that
-streams without loading screens, so every creature competed for memory and for per-vertex work every frame. Lighting was per
-vertex, so form had to be painted. The artists built from a side drawing: trace the outline, give it half the width, build
-**one half, mirror it and weld the centre**, pose it, lay it out as one side-view pelt, paint over photos. Those limits are
-gone; the discipline is what makes the look, so the plugin keeps it. **The reference game's models are context for that
-style** (how simple the polygons are, how a pelt maps), never a standard: every proportion, width, angle and limit the
-plugin measures comes from the subject's own anatomy references (§1).
+**The reference game's models are context for the style** (how simple the polygons are, how a pelt maps), never a standard: every
+proportion, width, angle and limit the plugin measures comes from the subject's own anatomy references (§1). Why the era
+built this way: `references/measuring.md`, "Where the style comes from".
 
 **The cost model.**
 - **Rendered vertices, not triangles.** Every UV seam and hard edge duplicates a vertex for the renderer. One mirrored pelt
@@ -81,8 +78,8 @@ plugin measures comes from the subject's own anatomy references (§1).
   reasons to move a triangle off the silhouette the anatomy gives.
 - **Paint what the camera cannot see round.** Toes, nostrils, the eye: painted at the medium tier and below; geometry for
   them belongs to a very large animal or a hero build whose head fills the camera (§2). **Teeth are the exception on a
-  hostile mob:** its threat reads from the mouth, so it gets a modelled row at every tier (temperament.md, "Which to
-  build"). A painted snarl on a medium-tier mountain lion read as a pink slit from the game camera (2026-11-26).
+  hostile mob:** its threat reads from the mouth, so it gets a modelled row at the small tier and up; tiny and swarm
+  models paint them (temperament.md, "Which to build"). A painted snarl on a medium-tier mountain lion read as a pink slit from the game camera (2026-11-26).
 
 **The build order** (the stage gates below hold you to it):
 1. The side outline from the references, then the widths: stations where the outline bends (§1, §3).
@@ -102,16 +99,6 @@ the next stage:
 | **1. Blockout** (untextured, no clips) | `lp check <model> --spec spec.json --stage mesh`, `lp waste <model>`, `lp preview` | the overlay within 5% in every view that has a reference; budget.corners, budget.head_density, mesh.mirror and mesh.sides clean; the wasted edges moved or justified; the six-view sheet reads as the animal |
 | **2. Rig and motion** | `--stage rig`, `--stage motion` | joints at the skeleton's; no part passing through another in any clip (contact in a closed fold aside, §6); feet planted |
 | **3. Texture** | `--stage texture` | seams, coat, eye and nose checks; colours judged in `lp preview` |
-
-## The core idea in one paragraph
-
-Gather the subject's skeleton and muscle in side, front and top views, and measure the joints, bone lengths and outline as
-numbers. Build **one continuous skin** with **boxy cross-sections of very few sides**. Put vertex rings **only where the
-outline changes**: joints, the widest point of each mass, and the head's landmarks. Pose it in a natural stance, rig one
-bone per real joint, and blend weights across every joint so the skin stretches instead of the parts sliding. Then
-**paint** everything the geometry can't show: lighting, the surface, muscle shading, markings, eyes that are crisp at the
-centre and blend at the edge, as a single side-view "pelt" both sides share. Check every number in code and every view by
-eye, under the engine's lights.
 
 ## 1. References first, then anatomy
 
@@ -214,7 +201,7 @@ table.
    - **Thin parts grow from their joint** (a finger, a thumb, a claw): a piece built beside the joint floats in motion.
      `lp check` mesh.loose counts loose pieces and their gaps.
    - **What may be a separate piece:** a rigid part that doesn't bend with the skin and is set into it, its edges passing
-     through the skin so mesh.loose reads 0: teeth, claws, a shell, hair, a humanoid's ears. It rides one bone, gets its own
+     through the skin so mesh.loose reads 0: teeth, a shell, hair, a humanoid's ears. (Claws grow from the toe: above.) It rides one bone, gets its own
      texture chart, and is lit with the skin's normals where it meets it (`references/texture-method.md`, "Attached
      pieces"). Anything that bends (a limb, a neck, a tail, a thumb) is never one.
 2. **Holes and bridges.** A limb's top *is* a hole cut in the body (remove the quads where it leaves; their vertices are the
@@ -277,6 +264,7 @@ The texture does most of the work.
 - **Paint the form, not noise.** The masses outlined, the joints as crease-and-rim pairs, strokes that follow a flow over the
   body. A pale surface is painted as the shadow sides of its forms, never as a flat value with grain
   (`references/texture-method.md`, "White and pale coats").
+- **Eyes** are crisp at the centre and blend at the edge (a hostile glow alone has a hard border: `references/temperament.md`).
 - **Continuity: no hard line anywhere.** Cross-faded painters, patches that match the pelt at their seams (painting every
   texel from its 3D point does this by construction), the back unrolled. **The check:** seam jumps, median at or below about
   0.10, worst 10% at or below about 0.25 (`references/texture-method.md`, "Continuity").
@@ -302,7 +290,7 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
   falls inside the ground contact, near its middle (`lp check` motion.balance; not for flyers). **The planted feet stay put:**
   a bone that breathes or sways (the chest, the hips) drags the legs hung from it, so those legs turn back by the same amount
   (`lp check` motion.planted).
-- **Joints bend as the anatomy does and the skin keeps its width.** No hinge (a knee, an elbow, a hock) bends backwards in
+- **Joints bend as the anatomy does and the skin keeps its width** (an animal's; a humanoid's folds: `lowpoly-characters` §4). No hinge (a knee, an elbow, a hock) bends backwards in
   any frame; no blended joint ring folds so far that it pinches, no short band of skin behind a joint stretches; in an action
   clip the paired limbs move each on their own (`lp check` motion.hyperextended, motion.leg_rings, motion.leg_stretch_*,
   motion.lockstep; `leg_bend_study.py`; `lowpoly-animals/references/limbs.md`, "Legs that bend").
@@ -315,15 +303,10 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
 - **Secondary motion** (tails, ears, hair, feathers, a mane) as baked spring bones: `lp bake-springs`, with stiffness, drag,
   gravity, colliders, the ground and settings per clip (`lowpoly-animals/references/locomotion.md`).
 - **Idle and hover clips need variance:** a few overlapping cycles of different lengths, not one nod repeated.
-- **Every clip moves as a body with weight** (`references/motion-principles.md`; read it before writing a clip). A clip
-  can pass everything above and still look like a machine: every bone driven by one curve, so all of it starts and
-  arrives together. Build from the ground up (the feet's plan, the pelvis's travel and turn, the legs solved to the feet,
-  then the spine, head and arms each a little later than what carries them), with weight shifted before a foot lifts,
-  a head steadied by the neck, an overshoot and settle after a fast move, and left and right on their own timing
-  (`lib/lowpoly/animate.py`). `lp check` warns on the measurable signs (`motion_quality.py`): motion.sync, motion.order,
-  motion.static, motion.hold, motion.twin, motion.head_follow, motion.head_fixed, motion.head_travel, motion.feet_shift,
-  motion.action_slide, motion.death_pin, motion.death_slide, motion.death_length, motion.gait_bounce and, for humanoids, motion.pelvis_yaw,
-  motion.pelvis_roll and motion.counter.
+- **Every clip moves as a body with weight.** Read `references/motion-principles.md` before writing one: a clip can pass everything
+  above and still look like a machine, every bone on one curve. Build from the ground up (feet, pelvis, legs solved to the feet, then spine,
+  head and arms, each a little later), weight shifted before a foot lifts, left and right on their own timing (`lib/lowpoly/animate.py`). `lp check`
+  warns on the measurable signs, and that file explains each.
 
 ## 7. Checklist (before calling it done)
 
@@ -338,8 +321,8 @@ The gaits and clip sets of animals are in `lowpoly-animals` §7. These hold for 
 - [ ] `lp overlay` against every view: nothing over ~5%, the table quoted; after every big change, re-measured in every view.
 - [ ] A budget tier chosen and met, or a very large model spending the extra where the camera looks (§2).
 - [ ] One closed, consistently wound skin; cards only where declared; holes and bridges, no caps, capsules or buried tubes;
-      thin parts grown from their joints; no loose pieces (§3). Anything worn or attached (clothing, armour, spikes,
-      feathers, a helmet) is a layer over the bare model, fitted to the skin and seated where it attaches, `lp anchors`
+      thin parts grown from their joints; no loose pieces (§3). Swappable gear (clothing, armour, spikes,
+      a feather headdress, a helmet) is a layer over the bare model, fitted to the skin and seated where it attaches, `lp anchors`
       clean (`lowpoly-characters/references/outfits-and-layers.md`).
 - [ ] Rings only at joints and outline changes; no sliver over aspect 10; mirrored pairs alike on both sides (§3).
 - [ ] Joint rings blended 50/50, the limb joins blended, blended corners in range for the size (§4).

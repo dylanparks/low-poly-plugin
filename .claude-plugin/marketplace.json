@@ -1,0 +1,16 @@
+{
+  "name": "lowpoly",
+  "owner": {
+    "name": "The lowpoly-modeling authors"
+  },
+  "metadata": {
+    "description": "Low-poly game assets in a late-90s RPG style."
+  },
+  "plugins": [
+    {
+      "name": "lowpoly-modeling",
+      "source": "./",
+      "description": "Build and check low-poly, game-ready assets in a late-90s RPG style. A scene skill that plans and routes, then animals and humanoid characters on a shared core, scenery grown from seeds into many different trees, rocks and plants, and effects as data."
+    }
+  ]
+}

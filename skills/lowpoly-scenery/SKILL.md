@@ -1,9 +1,11 @@
 ---
 name: lowpoly-scenery
-description: Make or critique low-poly scenery (trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use when asked for foliage, a forest, a rock set, undergrowth or environment props for a low-poly game, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats, or hides the player.
+description: Make or critique low-poly scenery (trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use when asked for foliage, a forest, a rock set, undergrowth or environment props for a low-poly game, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats, or hides the player. For a whole scene or map, or a picture with several kinds of thing in it, start at lowpoly-scene.
 ---
 
 # Low-poly scenery (late-90s RPG style)
+
+Complete in itself: it needs no other skill. Buildings, ground, still water, fog and light are in `lowpoly-scene` §4.
 
 A **species** is a JSON descriptor: hand-shaped **bases** (a trunk with limbs, a stump, a rock) with named **sockets**, a pool of
 **parts** (leaf fans, sprays, blades, caps, shards) and ranges. A seed picks and poses the parts; the same seed always gives the
