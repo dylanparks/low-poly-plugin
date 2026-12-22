@@ -12,25 +12,29 @@ the measurements are used. Every effect is an original design with its own name.
 
 | Read | For |
 |---|---|
-| `references/families.md` | the families and layer kinds: measured counts, lives, sizes, timing, colour |
+| `references/families.md` | the families, a recipe for each, the layer kinds: measured counts, lives, sizes, timing, colour |
 | `references/formats.md` | sockets, clip events, material curves, the export folder, what a player must do |
 | `references/sprites.md` | the sprite ids, their classes and how each blend uses them |
-| `examples/hearth-dart.json` | a charge, a flight and a hit, using most of the format |
+| `examples/*.json` | `hearth-dart` (charge, flight, hit), `cinderwell` (blast), `rimeburst` (frost), `thornspark-relay` (chained bolts), `copper-crescent` (skill swing) |
 | `lp fx schema` | every key, its type, default and meaning |
 | the docstring of `lib/lowpoly/fx.py` | the simulation contract |
 
 ## What makes it read
 
-1. **A few soft grey sprites, tinted.** Shape comes from motion and layering, not from texture detail.
+1. **Many thin soft sprites, few images.** A body of fire, frost or haze is 60 to 100 sprites of one or two images, each at alpha 0.2 to 0.5,
+   three to six deep where it is full. Four big sprites at full alpha are a lens flare; a dozen small ones are confetti.
 2. **Light adds, matter covers.** Glows, fire and magic are `add`; smoke, dust and debris are `alpha` and dark; `add_hot` is
    for a flash or a bolt that lasts a fifth of a second.
-3. **Small numbers.** A burst is about 12 instances and rarely over 75; a stream about 40 a second and rarely over 200.
+3. **Two tints a layer.** `rim` colours each sprite's thin edge, `colour` its core: overlaps burn pale, the outline keeps its hue. The core's
+   weakest channel stays under 0.3 (frost and lightning excepted, whose cores are white).
 4. **Short lives, fast beats.** Fire 0.5 s, sparks 0.6, smoke 0.8, glows 1.3, mist 1.5. Beats 0.05 to 0.5 s apart.
 5. **Born invisible.** Alpha starts at 0 and is up in about 0.1 s. Only a flash starts at full.
-6. **Colour is a bright tint that changes over life.** One channel near 1; strength is alpha. Fire goes pale, orange, deep red.
+6. **It goes by alpha, at its size.** Shrinking to nothing reads as beads. One channel of the tint near 1; strength is alpha. Fire goes yellow, orange, deep red.
 7. **It hangs on something and leaves something behind.** The core follows its socket; the trail stays in the world.
-8. **Charge, cast, travel, hit**, in time with the animation.
-9. **Restraint.** Plain swings, plain gear and most footsteps get nothing. A stronger spell is another effect, not a bigger one.
+8. **Charge, cast, travel, hit**, in time with the animation. The brightest moment is the first tenth of the hit; haze, embers and smoke outlive it.
+9. **Soft mass, small points, one figure.** A soft body, points a fifth of its sprites' size to give it scale, and at most one crisp drawn figure (a rune, a
+   swirl, a ring), with puffs lying on it.
+10. **Restraint.** Plain swings, plain gear and most footsteps get nothing. A stronger spell is another effect, not a bigger one.
 
 ## From a request to an effect
 
@@ -41,12 +45,14 @@ the measurements are used. Every effect is an original design with its own name.
    flash at 0, sparks and fire at 0 to 0.1, smoke from 0.1 to 0.3, what stays. For a loop, what fades in, what fades out.
 3. **Name the sockets** (below). A projectile is a mover from `hand_r` to `target`; its layers use the mover's name.
 4. **Block it with kinds.** `{"kind": "fire", "socket": "bolt", "stage": "travel", "emit": {"rate": 140}}` is a whole layer:
-   the kind (`profiles/fx/layer-*.json`) supplies texture, blend, life, size and curves. Three to six layers first.
+   the kind (`profiles/fx/layer-*.json`) supplies texture, blend, life, size and curves. Three to six layers first; start from the family's
+   recipe in `references/families.md`. For a school of magic add its ranges: `"profiles": ["fx/school-ice"]` (fire, ice, lightning, poison, healing, portal).
 5. **`lp fx validate`, then `lp fx render`, and look at the sheet**, on all three grounds. At 256 pixels you should be able to
    say what it is. Fix silhouette and timing before colour. `--at 0,0.05,0.1` zooms in on a beat; `--yaw 90` turns it. `lp fx view <effect.json ...>
    <folder>` writes a page that plays them live: judge the timing, the flicker and a loop there, and give it to whoever asked.
 6. **Then refine**: size and alpha over life, a second tint, a light, a decal that ties it to the ground.
-7. **`lp fx check`.** Read each warning: it names the layer and the range. A range is what the era did, not a law; when you
+7. **`lp fx check`.** Read each warning: it names the layer and the range; `fx.style` compares the picture (light, cover, saturation, white, attack, decay,
+   softness, overlap) with the family's, and its notes say what to change. A range is what the era did, not a law; when you
    leave one on purpose, say so in `about`.
 8. **On a model**: `lp fx render ... --model m.gltf --clip attack` uses its sockets and pose; put the event in the clip
    (`references/formats.md`) and check with `--model`.
@@ -62,7 +68,7 @@ the measurements are used. Every effect is an original design with its own name.
 | `head`, `eye_l`, `eye_r` | eye glows |
 | `foot_l`, `foot_r`, `ground`, `origin` | dust, ground rings, runes |
 | `light` | a prop's flame point |
-| `target`, `target_ground` | the other end, given by the game |
+| `target`, `target_ground` | the other end, given by the game; `target_2`, `target_3` (and `_ground`) for a chain |
 | `bone:<name>` | any bone |
 
 A model declares them in `extras.lowpoly.sockets` (`{"hand_r": ["hand_R", [0, 0.06, 0]]}`). With no model, a standing figure 1.8 m
@@ -83,11 +89,18 @@ place's effect, `"figure": [1, 0, 0]` stands it aside for scale.
 
 | What you see | Likely cause |
 |---|---|
-| a white blob | too many additive layers at full alpha: alpha 0.3 to 0.6 on fire, fewer and larger sprites, intensity 1 |
+| a white blob | the colour's weakest channel is too high: bring it under 0.3 and set a `rim`; then alpha 0.35 to 0.6. Do not cut the count: a thin heap looks poor |
+| thin, sparse, see the single sprites | too few: `fx.style` overlap under 1.5. 60 to 100 in the body, or a rate of 120 and more |
+| a drawn emblem, a ruled ring | a `shock` with a hard image: use texture `wave`, or kind `puff_ring`; `shape.jitter_m` 0.1 to 0.3 |
+| confetti, beads that shrink | `size_curve` ending at 0: hold the size, end the alpha |
+| a string of smoke balls | born on one point: spread the birth by a third of the puff's size, use `textures` |
+| flat, one colour | no `rim`, or no `colour_2`; frost needs a white core, fire a yellow one |
+| an explosion that is a puff | no hard body: kind `shell` under the fire, `emit.from` arms, a wave over the ground |
 | gone on the light ground | light alone can't show over a bright floor: add smoke, a dark decal, a deeper tint |
 | square edges | the sprite's RGB doesn't fall to black (`add_hot`) or its alpha doesn't reach 0 at the border |
-| a lamp-lit fog | smoke that adds, or a tint over 0.45 |
+| a lamp-lit fog | smoke that adds, or a tint over 0.6 (the sprite's own grey takes a fifth off) |
 | pulsing in step | the same life and size for all: use ranges; loops need `desync` |
 | popping in or out | `alpha_curve` that doesn't start or end at 0; a stage cutting a `hold` with no `fade_s` |
 | a trail glued to the projectile | `follow.pos` true on the tail |
+| a flat cut along the bottom of haze or dust | the floor hides the lower half of each sprite: raise the layer (`offset_m`) by a third of the sprite's size |
 | debris sunk in the floor | instances are placed by their centre: raise `floor.y` by half their size |

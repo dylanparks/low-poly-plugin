@@ -68,7 +68,7 @@ def _layers(sim):
         peak = max(fx.curve(d['size_curve'], k / 50.0) for k in range(51)); c0 = fx.curve(d['size_curve'], 0.0)
         for i in range(n if l.on else 0):
             c, j = (0, i) if l.N == INF else divmod(i, int(l.N) or 1); m, b = l.born(c, j)
-            if b >= l.cut: continue
+            if b >= l.cut or (l.up and l.parent(m, b) is None): continue          # emit.from with no parent alive: never born
             r = l.record(m, j, b); life.append(l.life(m) if not l.hold else l.stage_end + d['fade_s'][1] - b); big.append(r['size'] * peak); birth.append(r['size'] * c0); speed.append(fx._len(r['v0']))
         if d['primitive'] == 'tube':
             tb = d['tube']; big = [max(2 * fx.curve(tb[k], u / 20.0) for k in ('r_bottom', 'r_top') for u in range(21))]; birth = []
@@ -257,7 +257,7 @@ def _model(E, model, M, notes):
     rig = fx_render.ModelRig(model); names = set(); bad = []
     for d in E['layers']: names |= {d['socket'], d['aim'], d['shape']['to'], d['beam']['to'] if d['primitive'] == 'beam' else None, d['ribbon']['to'] if d['primitive'] == 'ribbon' else None, (d['home'] or {}).get('to')}
     for v in E['movers'].values(): names |= {v['from'], v['to'], v['orbit']}
-    free = {None, 'origin', 'ground', 'target', 'target_ground'} | set(E['movers'])
+    free = {None, 'origin', 'ground'} | {s for s in fx.SOCKETS if s.startswith('target')} | set(E['movers'])
     for n in sorted(x for x in names if x not in free):
         if n.startswith('bone:'):
             if n[5:] not in rig.A['bones']: bad.append(n)

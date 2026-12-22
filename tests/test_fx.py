@@ -208,6 +208,25 @@ class Drawing(unittest.TestCase):
         self.assertEqual((m['effect']['live_peak'], m['effect']['total'], m['effect']['additive_share']), (5, 5, 1)); self.assertAlmostEqual(m['picture']['light_peak_s'], 0.5, delta=0.06)
         self.assertAlmostEqual(m['picture']['hue_deg'], 30, delta=6); self.assertGreater(m['picture']['soft_energy'], 0.7); json.dumps(m)
 
+    def test_overlap_and_children(self):
+        from lowpoly import fx_metrics
+        apart, heap = (fx_metrics.overlap(Sim(one({'kind': 'glow', 'emit': {'burst': 30}, 'life_s': 1, 'size_m': 0.5, 'size_curve': 1, 'shape': {'kind': 'ring', 'r': r, 'even': True}}, duration_s=1)), 1.0) for r in (4, 0.2))
+        self.assertLess(apart, 1.3); self.assertGreater(heap, 4)
+        e = one({'id': 'lump', 'kind': 'spark', 'emit': {'burst': 3}, 'life_s': 0.3}, duration_s=2)
+        e['layers'].append({'id': 'tail', 'kind': 'fire', 'emit': {'rate': 100, 'for_s': 1.5, 'from': 'lump'}, 'life_s': 0.2, 'size_m': 0.3})          # most of the tail has no parent left: never born
+        self.assertEqual(fx.validate(e), []); m = fx_metrics.measure(e, frames=8); self.assertEqual(m['layers'][1]['id'], 'tail'); self.assertEqual(m['layers'][1]['size_m'][1], 0.315)
+        self.assertEqual(Sim(e).state(1.0), [])
+
+    def test_style(self):
+        from lowpoly import fx_metrics
+        e = one({'id': 'thin', 'kind': 'fire', 'socket': 'chest', 'emit': {'burst': 4}, 'colour': [1, 1, 1], 'rim': None}, duration_s=2); e['family'] = 'explosion'
+        M, notes, _ = fx_metrics.gather(e); self.assertGreater(M['fx.style_off'], 1.5); text = ' '.join(notes)
+        for w in ('coverage_peak', 'saturation', 'raise thin first'): self.assertIn(w, text)
+
+    def test_kind_objects_merge(self):
+        E, _ = fx.resolve(one({'kind': 'bolt', 'beam': {'to': 'target'}})); self.assertEqual((E['layers'][0]['beam']['to'], E['layers'][0]['beam']['points_per_m']), ('target', 2.5))
+        E, _ = fx.resolve(one({'kind': 'smoke', 'texture': 'dust', 'emit': {'burst': 5}})); self.assertEqual(list(fx.sprites(E['layers'][0])), ['dust'])
+
     def test_cli(self):
         lp = lambda *a: subprocess.run([sys.executable, '-I', os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')] + list(a), capture_output=True, text=True, encoding='utf-8')
         with tempfile.TemporaryDirectory() as d:

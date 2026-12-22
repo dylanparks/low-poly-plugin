@@ -64,10 +64,14 @@ always see-through (a ghost) says `"spectral": true` in `extras.lowpoly`.
 | add_hot | One, One | `T.rgb * C * a` |
 | alpha | SrcAlpha, OneMinusSrcAlpha | `(T.rgb * C, T.a * a)` |
 
-4. Wrap: repeat an image in an axis where its `tiles` says so, or where the layer runs it past its edge (`uv_scroll`, `uv_repeat` over 1,
+   With a `rim`, C is mixed per texel: `C = lerp(rim, colour, smoothstep(0.25, 0.8, T.r))` (two colours a vertex, one line of shader). A texture of
+   class `energy` under `alpha` is drawn with `T.rgb = 1`; its `class` is in the exported `textures`.
+4. `emit.from`: a child is born where a living instance of the named, earlier layer is at that moment; its parent is drawn from its own random numbers,
+   so a port needs no list of who threw what. `textures`: one image an instance, so a layer can need several draw calls.
+5. Wrap: repeat an image in an axis where its `tiles` says so, or where the layer runs it past its edge (`uv_scroll`, `uv_repeat` over 1,
    `beam.repeat_m`); clamp otherwise. Mipmap an `add` image as `T.rgb * T.a`, the others as they are.
-5. A project that renders in linear space should draw effects into a gamma-space target, or expect softer glows and heavier smoke.
-6. Left-handed engines (Unity): negate x of positions, directions and mesh vertices, reverse angles about an axis and the triangle order.
+6. A project that renders in linear space should draw effects into a gamma-space target, or expect softer glows and heavier smoke.
+7. Left-handed engines (Unity): negate x of positions, directions and mesh vertices, reverse angles about an axis and the triangle order.
 
 Mapping to a built-in particle system loses exactness (its noise and randomness are its own) but keeps the numbers: burst and rate, shape, start
 speed, force over lifetime, drag, size, colour and rotation over lifetime all have a direct field.

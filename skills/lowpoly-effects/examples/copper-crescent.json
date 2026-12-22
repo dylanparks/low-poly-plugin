@@ -1,0 +1,23 @@
+{
+ "fx_version": 1,
+ "name": "Copper Crescent",
+ "family": "impact",
+ "duration_s": 1.05,
+ "about": "A skill swing, not a plain one: the blade warms, leaves a soft standing crescent that sheds flame and motes, and where it bites there is one glint and a spray of sparks carried on the way the blade was going.",
+ "stages": [{"name": "wake", "duration_s": 0.22}, {"name": "swing", "start_s": 0.1, "duration_s": 0.3}, {"name": "hit", "after": "swing", "start_s": -0.1, "duration_s": 0.72}],
+ "events": [{"name": "hit", "stage": "hit", "at_s": 0}],
+ "preview": {"target": [0.05, 1.2, 1.35], "swing": [0.1, 0.4], "times": [0.06, 0.14, 0.2, 0.24, 0.28, 0.31, 0.35, 0.4, 0.48, 0.56, 0.68, 0.85]},
+ "layers": [
+  {"id": "blade_glow", "kind": "glow", "stage": "wake", "socket": "weapon_base", "shape": {"kind": "line", "to": "weapon_tip", "r": [0, 0.05]}, "follow": {"pos": true}, "emit": {"rate": 130}, "life_s": [0.12, 0.24], "size_m": [0.14, 0.28], "alpha": [0.3, 0.5], "colour": [1, 0.72, 0.35], "rim": [1, 0.3, 0.06]},
+  {"id": "crescent", "kind": "swing", "stage": "swing", "socket": "weapon_tip", "ribbon": {"to": "weapon_base", "trail_s": 0.42, "points": 30}, "colour": [1, 0.62, 0.25], "rim": [0.9, 0.25, 0.05], "alpha": 0.5},
+  {"id": "second", "kind": "swing", "stage": "swing", "socket": "weapon_tip", "start_s": 0.05, "ribbon": {"to": "weapon_base", "trail_s": 0.3, "points": 24}, "texture": "strip_flame", "uv_repeat": [2, 1], "colour": [1, 0.5, 0.15], "rim": [0.8, 0.18, 0.03], "alpha": 0.4},
+  {"id": "edge", "kind": "trail", "stage": "swing", "socket": "weapon_tip", "size_m": 0.16, "ribbon": {"trail_s": 0.34, "points": 30}, "colour": [1, 0.8, 0.45], "alpha": 0.7},
+  {"id": "shed", "kind": "fire", "stage": "swing", "socket": "weapon_tip", "emit": {"rate": 300}, "life_s": [0.2, 0.46], "size_m": [0.12, 0.24], "velocity": {"random": [0, 0.7]}, "inherit": 0.08, "alpha": [0.3, 0.5]},
+  {"id": "motes", "kind": "spark", "stage": "swing", "socket": "weapon_tip", "emit": {"rate": 170}, "life_s": [0.3, 0.6], "velocity": {"random": [0.1, 1.0]}, "inherit": 0.12, "gravity_ms2": -4, "size_m": [0.05, 0.1], "colour": [[0, [1, 0.85, 0.5]], [1, [1, 0.35, 0.08]]]},
+  {"id": "glint", "kind": "flash", "stage": "hit", "socket": "target", "texture": "spark_star", "size_m": 1.5, "life_s": 0.14, "colour": [1, 0.88, 0.6]},
+  {"id": "bloom", "kind": "flash", "stage": "hit", "socket": "target", "size_m": 1.5, "life_s": 0.16, "colour": [1, 0.6, 0.25]},
+  {"id": "bite", "kind": "fire", "stage": "hit", "socket": "target", "emit": {"burst": 26}, "axis": [0.9, 0.35, 0.3], "shape": {"kind": "sphere", "r": [0, 0.12]}, "velocity": {"along": [1, 5], "cone_deg": 50}, "drag": {"k": 6}, "life_s": [0.2, 0.4], "size_m": [0.2, 0.38]},
+  {"id": "spray", "kind": "spark", "stage": "hit", "socket": "target", "texture": "streak", "align": "velocity", "aspect": 3, "stretch_s": 0.035, "axis": [0.9, 0.35, 0.3], "emit": {"burst": 46}, "velocity": {"along": [4, 10], "cone_deg": 36}, "gravity_ms2": -14, "life_s": [0.25, 0.55], "size_m": [0.06, 0.1], "intensity": 1.4, "colour": [[0, [1, 0.95, 0.7]], [1, [1, 0.4, 0.1]]], "floor": {"bounce": 0.35}},
+  {"id": "puff", "kind": "dust", "stage": "hit", "socket": "target", "start_s": 0.02, "emit": {"burst": 14}, "shape": {"kind": "sphere", "r": [0, 0.2]}, "velocity": {"out": [0.4, 1.2]}, "life_s": [0.35, 0.55], "size_m": [0.2, 0.34], "alpha": [0.4, 0.6]}
+ ]
+}

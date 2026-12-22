@@ -1,7 +1,7 @@
 {
  "about": "Dark matter: rises, spreads and thins.",
  "set": {"blend": "alpha", "life_s": [0.8, 1.6], "size_m": [0.3, 0.55], "size_curve": [[0, 0.7], [1, 1.5]], "gravity_ms2": [0.4, 1.2], "colour": [0.22, 0.21, 0.2], "alpha": [0.3, 0.5], "alpha_curve": [[0, 0], [0.08, 1], [0.4, 0.9], [0.75, 0.4], [1, 0]], "emit": {"rate": 25}, "spin_rads": [-0.5, 0.5], "textures": ["smoke", "smoke_2", "smoke_3"], "shape": {"kind": "sphere", "r": [0, 0.14]}},
- "ranges": {"life_s": [0.4, 2.8], "size_m": [0.1, 4.0], "speed_ms": [0, 4], "rate": [4, 120], "burst": [1, 110]},
+ "ranges": {"life_s": [0.4, 2.8], "size_m": [0.1, 4.0], "speed_ms": [0, 12], "rate": [4, 120], "burst": [1, 110]},
  "rules": [
   "Alpha blend and dark: smoke that adds reads as fog lit from inside. The sprite's own grey is 0.8, so a tint of 0.2 is a dark grey and 0.55 is steam or dust.",
   "Born beside each other, 0.3 to 0.5 of a puff apart, or the column is a string of beads. It grows by half to twice while it thins."

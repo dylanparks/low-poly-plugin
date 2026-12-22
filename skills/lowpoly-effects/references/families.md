@@ -25,21 +25,69 @@ and `layer-<kind>.json` (defaults, and ranges for life, size, speed, counts). `l
 
 | Kind | Life s (median) | Size m | Motion | Blend, colour |
 |---|---|---|---|---|
-| fire | 0.5 | 0.3-0.7, blooming then to 0 | gravity +0.5 to +2.5 | add; pale, orange (1, .5, .2), red |
+| fire | 0.5 | 0.3-0.7, bloom in 0.05 s, then held | gravity +0.5 to +2.5 | add; yellow, orange, red, rim deep orange; 60 in a burst or 120-170/s |
 | spark | 0.6 | 0.05-0.15 | thrown 3-12 out, gravity -12; or drifting | add; near white to the tint |
-| glow | 1.3 | 0.5-1 | rides its socket | add; one sprite does |
+| glow | 1.3 | 0.5-1 | rides its socket | add; one or two for a core |
+| vapour | 1-2.5 | 0.4-1.2 | out 1-5, drag 2.5 | add 0.25-0.45; haze that gives light: 40-80 of them |
+| puff_ring | 1-1.6 | 0.45-0.8 | on a ring, turning 0.4-0.9 rad/s | add 0.15-0.35; 30-70 alive |
 | flash | 0.2 | 1-3 for a hit, 3-11 for a blast | none | add_hot |
-| smoke | 0.8 | 0.25 growing 2-5 times | gravity +0.4 to +2 | alpha 0.25-0.4, brightest channel under 0.45 |
-| dust | 1.0 | 0.15 to 0.45 | out 1, up 0.75, then drag | alpha; the ground's colour, darker |
+| smoke | 0.8 | 0.3-0.55, growing by half to twice (a column 3 times) | gravity +0.4 to +2 | alpha 0.3-0.6; tint 0.1-0.3, steam to 0.55 |
+| dust | 1.0 | 0.2-0.4, growing to twice | out 1, up 0.75, then drag; a slam 3-4 | alpha; the ground's own colour (.62, .56, .45), 40-70 of them |
 | mist | 1.5 | 0.5-1 | slow | alpha 0.15-0.4, pale |
 | water | 0.5 | 0.03-0.1 | gravity -9.8 | alpha, pale |
 | debris | 1, or 4-11 for chunks | 0.05-0.35 | up 2-5, gravity -6 to -12, bounce 0.15-0.35 | alpha; opaque to the edge, gone in the last tenth |
-| shock | 0.35-0.5 | grows to 3-4 | the edge at 6-8 m/s, braking | add; two or three 0.1 s apart |
+| shell | 1.5-3 | 2 m at once, 4-6 | a ball of `lava`, slowly turning | alpha; yellow, red, dark brown; 3-8 overlapping |
+| shock | 0.35-0.5 | grows to 3-4; a blast to 17-23 | the edge at 6-8 m/s, braking | add; texture `wave`, no outline |
+| swing | arc stands 0.4-0.5 | the blade's length | a sheet behind the blade (`ribbon.to`) | add 0.4-0.55 |
+| spike | 1.5-2 | 0.5-1.3 | grows in 0.12 s, leaning 8-38 degrees | alpha; pale rim |
 | band | 0.8-1.9 | radius 0.5-1.5, height 2 | turning at 1-2 rad/s, or 10-15 fast | add at 0.2-0.5; 10-24 sides |
-| bolt | 0.3 | 0.1-0.2 wide | 2-3 points a metre, moved up to 0.3 m | add_hot; 2-3 at once, tints apart |
+| bolt | 0.3 | 0.6-1.0 wide (the image is mostly halo) | 2.5 points a metre, moved up to 0.3 m, new every 0.06 s | add; 2 and a thin late one; white core, violet rim |
 | trail | tail 0.05-0.3 | an arrow 0.05-0.1 | behind its socket | add |
 | mark | 3 | 1-15 (4) | on the ground | alpha scorch, add rune |
 | light | 0.5, or held | diameter 6 | flicker 10-12 Hz by 0.15 | - |
+
+## Recipes
+
+Layers in drawing order, with the numbers to start from. "Body" is the layer that must be dense.
+
+**Thrown fire.** Palm: sparks drawn in 90/s, fire 80/s. Flight: smoke 60/s behind, fire 220/s (0.2-0.36 m) left in the world, one stretched glow as the head.
+Hit: flash 2.6 m 0.13 s; body, fire 95 in a sphere of 0.3 m thrown out 1.5-6.5 m/s with drag 6; a second heap of 60 thrown on past the target; 44 sparks; at 0.12 s,
+26 dark smokes behind; a scorch. *Fails as* a cream-white ball (weak channel too high) or a scatter of beads (under 40 sprites, or sizes ending at 0).
+
+**Frost.** Vapour drawn in low, then vapour 85 pushed out at 2.4-6.4 m/s with drag 2.6; spikes, their feet under more vapour (44/s); 130 points of 0.05-0.13 m;
+a few shards. White in the middle, periwinkle at the edge. *Fails as* cyan, as thin rings, as bare spikes on a clean floor.
+
+**Lightning.** Crackle at the hand 0.3-0.4 s. Each leap: two bolts 0.7-1 m wide for 0.3 s, a thin one 0.05 s late, a flash of 1.9 m, 14 violet vapours, 22 falling sparks.
+Leaps 0.12 s apart. *Fails as* one clean line, as blue, as a bolt that lasts.
+
+**Poison.** A bulge, then an acid-yellow spit (44 vapours and 46 drops, gone in 0.6 s), then 34 dull smokes and a bank of mist fed at 24/s, tint value under 0.45, with
+points winking in it. *Fails as* neon: only the spit is light.
+
+**Drain, beam.** A dark cord under the bright ones (alpha, order -1), three bolts of 0.4-0.75 m with flicker, 80/s vapour and 80/s points going home to the hand.
+*Fails as* a rope with beads: the haze must hide the line.
+
+**Explosion.** 0 s: rays of 8.5 m and a flash; the wave to 19 m in 0.45 s at alpha 0.6. 0-0.1 s: 7 shells of 2-3.6 m, 150 fires of 0.8-1.6 m in and over them, 170 sparks,
+dark puffs and dust rolling out along the ground. Thrown: 9 lumps with fire at 600/s from them (`emit.from`) and smoke behind. 0.25-1.5 s: fire fed at 130/s. 0.7 s: 42 dark smokes, then a
+column at 42/s. After: scar, embers. 700 to 3,000 alive. *Fails as* a puff: no hard body, nothing thrown, no wave; or as a grey cloud: smoke that starts before 0.5 s.
+
+**Aura.** Two puff rings turning against each other (44/s and 16/s), a thin vapour standing to the knee, 42 embers a second climbing. A tenth of an attack's light; the
+body is never hidden. *Fails as* an emblem on the floor, as a lampshade (tubes at alpha over 0.3).
+
+**Mending.** Two jittered spirals of soft glows, the lower in one hue, the upper in the next, 140/s each; points among them; a warm chest at the end.
+
+**Portal.** Motes rush in, a flash; then a dark disc, a swirl at half strength on it, vapour 190/s on the rim and 80/s inside turning faster, 140 motes a second drawn in, haze on the
+floor. `scale_s` opens and closes a held shape. *Fails as* a flat spinning wheel: the drawn figure is at most half of it.
+
+**Skill swing.** The blade glows 0.1-0.2 s before (glows on the line from base to tip); a `swing` sheet for 0.42 s, a second shorter one, fire 300/s and points 170/s shed from the
+tip; at the hit a star, 46 sparks thrown the blade's way. *Fails as* a decal: a sheet with a hard edge and nothing shed.
+
+**Slam.** Cracks and a stain, one flash, a ring of 110 dusts out at 2.8-4.4 m/s with drag 3, 40 more thrown up, 40 grit, a few slabs. *Fails as* dark smoke: the dust is the ground's own colour.
+
+**Torch.** Heart 46/s, tongues 17/s from the flame sheet, teardrops 9/s, all leaning as one (`wander.shared`); smoke 20/s starting clear above. *Fails as* a glow ball: the tongues must show.
+
+**Smoke column.** 27/s in three images, born 0.3 m across, up 1-1.35 m/s, growing 3 times, tint 0.27 with a paler third.
+
+**Rank gained, arrival.** Haze and thin flames at the feet 0.5 s, a wreath of vapour climbing at 2.4 m/s, then a flash with rays, 80 vapours opening overhead, 150 points, petals that fall for 2 s.
 
 ## Forces by job
 
@@ -50,10 +98,14 @@ window (a ring brakes hard from 0.25 to 0.6 s). A flame licks with two opposite 
 
 | Use | Tint |
 |---|---|
-| generic magic | pale blue (.5, .5, 1), (.7, .7, 1) |
-| fire | (1, .4-.6, .2-.3); hot core (1, .75, .5) |
-| poison | (.35-.5, .75-1, .15-.2) |
-| dust | (.3, .3, .22) |
+| generic magic | core (.5, .52, 1) to white, rim (.24, .18, .9) |
+| fire | core (1, .74, .2) to (1, .5, .07), hue 28-40; rim (1, .35, .05) to dark red, hue 10-26 |
+| frost | core (.85, .85, 1), rim (.5, .5, 1) to (.28, .26, .8): hue 232-245, never cyan |
+| lightning | core (.95, .92, 1), rim (.45, .3, 1): hue 240-270 |
+| poison | spit (.95, 1, .18), hue 58-68; cloud (.33, .42, .13), hue 80-120 |
+| gold, blessing | core (1, .76, .3), rim (.85, .4, .06) |
+| blood, drain | core (1, .34, .3), rim (.72, .03, .1) |
+| dust | the ground's, (.62, .56, .45) |
 | smoke | (.27, .27, .27) and darker |
 
 Blue leads overall, then red, orange and green; grey and white a tenth to a quarter.

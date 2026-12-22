@@ -98,7 +98,7 @@ class Parity(unittest.TestCase):
         for k in ('pos', 'velocity', 'alpha', 'size', 'colour', 'angle', 'points', 'edge', 'uv_offset', 'frame', 'spin_axis', 'r_top', 'height', 'rim', 'axis'): self.assertIn(k, worst)      # the comparison reached them
 
     def test_sample(self):
-        worst, items, bad = compare([fx.load(SAMPLE)], (0, 1, 99), 20); self.assertEqual(bad, []); self.assertLess(max(worst.values()), 1e-6, worst)
+        d = os.path.dirname(SAMPLE); worst, items, bad = compare([fx.load(os.path.join(d, f)) for f in sorted(os.listdir(d))], (0, 1), 12); self.assertEqual(bad, []); self.assertLess(max(worst.values()), 1e-6, worst)
 
     def test_a_wrong_port_is_caught(self):
         global SIM
