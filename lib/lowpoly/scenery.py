@@ -370,6 +370,7 @@ def validate(species):
         f = d.get('fill')
         if f is not None and not 0 <= span(f)[0] <= span(f)[1] <= 1: err.append('%s.fill: 0 to 1, low then high' % w)
         if d.get('size') is not None and min(span(d['size'])) <= 0: err.append('%s.size: over 0' % w)
+        if d.get('shift_m') is not None and max(map(abs, span(d['shift_m']))) > 1e4: err.append('%s.shift_m: over 10 km' % w)
         if d.get('shift_m') is not None and span(d['shift_m']) != (0, 0):
             if any(not o.startswith('bases.') or not isinstance(bases[o[6:]]['sockets'][g], dict) or bases[o[6:]]['sockets'][g].get('layout') not in ('scatter', 'points') for o in has.get(g, [])): err.append('%s.shift_m: only for sockets on the ground (scatter, points); it would lift a part off what holds it' % w)
     for g in has:
@@ -404,7 +405,7 @@ def _piece_faults(p, w, regions, tubes, err, have=()):
     fr = scn_textures.MOTIFS.get((regions.get(p.get('region')) or {}).get('motif'), {}).get('frame') if isinstance(regions.get(p.get('region')), dict) else None
     if fr and (fr == 'corner') != (s == 'strip' and f['fold'] == 'kite'): err.append('%s: %s' % (w, 'the motif %s grows from corner to corner: a strip with "fold": "kite"' % regions[p['region']]['motif'] if fr == 'corner' else 'a kite needs a motif that grows from corner to corner (%s)' % ', '.join(k for k, m in scn_textures.MOTIFS.items() if m['frame'] == 'corner')))
     if not 0 <= f['t'] <= 1: err.append('%s.t: 0 to 1' % w)
-    for k in ('length_m', 'radius_m', 'width_m', 'height_m', 'thick_m', 'tile_m', 'hollow_m', 'size_m' if s == 'patch' else 'tile_m', 'long_m', 'reach'):
+    for k in ('length_m', 'radius_m', 'width_m', 'height_m', 'thick_m', 'tile_m', 'hollow_m', 'size_m' if s == 'patch' else 'tile_m', 'long_m', 'reach', 'taper', 'flare_m'):
         if k in f and f[k] is not None and k not in ('points',) and min(span(f[k])) <= 0 and not (s == 'tuft' and k == 'radius_m' and f[k] == 0): err.append('%s.%s: over 0' % (w, k))
     lo = {'tube': 3, 'fan': 3, 'cap': 4, 'shelf': 2, 'shard': 3, 'lathe': 3, 'skirt': 4}
     if 'sides' in f and not lo[s] <= f['sides'] <= 24: err.append('%s.sides: %d to 24' % (w, lo[s]))

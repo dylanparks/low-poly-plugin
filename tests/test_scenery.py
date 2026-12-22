@@ -140,7 +140,9 @@ class Validation(unittest.TestCase):
                     o[p[-1]] = junk; self.assertIsInstance(scenery.validate(d), list)
 
     def test_empty_and_backward(self):
-        self.bad('may come out empty', lambda d: d['groups']['foot'].update(fill=[0, .05]), 'grass'); self.bad('size: over 0', lambda d: d['groups']['foot'].update(size=[1, -1]), 'grass'); self.bad('10 km', lambda d: d['parts']['card'].update(length_m=1e9), 'grass')
+        self.bad('may come out empty', lambda d: d['groups']['foot'].update(fill=[0, .05]), 'grass'); self.bad('size: over 0', lambda d: d['groups']['foot'].update(size=[1, -1]), 'grass'); self.bad('10 km', lambda d: d['parts']['card'].update(length_m=1e9), 'grass'); self.bad('shift_m: over 10 km', lambda d: d['groups']['foot'].update(shift_m=[0, 1e9]), 'grass')
+        t = {'id': 't', 'shape': 'tube', 'region': 'card'}
+        for k in ('taper', 'flare_m'): self.bad(k + ': over 0', lambda d: d['bases']['clump'].update(pieces=[dict(t, **{k: 0})]), 'grass')
 
     def test_style_left_out_is_the_default_one(self):
         d = {k: v for k, v in ALL['herb'].items() if k != 'style'}; a, i = scenery.resolve(d); b, j = scenery.resolve(dict(d, style=scenery.SPECIES['style'][1])); self.assertEqual((a, i), (b, j)); self.assertEqual(i['layers'][1], 'scn/style-' + a['style'])
