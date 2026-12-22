@@ -93,7 +93,8 @@ it. Judged on the average body, a thin idle's arms cut into the median hips that
 - **The feet's track** is 5.5 cm either side of the midline, the swing foot 2 cm wider, and 7.7 cm on the muscular
   build: at the 2-4 cm measured on runners the swing foot passed through the standing shin.
 - **Planted means no sliding.** Whatever is on the ground (heel, flat foot, ball) moves at one ground speed. The stance
-  swept 56 cm in 0.26 s, about 2.2 m/s: the game must move the character at the clip's speed.
+  swept 56 cm in 0.26 s, about 2.2 m/s: the game must move the character at the clip's speed. `lp foot-slide` measures it, and
+  says when the game's speed needs a run of its own (`lowpoly-core/references/crowds.md` §2).
 - **Swing retraction.** The foot swings just past its landing point and is pulled back, landing already moving at ground
   speed.
 - **The ankle follows the shin in the swing.** Held level while the shin swung back, it bent 40-55 degrees up, past what

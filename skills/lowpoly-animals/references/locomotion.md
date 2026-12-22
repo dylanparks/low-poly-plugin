@@ -70,7 +70,8 @@ it is falling. Check every standing clip (idle, attack, stand), not just the wal
 
 **Legged locomotion: planted feet, not swinging sticks.** This applies to any legged animal:
 - **Stance:** each foot stays planted flat while the body moves over it. In place, the foot slides back at a constant
-  speed, like a treadmill. Every foot uses the same stance speed (stride ÷ stance time), or some will skate.
+  speed, like a treadmill. Every foot uses the same stance speed (stride ÷ stance time), or some will skate: `lp foot-slide`
+  prints that speed and the slide.
 - **Push-off:** near the end of the stance the foot rolls the way its posture allows (§3, rule 5).
 - **Swing:** the foot travels forward in an arc with the joints folded and lands flat.
 - **How to drive it in code:**

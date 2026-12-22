@@ -32,6 +32,9 @@
       the head least), calibrated so the stature lands on median x (1 +- 2.5 SD x 4%). Without --bake, prints the option
       JSON for <model>.character.json; with --bake, writes the model re-proportioned at that slider value (from the
       character file's option when given) with every clip, morph target and weight carried, and prints its stature.
+  lp foot-slide <model.gltf|.glb> [--clip name] [--speed m/s]
+      Do a gait's feet hold the ground: the speed each gait (or the named clip) is made for, how long each foot is down and
+      how fast planted skin slides. With --speed, the playback rate that speed needs, and whether it needs its own gait.
   lp layers-selftest <base.gltf> <out dir>
       Builds one of each kind of layer (lowpoly/layers.py: a paint layer, a shell, a hanging flap rigid on the pelvis,
       an anchored spike, a hair-hiding cap, body variants, viewer options) on any skinned character and checks them in
@@ -888,9 +891,9 @@ def main(argv):
 OPTIONS = {'check': ('spec', 'stage', 'out'), 'render': ('out', 'clip'), 'preview': ('out', 'clip', 'phase', 'refs'),
            'overlay': ('out', 'threshold'), 'bake-springs': (), 'export-viewer': (), 'contract': ('out',), 'waste': (),
            'anchors': ('sidecar', 'frames', 'out'), 'height': ('bake', 'out', 'character', 'option', 'ground'),
-           'layers-selftest': ()}
+           'layers-selftest': (), 'foot-slide': ('clip', 'speed')}
 ARGS = {'check': 1, 'render': 1, 'preview': 1, 'overlay': 2, 'bake-springs': 3, 'export-viewer': 3, 'contract': 1, 'waste': 1,
-        'anchors': 1, 'height': 1, 'layers-selftest': 2}
+        'anchors': 1, 'height': 1, 'layers-selftest': 2, 'foot-slide': 1}
 
 
 def command_help(cmd):
@@ -926,7 +929,7 @@ def run(argv):
     if cmd in ('scn', 'scn-textures'): return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py')] + (rest if cmd == 'scn' else argv)).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):
@@ -982,6 +985,14 @@ def run(argv):
         os.makedirs(os.path.dirname(os.path.abspath(opts['out'])), exist_ok=True)
         gltf_io.write_gltf(B, opts['out'], tex if isinstance(tex, str) or tex is None else tex[0])
         print('baked %s at %+.2f: stature %.3f m -> %s' % (pos[0], val, stature.measure(B), opts['out'])); return 0
+    if cmd == 'foot-slide':
+        read_model(pos[0])
+        if 'speed' in opts:
+            try: ok = 0 < float(opts['speed']) < 1000
+            except ValueError: ok = False
+            if not ok: raise UsageError('--speed takes metres a second, above 0')
+        if 'clip' in opts and opts['clip'] not in gltf_io.read_gltf(pos[0])[0]['anims']: raise UsageError('no clip %r in %s' % (opts['clip'], pos[0]))
+        sys.stdout.write(run_tool('foot_slide', pos[0], *([opts['clip']] if 'clip' in opts else []), *(['--speed', opts['speed']] if 'speed' in opts else []))); return 0
     if cmd == 'layers-selftest':
         read_model(pos[0])
         r = subprocess.run([sys.executable, os.path.join(HERE, 'layers.py'), '--selftest', pos[0], pos[1]])
