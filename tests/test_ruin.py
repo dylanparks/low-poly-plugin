@@ -223,4 +223,21 @@ class Falling(unittest.TestCase):
             scn_cli.export(p, os.path.join(t, 'out')); self.assertTrue([x for x in os.listdir(os.path.join(t, 'out')) if x.endswith('.gltf')])
 
 
+class Edges(unittest.TestCase):
+    def test_nothing_lies_flush_in_a_fallen_house(self):
+        """a torn floor's slivers must not turn over on the joists, nor the last rafter stand flush with the gable"""
+        from lowpoly import scn_faults, str_build
+        for q, seed, a in (({'style': 'jettied_town_house', 'storeys': 2, 'seed': 3}, 2, .5), ({'style': 'gothic', 'seed': 3}, 3, .65)):
+            self.assertEqual(scn_faults.zfights(scenery.assemble(scenery.Species(ruin.dress(str_build.build(q), a, seed=seed)), 0)), [], q['style'])
+
+    def test_no_plinth_shows_its_undrawn_side(self):
+        from lowpoly import scn_faults, str_build
+        i = scenery.assemble(scenery.Species(ruin.dress(str_build.build({'style': 'elven', 'build': 'house', 'seed': 0}), .8, seed=1)), 0); self.assertLess(max([s for s, _ in scn_faults.see_through(i)], default=0), .001)
+
+    def test_what_leans_too_far_falls_and_ivy_goes_with_its_wall(self):
+        from lowpoly import str_build
+        i = scenery.assemble(scenery.Species(ruin.dress(str_build.build({'style': 'courtyard_medina', 'storeys': 2, 'seed': 0}), .75, seed=1)), 0); self.assertNotEqual(i.ruin['support'], 'impossible')
+        i = scenery.assemble(scenery.Species(ruin.dress(str_build.build({'style': 'georgian', 'storeys': 3, 'seed': 2}), .6, seed=1)), 0); self.assertIn('upper', {i.nodes[z.node].name for z in i.pieces if 'ruin_ivy' in z.name})
+
+
 if __name__ == '__main__': unittest.main()

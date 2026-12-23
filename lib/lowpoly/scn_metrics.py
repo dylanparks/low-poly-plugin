@@ -239,6 +239,25 @@ def _pictures(d, set, folder):
     return out
 
 
+JOBS = 1                                                         # a program with a main guard may set more (lp scn check does): a ruin falls anew for every seed, seconds each
+
+
+def _begin(sp): _KEPT['sp'] = sp
+def _loose(s): return [[s] + list(f) for f in scenery.floating(scenery.assemble(_KEPT['sp'], s))]
+def _drawn(j): return len(scenery.assemble(_KEPT['sp'], *j).mesh()['T'])
+
+
+_KEPT = {}
+
+
+def _each(run, J, sp):
+    """[run(j) for j in J]; for a ruin shared between processes, with the same answer"""
+    if JOBS > 1 and len(J) > 3 and 'ruin' in sp.d['after']:
+        import concurrent.futures as cf
+        with cf.ProcessPoolExecutor(JOBS, initializer=_begin, initargs=(sp,)) as ex: return list(ex.map(run, J))
+    _begin(sp); return [run(j) for j in J]
+
+
 def measure(what, n=12, set=None, folder=None, inst=None):
     """inst: judge these instances, all of one species, instead of seeds 0 to n - 1"""
     if isinstance(what, str) and what.lower().endswith(('.gltf', '.glb')):
@@ -284,7 +303,7 @@ def _measure_rich(sp, n, set, folder, inst):
         for a, x in by_material(m, names, ims).items(): B.setdefault(a, []).append(x)
     whole = sum(x['area'] for v in B.values() for x in v) or 1.0; mid = lambda v, k: (lambda q: _r(statistics.median(q), 2) if q else None)([x[k] for x in v if x[k] is not None])
     B = {a: {'triangles': max(x['triangles'] for x in v), 'area': _r(max(x['area'] for x in v)), 'share': _r(sum(x['area'] for x in v) / whole), 'texel': mid(v, 'texel'), 'stretch': mid(v, 'stretch'), 'seam': seam.get(a)} for a, v in B.items()}
-    more = [scenery.assemble(sp, s) for s in range(len(I), 40)] if not inst and (d['groups'] or d['after']) else []; fl = [[i.seed] + list(f) for i in I + more for f in scenery.floating(i)]; regs = {k: texture(ims[0], r['rect']) for k, r in d['textures']['regions'].items()}
+    fl = [[i.seed] + list(f) for i in I for f in scenery.floating(i)] + ([x for L_ in _each(_loose, list(range(len(I), 40)), sp) for x in L_] if not inst and (d['groups'] or d['after']) else []); regs = {k: texture(ims[0], r['rect']) for k, r in d['textures']['regions'].items()}
     return {'kind': d['kind'], 'style': d['style'], 'class': d['class'], 'materials': max(x['materials'] for x in L), 'surface': 'mask' if any(c for m in M for c in m['cut']) else 'opaque', 'texture': blend({a: T[a] for a in B}, {a: x['share'] for a, x in B.items()}), 'regions': regs, 'by_material': B, 'pictures': T, 'unused': [a for a in names if a not in B and a not in ((d['library'] or {}).get('materials') or ())], 'seeds': L,
             'median': _middle([{k: v for k, v in x.items() if k not in ('seed', 'base')} for x in L]), 'spread': seeds(M[:6], tex) if d['groups'] else {}, 'floating': fl, '_inst': I, '_images': ims}
 
@@ -376,7 +395,7 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
         if kind in ('grass', 'plant'): off('scn.detail_off', [d['detail_min']], 'detail_min', 'detail_min')
         if d['sway']: M['scn.sway_s'] = d['sway']['period_s']
         if any(g['lod_drop'] for g in d['groups'].values()):
-            sp = scenery.Species(d_src(what)); a, b = (sum(len(scenery.assemble(sp, s, l).mesh()['T']) for s in range(6)) for l in (0, 2)); M['scn.lod'] = round(b / float(a), 3)
+            sp = scenery.Species(d_src(what)); C = _each(_drawn, [(s, l) for l in (0, 2) for s in range(6)], sp); a, b = sum(C[:6]), sum(C[6:]); M['scn.lod'] = round(b / float(a), 3)
         fixed = [g for g, G in d['groups'].items() if all(scenery.span(G[k])[0] == scenery.span(G[k])[1] for k in ('fill', 'size', 'pitch_deg', 'swing_deg', 'roll_deg')) and len(G['pool']) == 1]
         if fixed: notes.append('nothing varies in the group%s %s' % ('' if len(fixed) == 1 else 's', ', '.join(fixed)))
     if B and d: _registered(sp, I_, ims, rg, M, notes)

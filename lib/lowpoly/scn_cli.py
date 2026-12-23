@@ -466,4 +466,6 @@ def run(argv):
     return 0
 
 
-if __name__ == '__main__': sys.exit(main(sys.argv[1:]))
+if __name__ == '__main__':
+    from lowpoly import scn_metrics
+    scn_metrics.JOBS = min(4, max(1, (os.cpu_count() or 2) - 1)); sys.exit(main(sys.argv[1:]))

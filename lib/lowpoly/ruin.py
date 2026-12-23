@@ -521,6 +521,14 @@ def shell(Q, keep, low, skins, R, ragged=.12):
                 for j in (i, (i + 1) % len(q)):
                     p, n = q[j][0], q[j][1]; k = _k(p); s = _norm(_cross(_sub(q[1][0], q[0][0]), _sub(q[2][0], q[0][0])), UP); e = _norm(_cross(s, (0.0, 0.0, 1.0) if abs(s[2]) < .9 else (1.0, 0.0, 0.0))); f = _cross(s, e); h = (k[0] * 73856093 ^ k[1] * 19349663 ^ k[2] * 83492791) & scenery.M32
                     mv.setdefault(k, _add(_mul(e, ragged * R('/rag', h, -1, 1)), _mul(f, ragged * R('/rag2', h, -1, 1))))
+    for turn in range(5):                                        # a sliver whose corner was torn past its other side would lie on its face
+        bad = set()
+        for q in live:
+            P = [_add(p[0], mv.get(_k(p[0]), (0.0, 0.0, 0.0))) for p in q]
+            for i in range(len(q)):
+                if len(q) > 2 and _dot(_cross(_sub(P[i - 1], P[i - 2]), _sub(P[i], P[i - 1])), q[0][1]) < -1e-4: bad |= {_k(q[j][0]) for j in (i - 2, i - 1, i)} & set(mv)
+        if not bad: break
+        for k in bad: mv[k] = _mul(mv[k], .5 if turn < 3 else 0.0)
     for q in live:
         P = [_add(p[0], mv.get(_k(p[0]), (0.0, 0.0, 0.0))) for p in q]; L = [low(a, _norm(N[_k(p[0])], UP)) for a, p in zip(P, q)]; m.put([(a, p[1], p[2]) for a, p in zip(P, q)], ink); n = _mul(_norm(_cross(_sub(P[1], P[0]), _sub(P[2], P[0])), UP), -1.0); m.put([(b, n, back.plane(b, n)) for b in L[::-1]], (back.name, None))
         for i in range(len(q)):
@@ -614,6 +622,10 @@ class Ruin:
                 for i, x in enumerate(L): x.cut = self.cuts.get((s.z.name, j, i), 1.0)
             s.more = self.wider.get(s.z.name, 0)
             s.fall(0 if s.z.name in self.mass else c)
+            low = max((z.box()[1][1] for z in mine if z.role == 'foot' and z.shape in ('foundation', 'profile') and z.k.get('over') == s.z.id and z.mesh.P), default=0.0)
+            for j, L in enumerate(s.cells):                      # a stump stands as high as the plinth round it, whose inner side nobody drew
+                for x in L:
+                    if x.y < low + .02 < x.top and x.on is None and not any(min(x.s1, o['x'] + o['w']) - max(x.s0, o['x']) > .02 and o['sill'] < low for o in s.W['sides'][j]['openings']): x.y = low + .02
             for z in [s.z] + s.over:
                 if z.name not in self.mass: self.wall(z, s, c, w)
         if not c: return
@@ -832,14 +844,14 @@ class Ruin:
         ends = list(D['ends']); at = tuple(k['at']); names = {n.key: i for i, n in reversed(list(enumerate(self.inst.nodes)))}
         def build(**more):
             p = dict(k, ends=['open' if e == 'gable' else e for e in ends], gable_openings=[], gable_pane=None, **more); m = scenery.BUILD['roof'](p, scenery.Rolls(self.inst.sp.d['seed'] * 7919 + p['seed'], '%s/%s' % (self.inst.base, p['id'])), scenery.Job(B, self.inst.sp.d, p, at, q)); m = scenery.Mesh().add(m[0] if isinstance(m, tuple) else m, at, q); m.ink = [(a, names.get(b) if b else None) for a, b in m.ink]; return m
-        whole = build(); Q = polys(build(ridge_m=0), lambda n, t: n[1] > .15); p = [(a, b) for a, b in D['path']]; mid = tuple(sum(x) / 4 for x in zip(*p)); ax = G._dir(p[0], p[1]); bz = G._dir(p[0], p[3]); hl, hw = D['length_m'] / 2, D['span_m'] / 2; tv = z.thick_m / math.cos(math.radians(min(70.0, D['pitch_deg']))); y0 = D['foot_m']; gables = []
+        whole = build(); Q = polys(build(ridge_m=0), lambda n, t: n[1] > .15); p = [(a, b) for a, b in D['path']]; mid = tuple(sum(x) / 4 for x in zip(*p)); ax = G._dir(p[0], p[1]); bz = G._dir(p[0], p[3]); hl, hw = D['length_m'] / 2, D['span_m'] / 2; tv = z.thick_m / math.cos(math.radians(min(70.0, D['pitch_deg']))); y0 = D['foot_m']; gables = []; cs = max(.4, math.cos(math.radians(k['pitch_deg']))); D_ = max(.19, min(.34, hw / cs / 26)); low = tv - .03 + D_ / 2 - D_ / 2 / cs; low = .5 * tv if abs(low - .5 * tv) > .03 else max(.005, low - .03)          # its top stays clear of the end rafters' (a thin roof brings both to one plane)
         where = lambda u, v: (mid[0] + ax[0] * u + bz[0] * v, mid[1] + ax[1] * u + bz[1] * v)
         host = S.z if S else None
         if S and S.over: host = next((y for y in S.over if y.id == k.get('over')), host)
         for i, e in enumerate(ends):
             if e != 'gable' or host is None: continue
             s = 1 if i else -1; n = (ax[0] * s, ax[1] * s); d = (n[1], -n[0]); c0 = where(s * hl, 0); T = min(host.data['W']['T'], .5); a, b = ((c0[0] + d[0] * hw * f, c0[1] + d[1] * hw * f) for f in (-1, 1)); line = []
-            for f in range(9): x = 2 * hw * f / 8; o = (a[0] + d[0] * x - n[0] * .03, a[1] + d[1] * x - n[1] * .03); h = over(Q, *o); line.append([x, max(.02, (h if h is not None else y0 + tv) - .5 * tv - y0)])
+            for f in range(9): x = 2 * hw * f / 8; o = (a[0] + d[0] * x - n[0] * .03, a[1] + d[1] * x - n[1] * .03); h = over(Q, *o); line.append([x, max(.02, (h if h is not None else y0 + tv) - low - y0)])
             W = A._walls([a, b], False, T, max(h for _, h in line), y=y0); W['sides'][0]['top'] = [list(p) for p in _tidy(line)]
             try: A._put_openings(W, [dict({x: v for x, v in o.items() if x != 'side'}) for o in k['gable_openings'] if (o.get('side') or 0) == i])
             except scenery.ScnError: W['sides'][0]['openings'] = []
@@ -1086,6 +1098,7 @@ class Ruin:
                     if not redo or s.z.name not in seen: self.wider[s.z.name] = self.wider.get(s.z.name, 0) + 1; seen.add(s.z.name)
                     redo = True; continue
                 if s and s.below and (last or f.test in ('ground', 'overhang')): self.lose(z, 'nothing under it'); hit = True; continue
+                if s and last and f.test == 'balance': self.lose(z, 'it leaned too far'); hit = True; continue
                 if s and not last:                               # lower where it stands badly, not all of the wall
                     redo = True; k = min(.8, .92 * f.limits[2] / f.value) if f.test == 'wall' and f.limits and f.limits[2] and f.value else .8
                     for j, i, x in self.on(s, z): self.cuts[s.z.name, j, i] = self.cuts.get((s.z.name, j, i), 1.0) * k
@@ -1190,7 +1203,7 @@ class Ruin:
                     want -= 1; i += 1
         near, reach = self.touches() if self.S else (None, 0.0)
         for si, s in enumerate(s for s in self.S if s.foot < 1): # ivy: climbs from the ground, higher the older; keeps off openings
-            H = [(o, F) for z in inst.pieces if self.own.get(z.name) is s for F in [Frame(z)] for x in F.W['sides'] for o in [(q, x) for q in x['openings']]]; closed = s.W['closed']
+            Z = [(z.box()[0][1], z.box()[1][1], z.node) for z in inst.pieces if self.own.get(z.name) is s and z.mesh.P]; H = [(o, F) for z in inst.pieces if self.own.get(z.name) is s for F in [Frame(z)] for x in F.W['sides'] for o in [(q, x) for q in x['openings']]]; closed = s.W['closed']
             for j, w in enumerate(s.W['sides']):
                 n = s.F.way(w['n']); d = s.F.way(w['d']); U_ = max(1.0, min(1.8, (s.top - max(0.0, s.foot)) / 3.6)); num = max(1, int(round(w['L'] / (.95 * U_))))
                 for i in range(num):
@@ -1205,7 +1218,7 @@ class Ruin:
                             if deep < .6 and abs(off) < o['w'] / 2 + wide + .06 and a[1] - .1 < y + h and b[1] + .1 > y: clear = False
                         if clear and h > .35:
                             lean = s.W['lean'] * y; up = _norm(_add(UP, _mul(n, -s.W['lean']))); foot = _add((q[0], max(y - .2 * h, -.2), q[2]), _mul(n, (.035 + .012 * ((i + u) % 3)) * min(1.0, reach / .065) - lean))
-                            if near(_add(foot, _mul(up, .45 * h))): put('ruin_ivy', foot, up, n, h, rank=p - .03 * u)
+                            if near(_add(foot, _mul(up, .45 * h))): put('ruin_ivy', foot, up, n, h, node=next((e for a, b, e in Z if a <= foot[1] + .45 * h <= b), 0), rank=p - .03 * u)          # an upper wall that is hidden takes its ivy along
                         y += .92 * sc; u += 1
         n = 0
         ring = []                                                # at the foot of things
