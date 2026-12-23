@@ -34,7 +34,7 @@
   "small_texel": [45, 130]
  },
  "rules": [
-  "Silhouette first; one thing crooked. A section of a kit 40 to 150 triangles, a small hut 300 to 800, a landmark at most 1500."
+  "Silhouette first; one thing crooked. A section of a kit 40 to 150 triangles, a small hut 300 to 800; a whole building by the ground it covers and its storeys: BUDGET in str_build.py."
  ],
  "ref": "lowpoly-scene SKILL.md, 4"
 }

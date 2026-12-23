@@ -341,7 +341,7 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
     if B: _judge_materials(F, M, notes, rg, kind)
     if d and not B:                                                                                # adding up is cheap, so over many seeds: the rare full one is over the budget first
         count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (inst or (scenery.assemble(sp, s) for s in range(120)))]
-    if d and B: _judge_classes(d, F, M, notes, rg, kind)
+    if d and B: _judge_classes(d, F, M, notes, rg, kind, inst or I_ or ())
     else: off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)')
     if not B: off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
     dead = 'dead' in flags
@@ -404,13 +404,16 @@ def _judge_materials(F, M, notes, rg, kind):
     if F.get('unused'): notes.append('no piece uses the material%s %s' % ('' if len(F['unused']) == 1 else 's', ', '.join(F['unused'])))
 
 
-def _judge_classes(d, F, M, notes, rg, kind):
-    """triangles and height, each base by its own class"""
+def _judge_classes(d, F, M, notes, rg, kind, inst=()):
+    """triangles and height, each base by its own class; a building that lp build made: its triangles by the ground it covers and its storeys, the one table in str_build.py"""
+    most = {}
+    if kind == 'building' and (d.get('built') or {}).get('build'): from lowpoly import str_build; most = {i.base: str_build.budget(i) for i in inst}
     for key, k, name in (('scn.triangles_off', 'triangles', 'triangles'), ('scn.height_off', 'height', 'm high')):
         worst, seen = None, {}
         for s in F['seeds']:
             c = d['bases'][s['base']]['class'] or d['class']; r = dict(rg, **limits(kind, c, d['style'])).get(k)
             if not r: continue
+            if k == 'triangles' and s['base'] in most: r = [min(r[0], most[s['base']]), most[s['base']]]
             f = _off([s[k]] * 2, r); worst = max(worst or 0, f)
             if f > 1.0005 and f > seen.get(s['base'], (0,))[0]: seen[s['base']] = (f, 'base %s: %s %s; a %s has %s%s' % (s['base'], s[k], name, ' '.join(x for x in (kind, c) if x), r, '' if c or k != 'triangles' else ' (say its "class")'))
         notes += [x for _, x in seen.values()]

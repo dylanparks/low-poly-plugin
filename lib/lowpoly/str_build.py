@@ -25,7 +25,7 @@ JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
           'roof': 'roof', 'dome': 'roof', 'hat': 'small', 'door': 'openings', 'pane': 'openings', 'screen': 'openings', 'trim': 'ornament', 'band': 'ornament', 'metal': 'small'}
 CLIMATES = ('temperate_wet', 'temperate_dry', 'warm_dry', 'hot_dry', 'hot_wet', 'cold_wet', 'cold_dry', 'cold_snow', 'mountain_snow', 'mountain_cool', 'windy_coast', 'arctic', 'any')
-SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'texts', 'stair', 'detail', 'settings'}
+SAYS = {'walk', 'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'texts', 'stair', 'detail', 'settings'}
 FORMS = {}
 BANDS = {'timber': 'post', 'trim': 'course', 'band': None}
 MOST = 8                                                                                       # materials a building may use (targets.json, scn_materials)
@@ -93,7 +93,7 @@ def r4(v): return [r4(x) for x in v] if isinstance(v, (list, tuple)) else round(
 class Kit:
     def __init__(self, req, by, folder='.'):
         self.req, self.by, self.folder = req, by, folder; self.lead = by['structure']; self.seed = int(req.get('seed', 0)); self.R = random.Random('build/%s/%d' % (self.lead.id, self.seed)); self.pieces, self.nodes, self.notes = [], {}, []
-        self.asked = set(); self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}; self.settings = settings.of(req, folder)
+        self.see = set(); self.up = None; self.asked = set(); self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}; self.settings = settings.of(req, folder); self.stairs, self.storeys, self.open, self.no_way = {}, {}, {}, {}
 
     # ---------------------------------------------------------- reading the recipe
     def main(self, k, d=None): v = self.by['structure'].recipe.get(k); return d if v is None else v
@@ -145,7 +145,7 @@ class Kit:
 
     def bear(self, p, by=.11):
         """a floor between walls: its edge lies in the wall, as the ends of its beams do"""
-        w = next(x for x in self.pieces if x['id'] == p['inside']); y = p['level_m'] - .012; t = w['thick_m'] - (w['thick_m'] - w.get('top_thick_m', w['thick_m'])) * max(0.0, min(1.0, y / w['height_m'])); d = t - min(by, t * .45); del p['inside'], p['level_m']; a = w.get('at', [0, 0, 0]); p['at'] = r4([a[0], a[1] + y, a[2]]); p.setdefault('rests_on', [w['id']]); p.setdefault('role', 'floor')
+        w = next(x for x in self.pieces if x['id'] == p['inside']); y = p['level_m'] - .012; t = w['thick_m'] - (w['thick_m'] - w.get('top_thick_m', w['thick_m'])) * max(0.0, min(1.0, y / w['height_m'])); d = t - min(by, t * .45); del p['inside'], p['level_m']; a = w.get('at', [0, 0, 0]); p['at'] = r4([a[0], a[1] + y, a[2]]); p.update({'holes': r4([[[x - a[0], z - a[2]] for x, z in h] for h in p['holes']])} if p.get('holes') and (a[0] or a[2]) else {}); p.setdefault('rests_on', [w['id']]); p.setdefault('role', 'floor')
         if w.get('round_m'): p['round_m'], p['sides'] = r4(w['round_m'] - d), w.get('sides', 12)
         else: p['path'] = r4(inset(w['path'], d))
 
@@ -275,9 +275,9 @@ class Kit:
     def edge(self):
         e = self.g('roof', 'edge', 'timber'); return None if e == 'none' else (None if self.g('roof', 'thick', .14) > .4 else (e, float(self.g('roof', 'thick', .14)) + (.08 if self.climate in ('cold_snow', 'mountain_snow') else 0.0) + .01)) if e in ('timber', 'trim') else e
 
-    def flat(self, over, P, H, t, node='roof', crest=None, parapet=None):
+    def flat(self, over, P, H, t, node='roof', crest=None, parapet=None, holes=None):
         """a flat roof behind the wall's own upper edge (the wall is built `parapet` higher)"""
-        self.add('deck', 'slab', 'roof', inside=over, level_m=H, thick_m=.24, under='boards', node=node, role='floor'); self.support['deck'] = {'material': 'oak'}
+        self.add('deck', 'slab', 'roof', inside=over, level_m=H, thick_m=.24, under='boards', node=node, role='floor', holes=holes); self.support['deck'] = {'material': 'oak'}
 
     def chimney(self, x, z, top, w=1.2, y=-.3, cuts=()):
         """cuts: [(height, node)]: from there up it hides with that node, as the floors and the roof it stands beside do"""
@@ -293,6 +293,20 @@ class Kit:
         """a place for a fire: a wall's letter (or None: open, on the floor), a point on the floor at the wall's room face, how much of the wall is free. flue: (piece, x, z, w, d, top)"""
         t = {'W': 90, 'E': 270, 'N': 0, 'S': 180, None: 0}[wall]; h = r4({'role': 'hearth' if wall else 'floor_hearth', 'at': [float(x) for x in at], 'turn': t, 'wall': wall, 'width_m': float(width), 'drawn': drawn, 'flue': {'piece': flue[0], 'at': [flue[1], flue[2]], 'size_m': [flue[3], flue[4]], 'top_m': flue[5]} if flue else None})
         self.hearths['hearth%d' % (len(self.hearths) + 1)] = h; return h
+
+    def level(self, i, y, side=None):
+        """the node of storey i, whose floor is at y: None for the ground floor, "upper" for the first over it, "storey_2" on that, "storey_3" on "storey_2": what hides one hides those over it. side: "n" "e" "s" "w", a node for that side of an open space alone"""
+        up = lambda k: None if k < 1 else 'upper' if k == 1 else 'storey_%d' % k; n = up(i); s = self.storeys.setdefault(str(i), {'floor_m': r4(float(y)), 'node': n})
+        for k in range(1, i + 1):
+            if up(k) not in self.nodes: self.nodes[up(k)] = dict(NODES['upper'], **({'parent': up(k - 1)} if k > 1 else {}), about='floor %d and all over it' % k)
+        if side and n: m = '%s_%s' % (n, side); self.nodes.setdefault(m, dict(NODES['upper'], parent=n, about='its %s side' % {'n': 'north', 'e': 'east', 's': 'south', 'w': 'west'}[side])); s.setdefault('sides', {})[side.upper()] = m; return m
+        return n
+
+    def way(self, kind, a, b, foot, foot_turn, head, head_turn, width, climb, piece, well=None, node=None, outside=False):
+        """tells of a way up (arch_fields.py, "stairs")"""
+        self.stairs['stair%d' % (len(self.stairs) + 1)] = r4({'kind': kind, 'outside': outside, 'from': a, 'to': b, 'foot': [float(x) for x in foot], 'foot_turn': foot_turn, 'head': [float(x) for x in head], 'head_turn': head_turn, 'width_m': float(width), 'climbable': bool(climb), 'piece': piece, 'well': well, 'node': node})
+
+    def tall(self, id, kind, rect, a, b, sky=False): self.open[id] = r4({'kind': kind, 'rect': [float(x) for x in rect], 'from_m': float(a), 'to_m': float(b), 'sky': sky})          # a space open through storeys or to the roof
 
     def finial(self, x, y, z, h=.8, s=.12, node='roof', on=None): self.add('tip', 'post', 'metal', at=[x, y - .25, z], height_m=h + .2, size_m=max(.15, s), top=.25, sides=5, node=node, rests_on=[on] if on else None)
 
@@ -317,7 +331,7 @@ class Kit:
         k = dict({'dome': 'dome', 'posts': 4}, **self.g('small', 'kiosk', {})); n = k['posts']; q = r * .82
         pts = ngon(n, q, 45 if n == 4 else 0); self.add('kiosk_foot', 'slab', 'trim', 'course', round_m=r * 1.12, sides=8 if n > 4 else 8, thick_m=.2, at=[x, y + .16, z], bottom=True, node=node, rests_on=[on] if on else None, role='floor')
         self.add('kiosk_posts', 'post', 'trim', 'course', at=[x, y + .16, z], points=pts, height_m=h, size_m=max(.16, r * .2), node=node, sides=4 if n == 4 else 6, rests_on=[self.last('kiosk_foot')])
-        d = self.add('kiosk_eave', 'roof', 'dome', type='cone', at=[x, y + .16 + h, z], radius_m=r * .98, sides=8, pitch_deg=20, height_m=.25, eave_m=r * .35, thick_m=.1, node=node, rests_on=[self.last('kiosk_posts')], under='full', role='floor')
+        d = self.add('kiosk_eave', 'roof', 'dome', type='cone', at=[x, y + .16 + h, z], radius_m=r * .98, sides=8, pitch_deg=20, height_m=.25, eave_m=r * .35, thick_m=.1, node=node, rests_on=[self.last('kiosk_posts')], under='full', role='floor'); self.no_way[d] = 'the roof of an open lantern'
         if k['dome'] == 'hat': self.add('kiosk_dome', 'roof', 'dome', type='cone', at=[x, y + h + .2, z], radius_m=r * .95, sides=8, pitch_deg=k.get('pitch', 55), eave_m=.1, thick_m=.1, node=node, rests_on=[d]); top = y + h + .3 + r * .95 * math.tan(math.radians(k.get('pitch', 55)))
         else: hh = r * (1.35 if k['dome'] == 'onion' else .95); self.add('kiosk_dome', 'roof', 'dome', type=k['dome'], at=[x, y + h + .3, z], radius_m=r * .8, sides=8, height_m=hh, drum_m=.16, eave_m=0, thick_m=.12, node=node, rests_on=[d]); top = y + h + .46 + hh
         self.finial(x, top, z, .5, .17, node, self.last('kiosk_dome'))
@@ -371,6 +385,7 @@ class Kit:
         ref = {str(p[a]).split('/')[0] for p in self.pieces for a in MATS if a in p}; self.used = {n: v for n, v in self.used.items() if n in ref}
         self.fold(); name = self.req.get('name') or self.title(use); pal = self.req.get('palette')
         d = {'scn_version': 1, 'name': name, 'kind': 'building', 'class': self.cls or 'house', 'materials': {n: A.look(v, self.age, pal) for n, v in sorted(self.used.items())}}
+        self.nodes = {n: v for n, v in self.nodes.items() if v.get('move') or n in self.worn()}
         if self.nodes: d['nodes'] = self.nodes
         d['bases'] = {'house': {'pieces': self.pieces}}; sup = dict(self.main('support', {})); because = dict(sup.get('because', {}), **self.because); D = A.looks()['materials']; stuff = {n: STUFF[k] for n in d['materials'] for k in [next((w for w in ('lead', 'copper') if self.used[n].rpartition(':')[2].startswith(w)), self.used[n].rpartition(':')[0] or D[self.used[n]][0])] if k in STUFF}
         if stuff: sup['materials'] = dict(stuff, **sup.get('materials', {}))
@@ -380,9 +395,19 @@ class Kit:
         if self.support: sup['parts'] = dict(self.support, **sup.get('parts', {}))
         if sup: d['support'] = sup
         gloom = self.g('openings', 'gloom', {})
-        if gloom is not False: d['after'] = {'gloom': self.settings.gloom(gloom)}
-        if self.hearths: d['hearths'] = self.hearths
+        if gloom is not False: d['after'] = {'gloom': dict(self.settings.gloom(gloom), **({'see': sorted(self.see)} if self.see else {}))}
+        there = {p['id'] for p in self.pieces}; self.no_way = {k: v for k, v in self.no_way.items() if k in there}
+        for k, v in (('hearths', self.hearths), ('stairs', self.stairs), ('storeys', self.storeys if len(self.storeys) > 1 else {}), ('open', self.open), ('no_way_up', self.no_way)):
+            if v: d[k] = v
         d['built'] = {k: v for k, v in self.req.items() if k not in ('texts',)}; return d
+
+    def worn(self):
+        """the nodes that something is on, and those they are on"""
+        n = {p.get('node') for p in self.pieces} | {o.get('over') for p in self.pieces for o in p.get('openings', [])} | {s['node'] for s in self.storeys.values()}
+        while True:
+            m = n | {self.nodes[x].get('parent') for x in n if x in self.nodes}
+            if m == n: return n
+            n = m
 
     def title(self, use): return '%s %s %d' % (self.lead.facts.get('name', self.lead.id), use.replace('_', ' '), self.seed)
 
@@ -432,6 +457,8 @@ def _faults(req, folder='.'):
     err += settings.faults(req.get('settings'), folder)
     if 'climate' in req and req['climate'] not in CLIMATES: err.append('climate: one of %s' % ', '.join(CLIMATES))
     if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full, or far for a building seen from over 45 m (str_far.py)')
+    k = req.get('walk')
+    if k is not None and not (isinstance(k, dict) and _num(k.get('at_m')) and 2.5 <= k['at_m'] <= 20 and all(_num(x) for x in k.get('doors') or []) and not set(k) - {'at_m', 'doors'}): err.append('walk: {"at_m": how high the walk on the walls beside it lies, "doors": [degrees]}, what a site says to its towers and gate')
     if not (_num(req.get('age', .5)) and 0 <= req.get('age', .5) <= 1): err.append('age: 0 fresh to 1 weathered')
     p = req.get('palette')
     if p is not None and not (isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and re.fullmatch('#[0-9a-fA-F]{6}', p[0]) and _num(p[1]) and 0 <= p[1] <= .6): err.append('palette: ["#rrggbb", share 0 to 0.6]')
@@ -520,9 +547,10 @@ def make(req, by, folder='.'):
 
 
 def budget(inst):
-    """the most triangles a building may have by the ground it covers (its box, m2), all storeys, roof and inside: what nine in ten of 156 builds keep, rounded up. A far one (str_far.py): aim for half of it.
-    A whole site: 25,000 in full (castle 12,000, palace of three styles 24,000), of which a camera in the yard sees a third"""
-    B_ = [z.box() for z in inst.pieces if z.mesh.P]; m2 = (max(b[1][0] for b in B_) - min(b[0][0] for b in B_)) * (max(b[1][2] for b in B_) - min(b[0][2] for b in B_)); return next(t for a, t in BUDGET if m2 < a)
+    """the most triangles a building may have by the ground it covers (its box, m2), roof and inside, and 600 more for every upper storey with its floor and its way up: what nine in ten of 204 builds keep. scn.budget judges what lp build made by this
+    same number (scn_metrics.py), and other buildings by their class. A far one (str_far.py): aim for half of it.
+    A whole site: 25,000 in full (castle 18,000, palace of three styles 24,000), of which a camera in the yard sees a third"""
+    B_ = [z.box() for z in inst.pieces if z.mesh.P]; m2 = (max(b[1][0] for b in B_) - min(b[0][0] for b in B_)) * (max(b[1][2] for b in B_) - min(b[0][2] for b in B_)); return next(t for a, t in BUDGET if m2 < a) + 600 * sum(k != '0' and s.get('node') != 'roof' for k, s in (inst.sp.d.get('storeys') or {}).items())
 
 
 BUDGET = ((40, 1200), (90, 3000), (160, 3500), (300, 5000), (1e9, 5500))

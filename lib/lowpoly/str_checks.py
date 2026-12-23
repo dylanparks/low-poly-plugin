@@ -156,9 +156,23 @@ def _walk(q):
         if g.doorway and g.inside_m2 >= 2:
             any_ = True
             if g.reached_m2 < min(1.0, .2 * g.inside_m2): T.append(_where(q, i) + 'nobody gets in: %.0f m2 inside, %.1f reached through a doorway %.2f wide and %.2f high' % (g.inside_m2, g.reached_m2, g.doorway[0], g.doorway[1]))
+        steep = {w.get('piece') for w in (i.sp.d.get('stairs') or {}).values() if not w.get('climbable', True)}          # drawn to be seen, and it says so: scn.way_up looks at those
         for n, y, top in g.stairs:
             any_ = True
+            if n in steep: continue
             if y < top - .4: T.append(_where(q, i) + '%s: a walker gets to %.2f of its %.2f m: steps too high, too short, or something hangs over them' % (n, y, top))
+    _tell(q, T); return len(set(T)) if any_ else None
+
+
+@check('scn.way_up', max=0, level='fail', note='upper floors somebody could stand on, 2 m2 and more, that no stair, ladder or door leads to. How steep it is does not matter here; a space open to the roof has no such floor, its galleries and lofts have')
+def _way_up(q):
+    if not _entered(q): return None
+    T, any_ = [], False
+    for i in _entered(q):
+        if getattr(i, 'ruin', None): continue                # its stairs came down with the walls
+        r = F.ways_up(i, _ground(q, i))
+        if r is None: continue
+        any_ = True; T += [_where(q, i) + t for t in r[0]]
     _tell(q, T); return len(set(T)) if any_ else None
 
 

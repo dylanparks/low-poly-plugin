@@ -249,6 +249,48 @@ class Ground:
                 L = [y for k in b.cells for y in levels.get(k, ()) if (k, y) in seen and y <= b.hi[1] + .01]; self.stairs.append((b.name, max(L) if L else 0.0, b.hi[1]))
 
 
+def ways_up(inst, g, low=1.5, area=2.0):
+    """floors somebody could stand on, over `low` m up and of `area` m2 and more, that nothing leads to: ([faults], [what the species itself says needs none]), or None where there is no such floor. By floors, not by height: a nave or
+    a barn open to its roof has none. A floor counts as reached when the walker gets there, or when the species tells of a way up ("stairs") whose head is on it and whose foot is on a floor that is reached; how steep it is doesn't matter"""
+    s = g.site
+    if not s: return None
+    names = [x.name for x in s.S]; roles = [x.role for x in s.S]; owner = lambda k, y: next((x for a, b, x in s.all.get(k, ()) if abs(b - y) < .03 and roles[x] == 'floor'), None); step = settings.of(inst.sp.d).human()['walker']['step'] + .001
+    region, R = {}, []
+    for k, L in g.levels.items():
+        for y in L:
+            if (k, y) in region or owner(k, y) is None or y < low: continue
+            n = len(R); region[k, y] = n; todo = [(k, y)]; own = {}; m = 0; ys = []
+            while todo:
+                (i, j), h = todo.pop(); x = owner((i, j), h)
+                if x is not None and h >= low: m += 1; own[names[x]] = own.get(names[x], 0) + 1; ys.append(h)
+                for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    for v in g.levels.get(q, ()):
+                        if abs(v - h) <= step and (q, v) not in region: region[q, v] = n; todo.append((q, v))
+            R.append({'m2': m * s.c * s.c, 'own': own, 'y': sorted(ys)[len(ys) // 2], 'ok': False})
+    for p in g.seen:
+        if p in region: R[region[p]]['ok'] = True
+    big = [r for r in R if r['m2'] >= area]
+    if not big: return None
+    def at(p):
+        """the regions within 0.7 m of a point; None: the ground, or a floor on it"""
+        if p[1] < low: return None
+        c = s.cell(p[0], p[2]); n = int(.7 / s.c); return {region[(c[0] + i, c[1] + j), y] for i in range(-n, n + 1) for j in range(-n, n + 1) for y in g.levels.get((c[0] + i, c[1] + j), ()) if abs(y - p[1]) < .4 and ((c[0] + i, c[1] + j), y) in region}
+    W = [(at(w['foot']), at(w['head']) or set()) for w in (inst.sp.d.get('stairs') or {}).values()]; more = True
+    while more:
+        more = False
+        for foot, head in W:
+            if foot is None or any(R[r]['ok'] for r in foot):
+                for r in head:
+                    if not R[r]['ok']: R[r]['ok'] = more = True
+    none = inst.sp.d.get('no_way_up') or {}; bad, said = [], []
+    for r in big:
+        if r['ok']: continue
+        n = max(r['own'], key=r['own'].get); why = next((none[k] for k in sorted(r['own'], key=lambda k: -r['own'][k]) if none.get(k)), None)
+        if why: said.append('%s, %.0f m2 at %.1f m: no way up, and it says why: %s' % (n, r['m2'], r['y'], why))
+        else: bad.append('%s: %.0f m2 to stand on at %.1f m, and nothing leads up there. A stair, a ladder through a hatch, or a door from the next room ("stairs"); a floor that needs none says so in "no_way_up"' % (n, r['m2'], r['y']))
+    return bad, said
+
+
 def _openings(z):
     """[(width, height, sill)] of a piece that says so"""
     out = []

@@ -10,7 +10,8 @@ A far building is only looked at: no way in, no colliders worth having, no fair 
 import copy, re
 
 GONE = {'bar', 'frames', 'jambs', 'ring', 'corbel', 'drum_band', 'string', 'cornice', 'foot', 'spout', 'tip', 'rail', 'rail_posts', 'knee', 'king', 'collar', 'plate', 'joists', 'girder', 'inner_posts', 'floor', 'tower_floor', 'ladder', 'rungs', 'stairs',
-        'steps', 'step', 'grate', 'grate_bars', 'fountain', 'basin', 'stack_cap', 'landing', 'inner_rail', 'rafter', 'brace_in', 'pendentives', 'hinge'}
+        'steps', 'step', 'grate', 'grate_bars', 'fountain', 'basin', 'stack_cap', 'landing', 'inner_rail', 'rafter', 'brace_in', 'pendentives', 'hinge',
+        'trimmer', 'newel', 'hand', 'hand_posts', 'landing_posts', 'well_posts', 'well_rail', 'trapdoor', 'balustrade', 'balustrade_rail', 'hall_posts', 'hall_beam', 'tower_storey', 'gallery', 'gallery_beam', 'west_gallery', 'screen', 'apse_floor'}
 REFS = ('of', 'over', 'on', 'under_piece')
 
 
@@ -19,6 +20,7 @@ def base(i): return re.sub(r'\d+$', '', i)
 
 def thin(species):
     d = copy.deepcopy(species)
+    wells = [w for s in (d.get('stairs') or {}).values() for w in [s.get('well')] if w]
     for b in d['bases'].values():
         P = b['pieces']; by = {p['id']: p for p in P}; gone = {p['id'] for p in P if base(p['id']) in GONE}
         while True:                                          # what another still needs, stays
@@ -28,6 +30,10 @@ def thin(species):
         def rests(i, seen=()):
             return [i] if i not in gone else [x for r in by[i].get('rests_on') or [by[i].get('over') or by[i].get('of') or 'ground'] if r not in seen for x in (rests(r, seen + (i,)) if r in by else [r])]
         for p in P:
+            if p.get('holes'):                               # no stairs, no openings for them
+                p['holes'] = [h for h in p['holes'] if h not in wells]
+                if not p['holes']: del p['holes']
+            if p.get('openings'): p['openings'] = [o for o in p['openings'] if o['id'] != 'triforium']
             if p.get('rests_on'): p['rests_on'] = list(dict.fromkeys(x for r in p['rests_on'] for x in (rests(r) if r in by else [r])))
             c = p.get('crest')
             if c and not (by.get(p.get('over')) or {}).get('round_m') and not p.get('round_m'): w, h = c.get('merlon_m') or [.7, .6]; p['crest'] = dict(c, type=c.get('type', 'square') if c.get('type') == 'coping' else 'square', merlon_m=[w * 2, h], gap_m=c.get('gap_m', .55) * 2)

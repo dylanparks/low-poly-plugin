@@ -35,7 +35,7 @@ class Builds(unittest.TestCase):
 
     def test_parts_are_really_there(self):
         ids = lambda **q: {p['id'].rstrip('0123456789') for p in B.build(q)['bases']['house']['pieces']}
-        self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'stair_posts', 'storey'}, ids(style='tibetan'))
+        self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'hand_posts', 'storey'}, ids(style='tibetan'))
 
     def test_a_yard_says_what_its_ground_is_for(self):
         for q, must in (({'site': 'castle', 'style': 'stone_castle', 'seed': 1}, ('well', 'stable', 'smith', 'store', 'garden')), ({'site': 'palace', 'style': 'japanese_castle', 'seed': 1}, ('garden', 'stable')), ({'site': 'camp', 'style': 'orc_goblin', 'seed': 3}, ('fire', 'well', 'store'))):

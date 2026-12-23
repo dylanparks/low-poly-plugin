@@ -135,7 +135,7 @@ class Solid:
             for p, q in zip(Q, Q[1:] + Q[:1]): n = _add(n, _cross(_sub(p, c), _sub(q, c)))
             if _len(n) < 1e-6: continue
             n = _norm(n); up = max(p[1] for p in self.P) - max(p[1] for p in Q)
-            if max(abs(_dot(_sub(p, c), n)) for p in Q) > .02 or self.role in ('roof', 'arch') and abs(n[1]) > .9 and up > .6 and (lambda r: r[2] * r[3])(tight([(p[0], p[2]) for p in Q])) > .5 * self.plan: self.open += 1; continue
+            if max(abs(_dot(_sub(p, c), n)) for p in Q) > .02 or 'top' in (self.data.get('open') or ()) and abs(n[1]) > .9 or self.role in ('roof', 'arch') and abs(n[1]) > .9 and up > .6 and (lambda r: r[2] * r[3])(tight([(p[0], p[2]) for p in Q])) > .5 * self.plan: self.open += 1; continue
             fan = [_dot(_cross(_sub(p, c), _sub(q, c)), n) for p, q in zip(Q, Q[1:] + Q[:1])]
             if min(fan) < -1e-6:                                 # a corner of walls: its middle lies outside it, a fan from there would shut the yard as well
                 u = _norm(_cross(n, (0.0, 0.0, 1.0) if abs(n[2]) < .9 else (1.0, 0.0, 0.0))); v = _cross(n, u)
@@ -156,7 +156,7 @@ class Solid:
         return self._pair(C)
 
     def _pair(self, C):
-        C.sort(reverse=True); out, deep, top, y, steep = [], 0, 0.0, 0.0, 1.0
+        C.sort(key=lambda c: (round(c[0], 4), c[1], c[2]), reverse=True); out, deep, top, y, steep = [], 0, 0.0, 0.0, 1.0          # rounded: the two lids of a ring cancel out, whichever is a hair higher
         for y, up, steep in C:
             if up: top = top if deep else y; deep += 1
             elif deep:
@@ -910,7 +910,7 @@ class Site:
                     less = f.limits[2] < f.limits[0]
                     if (f.value * R['times'] < f.limits[2]) if less else (f.value > f.limits[2] * R['times']): f.text += ' Even %s takes it only %s times as far.' % (r.replace('_', ' '), _n(R['times'])); continue
                 f.because = 'because: %s%s' % (r.replace('_', ' ') + ', ' if r else '', words); laws.add(r or words); break
-        self.said += ['support.because %r excuses nothing: no such finding%s' % (k, _hint(k, self.F)) for k in B if k not in used]
+        self.said += ['support.because %r excuses nothing: no such finding%s' % (k, _hint(k, self.F)) for k, w in B.items() if k not in used and not (isinstance(w, dict) and w.get('maybe'))]          # maybe: said by a generator that cannot know the numbers
         if len(laws) > 1: self.said.append('support.because breaks %d laws at once: one broken law a building is believed, more look like carelessness' % len(laws))
 
 
@@ -974,7 +974,7 @@ def faults(sp, v):
         t, dot, n = k.partition(':')
         if not n or t not in OURS['tests']: out.append('because: %r is not "test:piece" with one of %s' % (k, ', '.join(OURS['tests'])))
         w = x if isinstance(x, dict) else {'why': x}; r = w.get('reason')
-        if set(w) - {'reason', 'why'} or not isinstance(w.get('why', ''), str) or not (r or len((w.get('why') or '').strip()) > 9): out.append('because.%s: say why, in words, or {"reason": one of %s}' % (k, ', '.join(RULES['reasons']))); continue
+        if set(w) - {'reason', 'why', 'maybe'} or not isinstance(w.get('why', ''), str) or not (r or len((w.get('why') or '').strip()) > 9): out.append('because.%s: say why, in words, or {"reason": one of %s}' % (k, ', '.join(RULES['reasons']))); continue
         bad('because.%s.reason' % k, r, RULES['reasons'])
         if r in OURS['reasons'] and t in OURS['tests'] and t not in OURS['reasons'][r]['tests']: out.append('because.%s: %s does not excuse %s, only %s' % (k, r, t, ', '.join(OURS['reasons'][r]['tests'])))
     return out

@@ -343,8 +343,8 @@ def _yaw(d): return (0.0, math.sin(math.atan2(-d[1], d[0]) / 2), 0.0, math.cos(m
 
 
 def walk_in(o, foot=0.0):
-    """does one go in through an opening (id, w, h, sill)? Its sill is a step up at most and it is as tall as a person; or it is called a door or a gate, over the steps of a raised floor"""
-    return o['h'] >= 1.5 and o['w'] >= .6 and (o['sill'] <= max(0.0, foot) + .35 or o['sill'] <= 1.5 and str(o['id'] or '').startswith(('door', 'gate')))
+    """does one go in through an opening (id, w, h, sill)? Its sill is a step up at most and it is as tall as a person; or it is called a door or a gate, over the steps of a raised floor; or a way, which leads from one upper floor or walk to the next at any height"""
+    return o['h'] >= 1.5 and o['w'] >= .6 and (o['sill'] <= max(0.0, foot) + .35 or o['sill'] <= 1.5 and str(o['id'] or '').startswith(('door', 'gate')) or str(o['id'] or '').startswith('way'))
 
 
 def _tell(job, W, part, k, solid=True, **more):
@@ -675,7 +675,7 @@ def _rect_roof(k, R, job, m, P, y0, host):
             D = [d for d in ds if ends[i] == 'hip' or half[i] and d >= d1 - 1e-6 or ends[i] == 'gablet' and d <= d1 + 1e-6]
             if len(D) > 1 and k['caps'] == 'all': L += [[pt(x1(d) if i else x0(d), Y(d, x1(d) if i else x0(d)), s * zf(d)) for d in D] for s in (1, -1)]
         for l in L: _cap(m, rs, l, k['ridge_m'], R)
-    hi = max(p[1] for p in m.P); opened = [] if under == 'full' and k['cut_m'] is None else ['under']
+    hi = max(p[1] for p in m.P); opened = ([] if under == 'full' and k['cut_m'] is None else ['under']) + (['top'] if k['cut_m'] else [])
     job.solid(thick_m=th, data=dict(part='roof', type=k['type'], covering=job.p['material'], pitch_deg=k['pitch_deg'], span_m=2 * hw, length_m=2 * hl, eave_m=e, verge_m=k['verge_m'], ridge_m=job.place((0, hi, 0))[1], foot_m=job.place((0, y0, 0))[1], top_m=job.place((0, hi, 0))[1], ends=ends, open=opened + ['gable foot and back'] * any(q in ('gable', 'half_hip', 'gablet') for q in ends),
               path=[list(job.place(pt(a * hl, y0, b * hw)))[::2] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], closed=True))
 
@@ -876,22 +876,17 @@ def _vault(k, R, job):
 
 
 # ------------------------------------------------------------------ stairs
-@shape('stairs', 'steps: straight, a quarter or half turn with a landing or winders, or a spiral. Pivot: the middle of the foot of the first riser; it climbs toward -Z. Exported with ramps to walk on', {
-    'type': (('straight', 'landing', 'winder', 'spiral'), 'straight', 'landing, winder: a flight, a square corner (level, or 3 wedge steps), a flight; to the right with turn_deg over 0'), 'rise_m': ('num', 3, 'the whole climb'), 'width_m': ('num', 1.2, ''), 'step_m': ('vec2', [0.22, 0.35], 'about this rise, and this run (spiral: worked out)'),
-    'turn_deg': ('num', 90, 'landing, winder: 90 or -90, 180 or -180; spiral: the whole way round, over 0 to the right (clockwise going up)'), 'first': ('num', 0.5, 'landing, winder: share of the steps before the corner'), 'inner_m': ('num', 0.2, 'spiral: the newel\'s radius; the stair runs from there width_m outward'),
-    'below': (('solid', 'slope', 'open'), 'solid', 'solid: mass down to the foot; slope: a sloping underside, slab_m thick; open: loose treads (add beams for the strings)'), 'slab_m': ('num', 0.2, 'thickness of slope; of the treads of open: at most 0.08'), 'nosing_m': ('num', 0, 'open: treads reach forward'),
-    'riser': ('material', None, 'the fronts'), 'side': ('material', None, ''), 'back': ('bool', True, 'solid: closed at the high end')}, role='stair',
-    faults=lambda k: ([] if min(k['rise_m'], k['width_m'], *k['step_m'], k['slab_m']) > 0 and k['inner_m'] > 0 else ['sizes over 0']) + ([] if k['type'] in ('straight', 'spiral') or abs(k['turn_deg']) in (90, 180) else ['turn_deg: 90, -90, 180 or -180']) + ([] if k['type'] != 'spiral' or 15 <= abs(k['turn_deg']) <= 1440 else ['turn_deg: 15 to 1440']) + ([] if .1 <= k['first'] <= .9 else ['first: 0.1 to 0.9']))
-def _stairs(k, R, job):
-    H, w, (ri, run) = k['rise_m'], k['width_m'], k['step_m']; n = max(1, int(round(H / ri))); h = H / n; t = k['type']; sg = 1.0 if k['turn_deg'] >= 0 else -1.0; m = scenery.Mesh(); top, front, side = job.skin(), job.skin('riser') or job.skin(), job.skin('side') or job.skin(); th = k['slab_m'] if k['below'] == 'slope' else min(.08, k['slab_m'])
-    # the edge of every step on plan, left and right as one climbs, and the way its side goes
-    E = []; flat = []                                            # flat: a tread that is a landing, with the corner its outline has in the middle
+def treads(k, who='stairs'):
+    """the edge of every step on plan, left and right as one climbs, from the first riser to the last (which is the upper floor's edge), in the stair's own space: it climbs toward -Z from (0, 0). And {step: corner} of the
+    square landings and corner steps. str_ways.py finds room for a stair with it before it is built"""
+    H, w, (ri, run) = k['rise_m'], k['width_m'], k['step_m']; n = max(1, int(round(H / ri))); t = k.get('type', 'straight'); sg = 1.0 if k.get('turn_deg', 90) >= 0 else -1.0
+    E = []
     if t == 'straight': E = [((-w / 2, -run * i), (w / 2, -run * i)) for i in range(n + 1)]; mids = {}
     elif t == 'spiral':
         a, b = k['inner_m'], k['inner_m'] + w; c = sg * (a + w / 2); an = lambda i: math.radians(abs(k['turn_deg'])) * i / n; inn, outr = [[(c - sg * r * math.cos(an(i)), -r * math.sin(an(i))) for i in range(n + 1)] for r in (a, b)]; E = [(o, q) if sg > 0 else (q, o) for q, o in zip(inn, outr)]; mids = {}
     else:                                                        # square corners: after each quarter the frame turns
         mids = {}; turns = int(abs(k['turn_deg'])) // 90; ex = 2 if t == 'winder' else 0; free = n - turns * (1 + ex)
-        if free < 2: raise _bad('%s: %d steps are too few for its corners' % (job.p['id'], n))
+        if free < 2: raise _bad('%s: %d steps are too few for its corners' % (who, n))
         n1 = max(1, min(free - 1, int(round(free * k['first'])))); o, d = (0.0, 0.0), (0.0, -1.0); rt = lambda d: (-d[1], d[0]); at = lambda o, d, x, y: (o[0] + rt(d)[0] * x + d[0] * y, o[1] + rt(d)[1] * x + d[1] * y); E = [(at(o, d, -w / 2, 0), at(o, d, w / 2, 0))]
         def flight(o, d, c):
             for i in range(1, c + 1): E.append((at(o, d, -w / 2, run * i), at(o, d, w / 2, run * i)))
@@ -904,6 +899,18 @@ def _stairs(k, R, job):
                 E.append((W_[i], piv) if sg > 0 else (piv, W_[i]))
             d2 = rt(d) if sg > 0 else tuple(-x for x in rt(d)); o = ((piv[0] + W_[-1][0]) / 2, (piv[1] + W_[-1][1]) / 2); d = d2
         flight(o, d, n - len(E) + 1)
+    return E, mids
+
+
+@shape('stairs', 'steps: straight, a quarter or half turn with a landing or winders, or a spiral. Pivot: the middle of the foot of the first riser; it climbs toward -Z. Exported with ramps to walk on', {
+    'type': (('straight', 'landing', 'winder', 'spiral'), 'straight', 'landing, winder: a flight, a square corner (level, or 3 wedge steps), a flight; to the right with turn_deg over 0'), 'rise_m': ('num', 3, 'the whole climb'), 'width_m': ('num', 1.2, ''), 'step_m': ('vec2', [0.22, 0.35], 'about this rise, and this run (spiral: worked out)'),
+    'turn_deg': ('num', 90, 'landing, winder: 90 or -90, 180 or -180; spiral: the whole way round, over 0 to the right (clockwise going up)'), 'first': ('num', 0.5, 'landing, winder: share of the steps before the corner'), 'inner_m': ('num', 0.2, 'spiral: the newel\'s radius; the stair runs from there width_m outward'),
+    'below': (('solid', 'slope', 'open'), 'solid', 'solid: mass down to the foot; slope: a sloping underside, slab_m thick; open: loose treads (add beams for the strings)'), 'slab_m': ('num', 0.2, 'thickness of slope; of the treads of open: at most 0.08'), 'nosing_m': ('num', 0, 'open: treads reach forward'),
+    'riser': ('material', None, 'the fronts'), 'side': ('material', None, ''), 'back': ('bool', True, 'solid: closed at the high end')}, role='stair',
+    faults=lambda k: ([] if min(k['rise_m'], k['width_m'], *k['step_m'], k['slab_m']) > 0 and k['inner_m'] > 0 else ['sizes over 0']) + ([] if k['type'] in ('straight', 'spiral') or abs(k['turn_deg']) in (90, 180) else ['turn_deg: 90, -90, 180 or -180']) + ([] if k['type'] != 'spiral' or 15 <= abs(k['turn_deg']) <= 1440 else ['turn_deg: 15 to 1440']) + ([] if .1 <= k['first'] <= .9 else ['first: 0.1 to 0.9']))
+def _stairs(k, R, job):
+    H, w, (ri, run) = k['rise_m'], k['width_m'], k['step_m']; n = max(1, int(round(H / ri))); h = H / n; t = k['type']; sg = 1.0 if k['turn_deg'] >= 0 else -1.0; m = scenery.Mesh(); top, front, side = job.skin(), job.skin('riser') or job.skin(), job.skin('side') or job.skin(); th = k['slab_m'] if k['below'] == 'slope' else min(.08, k['slab_m'])
+    E, mids = treads(k, job.p['id'])
     n = len(E) - 1; p3 = lambda p, y: (p[0], y, p[1])
     def quad(skin, Q): Q = [q for i, q in enumerate(Q) if math.dist(q, Q[i - 1]) > 1e-6]; (m.face(Q, skin) if not _flat(Q) else None) if len(Q) > 2 else None
     def outline(i): (a, b), (c, d) = E[i], E[i + 1]; M = mids.get(i); left = [a] + ([M] if M and sg > 0 else []) + [c]; right = [b] + ([M] if M and sg < 0 else []) + [d]; return left, right
