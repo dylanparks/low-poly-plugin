@@ -1192,6 +1192,12 @@ def viewer_options(layers, sets, rel, G=None, labels=None, outfit_id='outfit'):
     return [outfit_option(sets, so, 0, outfit_id)] + so
 
 
+def is_off(option, values):
+    """whether a character option is off for these picks {option id: choice index}: another option has a choice its 'off_with' names (a belt
+    while the bottom is underwear). An option that is off wears nothing and keeps its pick"""
+    return any(values.get(k) in v for k, v in option.get('off_with', {}).items())
+
+
 def merge_options(char_json, options, drop_ids=()):
     """replace the character file's options with the same ids (and any in drop_ids) by `options`, appended in order"""
     cfg = json.load(open(char_json, encoding='utf-8'))

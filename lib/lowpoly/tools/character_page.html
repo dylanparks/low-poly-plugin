@@ -23,7 +23,7 @@
   .wrap { flex: 1; display: flex; min-height: 0; }
   main { flex: 1; position: relative; min-width: 0; }
   aside { width: 300px; flex: none; background: var(--panel); border-left: 1px solid var(--border); padding: 16px; overflow-y: auto; }
-  .opt { margin-bottom: 22px; }
+  .opt { margin-bottom: 22px; } .opt[hidden] { display: none; }
   .opt label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 4px; }
   .opt label output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
   .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 2px; }
@@ -199,13 +199,15 @@ function dyeRow(o, d) {                                      // one swatch per c
     row.appendChild(b); }); }
 // the mesh for the current picks: a combination's model (style_models) when every pick matches one, else the one
 // non-default choice's own model, else the main model
+// an option is off while another has a choice its 'off_with' names: its row is hidden and it wears nothing, but keeps its pick
+const off = o => Object.entries(o.off_with || {}).some(([id, list]) => list.includes(VAL[id]));
 const COMBOS = DATA.combos || [];
-function styleMesh() { const S = OPTS.filter(o => o.type === 'style');
+function styleMesh() { const S = OPTS.filter(o => o.type === 'style' && !off(o));
   const c = COMBOS.find(c => S.every(o => (c.pick[o.id] ?? o.default) === VAL[o.id])); if (c) return c.mesh;
   const own = S.filter(o => VAL[o.id] !== o.default && o.choices[VAL[o.id]].mesh); return own.length === 1 ? own[0].choices[VAL[own[0].id]].mesh : BASE; }
 // what the picks make: the mesh with its attachments, the morph targets the picks set, and the texture and each tone
 // mask as layers (the face's paint, then each attachment's overlay)
-const STYLES = OPTS.filter(o => o.type === 'style'), picked = () => STYLES.map(o => o.choices[VAL[o.id]]);
+const STYLES = OPTS.filter(o => o.type === 'style'), picked = () => STYLES.filter(o => !off(o)).map(o => o.choices[VAL[o.id]]);
 function styleParts() { return [styleMesh()].concat(picked().filter(ch => ch.attach).map(ch => ch.attach)); }
 function styleMorphs() { return picked().filter(ch => ch.morph).map(ch => ch.morph); }
 function styleLayers() { const m = styleMesh(); let tex = m.tex, masks = m.masks || [];
@@ -239,7 +241,7 @@ function buildPanel() { const box = $('opts'); box.innerHTML = '';
   refresh(); }
 function readout(o, v) { const s = o.scale, x = v < 0 ? s[1] + (s[0] - s[1]) * Math.min(1, -v / Math.abs(o.min || 1)) : s[1] + (s[2] - s[1]) * Math.min(1, v / Math.abs(o.max || 1));
   return x.toFixed(o.digits ?? 2) + (o.unit || ''); }
-function refresh() { OPTS.forEach(o => { if (o.type === 'style') return;
+function refresh() { OPTS.forEach(o => { if (o.off_with) $('opt_' + o.id).closest('.opt').hidden = off(o); if (o.type === 'style') return;
     if (o.type === 'color') { $('out_' + o.id).textContent = o.choices[VAL[o.id]].label;
       [...document.querySelectorAll('#opt_' + o.id + ' .dye')].forEach((b, j) => { b.setAttribute('aria-checked', j === VAL[o.id]); b.tabIndex = j === VAL[o.id] ? 0 : -1; }); return; }
     $('out_' + o.id).textContent = fmt(VAL[o.id]);

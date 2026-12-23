@@ -74,4 +74,16 @@ class Dyes(unittest.TestCase):
         n = int(re.search(r'\bNT = (\d+)', page).group(1)); self.assertEqual(n, 6); self.assertLessEqual(n + 2, 8)
 
 
+
+class Off(unittest.TestCase):
+    """an option another one turns off: the rule is in the character file, so the page and a game follow the same one"""
+
+    def test_a_belt_needs_something_to_hold_up(self):
+        from lowpoly import layers
+        belt = {'id': 'belt', 'type': 'style', 'default': 1, 'off_with': {'bottom': [6]}}
+        self.assertFalse(layers.is_off(belt, {'bottom': 0, 'belt': 3})); self.assertTrue(layers.is_off(belt, {'bottom': 6, 'belt': 3})); self.assertFalse(layers.is_off({'id': 'top'}, {'bottom': 6}))
+        page = open(os.path.join(ROOT, 'lib', 'lowpoly', 'tools', 'character_page.html'), encoding='utf-8').read()
+        self.assertIn("filter(o => !off(o)).map(o => o.choices[VAL[o.id]])", page)
+
+
 if __name__ == '__main__': unittest.main()

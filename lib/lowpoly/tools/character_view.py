@@ -42,6 +42,9 @@ Optional "style_models": [{"pick": {style option id: choice index, ...}, "model"
 Optional "clip_blends": [{"clip", "option", "below", "above"}]: a blend space, the clip mixed toward the variant clip
   "below" (the option under 0) or "above" (over 0) by |value|, bone by bone; the variants are left off the clip list
   (the idle's arms rest further from the body as the muscle grows).
+Any option's optional "off_with": {another option's id: [choice indexes]}: the option is off while that one has one of those
+  choices (a belt while the bottom is underwear, a dye while there is nothing to dye). Its row is hidden and it wears nothing,
+  but it keeps its pick, which is back when the other changes. A game reads the same rule: layers.is_off(option, values).
 The morph targets come from the glTF (glTF morph targets, applied before skinning, so every clip works at any value).
 Writes <out dir>/character.html (default: <model dir>/character), one self-contained file. Standard library only."""
 import sys as _sys  # _usage_guard: too few arguments, or -h / --help, prints the usage above

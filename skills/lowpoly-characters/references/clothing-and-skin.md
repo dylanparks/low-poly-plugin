@@ -171,9 +171,26 @@ part of it.
 inside of the elbow, the forearm, the kneecap and the hollow under it, the edge of the shin, both heads of the calf, the ankle bones; redden the knee,
 the elbow and the toes a little; and let the hem drop its shadow on it.
 
-**Sandals on a foot modelled as a boot.** A base foot is often one pointed wedge. Paint the toes as a rounded row set back from the
-tip, a small gap and a nail each, and paint what is in front of them as the sole, dark. It reads as a bare foot in a sandal; the
-sole's outline still ends in the wedge's point, which only the mesh can round. Keep straps at least two texels wide.
+**A bare foot needs a foot's outline.** A base foot is often one wedge with a single point at the toe: right for no shoe and wrong for a
+bare foot. The same points can carry a foot: the inner front corner of the sole is the big toe, the outer one the fourth toe, and the top
+point comes forward to the toes' front edge, 3 cm up, so from above the outline has three front corners in place of one. Widest at the
+ball, longest at the big toe. Give the two front points to the toe bone, lay the foot's chart out again (it had been stretched 9 to 1 round the
+toe, and came down to 4 to 1), and look at every shoe: boots get a round toe too. Then the toes are paint: five capsules seen from above,
+carried straight down the front face, a dark cleft between them and a nail each. Keep sandal straps at least two texels wide.
+
+**Nothing on is a choice too**, in every slot, and it is a design like the others:
+
+- **No shirt** is a painted torso. Write the muscles as one height map over the body (chest, collarbones, belly, ribs at the side, shoulder
+  blades, spine and the cords beside it) and take the light from its slope and its hollows. Blur the map by about a centimetre: sharper
+  than that and the belly reads as drawn boxes. Only the fold under the chest and the navel are crisp. Use the arms' and neck's own shade at the
+  edges, blended over 5 cm, so no seam shows. The map sits on the skin's texels, so it follows the muscle slider.
+- **No pants** is underwear, not a bare hip: medieval braies, loose undyed linen gathered into a roll at the waist, hemmed at mid thigh, with
+  no dye row.
+- **No shoes** paints nothing: the foot under every shoe is already the bottom's, bare or in hose.
+
+**What can't go together is a rule in the character file**, not in the page. `"off_with": {"bottom": [6]}` on the belt turns it off while the
+bottom is choice 6 (underwear): nothing is worn, its row is hidden, and its pick is kept for when the pants are back. Use the same for a
+dye row with nothing to dye. A game reads the rule with `layers.is_off(option, values)`.
 
 **Make the designs differ in cut, not in texture.** At a game camera only four things are left: where the garment ends, a line down
 its front, the direction of its folds, and trim that keeps its own colour. Give each design a different set of them.
@@ -191,6 +208,7 @@ its front, the direction of its folds, and trim that keeps its own colour. Give 
 | trousers | a boot's top | a fly | crotch, knee, stacked at the ankle |
 | wrapped legs | below the knee, then wraps to the ankle | a fly | loose; each turn of the wrap lies over the one below |
 | hose | the ankle | a laced flap | tight, thin folds at the joints; a back seam, ties under the waistband, a garter |
+| braies | mid thigh | a cord's two ends | full, gathered into a rolled waist |
 | breeches | a buttoned band at the knee | none | deep pleats from the waist |
 
 - **Quilting is shape, not stripes.** Shade each channel round, from its middle to its stitches, and keep the stitched line itself
@@ -201,7 +219,9 @@ its front, the direction of its folds, and trim that keeps its own colour. Give 
 
 ## Checks
 
-- [ ] Every top with every belt and with none, and every bottom with every shoe, on the slimmest and the heaviest body.
+- [ ] Every top with every belt and with none, and every bottom with every shoe and barefoot, on the slimmest and the heaviest body.
+- [ ] The bare torso over every waistband, at both ends of the skin tone and the muscle slider, front and back.
+- [ ] The soles in every clip: no toe through the floor.
 - [ ] Every design in the darkest and the palest dye, and in grey: grey shows a stray hue that the other dyes hide.
 
 - [ ] Old and new, same views, same light: front, back, side, each edge close up, and at the game camera's size. Look at them.
