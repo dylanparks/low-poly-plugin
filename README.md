@@ -22,6 +22,8 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
 - `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs, props and buildings as species: hand-shaped bases with
   sockets, a pool of parts and ranges, grown by a seed (exactly defined, so an engine can grow the same ones) into one mesh and
   one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity.
+- `skills/lowpoly-compose/`: what belongs in one room, yard, street or camp, how many, where and what is missing; `lp compose` places it,
+  a separate judge checks it, and `agents/place-composer.md` does one place on its own
 
 The animal skills' measured ranges come from the shipped animal models of a late-1990s commercial RPG. The character
 skill's numbers come from anatomy (a public body survey, clinical and art-anatomy references, biomechanics papers); that
@@ -81,6 +83,10 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp foot-slide <model> [--clip c] [--speed m/s]` | The ground speed each gait is made for, how long each foot is down and how fast planted feet slide; with a speed, the playback rate it needs, or that it needs its own gait |
 | `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
 | `lp scn validate\|build\|render\|grove\|metrics\|vary\|check\|export\|view\|schema`, `lp scn-textures <out> [--check]` | Scenery (`skills/lowpoly-scenery/`): is the species sound; one instance as a model; several seeds from the game camera with a figure, and the near-camera fade; many copies on plain ground; the numbers; many versions of one tree or rock from ranges on the shapes themselves, checked and the most different kept; scn.* checks against its kind's, style's and biome's ranges (`profiles/scn/`) and nothing floating over 40 seeds; baked variants, trunk with sockets, parts, sidecar and golden states for an engine; a live page of any pieces (seeds, grove, parts, sockets, wind, camera fade); every key; the texture motifs |
+| `lp build <request.json> <out>`, `lp build --styles` | Houses, halls, towers, whole sites in a named style or a mix of up to three; prints whether it stands |
+| `lp ruin <species.json> <out.json>`, `lp ruin <site/scene.json> <new folder>` | The same thing aged or broken: `--amount`, or `--collapse`, `--wear`, `--growth`, `--soot` apart; a whole scene at once |
+| `lp compose draft\|solve\|check\|sheet\|scene` | What belongs in a place and where (`skills/lowpoly-compose/`); `scene` sets it down as models, inside a building or a site |
+| `lp scn scene <scene.json> --out <dir> [--at x,z --wide 8]`, `lp scn kit`, `lp scn bundle` | Pictures of a whole scene, or one close up; building pieces that fit; one folder for an engine (`unity/README.md`) |
 | `lp fx validate\|render\|metrics\|check\|export\|view\|schema`, `lp fx-textures <out> [--check]` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 32 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; a page that plays effects live; every key; every sprite, and with `--check` each against its target ranges |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 

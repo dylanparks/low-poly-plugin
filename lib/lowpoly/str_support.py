@@ -19,13 +19,14 @@ KNOWN LIMITS. A joint is taken as good when it is drawn as touching. Hidden trus
 import fnmatch, json, math, os
 
 from lowpoly import anchor, fx, scenery
-from lowpoly.fx import _add, _cross, _dot, _len, _mul, _norm, _sub, qrot
+from lowpoly.fx import _add, _cross, _dot, _len, _lerp, _mul, _norm, _sub, qrot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _read(n):
     with open(os.path.join(HERE, 'profiles', 'structure', n + '.json'), encoding='utf-8') as f: return json.load(f)
 RULES, OURS, HUMAN = _read('rules'), _read('support'), _read('human')
 GAP, ROOF_GAP, FOOT, G = .05, .08, .03, 9.81                 # how far apart still touches (under a roof lie plates and rafter feet that nobody draws); how high still on the ground
+PARAPET = 1.3                                                # a wall no higher than a man's chest needs no cross walls, however long
 GRADES = ('plausible', 'strained', 'impossible')
 SIDES = ((1, 0), (0, 1), (-1, 0), (0, -1))
 
@@ -90,7 +91,7 @@ def off_centre(H, p):
 class Solid:
     """name, role, P, T (the closed surface), mat (a key of rules.json materials), thick, data, group (the walls class), cover (the roof_pitch class); cut() gives its columns"""
     def __init__(self, name, role, P, T, mat='oak', thick=None, data=None, shape='', rests=None, wall=None, cover=None, place=None, given=None):
-        self.name, self.role, self.mat, self.thick, self.data, self.shape, self.rests, self.wall, self.cover, self.place, self.given = name, role, mat, thick, data or {}, shape, rests, wall, cover, place, given or {}
+        self.over = None; self.name, self.role, self.mat, self.thick, self.data, self.shape, self.rests, self.wall, self.cover, self.place, self.given = name, role, mat, thick, data or {}, shape, rests, wall, cover, place, given or {}
         self.lo, self.hi = [min(p[j] for p in P) for j in range(3)], [max(p[j] for p in P) for j in range(3)]; self.size = [b - a for a, b in zip(self.lo, self.hi)]; self.own_T = len(T); self.mid, self.way, self.long, self.wide = tight([(p[0], p[2]) for p in P]); self.plan = self.long * self.wide; self._close(P, T)
         self.role = role or self._guess(); self.sheet = self.thick or (.1 if self.role == 'roof' else .03)
         self.tris = []
@@ -190,6 +191,13 @@ class Solid:
                     if r and u <= r[-1][1] + .02: r[-1] = (r[-1][0], max(v, r[-1][1]))
                     else: r.append((u, v))
                 self.cells[e] = r
+
+    def thin(self, c, o):
+        """narrower than a cell, so that no column meets it (a finial, a rail, a ladder's side): the columns its edges run through"""
+        for a, b in {(min(p, q), max(p, q)) for t in self.T for p, q in zip(t, t[1:] + t[:1])}:
+            a, b = self.P[a], self.P[b]; n = max(1, int(math.hypot(b[0] - a[0], b[2] - a[2]) / (.5 * c)))
+            for i in range(n):
+                p, q = _lerp(a, b, i / n), _lerp(a, b, (i + 1) / n); m = _lerp(p, q, .5); k = int(math.floor((m[0] - o[0]) / c)), int(math.floor((m[2] - o[1]) / c)); u, v = self.cells.get(k, [(9e9, -9e9)])[0]; self.cells[k] = [(min(u, p[1], q[1]), max(v, p[1], q[1]))]
 
     def _fill(self):
         """a floor or a flight drawn as its top alone: matter goes down to where its builder said it ends, or to the ground where it lies low"""
@@ -293,7 +301,8 @@ class Site:
         thin = min([max(.02, s.wide) for s in S if s.role not in ('trim', 'loose')] or [wide]); c = max(wide / 320, min(.1, thin / 2.3)); area = sum(s.size[0] * s.size[2] for s in S); self.c = c = min(.12, max(c, self.least, math.sqrt(area / 3e5))); self.origin = o = (self.lo[0] - .3719 * c, self.lo[2] - .4127 * c)
         for s in S: s.o = o; s.cut(c, o); s.weigh(c)
         for s in S:
-            if not s.cells and not self.built: s.cells[int(math.floor((s.mid[0] - o[0]) / c)), int(math.floor((s.mid[1] - o[1]) / c))] = [(s.lo[1], s.hi[1])]                  # a wire or a handle between two columns
+            if not s.cells and self.built: s.thin(c, o)
+            if not s.cells: s.cells[int(math.floor((s.mid[0] - o[0]) / c)), int(math.floor((s.mid[1] - o[1]) / c))] = [(s.lo[1], s.hi[1])]                  # a wire or a handle between two columns
 
     def xz(self, k): return self.origin[0] + (k[0] + .5) * self.c, self.origin[1] + (k[1] + .5) * self.c
     def cell(self, x, z): return int(math.floor((x - self.origin[0]) / self.c)), int(math.floor((z - self.origin[1]) / self.c))
@@ -474,7 +483,9 @@ class Site:
             if w > OURS['light_kg'] / 6.0 and not (o.weak and b.weak and r < .5): self.say('heavy_on_light', b, r, OURS['on_weak'], 'its %s kg stand on %s, a %s that carries nothing: %%s times its weight' % (_n(w), o.name, o.role or 'piece'))
         if b.role == 'wall' and b.rank and not self.kind == 'kit':
             own = min(s.thick or s.wide for s in b.solids) * RULES['materials'][b.mat]['density_use']
+            own_on = {s.over for s in b.solids if s.over}; own_on = [o for o in b.by if own_on & {s.name for s in o.solids}]
             for o in b.by:
+                if own_on and o not in own_on: continue                                               # drawn "over" another and only passing this one: a chimney through a wall
                 if o.role == 'wall' and o in b.under: t = min(s.thick or s.wide for s in o.solids) * RULES['materials'][o.mat]['density_use']; self.say('heavy_on_light', b, own / t, OURS['inline']['heavy_on_light'], 'a square metre of it weighs %%s times one of %s below it' % o.name)
 
     # -------------------------------------------------------------- rows through a body
@@ -692,7 +703,7 @@ class Site:
             ends = [lo] + stop + [hi]; gap = max([(q - p) * (1 if p in stop and q in stop else 2) for p, q in zip(ends, ends[1:]) if q - p > .05] or [hi - lo]); cl = s.wall or ('timber_frame' if b.family == 'timber' else 'dressed_stone'); lim = RULES['walls'][cl]; free = not stop and not held; k = .5 if free else 1.0
             e = min(tall, 1.25 * gap) if stop else tall; r = e / t / k
             if worst is None or r / lim['p'] > worst[0]: worst = (r / lim['p'], r, lim, s, t, e, free)
-            if self.built and self.on == 'ground': self.say('wall_length', b, (hi - lo if not stop else min(gap, hi - lo)) / t, dict(OURS['inline']['wall_length'], **({'p': OURS['inline']['wall_length']['s']} if held else {})), 'it runs %s m without a cross wall, %%s times its thickness of %s m' % (_n(min(gap, hi - lo) if stop else hi - lo), _n(t)), name=s.name) if not any(f.test == 'wall_length' and f.piece in {x.name for x in b.solids} for f in self.F) and b.family == 'masonry' else None
+            if self.built and self.on == 'ground' and s.size[1] > PARAPET: self.say('wall_length', b, (hi - lo if not stop else min(gap, hi - lo)) / t, dict(OURS['inline']['wall_length'], **({'p': OURS['inline']['wall_length']['s']} if held else {})), 'it runs %s m without a cross wall, %%s times its thickness of %s m' % (_n(min(gap, hi - lo) if stop else hi - lo), _n(t)), name=s.name) if not any(f.test == 'wall_length' and f.piece in {x.name for x in b.solids} for f in self.F) and b.family == 'masonry' else None
         if worst: _, r, lim, s, t, e, free = worst; self.say('wall', b, r, lim, 'it is %s m high between what holds it%s, %%s times its thickness of %s m' % (_n(e), ' and stands alone, which counts double' if free else '', _n(t)), 'make it %s m thick, or add %s' % (_n(math.ceil(20 * e / lim['p'] / (.5 if free else 1)) / 20.0), 'a cross wall or a buttress'), name=s.name)
         for s in b.solids: self._openings(b, s)
 
@@ -703,15 +714,17 @@ class Site:
             if o.get('at') and o.get('width_m') and int(o.get('side', 0)) < len(segs):                       # a wall of str_shapes.py: its foot's middle, in the piece's space
                 p, q, _ = segs[int(o.get('side', 0))]; e = s.place(o['at']) if s.place else o['at']; l = math.dist(p, q) or 1; o = dict(o, size_m=[o['width_m'], o['height_m']], at_m=((e[0] - p[0]) * (q[0] - p[0]) + (e[2] - p[1]) * (q[1] - p[1])) / l - o['width_m'] / 2)
             if o.get('size_m') and o.get('at_m') is not None: by.setdefault(int(o.get('side', 0)), []).append((float(o['at_m']), float(o['size_m'][0]), o))
+        def level(L):                                        # those of one storey stand side by side; those over one another take the same piece of wall
+            S = [(float(o['sill_m'] if o.get('sill_m') is not None else (o.get('at') or (0, 0, 0))[1]), float(o['size_m'][1]), w) for _, w, o in L]; return max(sum(w for y, h, w in S if y <= u + v / 2 <= y + h) for u, v, _ in S)
         arched = lambda L: str(max(L, key=lambda x: x[1])[2].get('head') or max(L, key=lambda x: x[1])[2].get('top') or max(L, key=lambda x: x[1])[2].get('shape') or 'flat') not in ('flat', 'rect', 'square')
         if s.data.get('closed') and len(segs) > 8:              # a round wall: its facets are no sides
             L = [x for v in by.values() for x in v]
-            if L and b.family == 'masonry': self.say('openings', b, sum(w for _, w, _ in L) / sum(math.dist(p, q) for p, q, _ in segs) * (3 if len(L) == 1 else 1.5), RULES['openings']['share_rubble_or_earth' if s.wall in ('rubble', 'earth', 'dry_stone') else 'share_brick_or_ashlar'], 'openings take %s of the half they are in', name=s.name, most=1)
+            if L and b.family == 'masonry': self.say('openings', b, level(L) / sum(math.dist(p, q) for p, q, _ in segs) * (3 if len(L) == 1 else 1.5), RULES['openings']['share_rubble_or_earth' if s.wall in ('rubble', 'earth', 'dry_stone') else 'share_brick_or_ashlar'], 'openings take %s of the half they are in', name=s.name, most=1)
             by = {}
         for side, L in by.items():
             if side >= len(segs) or b.family != 'masonry': continue
-            l = math.dist(*segs[side][:2]); L.sort(); T = RULES['openings']; wide = max(L, key=lambda x: x[1]); arch = arched(L); n = '%s side %d' % (s.name, side)
-            self.say('openings', b, sum(w for _, w, _ in L) / l, OURS['inline']['arcade'] if arch else T['share_rubble_or_earth' if s.wall in ('rubble', 'earth', 'dry_stone') else 'share_brick_or_ashlar'], 'openings take %%s of its side %d' % side, name=n, most=1)
+            l = math.dist(*segs[side][:2]); L.sort(key=lambda x: x[:2]); T = RULES['openings']; wide = max(L, key=lambda x: x[1]); arch = arched(L); n = '%s side %d' % (s.name, side)
+            self.say('openings', b, level(L) / l, OURS['inline']['arcade'] if arch else T['share_rubble_or_earth' if s.wall in ('rubble', 'earth', 'dry_stone') else 'share_brick_or_ashlar'], 'openings take %%s of its side %d' % side, name=n, most=1)
             if (self.kind != 'kit' or len(segs) > 1) and not any(o.role == 'post' for o in b.by): self.say('openings', b, min([L[0][0] if L[0][0] >= 0 else 9] + [l - x - w for x, w, _ in L]), T['corner_distance'], 'an opening is %%s m from the corner of side %d' % side, unit=' m', less=True, name=n)
             if not arch: self.say('span', b, wide[1], OURS['wall_over_gap'] if wide[1] > 1.6 else {'p': 1.6, 's': 3, 'x': 5}, 'it goes %%s m flat over an opening in side %d' % side, 'arch it, or show a deep lintel', ' m', most=1 if wide[1] < 5 else 2, name=n)
 
@@ -777,14 +790,17 @@ class Site:
         if b.role not in ('wall', 'post', 'body') or not self.built or b.beside and b.role == 'post': return
         lo, hi = b.low, b.hi[1]; h = hi - lo
         if h < 1.5: return
-        def mid(y): K = [self.xz(k) for k, v in b.cells.items() if any(p <= y <= q for p, q in v)]; return tight(K) if len(K) > 2 else None
+        def mid(y): K = [self.xz(k) for k, v in b.cells.items() if any(p <= y <= q for p, q in v)]; return tight(K) + (K,) if len(K) > 2 else None
+        def both(w):                                         # what leans moves with both its faces; a wing that ends lower, a taper or a broken end moves one, or both apart
+            e = [f(p[0] * w[0] + p[1] * w[1] for p in z[4]) - f(p[0] * w[0] + p[1] * w[1] for p in a[4]) for f in (min, max)]; return 0.0 if e[0] * e[1] <= 0 else 2.5 * min(map(abs, e))
         a, z = mid(lo + .1 * h), mid(lo + .5 * h)
         if not a or not z or abs(a[2] - z[2]) > .35 * a[2]: return                     # another outline higher up: a gable, a broken top
         o = (z[0][0] - a[0][0]) * 2.5, (z[0][1] - a[0][1]) * 2.5; l = math.hypot(*o)
         if l < 1.5 * self.c: return
+        l = both((o[0] / l, o[1] / l))
         line = b.role == 'wall' and len(b.solids) == 1 and len(b.main.segments()) == 1 and a[2] > 3 * a[3]
         if line:
-            t = b.main.thick or a[3]; out = abs(o[0] * a[1][1] - o[1] * a[1][0]) / t
+            t = b.main.thick or a[3]; out = both((a[1][1], -a[1][0])) / t
             if out > .1: self.say('lean', b, out, RULES['lean']['wall'], 'its top is out by %s of its thickness')
             return
         d = math.degrees(math.atan2(l, h)); lim = dict(RULES['lean']['timber_frame_degrees' if b.family == 'timber' else 'masonry_tower_degrees']); slim = h / max(.05, a[3])
@@ -862,7 +878,7 @@ def solids(inst, skip=()):
             def place(p, w=z.place): return _add(w[0], qrot(w[1], (p[0] * w[2] * (-1 if w[3] else 1), p[1] * w[2], p[2] * w[2])))                        # what a builder leaves in data is in the base's space already
         host = k.get('of') or k.get('under') if z.role in ('trim', 'panel') else None
         if host and any(x.id == host for x in inst.pieces): continue                                       # frames, panes and leaves are nailed to what they belong to
-        m = d['materials'].get(z.material) or {}; out.append(solid(z.name, z.role, [z.mesh.P[i] for i in use], T, z.material or k.get('region') or '', m.get('motif') or '', z.thick_m, z.data if isinstance(z.data, dict) else {}, z.shape, [n for n in inst.rests_on(z) if n != 'ground'] if z.rests is not None else None, place, o)); out[-1].hung = z.owner != 'base'
+        m = d['materials'].get(z.material) or {}; out.append(solid(z.name, z.role, [z.mesh.P[i] for i in use], T, z.material or k.get('region') or '', m.get('motif') or '', z.thick_m, z.data if isinstance(z.data, dict) else {}, z.shape, [n for n in inst.rests_on(z) if n != 'ground'] if z.rests is not None else None, place, o)); out[-1].hung = z.owner != 'base'; out[-1].over = k.get('over')
     return out
 
 

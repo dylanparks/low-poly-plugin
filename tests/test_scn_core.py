@@ -281,7 +281,7 @@ class Files(unittest.TestCase):
         o = os.path.join(self.t.name, 'r'); hut = self.f['hut']; lib = os.path.join(self.t.name, 'dunholt.mat.json')
         for want, text, *a in ((0, 'sheet.png', 'render', hut, '--out', o, '--seeds', '0', '--size', '64', '--hide', 'roof', '--state', 'door=-60,bolt=open', '--tint', 'fabric=#446688'), (2, "no node 'rof'", 'render', hut, '--out', o, '--hide', 'rof'), (2, "no slot 'cloth'", 'render', hut, '--out', o, '--tint', 'cloth=#446688'),
                                (2, 'no base', 'build', hut, os.path.join(o, 'a.gltf'), '--base', 'x'), (0, 'wrote', 'build', self.f['kit'], os.path.join(o, 'a.glb'), '--base', 'half', '--set', 'frost'), (0, '0 missed', 'materials', o, '--of', lib, '--check', 'yes'), (0, '0 missed', 'materials', o, '--check', 'yes'), (0, 'PASSED', 'check', self.f['kit'], '--out', o),
-                               (2, 'one picture a piece', 'view', hut, o), (0, 'copies', 'grove', hut, o, '--count', '3'), (0, 'scn.mat_ratio', 'check', self.made['hut'][0], '--out', o)): c, out = lp(*a); self.assertEqual(c, want, (a, out)); self.assertIn(text, out)
+                               (0, 'sets.html', 'view', hut, o), (0, 'copies', 'grove', hut, o, '--count', '3'), (0, 'scn.mat_ratio', 'check', self.made['hut'][0], '--out', o)): c, out = lp(*a); self.assertEqual(c, want, (a, out)); self.assertIn(text, out)
 
     def test_hiding_is_seen(self):
         sp = scenery.Species(CHEST); tex = scn_render.texture(sp); i = scenery.assemble(sp); cam = scn_render.fit([i.mesh()], (96, 96), 35, 40, None); a, b = (scn_render.shot([(m, tex, 255)], cam).tobytes() for m in (i.mesh(), i.mesh(hide=['lid']))); self.assertNotEqual(a, b)

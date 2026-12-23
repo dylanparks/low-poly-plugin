@@ -17,7 +17,7 @@
   "green": {"motif": "rough_grass", "tile_m": 1.0},
   "soil": {"motif": "soil", "tile_m": 2.0},
   "steel": {"motif": "steel", "tile_m": 1.0},
-  "water": {"motif": "glass", "tile_m": 1.0, "alpha": "opaque"},
+  "water": {"motif": "glass", "tile_m": 1.0, "alpha": "opaque", "palette": {"glass": "#4a5a50", "glass_dark": "#26322c", "glass_light": "#8a9a8c", "cool": "#46585a"}},
   "stack": {"motif": "logs", "tile_m": 1.0}
  },
  "make": {
@@ -71,6 +71,7 @@
   "cup_stack": {"kind": "prop", "class": "vessel", "pieces": [{"id": "a", "shape": "vessel", "material": "clay", "form": "pot", "size_m": ["=w*0.8", "=h*0.55"], "sides": 6, "wall_m": 0.01}, {"id": "b", "shape": "vessel", "material": "clay", "form": "pot", "size_m": ["=w*0.8", "=h*0.55"], "sides": 6, "wall_m": 0.01, "at": [0, "=h*0.45", 0]}]},
   "papers": {"kind": "item", "pieces": [{"id": "a", "shape": "box", "material": "paper", "size_m": ["=w*0.8", "=h*0.5", "=d*0.85"]}, {"id": "b", "shape": "box", "material": "paper", "size_m": ["=w*0.72", "=h*0.5", "=d*0.8"], "at": [0.02, "=h*0.5", 0], "rot_deg": [0, 12, 0]}]},
   "cloth_small": {"kind": "item", "pieces": [{"id": "body", "shape": "box", "material": "fabric", "size_m": ["=w*0.8", "=h", "=d*0.8"]}]},
+  "basin": {"kind": "prop", "pieces": [{"id": "step", "shape": "vessel", "material": "stone", "form": "bowl", "size_m": ["=w", 0.12], "sides": 8}, {"id": "rim", "shape": "vessel", "material": "ashlar", "form": "pot", "size_m": ["=w*0.88", "=h"], "sides": 8, "wall_m": 0.22, "depth": 0.6, "fill": "water"}]},
   "well": {"kind": "prop", "pieces": [{"id": "ring", "shape": "vessel", "material": "stone", "form": "pot", "size_m": ["=w*0.8", 0.85], "sides": 10, "wall_m": 0.2, "depth": 0.8, "fill": "water"}, {"id": "post1", "shape": "box", "material": "wood", "size_m": [0.13, "=h*0.75", 0.13], "at": ["=-w*0.42", 0, 0]}, {"id": "post2", "shape": "box", "material": "wood", "size_m": [0.13, "=h*0.75", 0.13], "at": ["=w*0.42", 0, 0]}, {"id": "axle", "shape": "bent_rod", "material": "logs", "points": [["=-w*0.42", "=h*0.58", 0], ["=w*0.42", "=h*0.58", 0]], "size_m": [0.14, 0.14]}, {"id": "roof", "shape": "roof", "material": "straw", "type": "gable", "size_m": ["=w*0.95", "=w*0.7"], "pitch_deg": 40, "eave_m": 0.12, "verge_m": 0.05, "at": [0, "=h*0.72", 0]}]},
   "trough": {"kind": "prop", "pieces": [{"id": "body", "shape": "open_box", "material": "wood", "size_m": ["=w", "=h", "=d"], "wall_m": 0.07, "fill": "water", "fill_at": 0.8}]},
   "woodpile": {"kind": "prop", "pieces": [{"id": "low", "shape": "crate", "material": "stack", "size_m": ["=w", "=h*0.6", "=d"], "batten_m": 0}, {"id": "mid", "shape": "crate", "material": "stack", "size_m": ["=w*0.92", "=h*0.25", "=d*0.96"], "batten_m": 0, "at": [0, "=h*0.6", 0]}, {"id": "top", "shape": "crate", "material": "stack", "size_m": ["=w*0.7", "=h*0.15", "=d*0.9"], "batten_m": 0, "at": [0.05, "=h*0.85", 0]}]},

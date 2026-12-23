@@ -1062,7 +1062,7 @@ class Job:
 
     def socket(self, group, at, out=(0.0, 0.0, 1.0), up=UP, node=None, t=0.0, scale=1.0, ground=False, **extras): self.socks.append((group, self.place(at), qrot(self.q, _norm(up)), qrot(self.q, _norm(out)), node or self.p['node'], t, scale, ground, extras))
 
-    def mark(self, name, at, q=QID, size=(1.0, 1.0, 1.0), node=None, **extras): self.marks.append({'name': name, 'at': self.place(at), 'q': qmul(self.q, q), 'size': tuple(size), 'node': node or self.p['node'], 'extras': extras})
+    def mark(self, name, at, q=QID, size=(1.0, 1.0, 1.0), node=None, **extras): self.marks.append({'name': name, 'piece': self.p['id'], 'at': self.place(at), 'q': qmul(self.q, q), 'size': tuple(size), 'node': node or self.p['node'], 'extras': extras})
 
 
 # ------------------------------------------------------------------ building a base or a part
@@ -1340,6 +1340,13 @@ class Instance:
         G = dict(self.sp.groups)[group]; n = len(self.placements); self._grow(self._group(group, G, [(s.pos, s.q, s.scale, s) for s in sockets], 0, None))
         for p in self.placements[n:]: self._host(p)
         return self.placements[n:]
+
+    def marks(self):
+        """the base's marks as this instance needs them: of a ruin, a box where a wall still stands, and none for what is gone"""
+        M = self.sp.bases[self.base].marks; R = getattr(self, 'ruin', None)
+        if not R or not R['parts']['collapse'] or not R['boxes'] and not R['fallen']: return M
+        cut, have = {x['piece'] for x in R['boxes']} | {z.id for z in self.pieces if z.owner == 'base' and isinstance(z.data, dict) and z.data.get('broken')}, {z.id for z in self.pieces if z.owner == 'base'}
+        return [m for m in M if m['piece'] in have and not (m['name'].startswith('collide') and m['piece'] in cut)] + [{'name': 'collide.box', 'piece': x['piece'], 'at': tuple(x['at']), 'q': axis_q((0.0, 1.0, 0.0), x['yaw_deg']), 'size': tuple(x['size']), 'node': None, 'extras': {}} for x in R['boxes']]
 
     def rests_on(self, piece, gap=0.05):
         """the names of the pieces that carry this one, and "ground": as declared, else those whose box it stands on or in, within a hand's breadth"""

@@ -197,4 +197,4 @@ def _pierced(w, h, R, pal, a):
 
 @motif('flame', 'a painted flame for a candle or a torch seen from far: pale in its middle, orange at foot and tip. Where the game has effects, use the "light" mark instead', {}, size=(32, 64), tile_m=.1, colours={'glow': '#e8862c', 'glow_light': '#fff0b8', 'glow_dark': '#a8441c'})
 def _flame(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); z = S.grit(); T = [M._clip(1 - abs((j // w + .5) / h - .62) * 2.0 - .9 * abs((j % w + .5) / w - .5) + .10 * (z[j] - .5)) * (1 - (2 * (j % w + .5) / w - 1) ** 6) * (1 - (2 * (j // w + .5) / h - 1) ** 8) for j in range(S.n)]; return {'image': M.image(w, h, M.coat(T, M.ramp(pal['glow_dark'], pal['glow'], pal['glow_light'], pal['glow_light']))), 'height': M.grey(w, h, T)}
+    M, S = _sheet(w, h, R); z = S.grit(); T = [M._clip(1 - abs((j // w + .5) / h - .62) * 2.0 - .9 * abs((j % w + .5) / w - .5) + .10 * (z[j] - .5)) * (1 - (2 * (j % w + .5) / w - 1) ** 6) * M._clip(1 - ((2 * (j // w + .5) / h - 1) / .96) ** 8) for j in range(S.n)]; return {'image': M.image(w, h, M.coat(T, M.ramp(pal['glow_dark'], pal['glow'], pal['glow_light'], pal['glow_light']))), 'height': M.grey(w, h, T)}

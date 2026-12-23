@@ -5,8 +5,9 @@
   parts(settings) -> {'collapse', 'wear', 'growth', 'soot', 'kept', 'angle_deg'}      what the numbers and the preset come to
   instance.ruin -> what happened: 'parts', 'lost_m3', 'heap_m3', 'fallen' {piece: why}, 'support' (the verdict on what is left), 'left' (what it could not mend), 'boxes' (where walls still stand)
   ways(instance) -> [{'id', 'open', 'text'}]      can one still go in at each door? It walks, so assembly does not do it; the check ruin.way does
-  python ruin.py <species.json> <out.json> [--amount 0.4] [--preset old] [--collapse x] [--wear x] [--growth x] [--soot x] [--kept x] [--seed n] [--biome jungle] [--weak_deg 90] ...
-  python ruin.py presets
+  scene(path, out, **settings) -> (scene, {file: species})     a whole site: its buildings fall, each place by a seed of its own, its furniture and things wear, its plants are left alone, and so is what is a ruin already: things put into a ruin can be aged after it
+  lp ruin <species.json> <out.json> | <site/scene.json> <new folder>  [--amount 0.4] [--preset old] [--collapse x] [--wear x] [--growth x] [--soot x] [--kept x] [--seed n] [--biome jungle] [--weak_deg 90] ...
+  lp ruin presets
 
 THREE PARTS, each from the one number, each to be set alone (null: from the preset, else from the number; profiles/ruin/presets.json has the curves and the mixes):
   collapse   0.2 slipped roof covering, a few battlements; 0.5 roof open, floors with holes, stepped breaks; 0.7 a breach, one side of a tower open; 0.9 corners, gables and stacks
@@ -658,7 +659,7 @@ class Ruin:
             for f, y in zip(Q, keep):
                 if not y: m = _mul(tuple(map(sum, zip(*(v[0] for v in f)))), 1.0 / len(f)); self.bits.append((m[0], m[2], abs(_plan(f)) * p['tv'] * .5))
             if not any(keep): self.lose(z, 'fell in'); return
-            z.mesh = G.crease(shell(Q, keep, lambda q, n: _sub(q, _mul(n, p['tv'])), (tim, cover, (None, None)), R), 40.0); self.apart(z); return
+            z.mesh = G.crease(shell(Q, keep, lambda q, n: _sub(q, _mul(n, p['tv'])), tuple(next(x for x in (y, cover, tim, self.inst.skin(self.core)) if x.band is None) for y in (tim, cover)) + ((None, None),), R), 40.0); self.apart(z); return
         U, V, hw, tv = p['U'], p['V'], p['hw'], p['tv']; at = p['where']; uv = lambda q: ((q[0] - p['mid'][0]) * p['ax'][0] + (q[2] - p['mid'][1]) * p['ax'][1], (q[0] - p['mid'][0]) * p['bz'][0] + (q[2] - p['mid'][1]) * p['bz'][1]); n = len(U)
         foot = [[self.stands(*at(u, v), p['y0'] - .35) for v in (-hw + .1, hw - .1)] for u in U]; pair = [all(foot[i]) and c < .50 + .32 * R(name + '/pair', i) + .06 * (i in (0, n - 1)) and '%s/%d' % (z.id, i) not in self.out for i in range(n)]
         lim = [.50 + .32 * R(name + '/pair', i) + .06 * (i in (0, n - 1)) for i in range(n)]; W = sorted(V); gone = {}
@@ -1082,6 +1083,63 @@ def dress(species, amount=None, preset=None, **s):
     d['after'] = dict(d.get('after') or {}, ruin=own); return d
 
 
+def _fallen(yard, things, new, over=.35, cell=.5):
+    """the heaps that lie in a yard, as solids for lp compose: runs of cells where rubble is higher than one steps over"""
+    x0, z0, w, d = yard['rect']; H = {}
+    for t in things:
+        q = new[t['species']]
+        if 'ruin' not in (q.get('after') or {}) or q['kind'] != 'building': continue
+        i = scenery.assemble(scenery.Species(q), t.get('seed', 0), base=t.get('base')); r = scenery.axis_q(UP, t.get('yaw_deg', 0)); k = t.get('scale', 1)
+        for z in i.pieces:
+            if z.id != 'ruin_heap': continue
+            P = [_add(_mul(qrot(r, p), k), (t['at'][0] - x0, 0, t['at'][1] - z0)) for p in z.mesh.P]
+            for a, b, c in z.mesh.T:
+                n = max(1, int(max(math.dist(P[a], P[b]), math.dist(P[a], P[c]), math.dist(P[b], P[c])) / (.5 * cell)))
+                for u in range(n + 1):
+                    for v in range(n + 1 - u): p = _add(P[a], _add(_mul(_sub(P[b], P[a]), u / n), _mul(_sub(P[c], P[a]), v / n))); e = int(p[0] // cell), int(p[2] // cell); H[e] = max(H.get(e, 0), p[1])
+    out = []; rows = {}
+    for (i, j), h in H.items():
+        if h > over and 0 <= i * cell < w and 0 <= j * cell < d: rows.setdefault(j, []).append(i)
+    runs = {}
+    for j in sorted(rows):                                   # runs of a row, joined with the same run of the row before
+        L = sorted(rows[j]); a = b = L[0]; got = []
+        for i in L[1:] + [None]:
+            if i is not None and i == b + 1: b = i; continue
+            got.append((a, b)); a = b = i
+        now = {}
+        for a, b in got:
+            r = runs.get((a, b))
+            if r is None: r = [a, j, b - a + 1, 0]; out.append(r)
+            r[3] += 1; now[a, b] = r
+        runs = now
+    return [{'id': 'heap_%d' % (n + 1), 'rect': [round(a * cell, 2), round(j * cell, 2), round(min(w - a * cell, e * cell), 2), round(min(d - j * cell, f * cell), 2)], 'turn': 0, 'height_m': .8} for n, (a, j, e, f) in enumerate(out)]
+
+
+def scene(path, out, **s):
+    """a scene (lp build's sites, lp compose scene) dressed into a new folder: scene.json and every species it uses, beside it"""
+    from lowpoly import scn_scene
+    d = scn_scene.load(path); e = scn_scene.faults(d)
+    if e: raise scenery.ScnError(e)
+    home = os.path.dirname(os.path.abspath(path)); d = copy.deepcopy(d); new, name = {}, {}; far = s.get('seed') or 0
+    for i, t in enumerate(d['things']):
+        f = t['species']
+        if f not in name:
+            n = b = os.path.basename(f); k = 2
+            while n in new: n = '%s_%d.json' % (b[:-5], k); k += 1
+            sp = scenery.load(os.path.join(home, f)); kind = sp.get('kind')
+            if sp.get('library') and not os.path.isabs(sp['library']): sp = dict(sp, library=os.path.relpath(os.path.join(home, os.path.dirname(f), sp['library']), out).replace('\\', '/'))
+            name[f] = n; new[n] = dress(sp, **s) if kind in ('building', 'kit', 'furniture', 'prop', 'item', 'statue') and 'ruin' not in (sp.get('after') or {}) else sp
+        t['species'] = n = name[f]; q = new[n]
+        if q['kind'] == 'building' and 'ruin' in (q.get('after') or {}) and len(q['bases']) == 1 and 'seed' not in t: t['seed'] = scenery.hash32(int(far) & scenery.M32, i, 0, 0) % 10000      # the same wall twice does not fall the same way
+    if d.get('yard'): d['yard']['solid'] = [x for x in d['yard']['solid'] if not x['id'].startswith('heap_')] + _fallen(d['yard'], d['things'], new)
+    g = parts(s)['growth']; m = d.get('ground')
+    if m and m.get('motif') in ('soil', 'gravel', 'mud_wet') and g > .3 and (s.get('biome') or 'temperate') not in ('desert', 'snow', 'cave'): d['ground'] = {'motif': 'turf', 'params': {'worn': round(min(1.0, max(.1, 1.05 - g)), 2)}, 'palette': {'turf': '#66673f', 'turf_dark': '#41442a', 'turf_light': '#87855a'}}      # nobody walks here now: it greens over
+    d['about'] = (d.get('about') or '') + ' Aged by lp ruin: %s.' % ', '.join('%s %s' % x for x in sorted(s.items())); os.makedirs(out, exist_ok=True)
+    for n, x in list(new.items()) + [('scene.json', d)]:
+        with open(os.path.join(out, n), 'w', encoding='utf-8', newline='\n') as f: f.write(json.dumps(x, indent=1) + '\n')
+    return d, new
+
+
 def main(a):
     if a[:1] == ['presets']:
         for k, v in table()['presets'].items(): print('%-10s collapse %.2f  wear %.2f  growth %.2f  soot %.2f  kept %.2f   %s' % (k, v['collapse'], v['wear'], v['growth'], v['soot'], v['kept'], v['about']))
@@ -1094,7 +1152,9 @@ def main(a):
         s[k] = v if KEYS[k][0] == 'str' or isinstance(KEYS[k][0], tuple) else v.split(',') if KEYS[k][0] == 'strs' else int(v) if KEYS[k][0] == 'int' else float(v)
     try:
         with open(a[0], encoding='utf-8', newline='') as f: src = f.read()
-        d = json.loads(src); r = dress(d, **s); err = scenery.validate(r)
+        d = json.loads(src)
+        if 'scene_version' in d: _, new = scene(a[0], a[1], **s); print('%s/scene.json: %d species  %s' % (a[1].replace('\\', '/').rstrip('/'), len(new), '  '.join('%s %.2f' % x for x in parts(s).items()))); return 0
+        r = dress(d, **s); err = scenery.validate(r)
         if err: raise scenery.ScnError(err)
         with open(a[1], 'w', encoding='utf-8', newline='') as f: f.write(src if r is d else json.dumps(r, indent=1) + '\n')
     except (scenery.ScnError, fx.FxError) as e: print('ruin: %s' % e); return 1

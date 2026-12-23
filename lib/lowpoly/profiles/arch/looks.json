@@ -24,6 +24,7 @@
 "bone":{"motif": "bone", "tile_m": 1.0},
 "snow":{"motif": "snow"},
 "glass":{"motif": "glass", "tile_m": 1.0, "roughness": 0.3},
+"window":{"motif": "window_glass", "tile_m": 2.4, "params": {"cols": 2, "rows": 1, "bar": 0.025, "sky": 0.5}, "roughness": 0.3},
 "glow":{"motif": "glass", "tile_m": 1.0, "top": 0.85, "most": 0.8},
 "gold":{"motif": "gold", "tile_m": 0.5, "roughness": 0.45},
 "tile_glaze":{"motif": "glazed_tile", "most": 0.62},

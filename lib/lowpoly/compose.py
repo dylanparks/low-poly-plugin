@@ -126,18 +126,38 @@ def from_patch(g, W, D, folder):
     return {'source': g['patch'], 'cell_m': q, 'height_m': H, 'no_walk': N}, {'at': [at[0], 0, at[1]], 'turn': turn}
 
 
+def _middles(m):
+    """the middle of each loose part of a mesh"""
+    up = {}
+    def root(k):
+        while up.setdefault(k, k) != k: k = up[k]
+        return k
+    key = lambda i: tuple(round(v, 3) for v in m.P[i])
+    for t in m.T: up[root(key(t[0]))] = root(key(t[1])); up[root(key(t[1]))] = root(key(t[2]))
+    G = {}
+    for k in list(up): G.setdefault(root(k), []).append(k)
+    return [tuple((min(p[k] for p in P) + max(p[k] for p in P)) / 2 for k in range(3)) for P in G.values()]
+
+
 def from_building(path, room_at=None):
     """size, doors and windows of a room: a species with walls, or its .scn.json. The room is the one round room_at (default: the building's middle), cut out by its collision boxes"""
     from lowpoly import scenery
     d = read(path)
+    if 'scene_version' in d: return from_scene(d, path)
+    panes, pivots = [], []
     if 'scn_version' in d and 'format' not in d:
-        i = scenery.assemble(scenery.Species(scenery.load(path)), 0); B = i.sp.bases[i.base]; marks = B.marks; socks = [dict(group=s.group, pos=s.pos, q=s.q, **s.extras) for s in B.sockets]; moves = [k for k, n in (i.sp.d.get('nodes') or {}).items() if n.get('move') == 'turn']
-    else: b = d['bases'][0]; marks = b['marks']; socks = [dict(group=s['group'], pos=s['pos'], q=s['q'], **s['extras']) for s in b['sockets']]; moves = [n['name'] for n in b['nodes'] if n.get('move') == 'turn']
+        i = scenery.assemble(scenery.Species(scenery.load(path)), 0); B = i.sp.bases[i.base]; marks = B.marks; socks = [dict(group=s.group, pos=s.pos, q=s.q, **s.extras) for s in B.sockets]; moves = [k for k, n in (i.sp.d.get('nodes') or {}).items() if n.get('move') == 'turn']; pivots = [n['pivot'] for n in (i.sp.d.get('nodes') or {}).values() if n.get('move') == 'turn' and n.get('pivot')]
+        for q in getattr(i, 'pieces', ()):                       # glass that nobody opens, down to the floor, is a window
+            if q.shape == 'leaf' and not q.k.get('node'): panes += _middles(q.mesh)
+    else: b = d['bases'][0]; marks = b['marks']; socks = [dict(group=s['group'], pos=s['pos'], q=s['q'], **s['extras']) for s in b['sockets']]; moves = [n['name'] for n in b['nodes'] if n.get('move') == 'turn']; pivots = [n['pivot'] for n in b['nodes'] if n.get('move') == 'turn' and n.get('pivot')]
     boxes = []
+    room_of = {s['piece'] for s in socks if 'width_m' in s and s.get('piece')}; own = {}
     for m in marks:
-        if m['name'] == 'collide.box': t = 2 * math.degrees(math.atan2(m['q'][1], m['q'][3])); w, h, e = m['size']; w, e = (w, e) if round(t / 90) % 2 == 0 else (e, w); x, y, z = m['at']; boxes.append((x - w / 2, y - h / 2, z - e / 2, x + w / 2, y + h / 2, z + e / 2))
+        if m['name'] == 'collide.box': t = 2 * math.degrees(math.atan2(m['q'][1], m['q'][3])); w, h, e = m['size']; w, e = (w, e) if round(t / 90) % 2 == 0 else (e, w); x, y, z = m['at']; boxes.append((x - w / 2, y - h / 2, z - e / 2, x + w / 2, y + h / 2, z + e / 2)); own.setdefault(m.get('piece'), []).append(boxes[-1])
     if not boxes: raise ComposeError('space.from: %s has no walls with collision boxes; give size_m and doors' % path)
-    cx, cz = room_at or [(min(b[0] for b in boxes) + max(b[3] for b in boxes)) / 2, (min(b[2] for b in boxes) + max(b[5] for b in boxes)) / 2]; foot = min(b[1] for b in boxes); wall = [b for b in boxes if b[4] - b[1] > 1.6 and b[1] < foot + 1.0]
+    cx, cz = room_at or [(min(b[0] for b in boxes) + max(b[3] for b in boxes)) / 2, (min(b[2] for b in boxes) + max(b[5] for b in boxes)) / 2]; foot = min(b[1] for b in boxes); far = lambda L: [min(b[k] for b in L) for k in range(3)] + [max(b[k] for b in L) for k in range(3, 6)]
+    things = [far(L) for n, L in own.items() if n and n not in room_of and max(far(L)[3] - far(L)[0], far(L)[5] - far(L)[2]) < 3.2] + [b for n, L in own.items() if n and n not in room_of and max(far(L)[3] - far(L)[0], far(L)[5] - far(L)[2]) >= 3.2 for b in L if max(b[3] - b[0], b[5] - b[2]) < .7]      # a chimney, a stove, posts: they stand in the room or at it, they are not its walls
+    wall = [b for b in boxes if b[4] - b[1] > 1.6 and b[1] < foot + 1.0 and not any(b[0] > t[0] - .01 and b[3] < t[3] + .01 and b[2] > t[2] - .01 and b[5] < t[5] + .01 for t in things)]
     def first(L, what):
         if not L: raise ComposeError('space.from: %s: the room is open to the %s; give size_m and doors' % (path, what))
         return L
@@ -149,10 +169,20 @@ def from_building(path, room_at=None):
         if side[0] > s.get('thick_m', 0.5) + 0.3: continue
         side = side[1]; a = near(x - x0 if side in 'NS' else z - z0, 3); L = x1 - x0 if side in 'NS' else z1 - z0
         if not 0 < a < L: continue
-        if s['height_m'] >= 1.6 and y < low + 0.3: doors.append({'id': 'door%d' % (len(doors) + 1), 'wall': side, 'at_m': a, 'width_m': s['width_m'], 'main': not doors, 'swing': 'in' if moves else None})
+        leaf = any(math.hypot(q[0] - x, q[2] - z) < .75 * s['width_m'] for q in pivots); pane = not leaf and any(math.hypot(q[0] - x, q[2] - z) < .4 * s['width_m'] and abs(q[1] - y - s['height_m'] / 2) < .5 * s['height_m'] for q in panes)
+        if s['height_m'] >= 1.6 and y < low + 0.3 and not pane: doors.append({'wall': side, 'at_m': a, 'width_m': s['width_m'], 'swing': 'in' if moves else None, '_leaf': 0 if leaf else 1})
         else: windows.append({'id': 'window%d' % (len(windows) + 1), 'wall': side, 'at_m': a, 'width_m': s['width_m'], 'sill_m': near(y - low, 3), 'head_m': near(y - low + s['height_m'], 3)})
+    doors.sort(key=lambda d: d.pop('_leaf')); doors = [dict(d, id='door%d' % (i + 1), main=not i) for i, d in enumerate(doors)]
     if not doors: raise ComposeError('space.from: %s: no way into this room was found; give doors' % path)
-    return {'size_m': [near(x1 - x0, 3), near(z1 - z0, 3)], 'height_m': near(min(max([b[4] for b in wall if abs(b[k] - v) < .01] or [foot + 2.8]) for k, v in ((3, x0), (0, x1), (5, z0), (2, z1))) - low, 3), 'doors': doors, 'windows': windows, 'origin': {'at': [near(x0, 3), near(low, 3), near(z0, 3)], 'turn': 0}}
+    return {'size_m': [near(x1 - x0, 3), near(z1 - z0, 3)], 'height_m': near(min(max([b[4] for b in wall if abs(b[k] - v) < .01] or [foot + 2.8]) for k, v in ((3, x0), (0, x1), (5, z0), (2, z1))) - low, 3), 'doors': doors, 'windows': windows, 'origin': {'at': [near(x0, 3), near(low, 3), near(z0, 3)], 'turn': 0},
+            'solid': [{'id': 'fixed%d' % (n + 1), 'rect': [near(a, 3), near(b, 3), near(c - a, 3), near(e - b, 3)], 'turn': 0, 'height_m': near(h, 3)} for n, (a, b, c, e, h) in enumerate(q for q in sorted((max(0, t[0] - x0), max(0, t[2] - z0), min(x1, t[3]) - x0, min(z1, t[5]) - z0, t[4] - low) for t in things if t[4] > low + .3 and t[1] < low + 1.6) if q[2] - q[0] > .03 and q[3] - q[1] > .03)]}
+
+
+def from_scene(d, path):
+    """the open ground of a site that lp build set out: its yard, the way in, the doors of its houses, and what stands in it"""
+    y = d.get('yard')
+    if not y: raise ComposeError('space.from: %s has no "yard"; lp build writes one for a palace or castle, else give size_m, doors and solid' % path)
+    return {'size_m': y['rect'][2:], 'height_m': 3.0, 'doors': json.loads(json.dumps(y['doors'])), 'windows': [], 'solid': json.loads(json.dumps(y['solid'])), 'origin': {'at': [y['rect'][0], 0, y['rect'][1]], 'turn': 0}}
 
 
 # ------------------------------------------------------------------ the request
@@ -287,7 +317,8 @@ def furnishing(role, size, style, name, seed=0, wear=0, tint=None):
 
 def recipe(role, size, style, name):
     """a simple species for lp scn, from makes.json and the style's own woods and cloths, or None"""
-    M = _data('makes.json'); m = M['make'].get(role)
+    M = _data('makes.json'); m = M['make'].get(role); plant = _data('plants.json')['plants'].get(role)
+    if plant and not m: return dict({'scn_version': 1, 'name': name, 'about': 'a simple one for the role %s' % role}, **json.loads(json.dumps(plant)))
     if not m: return None
     v = dict(zip('wdh', size)); d = _worked({k: x for k, x in m.items() if k not in ('surface_m',)}, v); st = read(os.path.join(STYLES, style + '.json')); mats = dict(M['materials'])
     for k, pool in (('wood', 'woods'), ('fabric', 'fabrics'), ('metal', 'metals')): mats[k] = json.loads(json.dumps(st[pool][st['default'][k]]))
@@ -302,7 +333,7 @@ def box_of(species, seed=0):
     """(lo, hi, boards) of a species as it is drawn, without the instance's own rolls; boards: heights that carry things, or None"""
     from lowpoly import scenery
     i = scenery.assemble(scenery.Species(species), seed); P = i.mesh()['P']; lo, hi = [min(p[k] for p in P) for k in range(3)], [max(p[k] for p in P) for k in range(3)]
-    b = [near(z.box()[1][1], 3) for z in i.pieces if z.id.startswith('shelf_')]; return lo, hi, sorted(b) or None
+    b = [near(z.box()[1][1], 3) for z in getattr(i, 'pieces', ()) if z.id.startswith('shelf_')]; return lo, hi, sorted(b) or None
 
 
 class Entry:
@@ -434,6 +465,47 @@ def export(L, cat=None, middle=False):
             'fades': 'fades' in T or C.get(i['role'], {}).get('home') == 'ceiling', 'walkable': bool(T & FLAT), 'static': i['on'] is None and not (T & {'seat'}), 'lock': i['lock'], 'box': {'at': i['at'], 'size': i['size'], 'turn': i['turn']}, 'role': i['role']})
     return {'format': 'lowpoly-placement', 'version': 1, 'name': L['name'], 'about': 'Metres, degrees, right-handed, +Y up, +Z a piece\'s front; quaternions x y z w. position and rotation are the model\'s own pivot in the world; box is the thing\'s outline in the place. For a left-handed engine negate x of every position, and y and z of every quaternion (yaw changes its sign), as for scenery files. parent: move or remove them together. Update by id: a second import adds nothing.',
             'origin': o, 'size_m': [W, D], 'middle': middle, 'seed': L['seed'], 'missing': sorted({i['role'] for i in L['items'] if not i['asset']}), 'things': out, 'ways': L.get('ways', [])}
+
+
+def scene(L, out, into=None, hide=(), cat=None):
+    """the layout as a scene for lp scn scene, lp scn bundle and lp ruin, written to `out`; into: the building or the scene it stands in, whose nodes named in `hide` are left out (a roof, to look in).
+    Models that no folder holds are made into the folder things/ beside it. Returns (scene, [roles that have no model])"""
+    from lowpoly import fx, scenery
+    from lowpoly.compose_sheet import Stage
+    cat = cat or catalogue(L); out = os.path.abspath(out); home = os.path.dirname(out); rel = lambda p: os.path.relpath(p, home).replace('\\', '/'); things, miss, made = [], [], {}; o = L['space']['origin']; base = {}
+    if into:
+        base = read(into); f = os.path.dirname(os.path.abspath(into))
+        if 'things' in base:
+            for t in base['things']:
+                p = os.path.join(f, t['species']); h = sorted(set(t.get('hide') or []) | set(hide) & set(read(p).get('nodes') or {})); things.append(dict({k: v for k, v in t.items() if k != 'hide'}, species=rel(p), **({'hide': h} if h else {})))
+        else: things.append({'id': 'building', 'species': rel(os.path.abspath(into)), 'at': [0, 0], 'hide': [h for h in hide if h in (base.get('nodes') or {})]})
+    names = {t['id'] for t in things}; seen = {}; q0 = scenery.axis_q((0.0, 1.0, 0.0), o['turn'])
+    for i in L['items']:
+        e = cat.look(i['role'], i.get('wish'), i['asset'])
+        if not e or not (e.path or e.species): miss.append(i['role']); continue
+        if e.path: f = rel(os.path.abspath(Stage._source(e.path)))
+        else:
+            f = 'things/%s.json' % e.asset
+            if f not in made: made[f] = e.species; os.makedirs(os.path.join(home, 'things'), exist_ok=True); write(os.path.join(home, f), e.species)
+        p, q = pose(i, e); p = fx._add(fx.qrot(q0, p), o['at']); n = i['id']; k = 2
+        while n in names: n = '%s.%d' % (i['id'], k); k += 1
+        names.add(n); t = {'id': n, 'species': f, 'at': [near(p[0], 4), near(p[2], 4)]}
+        if abs(p[1]) > 1e-4: t['lift_m'] = near(p[1], 4)
+        if i.get('tip'): t['q'] = [near(v, 6) for v in fx.qmul(q0, q)]
+        elif (i['turn'] + o['turn']) % 360: t['yaw_deg'] = near((i['turn'] + o['turn']) % 360, 2)
+        if i['scale'] != 1: t['scale'] = i['scale']
+        if i['variant'] or not e.path: t['seed'] = i['variant'] if e.path else seen.setdefault(f, 0); seen[f] = seen.get(f, 0) + 1
+        if isinstance(i['tint'], dict) and i['tint']: t['tint'] = i['tint']
+        if i['state'] == 'open':
+            m = {k for k, v in ((e.species or read(Stage._source(e.path))).get('nodes') or {}).items() if v.get('move')}
+            if m: t['state'] = {k: 'open' for k in sorted(m)}
+        things.append(t)
+    W, D = L['space']['size_m']; far = max([W / 2, D / 2] + [abs(o['at'][0]) + W, abs(o['at'][2]) + D] if not into else [1]); s = {'scene_version': 1, 'name': L['name'], 'about': 'Set out by lp compose, seed %s.' % L['seed']}
+    s['ground'] = base.get('ground') or ({'motif': 'turf'} if L['setting'] == 'outdoor' else {'motif': 'soil'} if into else {'motif': 'boards'}); s['size_m'] = base.get('size_m') or [near(2 * far, 1)] * 2
+    if into and 'things' not in base:
+        b = scenery.assemble(scenery.Species(scenery.load(into)), 0).mesh()['P']; s['size_m'] = [near(2 * max(abs(p[k]) for p in b) + 3, 1) for k in (0, 2)]
+    if base.get('yard'): s['yard'] = base['yard']
+    s['things'] = things; write(out, s); return s, sorted(set(miss))
 
 
 def lock(L, ids, on=True):

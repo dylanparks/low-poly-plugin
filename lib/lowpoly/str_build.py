@@ -23,7 +23,7 @@ JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
           'roof': 'roof', 'dome': 'roof', 'hat': 'small', 'door': 'openings', 'pane': 'openings', 'screen': 'openings', 'trim': 'ornament', 'band': 'ornament', 'metal': 'small'}
 CLIMATES = ('temperate_wet', 'temperate_dry', 'warm_dry', 'hot_dry', 'hot_wet', 'cold_wet', 'cold_dry', 'cold_snow', 'mountain_snow', 'mountain_cool', 'windy_coast', 'arctic', 'any')
-SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts'}
+SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair'}
 FORMS = {}
 BANDS = {'timber': 'post', 'trim': 'course', 'band': None}
 MOST = 8                                                                                       # materials a building may use (targets.json, scn_materials)
@@ -273,8 +273,14 @@ class Kit:
         """a flat roof behind the wall's own upper edge (the wall is built `parapet` higher)"""
         self.add('deck', 'slab', 'roof', inside=over, level_m=H, thick_m=.24, under='boards', node=node, role='floor'); self.support['deck'] = {'material': 'oak'}
 
-    def chimney(self, x, z, top, w=1.2, y=-.3):
+    def chimney(self, x, z, top, w=1.2, y=-.3, cuts=()):
+        """cuts: [(height, node)]: from there up it hides with that node, as the floors and the roof it stands beside do"""
         if self.g('small', 'chimney') in (None, 'none'): return
+        m = self.g('small', 'chimney_of', 'foot'); cuts = [c for c in cuts if y + .5 < c[0] < top - .5]
+        if cuts:
+            h = cuts[0][0]; a = self.add('stack', 'wall', m, path=rect(w, w, x + .023, z + .031), height_m=h, thick_m=.46, foot_m=y)
+            for (h, node), (e, _) in zip(cuts, list(cuts[1:]) + [(top, None)]): a = self.add('stack_up', 'wall', m, over=a, height_m=round(e - h, 4), thick_m=.46, node=node)
+            self.add('stack_cap', 'profile', m, over=a, node=node, section=[[0, e - h - .32], [.09, e - h - .24], [.09, e - h - .06], [-.02, e - h - .06]]); return
         self.add('stack', 'wall', self.g('small', 'chimney_of', 'foot'), path=rect(w, w, x + .023, z + .031), height_m=top, thick_m=.42, foot_m=y); self.add('stack_cap', 'profile', self.g('small', 'chimney_of', 'foot'), over='stack' if 'stack2' not in self.ids else 'stack2', section=[[0, top - .32], [.09, top - .24], [.09, top - .06], [-.02, top - .06]])
 
     def finial(self, x, y, z, h=.8, s=.12, node='roof', on=None): self.add('tip', 'post', 'metal', at=[x, y - .25, z], height_m=h + .2, size_m=max(.15, s), top=.25, sides=5, node=node, rests_on=[on] if on else None)

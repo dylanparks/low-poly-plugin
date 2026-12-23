@@ -24,10 +24,11 @@ SCENE = {
     'scene_version': ('int', None, '1'), 'name': ('str', None, 'its own name'), 'about': ('str', '', ''),
     'ground': ('dict', None, 'a material as in a species, lying flat under everything; none: plain earth'), 'size_m': ('vec2', [8, 8], 'how much of it, round the middle'),
     'things': ('list', None, 'what stands there, in order: "on" names an earlier one'),
+    'yard': ('dict', None, 'the open ground between its walls, for lp compose (space.from): {"rect": [x, z, width, depth], "doors", "solid"} as in profiles/places/FORMAT.md, from that corner. lp build writes it'),
 }
 THING = {
     'id': ('str', None, 'a name for "on" (default: the file\'s, numbered from the second on)'), 'species': ('str', None, 'a file, from the scene\'s folder'), 'at': ('vec2', [0, 0], '[x, z]'), 'on': ('str', None, 'lies on this thing, at that place'),
-    'lift_m': ('num', 0, 'over the ground, or over what it lies on'), 'yaw_deg': ('num', 0, 'turned about its pivot: 90 brings its front (+Z) round to +X'), 'scale': ('num', 1, ''), 'seed': ('int', 0, ''), 'base': ('str', None, 'which of its bases'),
+    'lift_m': ('num', 0, 'over the ground, or over what it lies on'), 'yaw_deg': ('num', 0, 'turned about its pivot: 90 brings its front (+Z) round to +X'), 'q': ('nums', None, 'turned freely instead, a quaternion x y z w: what has fallen over'), 'scale': ('num', 1, ''), 'seed': ('int', 0, ''), 'base': ('str', None, 'which of its bases'),
     'set': ('str', None, 'its texture set'), 'tint': ('dict', {}, '{slot: "#rrggbb"}'), 'hide': ('strs', [], 'nodes to leave out'), 'state': ('dict', {}, '{node: degrees, metres or "open"}'),
 }
 
@@ -52,6 +53,7 @@ def faults(s):
         w = 'scene.things[%d]' % i; n = len(err); fx._check(THING, t, w, err)
         if len(err) > n: continue
         if not t.get('species'): err.append('%s: needs "species"' % w); continue
+        if t.get('q') is not None and (len(t['q']) != 4 or not any(t['q'])): err.append('%s.q: four numbers, not all 0' % w)
         if t.get('scale', 1) <= 0: err.append('%s.scale: over 0' % w)
         if t.get('on') and t['on'] not in seen: err.append('%s.on: no earlier thing %r (have: %s)' % (w, t['on'], ', '.join(sorted(seen)) or 'none'))
         if t.get('id') in seen: err.append('%s.id: %r is taken' % (w, t['id']))
@@ -70,7 +72,7 @@ class Thing:
     def __init__(self, t, folder, kept, pos=None):
         self.t = t = fx._fill(THING, t); self.id = t['id']; p = os.path.join(folder, t['species'])
         if p not in kept: kept[p] = scenery.Species(scenery.load(p))
-        self.sp, self.folder = kept[p], os.path.dirname(os.path.abspath(p)); self.inst = scenery.assemble(self.sp, t['seed'], base=t['base']); self.q = scenery.axis_q((0.0, 1.0, 0.0), t['yaw_deg']); self.scale = float(t['scale'])
+        self.sp, self.folder = kept[p], os.path.dirname(os.path.abspath(p)); self.inst = scenery.assemble(self.sp, t['seed'], base=t['base']); self.q = tuple(x / math.sqrt(sum(y * y for y in t['q'])) for x in t['q']) if t['q'] else scenery.axis_q((0.0, 1.0, 0.0), t['yaw_deg']); self.scale = float(t['scale'])
         if not self.sp.rich and (t['hide'] or t['state']): raise SceneError('%s: %s has no nodes to hide or move' % (self.id, t['species']))
         if t['set'] is not None and t['set'] not in scn_materials.sets(self.sp.d): raise SceneError('%s: %s has no texture set %r' % (self.id, t['species'], t['set']))
         for k, v in t['tint'].items():
@@ -132,6 +134,14 @@ def sheet(S, out, size=640, yaw=35, pitch=40, zoom=1.7, figure=True, name='scene
     for label, y, p, k in (('game camera, %d triangles' % n, yaw, pitch, 1), ('turned 90', yaw + 90, pitch, 1), ('turned 180', yaw + 180, pitch, 1), ('turned 270', yaw + 270, pitch, 1), ('closer', yaw, pitch - 8, zoom), ('eye level', yaw, 8, 1)):
         f = R.beside(M, y) if figure else None; cam = R.fit(M, (size, size * 3 // 4), y, p, f if k == 1 else None, k); cells.append(R._label(R.shot(items, cam, figure=f, floor=fl), label))
     os.makedirs(out, exist_ok=True); p = os.path.join(out, name); R._grid(cells, 2).save(p); return p
+
+
+def close(S, out, at, wide=8.0, size=960, yaw=35, pitch=40, figure=True, name='close.png', up=0.8):
+    """one picture, `wide` metres across round the place `at` [x, z]"""
+    from lowpoly import scn_render as R
+    tex = {}; items = []
+    for z in S.things: k = (id(z.sp), z.t['set'], json.dumps(z.t['tint'], sort_keys=True)); tex[k] = tex.get(k) or z.tex(); items.append((z.mesh, tex[k], 255))
+    cam = R.Camera(yaw, pitch, wide, (at[0], up, at[1]), (size, size * 3 // 4), max(14.0, wide * 1.6)); os.makedirs(out, exist_ok=True); p = os.path.join(out, name); R.shot(items, cam, figure=(at[0] + .2 * wide * math.cos(math.radians(yaw)), 0.0, at[1] - .2 * wide * math.sin(math.radians(yaw))) if figure else None, floor=floor(S.d, S.folder)).convert('RGB').save(p); return p
 
 
 def schema_md():

@@ -348,7 +348,7 @@ def _tell(job, W, part, k, solid=True, **more):
     for j, s in enumerate(W['sides']):
         gaps, n = [], (s['n'][0], 0.0, s['n'][1])
         for o in s['openings']:
-            at = _pt(W, s, None, o['x'] + o['w'] / 2, o['sill'], False)[1]; door = o['sill'] <= W['foot'] + .35 and o['h'] >= 1.5 and o['w'] >= .6; job.socket(o['socket'] or ('door' if door else 'window'), at, out=n, piece=job.p['id'], width_m=round(o['w'], 4), height_m=round(o['h'], 4), thick_m=T)
+            at = _pt(W, s, None, o['x'] + o['w'] / 2, o['sill'], False)[1]; door = o['sill'] <= max(0.0, W['foot']) + .35 and o['h'] >= 1.5 and o['w'] >= .6; job.socket(o['socket'] or ('door' if door else 'window'), at, out=n, piece=job.p['id'], width_m=round(o['w'], 4), height_m=round(o['h'], 4), thick_m=T)
             found.append({'id': o['id'], 'side': j, 'at': base(at), 'out': list(qrot(job.q, n)), 'width_m': o['w'], 'height_m': o['h'], 'sill_m': o['sill'], 'head': o['head']})
             if door: gaps.append((o['x'], o['x'] + o['w'], max(q[1] for q in o['Q'])))
         if not solid: continue

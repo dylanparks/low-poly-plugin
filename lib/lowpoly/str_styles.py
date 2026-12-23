@@ -121,7 +121,7 @@ def dull(h, top=.74, most=.62):
 
 
 MAIN = {'rubble_wall': 'stone', 'ashlar': 'stone', 'sandstone': 'sand_stone', 'brick': 'brick', 'mud_brick': 'mud', 'plaster': 'plaster', 'clay_tile': 'tile', 'shingle': 'shingle', 'slate': 'slate', 'thatch': 'thatch', 'sheet_metal': 'lead', 'boards': 'wood', 'logs': 'log',
-        'flagstone': 'flag', 'cobble': 'cobble', 'trim_stone': 'stone', 'trim_timber': 'wood', 'lattice': 'wood', 'glazed_tile': 'glaze', 'glazed_bands': 'glaze', 'gold': 'metal', 'brass': 'metal', 'iron': 'metal', 'steel': 'metal', 'glass': 'glass', 'leather': 'leather', 'turf': 'turf', 'soil': 'soil', 'sand': 'sand',
+        'flagstone': 'flag', 'cobble': 'cobble', 'trim_stone': 'stone', 'trim_timber': 'wood', 'lattice': 'wood', 'glazed_tile': 'glaze', 'glazed_bands': 'glaze', 'gold': 'metal', 'brass': 'metal', 'iron': 'metal', 'steel': 'metal', 'glass': 'glass', 'window_glass': 'glass', 'leather': 'leather', 'turf': 'turf', 'soil': 'soil', 'sand': 'sand',
         'rock_face': 'rock', 'paper_screen': 'paper', 'bone': 'bone', 'plain_weave': 'cloth', 'linen': 'cloth', 'wicker': 'withy', 'snow': 'snow', 'gravel': 'pebble', 'wood_painted': 'paint', 'wood_dark': 'finish'}
 
 

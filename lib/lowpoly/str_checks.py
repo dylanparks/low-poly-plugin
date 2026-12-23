@@ -19,7 +19,7 @@ def _some(q, most=MOST):
             if k in seen: continue
             seen.add(k); (rest if i.base in bases else first).append(i); bases.add(i.base)
         q._some = first + rest
-    return q._some[:most]
+    return q._some[:max(most, len(q.species.bases)) if q.kind == 'kit' else most]          # every piece of a kit
 
 
 def _kept(q, name, inst, make):

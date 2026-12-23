@@ -59,6 +59,19 @@ def _inside(poly, P, i, q):
 
 
 def triangulate(P, outer, holes=()):
+    """triangles over an outline with holes, by index. An outline may run up a line and back down it (a wall's inner face where a break steps in its corner): such a spike has no area and is left out"""
+    try: return _triangulate(P, outer, holes)
+    except ValueError:
+        poly = list(outer); Q = [(round(p[0], 6), round(p[1], 6)) for p in P]; i = 0
+        while len(poly) > 3 and i < len(poly):
+            a, b, c = Q[poly[i - 1]], Q[poly[i]], Q[poly[(i + 1) % len(poly)]]; back = (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1])
+            if a == b or b == c or abs(turn2(a, b, c)) <= 2e-6 * max(1e-3, math.dist(a, c)) and back > 0: del poly[i]; i = max(0, i - 2)
+            else: i += 1
+        if len(poly) == len(outer): raise
+        return _triangulate(Q, poly, holes)
+
+
+def _triangulate(P, outer, holes=()):
     P = [tuple(p[:2]) for p in P]; poly = list(outer); left = [list(h) for h in holes]
     while left:                                                  # a bridge to each hole, the shortest that crosses nothing: it ends at two real corners, so nothing is split
         E = [(r[k - 1], r[k]) for r in [poly] + left for k in range(len(r))]; best = None

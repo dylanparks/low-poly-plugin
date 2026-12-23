@@ -194,6 +194,8 @@ class Floor:
 class Solver:
     def __init__(self, room, movers, seed, steps=None):
         self.R, self.M, self.seed = room, movers, seed; self.floor = Floor(room); self.S = {}; self.by = {m.id: m for m in movers}; self.log = []; n = len(movers); self.steps = steps or int(min(150 * n + 600, 9000 + 25 * n))
+        L = room.loop or {}; big = [m for m in movers if m.home == 'free' and m.solid and m.size[0] * m.size[1] >= L.get('island_m2', 4) - 1e-6] if L else []
+        self.isle = max(big, key=lambda m: ('at' in m.d, m.size[0] * m.size[1])).id if big else None; self.ring = L.get('width_m', 3) + 2 * room.q      # what one runs round, and the ground kept free round it
 
     # ---------- places worth trying
     def at_wall(self, m, r):
@@ -273,6 +275,9 @@ class Solver:
             if o > .05 and firm: c += 3 * min(1, o / .5) + 2
             if firm: c += sum(4 for s, ka in zip(R.solids, R.SA) if depth(b, s['box'], a, ka) > .1)
         H = w['hull']
+        if self.isle and m.solid:                                                                             # nothing solid on the ring
+            near = [gap(H, a) for a in R.SA] + [gap(H, v['hull']) for n, v in self.S.items() if n != m.id and self.by[n].solid] if m.id == self.isle else [gap(H, self.S[self.isle]['hull'])] if self.isle in self.S else []
+            c += sum(5 + 3 * (self.ring - e) for e in near if e < self.ring)
         for n, v in self.S.items():
             if n == m.id: continue
             h = v['hull']
@@ -551,6 +556,7 @@ def fill(s, spec, seed, size_of):
             else: own, o = r.choice(owners); H = o['hull']; a = r.uniform(0, 6.2832); x = (H[0] + H[2]) / 2 + math.cos(a) * ((H[2] - H[0]) / 2 + w * .7); z = (H[1] + H[3]) / 2 + math.sin(a) * ((H[3] - H[1]) / 2 + d * .7)
             t = r.randrange(0, 360, 15) if sz[0] < 1 or not made else r.choice((0, 90, 180, 270)); b = (rounded(x, 3), rounded(z, 3), w / 2, d / 2, t); a = aabb(b)
             if a[0] < .02 or a[1] < .02 or a[2] > R.W - .02 or a[3] > R.D - .02 or any(q in R.path or q in R.bad for q in R.cells(a)): continue
+            if s.isle and not soft and gap(a, s.S[s.isle]['hull']) < s.ring: continue
             if any(depth(b, c, a, e2) > 0 for c, e2 in near(a)) or any(depth(b, c, a, e2) > .02 for c, e2 in zones): continue
             if ('burns' in tags(role) and role not in FUEL and any(gap(a, f) < 1.02 for f in fires)) or ('fire' in tags(role) and any(gap(a, f) < 1.02 for f in tinder)): continue
             if not R.out and not soft and min(a[0], a[1], R.W - a[2], R.D - a[3]) > .5 and min([gap(a, e2) for _, e2 in near(a)] or [9]) > .12: continue          # in a room small things stand at something

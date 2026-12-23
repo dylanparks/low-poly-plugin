@@ -2,7 +2,7 @@
 
   lp compose places [words]
       The places there are cards for, or the ones that fit the words ("pub", "castle kitchen"), with sizes. --show name: the whole card.
-  lp compose draft <place> [x.place.json] [--size 7x5] [--style alehouse] [--density sparse|normal|dense] [--name "The Heron"] [--from building.scn.json]
+  lp compose draft <place> [x.place.json] [--size 7x5] [--style alehouse] [--density sparse|normal|dense] [--name "The Heron"] [--from building.json | site/scene.json]
       A request written from the card: pieces, relations, reasons. Read it, change what makes this place itself, then solve. Without a file it is printed.
   lp compose solve <x.place.json | place> [--size 7x5] [--style name] [--seed 1] [--show 3] [--out dir] [--sheet yes]
       <name>.layout.json, and up to --show that really differ (<name>.2.layout.json ...). Exit 1 when no sound layout was found: the best one is written, with its faults.
@@ -20,6 +20,8 @@
       What it needs that no folder holds. --make writes every line that can be made as a species (lp scn render, check, export take it) with roles.json; name that folder in the request's "assets".
   lp compose sheet <x.layout.json> [--out dir] [--close id] [--size 900]
       Plan, game camera, turned, close. Real models where there are any, boxes otherwise.
+  lp compose scene <x.layout.json> <out.scene.json> [--into building.json | site/scene.json] [--hide roof,upper]
+      The place as a scene of real models (a room without its roof) for lp scn scene, lp scn bundle and lp ruin, standing in its building or its castle. What no folder holds is made into things/ beside it.
   lp compose export <x.layout.json> <out.json> [--origin corner|middle]
       Placements for an engine: asset, position, rotation, scale, variant, state, tint, parent.
 
@@ -34,8 +36,8 @@ from lowpoly.cli import UsageError  # noqa: E402
 
 __doc__ = __doc__ % ', '.join(n for n in C.events()['events'] if n not in C.events()['neglect'])
 OPTIONS = {'places': ('show',), 'draft': ('size', 'style', 'density', 'name', 'from'), 'solve': ('size', 'style', 'seed', 'show', 'out', 'sheet'), 'again': ('seed', 'out'), 'lock': ('out',), 'unlock': ('out',), 'add': ('near', 'faces', 'size', 'id', 'why', 'seed', 'out'),
-           'disturb': ('use', 'neglect', 'seed', 'out'), 'check': ('json', 'before'), 'shop': ('make',), 'sheet': ('out', 'close', 'size'), 'export': ('origin',)}
-ARGS = {'places': (0, 9), 'draft': (1, 2), 'solve': (1, 1), 'again': (1, 1), 'lock': (2, 99), 'unlock': (2, 99), 'add': (2, 2), 'disturb': (1, 2), 'check': (1, 1), 'shop': (1, 1), 'sheet': (1, 1), 'export': (2, 2)}
+           'disturb': ('use', 'neglect', 'seed', 'out'), 'check': ('json', 'before'), 'shop': ('make',), 'sheet': ('out', 'close', 'size'), 'scene': ('into', 'hide'), 'export': ('origin',)}
+ARGS = {'places': (0, 9), 'draft': (1, 2), 'solve': (1, 1), 'again': (1, 1), 'lock': (2, 99), 'unlock': (2, 99), 'add': (2, 2), 'disturb': (1, 2), 'check': (1, 1), 'shop': (1, 1), 'sheet': (1, 1), 'scene': (2, 2), 'export': (2, 2)}
 
 
 def usage(cmd):
@@ -153,6 +155,9 @@ def run(argv):
         from lowpoly import compose_sheet
         if 'close' in o and o['close'] not in {i['id'] for i in L['items']}: raise UsageError('--close: no item %r' % o['close'])
         w = num('size', 900, 200, 1800, True); print('wrote', compose_sheet.sheet(L, o.get('out') or folder, b, (w, w * 3 // 4), o.get('close'))); return 0
+    if cmd == 'scene':
+        if 'into' in o and not os.path.isfile(o['into']): raise UsageError('--into: not found: %s' % o['into'])
+        S, miss = C.scene(L, pos[1], o.get('into'), [h for h in o.get('hide', 'roof' if L['setting'] == 'indoor' else '').split(',') if h]); print('wrote %s: %d things%s; lp scn scene %s shows it' % (pos[1], len(S['things']), ', left out (no model yet): ' + ', '.join(miss) if miss else '', pos[1])); return 0
     if o.get('origin', 'corner') not in ('corner', 'middle'): raise UsageError('--origin takes corner or middle')
     E = C.export(L, middle=o.get('origin') == 'middle'); C.write(pos[1], E); print('wrote %s: %d placements%s' % (pos[1], len(E['things']), '; no model yet for %s' % ', '.join(E['missing']) if E['missing'] else '')); return 0
 

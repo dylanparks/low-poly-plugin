@@ -12,9 +12,9 @@
       recolours, all of it in every picture. A species with several bases and materials (a kit) shows each base once; --base keeps to one.
   lp scn grove <species.json[:share]> ... <out dir> [--count 24] [--seed n] [--gap m] [--set name] [--yaw deg] [--pitch deg] [--zoom 1]
       grove.png: many copies with their own yaw, scale and lean on plain ground. Repetition and tiling show here, not on the sheet.
-  lp scn scene <scene.json> [--out dir] [--size 640] [--yaw deg] [--pitch deg] [--zoom 1.7] [--figure no]
+  lp scn scene <scene.json> [--out dir] [--size 640] [--yaw deg] [--pitch deg] [--zoom 1.7] [--figure no] [--at x,z [--wide 8]]
       Several species set down by hand on one floor, things on things (lowpoly/scn_scene.py): scene.png, from the game camera on four sides, closer and at eye level, and
-      places.json, where each one stands, for an engine.
+      places.json, where each one stands, for an engine. --at: only close.png, so many metres wide round that place.
   lp scn metrics <species.json | model.gltf> [--out file.json] [--seeds 12] [--set name]
       Budget, cards, size, outline, gaps, texel density, palette, alpha, difference between seeds (lowpoly/scn_metrics.py says what each is).
   lp scn check <species.json | model.gltf> [--out dir] [--seeds 12] [--set name] [--spec spec.json]
@@ -38,7 +38,12 @@
       writes "varieties" into the species file and stops; lp scn export then bakes those. The same numbers always give the same shapes.
   lp scn view <species.json | export folder | folder | pattern ...> <out dir> [--title text]
       scenery.html: one self-contained page that grows the pieces live, any seed, alone or as a grove, parts on and off, sockets, wind, and the figure
-      walking behind while the piece fades (tools/scn_view.py).
+      walking behind while the piece fades (tools/scn_view.py). Buildings, furniture, kits, scenes and ground go to sets.html beside it: hide a roof or a storey, open doors, tint,
+      colliders and walk surfaces, the ground as an engine blends it.
+  lp scn kit make <stone-interior|timber-house> <kit.json>      lp scn kit layout <kit.json> <layout | layout.json> <out dir> [--picture no] [--storey n]      lp scn kit prove <kit.json>
+      Pieces on a 4 m grid that meet exactly, and text plans that become rooms and houses (lowpoly/kit.py has the format). prove: every join, every room walked.
+  lp scn bundle <scene.json | ground.ter.json | species.json> <out dir> [--each no]
+      Everything of a scene in one folder with a .bundle.json, for the importer in unity/ (unity/README.md).
   lp scn schema
       Every key of the descriptor, its type, default and meaning, as Markdown.
   lp scn-textures <out> [--check]
@@ -53,8 +58,8 @@ from lowpoly.cli import UsageError, judge, to_md  # noqa: E402
 from lowpoly.fx_cli import _plain, _write  # noqa: E402
 
 OPTIONS = {'validate': (), 'schema': (), 'build': ('seed', 'lod', 'set', 'posed', 'base'), 'render': ('out', 'seeds', 'size', 'set', 'yaw', 'pitch', 'posed', 'flip', 'base', 'hide', 'state', 'tint'), 'materials': ('of', 'set', 'check'),
-           'scene': ('out', 'size', 'yaw', 'pitch', 'zoom', 'figure'), 'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb', 'bases'), 'view': ('title',), 'vary': ('count', 'from', 'tries', 'out', 'keep')}
-ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'materials': 1, 'grove': 2, 'scene': 1, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'vary': 1}
+           'scene': ('out', 'size', 'yaw', 'pitch', 'zoom', 'figure', 'at', 'wide'), 'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb', 'bases'), 'view': ('title',), 'kit': ('seed', 'name', 'picture', 'storey', 'size', 'yaw', 'pitch', 'zoom'), 'bundle': ('each',), 'vary': ('count', 'from', 'tries', 'out', 'keep')}
+ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'materials': 1, 'grove': 2, 'scene': 1, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'vary': 1, 'bundle': 2, 'kit': 3}
 GOLDEN_SEEDS = (0, 1, 7, 2026, 4294967295)
 
 
@@ -131,10 +136,10 @@ def scene_rich(inst, pics, posed=False):
         if i in G: node['mesh'] = len(S['meshes']); S['meshes'].append({'name': node['name'], 'prims': [dict(_prim(dict(g, P=[fx._sub(p, x.pivot) for p in g['P']])), material=at[a]) for a, g in G[i]]})
         S['nodes'].append(node)
     B = inst.sp.bases[inst.base]; own = lambda key, nodes, host: nodes.get(key, host) if key else host; E = [(s.name, s.pos, s.q, own(s.node, inst._own, 0), dict({'group': s.group, 'index': s.index, 't': s.t, 'scale': s.scale, 'ground': s.ground}, **s.extras)) for s in B.sockets]
-    E += [(k['name'], k['at'], k['q'], own(k['node'], inst._own, 0), dict(k['extras'], size=k['size'])) for k in B.marks]; count = {}
+    E += [(k['name'], k['at'], k['q'], own(k['node'], inst._own, 0), dict(k['extras'], size=k['size'])) for k in inst.marks()]; count = {}
     for p in inst.placements:                                    # what a part's shapes mark goes along with each copy
         for k in inst.sp.parts[p.part].marks: f = -1.0 if p.mirror else 1.0; a = k['q']; E.append((k['name'], fx._add(p.pos, fx.qrot(p.q, (k['at'][0] * p.s * f, k['at'][1] * p.s, k['at'][2] * p.s))), fx.qmul(p.q, (a[0], -a[1], -a[2], a[3]) if p.mirror else a), own(k['node'], p.nodes, p.node), dict(k['extras'], size=[v * p.s for v in k['size']])))
-    marks = {k['name'] for k in B.marks} | {k['name'] for b in inst.sp.parts.values() for k in b.marks}
+    marks = {k['name'] for k in inst.marks()} | {k['name'] for b in inst.sp.parts.values() for k in b.marks}
     for name, pos, r, k, more in E:
         if name in marks: count[name] = count.get(name, -1) + 1; name = '%s.%02d' % (name, count[name])
         S['nodes'].append({'name': name, 'parent': 1 + k, 't': fx._sub(pos, inst.nodes[k].pivot), 'r': r, 's': (1, 1, 1), 'mesh': None, 'extras': _plain(more)})
@@ -312,6 +317,8 @@ def run(argv):
     cmd, rest = argv[0], argv[1:]
     if cmd not in ARGS: raise UsageError('unknown command %r (%s)' % (cmd, ', '.join(ARGS)))
     if '-h' in rest or '--help' in rest: print(usage('scn ' + cmd)); return 0
+    if cmd == 'kit': from lowpoly import kit; return kit.main(rest)
+    if cmd == 'bundle': from lowpoly.tools import scn_bundle; return scn_bundle.main(rest)
     o, pos, i = {}, [], 0
     while i < len(rest):
         if rest[i].startswith('--'):
@@ -325,10 +332,6 @@ def run(argv):
     if len(pos) != ARGS[cmd] and not (cmd in ('grove', 'view') and len(pos) > 2): raise UsageError('lp scn %s takes %d argument%s, got %d' % (cmd, ARGS[cmd], '' if ARGS[cmd] == 1 else 's', len(pos)))
     if cmd == 'view':
         from lowpoly.tools import scn_view
-        for p in pos[:-1]:
-            if p.lower().endswith('.json') and os.path.isfile(p):
-                x = scenery.load(p)
-                if isinstance(x, dict) and any(x.get(k) for k in ('materials', 'nodes', 'after')): raise UsageError('%s: the page shows one picture a piece; a species with materials or nodes is seen with lp scn render for now' % p)
         print('wrote', scn_view.build(pos[:-1], pos[-1], o.get('title', 'Scenery'))); return 0
     def num(k, d, cast=float, lo=None, hi=None):
         if k not in o: return d
@@ -354,6 +357,11 @@ def run(argv):
     if cmd == 'scene':
         from lowpoly import scn_scene
         S = scn_scene.Scene(scn_scene.load(pos[0]), os.path.dirname(os.path.abspath(pos[0]))); out = o.get('out') or os.path.splitext(pos[0])[0] + '_scene'
+        if 'at' in o:
+            try: at = [float(x) for x in o['at'].split(',')]
+            except ValueError: at = []
+            if len(at) != 2: raise UsageError('--at takes x,z in metres')
+            print('wrote', scn_scene.close(S, out, at, num('wide', 8.0, float, .5, 200), num('size', 960, int, 160, 1600), num('yaw', 35.0), num('pitch', 40.0, float, 5, 89), 'figure' not in o or flag('figure'))); return 0
         print('wrote', scn_scene.sheet(S, out, num('size', 640, int, 160, 1600), num('yaw', 35.0), num('pitch', 40.0, float, 10, 80), num('zoom', 1.7, float, 1, 10), 'figure' not in o or flag('figure'))); p = os.path.join(out, 'places.json'); _write(p, json.dumps({'name': S.d['name'], 'units': 'metres, +Y up, right-handed; q is x y z w', 'places': S.places()}, indent=1)); print('wrote', p); return 0
     def base(sp):
         if 'base' in o and o['base'] not in sp.bases: raise UsageError('--base: no base %r (have: %s)' % (o['base'], ', '.join(sp.bases)))

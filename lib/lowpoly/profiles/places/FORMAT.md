@@ -67,7 +67,7 @@ Support: a thing on a host has `at[1]` = host `at[1]` + one of the host item's `
 
 ### `limits`
 
-`{"lane_m": 0.9, "pieces": 90, "forbid": ["sofa"], "loop": null, "lane_to": ["casks"], "year": null}`. `lane_m`: width of the way from the main door to every door and to the ids in `lane_to`. `pieces`: the most entries `items` may have. `loop`: `{"width_m": 3, "island_m2": 4}`: one can run round an island of that size on ground that wide. `year`: the year the place belongs to; null = no judgement of period.
+`{"lane_m": 0.9, "pieces": 90, "forbid": ["sofa"], "loop": null, "lane_to": ["casks"], "year": null}`. `lane_m`: width of the way from the main door to every door and to the ids in `lane_to`. `pieces`: the most entries `items` may have. `loop`: `{"width_m": 3, "island_m2": 4}`: one can run round an island of that size on ground that wide; the solver keeps that ring clear round the largest free thing (give it `at` to say where the island is). `year`: the year the place belongs to; null = no judgement of period.
 
 ### `ways`: outdoors, where the ground is worn
 
@@ -88,7 +88,7 @@ The keys of a layout that a person may set, plus what goes into the place. Only 
 ```
 
 - Without `pieces`, the place's card is used as `lp compose draft` would write it.
-- `space.from`: a structure's `.scn.json` or species file; size, doors and windows are read from it. `space.ground` in a request: `{"patch": "glen.ter.json", "at": [x, z], "turn": 0}`, the place's north-west corner in the patch; the layout then holds the heights.
+- `space.from`: a structure's `.scn.json` or species file; size, doors and windows are read from it. `space.ground` in a request: `{"patch": "glen.ter.json", "at": [x, z], "turn": 0}`, the place's north-west corner in the patch; the layout then holds the heights. It may also be the `scene.json` of a site (`lp build` or `lp ruin`): the court is then read from its `yard`, `{"rect", "doors", "solid"}`, walls, wall stairs and heaps of rubble as solids. In a building, chimneys, stoves and posts are solids too, and a pane down to the floor is a window, not a door.
 - A piece: `id role size asset variant tint home relations with strength (must, should, like) at_hint [x, z, radius] why`. `at` + `turn` fix it, as a lock does.
 - `relations`: `near {role, gap_m [lo, hi]}`, `apart {role, gap_m}`, `faces {role}`, and `sees_door by_door far_door by_window on_view on_axis` as true. Patterns made by rule: `grid rows one_heading bays mirror`.
 - `with`, companions that move with their anchor: `front ahead back beside around long under ranks`.
@@ -99,6 +99,7 @@ The keys of a layout that a person may set, plus what goes into the place. Only 
 |---|---|
 | `classes.json` | `{role: {kind, class, owner, size_m [w, d, h], home, use_space_m {side: depth}, tags [], may_stand_in [], not_before, not_after, surface_m, hang_m, furnish}}` |
 | `sets.json` | `sets`: what lies on tops; `small`: `{role: {size_m, why}}` |
+| `plants.json` | plain bushes, trees and herbs `lp compose scene` uses where no better plant is given |
 | `events.json` | what an event takes away, leaves and changes |
 | `rules.json` | densities, the words of relations, the numbers of the solver |
 | `cards/<place>.json` | one card for each place |
@@ -113,3 +114,4 @@ Tags: `seat`, `flat` (one walks over it), `soft` (one walks through it), `round`
 - 1, second commit: the item key `surface_m` was added (shelves carry things on their boards, not on their top); the class key of that name is only its default.
 - 1, third commit, with the solver. `wish` was added to items without an asset: the size that was asked for, `[w, d, h]`; `size` is the box of the model that can be made for it. `camera.heading_deg` is now said exactly: the camera stands toward (sin h, cos h) from the middle, so 0 is in the south looking north, 90 in the east. A request piece may say `by_solid: true`: its back goes to a solid of the space rather than to the edge.
 - After an event (`lp compose disturb`) `gave_up` says what the event took away, and `request.pieces` holds only what still stands; the tidy layout beside it keeps the whole request.
+- 1, fourth commit: `space.from` also reads a site's `scene.json`; `lp compose scene` writes a layout as a scene, inside the building or site it came from.

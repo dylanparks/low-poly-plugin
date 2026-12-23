@@ -64,8 +64,7 @@ ranges `lp` checks are the ceiling. A warning that comes from what the thing is 
 **Budget for what is on screen**, not per asset: about 100,000 to 300,000 triangles* at once on a current PC is far from the limit, so the style, not the hardware, keeps pieces small. What costs is
 the number of different materials: one atlas a species, one species reused. The landmark may use the top of its kind's range, common pieces the middle, filler the bottom.
 
-**Placing.** Clumps, not even spacing: one big, two or three middling, several small, touching. Small things gather at the feet of big ones and along edges (bank, path, wall); open ground stays open.
-Every copy rolls yaw, size, lean and tint. Keep walkable lines and the landmark's outline clear. In a picture with depth: full assets near, the same ones in fog behind; no separate far trees.
+**Placing.** A room, yard, garden, street or camp goes to `lowpoly-compose`, one brief a place. Wild ground: touching clumps of one big, two or three middling and several small, small things at the feet of big ones and along edges, the open left open. Every copy rolls yaw, size, lean and tint. In a picture with depth: full assets near, the same in fog behind.
 
 ## 4. What no other skill covers
 
