@@ -19,13 +19,13 @@ NODES. roof hides; upper (floors over the player, and what stands on them) hides
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
 import math, random, re
 
-from lowpoly import str_styles as A
+from lowpoly import str_far, str_styles as A
 
 JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
           'roof': 'roof', 'dome': 'roof', 'hat': 'small', 'door': 'openings', 'pane': 'openings', 'screen': 'openings', 'trim': 'ornament', 'band': 'ornament', 'metal': 'small'}
 CLIMATES = ('temperate_wet', 'temperate_dry', 'warm_dry', 'hot_dry', 'hot_wet', 'cold_wet', 'cold_dry', 'cold_snow', 'mountain_snow', 'mountain_cool', 'windy_coast', 'arctic', 'any')
-SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair'}
+SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair', 'detail'}
 FORMS = {}
 BANDS = {'timber': 'post', 'trim': 'course', 'band': None}
 MOST = 8                                                                                       # materials a building may use (targets.json, scn_materials)
@@ -201,7 +201,7 @@ class Kit:
         for i in range(n):
             h = level * (n - i) / (n + 1.0); a, d, o, _ = side(P, s); run = .34; self.add('step', 'beam', 'trim', 'course', **{'from': on_side(P, s, at - w / 2 - .12 * (i + 1), h / 2 - .06, run * (i + .5) + .04), 'to': on_side(P, s, at + w / 2 + .12 * (i + 1), h / 2 - .06, run * (i + .5) + .04)}, size_m=[run + .1, h + .12], role='foot', rests_on=['ground'])
 
-    def footing(self, over, h=None): h = self.g('structure', 'foot_m', .35) if h is None else h; return self.add('foot', 'foundation', 'foot', over=over, height_m=h, out_m=.07, flare_m=.12) if h else None
+    def footing(self, over, h=None): h = self.g('structure', 'foot_m', .35) if h is None else h; return self.add('foot', 'foundation', 'foot', over=over, height_m=h, out_m=.07, flare_m=.12, columns=int(math.ceil(self.longest(over) / 5)) if self.longest(over) > 10 else None) if h else None
 
     def timbers(self, P, y, h, ops, on, node=None, pattern=None):
         """a drawn frame on the faces of a storey: posts at the bays, a rail above and below, braces in blind bays"""
@@ -295,11 +295,21 @@ class Kit:
 
     def finial(self, x, y, z, h=.8, s=.12, node='roof', on=None): self.add('tip', 'post', 'metal', at=[x, y - .25, z], height_m=h + .2, size_m=max(.15, s), top=.25, sides=5, node=node, rests_on=[on] if on else None)
 
+    def merlons(self, c, L):
+        """battlements for a run of L metres: a long run has broader ones, 1.5 m from one to the next, or they cost more than the building under them (16 triangles each, a stepped one 24)"""
+        c = dict({'type': 'square', 'merlon_m': [.7, .6], 'gap_m': .55}, **(c or {})); (w, h), g = c['merlon_m'], c['gap_m']; k = max(1.0, min(1.6, 1.5 / (w + g))) if L > 10 else 1.0; return dict(c, merlon_m=[w * k, h * min(1.15, k)], gap_m=g * k)
+
+    def longest(self, id): P = next((p for p in self.pieces if p['id'] == id), {}).get('path') or []; return max([math.dist(a, b) for a, b in zip(P, P[1:])], default=0)
+
+    def round_of(self, id):
+        """how long the way round a wall is"""
+        p = next((p for p in self.pieces if p['id'] == id), {}); P = p.get('path'); return 6.3 * p['round_m'] if p.get('round_m') else sum(math.dist(a, b) for a, b in zip(P, P[1:] + P[:1])) if P else 0.0
+
     def crest(self, over, h=.45, t=.34, inset=.0, node=None, role='wall', sides=None):
         c = self.g('ornament', 'crest'); c = {'type': c} if isinstance(c, str) else c
-        return self.add('parapet', 'battlement', role, over=over, inset_m=inset, height_m=h, thick_m=t, crest=dict({'type': 'square', 'merlon_m': [.7, .6], 'gap_m': .55}, **(c or {})) if c else None, node=node, on_sides=sides)
+        return self.add('parapet', 'battlement', role, over=over, inset_m=inset, height_m=h, thick_m=t, crest=self.merlons(c, self.round_of(over)) if c else None, node=node, on_sides=sides)
 
-    def cornice(self, over, y, out=.12, h=.24, role='trim', node=None): return self.add('cornice', 'profile', role, 'cap' if role == 'trim' else None, over=over, section=[[-.01, y - h], [out * .5, y - h * .6], [out, y - h * .45], [out, y], [-.01, y]], node=node)
+    def cornice(self, over, y, out=.12, h=.24, role='trim', node=None, root=.01): return self.add('cornice', 'profile', role, 'cap' if role == 'trim' else None, over=over, section=[[-root, y - h], [out * .5, y - h * .6], [out, y - h * .45], [out, y], [-root, y]], node=node)      # root: how far it is built into the wall, which is what holds it
 
     def kiosk(self, x, z, y, r=1.0, h=1.7, node='roof', on=None):
         """an open lantern of posts under a small dome: chhatri, belvedere, lamp room"""
@@ -417,6 +427,7 @@ def _faults(req):
     for k, a, b in (('wealth', 1, 5), ('storeys', 1, 8), ('seed', 0, 10 ** 9)):
         if k in req and (not isinstance(req[k], int) or isinstance(req[k], bool) or not a <= req[k] <= b): err.append('%s: whole, %d to %d' % (k, a, b))
     if 'climate' in req and req['climate'] not in CLIMATES: err.append('climate: one of %s' % ', '.join(CLIMATES))
+    if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full, or far for a building seen from over 45 m (str_far.py)')
     if not 0 <= req.get('age', .5) <= 1: err.append('age: 0 fresh to 1 weathered')
     p = req.get('palette')
     if p is not None and not (isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and re.fullmatch('#[0-9a-fA-F]{6}', p[0]) and 0 <= p[1] <= .6): err.append('palette: ["#rrggbb", share 0 to 0.6]')
@@ -461,7 +472,16 @@ def make(req, by, folder='.'):
     K = Kit(req, by, folder); u = lead.p('uses', {}).get(use, {}); K.form = u.get('form') or lead.p('form', 'house')
     if u.get('set') or u.get('looks'): K.req = dict(req, set=A._join(u.get('set', {}), req.get('set') or {}), looks=dict(u.get('looks', {}), **(req.get('looks') or {})))
     if K.form not in FORMS: raise BuildError('%s: no form %r' % (lead.id, K.form))
-    w, n, u = plan(K, use); K.use = use; FORMS[K.form]['make'](K, w, n, u); K.req = req; d = K.species(use); d['built'].setdefault('build', use); d['class'] = u.get('class') or lead.p('class') or K.cls or 'house'; K.d = d; return K
+    w, n, u = plan(K, use); K.use = use; FORMS[K.form]['make'](K, w, n, u); K.req = req; d = K.species(use); d['built'].setdefault('build', use); d['class'] = u.get('class') or lead.p('class') or K.cls or 'house'; K.d = str_far.thin(d) if K.req.get('detail') == 'far' else d; return K
+
+
+def budget(inst):
+    """the most triangles a building may have by the ground it covers (its box, m2), all storeys, roof and inside: what nine in ten of 156 builds keep, rounded up. A far one (str_far.py): aim for half of it.
+    A whole site: 25,000 in full (castle 12,000, palace of three styles 24,000), of which a camera in the yard sees a third"""
+    B_ = [z.box() for z in inst.pieces if z.mesh.P]; m2 = (max(b[1][0] for b in B_) - min(b[0][0] for b in B_)) * (max(b[1][2] for b in B_) - min(b[0][2] for b in B_)); return next(t for a, t in BUDGET if m2 < a)
+
+
+BUDGET = ((40, 1200), (90, 3000), (160, 3500), (300, 5000), (1e9, 5500))
 
 
 def build(req, folder='.'):

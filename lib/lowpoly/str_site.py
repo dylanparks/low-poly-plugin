@@ -17,10 +17,10 @@ wood, well, muster; in a camp fire and animals), str_yard.py. lp compose furnish
   site(request, folder) -> {'scene': {...}, 'species': {file: {...}}, 'report': [lines]}        Raises BuildError when parts don't fit"""
 import math, random
 
-from lowpoly import fx, scenery, str_build as B, str_mix as M, str_styles as A, str_yard
+from lowpoly import fx, scenery, str_build as B, str_far, str_mix as M, str_styles as A, str_yard
 
 WANT = {'wall': ('curtain',), 'gate': ('gate',), 'tower': ('tower', 'shaft'), 'hall': ('domed', 'nave', 'delve', 'keep', 'tiers', 'pavilion', 'temple', 'pods', 'house'), 'court': ('court',), 'kiosk': ('kiosk', 'pavilion')}
-SAYS = {'site', 'style', 'mix', 'parts', 'ages', 'size', 'seed', 'name', 'count', 'wealth', 'climate', 'age', 'palette', 'thick_m'}
+SAYS = {'site', 'style', 'mix', 'parts', 'ages', 'size', 'seed', 'name', 'count', 'wealth', 'climate', 'age', 'palette', 'thick_m', 'detail'}
 SITES = {'palace': 'palace', 'castle': 'palace', 'camp': 'camp', 'street': 'street'}
 
 
@@ -28,6 +28,7 @@ class Site:
     def __init__(self, req, folder):
         self.req, self.folder, self.seed = req, folder, int(req.get('seed', 0)); err = ['%s: not a word of a site; it takes %s' % (k, ', '.join(sorted(SAYS))) for k in sorted(set(req) - SAYS)]
         if req.get('site') not in SITES: err.append('site: one of %s' % ', '.join(SITES))
+        if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full or far')
         if req.get('size', 'm') not in B.SIZES: err.append('size: s, m or l')
         if not isinstance(req.get('thick_m', 2.6), (int, float)) or not 1.8 <= req.get('thick_m', 2.6) <= 8: err.append('thick_m: 1.8 to 8')
         if err: raise B.BuildError('; '.join(err))
@@ -76,7 +77,7 @@ class Site:
             r = self.whole.report; L = ['ground covered: ' + ', '.join('%s %d%%' % (i, round(100 * a / t)) for i, a in sorted(self.area.items(), key=lambda x: -x[1])), 'shared: ' + ('; '.join(r['shared']) or 'nothing')] + ['clash, %s: %s. each building keeps to one style' % (c['axis'], c['say']) for c in r['clash']] + ['one look: %s; one arch: %s' % (r['palette'], r['motif'])] + ['precedent: ' + x for x in r['precedent']] + ['WARNING ' + x for x in r['warnings']]
             if max(self.area, key=self.area.get) != self.styles[0].id: L.append('WARNING %s covers more ground than %s, the lead' % (max(self.area, key=self.area.get), self.styles[0].id))
         L += ['%s: %s, %s' % (f, k[1], k[2]) for f, (k, _, _) in self.species.items()] + sorted(set(self.notes))
-        return {'scene': {'scene_version': 1, 'name': self.name(), 'about': 'Set out by lp build from a site request.', 'ground': ground, 'size_m': [round(W, 1), round(D, 1)], **({'yard': self.yard} if self.yard else {}), 'things': self.things}, 'species': {f: d for f, (_, d, _) in self.species.items()}, 'report': L}
+        return {'scene': {'scene_version': 1, 'name': self.name(), 'about': 'Set out by lp build from a site request.', 'ground': ground, 'size_m': [round(W, 1), round(D, 1)], **({'yard': self.yard} if self.yard else {}), 'things': self.things}, 'species': {f: str_far.thin(d) if self.req.get('detail') == 'far' else d for f, (_, d, _) in self.species.items()}, 'report': L}
 
 
 def _palace(S):

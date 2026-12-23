@@ -59,6 +59,17 @@ class Builds(unittest.TestCase):
                         if abs(o['at'][i] - h['at'][i]) < 1.6 and abs(o['out'][i]) > .9: self.assertGreater(abs(o['at'][2 - i] - h['at'][2 - i]), h['width_m'] / 2 + o['width_m'] / 2 - .02, o['id'])
         self.assertEqual(B.build({'style': 'viking_hall', 'build': 'hall'})['hearths']['hearth1']['role'], 'floor_hearth'); self.assertNotIn('hearths', B.build({'style': 'greek_temple'}))
 
+    def test_far_is_half_and_stands_in_the_same_place(self):
+        """the far one: the same outline within a hand, half the triangles, nothing inside; the full one within what its ground allows. A round tower saves least: its crown keeps every merlon, or it goes bald"""
+        from lowpoly import str_far
+        size = lambda I: [f(z.box()[j][k] for z in I.pieces if z.mesh.P and z.role in ('wall', 'roof')) for j, f in ((0, min), (1, max)) for k in (0, 1, 2)]; count = lambda I: sum(len(z.mesh.T) for z in I.pieces)
+        for q, share in (({'style': 'stone_castle', 'build': 'keep'}, .6), ({'style': 'ottoman'}, .85), ({'style': 'mughal', 'build': 'tower'}, .8), ({'style': 'mughal', 'build': 'wall', 'size': [44, 2.6]}, .65), ({'style': 'georgian'}, .7), ({'style': 'wattle_cottage'}, .9), ({'style': 'fachwerk'}, .8), ({'style': 'mid_century'}, .95)):
+            with self.subTest(**q):
+                full, far = (scenery.assemble(scenery.Species(B.build(dict(q, seed=1, detail=x))), 0) for x in ('full', 'far')); self.assertLess(count(far), share * count(full)); self.assertLess(count(full), B.budget(full) * (1.25 if q['style'] == 'fachwerk' else 1))      # carved frames on four faces: one of the tenth that goes over
+                for a, b in zip(size(full), size(far)): self.assertAlmostEqual(a, b, delta=.35)
+        d = B.build({'style': 'inn_1300'}); e = json.dumps(d); str_far.thin(d); self.assertEqual(json.dumps(d), e)
+        with self.assertRaises(B.BuildError): B.build({'style': 'inn_1300', 'detail': 'near'})
+
     def test_refused_with_a_reason(self):
         for q, why in (({'style': 'pueblo', 'climate': 'cold_snow'}, 'earth roof'), ({'style': 'viking_hall', 'storeys': 3}, 'storeys'), ({'style': 'viking_hall', 'build': 'mosque'}, 'it has'), ({'style': 'iglu'}, 'not yet'), ({'style': 'georgian', 'colour': 1}, 'not a word'), ({}, 'style'), ({'style': 'georgian', 'size': [1, 5]}, 'size')):
             with self.subTest(**q), self.assertRaisesRegex(B.BuildError, why): B.build(q)

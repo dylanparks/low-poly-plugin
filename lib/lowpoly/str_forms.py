@@ -145,7 +145,7 @@ def _house(K, w, n, u):
         z, top = (-.18 * D, H + pk + .9) if ridge == 'x' else (-.22 * D, H + pk * .75 + 1.2); fl = fire_floor(K, how, level); t = next(p['thick_m'] for p in K.pieces if p['id'] in ('walls', 'shell')); wx = W1 / 2 + cw / 2 - min(.35, b['t'] - .03, t - .03)          # it stands in the wall, not in the room: the hearth goes there
         for s in (-1, 1) if c == 'both' and ridge == 'x' else (-1,):
             K.chimney(s * wx, z, top, cw, cuts=cuts); n_ = K.last('stack'); gap = wx - cw / 2 - W / 2
-            if gap > -.02: K.add('breast', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(gap + .25, cw - .04, s * (W / 2 + gap / 2 + .02), z + .031), height_m=(cuts[0][0] if n > 1 else H) - .3, thick_m=.12 if gap < .3 else .2, foot_m=-.3, rests_on=['ground'])      # the storeys above stand out: what joins the wall below to the stack
+            if gap > .15: K.add('breast', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(gap + .25, cw - .04, s * (W / 2 + gap / 2 + .02), z + .031), height_m=(cuts[0][0] if n > 1 else H) - .3, thick_m=.12 if gap < .3 else .2, foot_m=-.3, rests_on=['ground'])      # the storeys above stand out: what joins the wall below to the stack
             K.hearth('W' if s < 0 else 'E', [s * (W / 2 - t), fl, z], 2 * min(.95, D / 2 + z - t - .05), (n_, s * wx, z, cw, cw, top))
     if K.g('small', 'hearth') == 'open' and n == 1: K.hearth(None, [0.0, fire_floor(K, how, level), 0.0], 1.6)
     if wing in ('L', 'T', 'H') and rt != 'flat' and not up and how == 'mass': wings(K, b, wing, S, level)
@@ -332,16 +332,16 @@ def round_tower(K, x, z, r, H, sides=12, door=None, hat=None, node_hat='roof', n
 
 def crown_of(K, v, H, corbels=.0):
     """a string course, then battlements a little out over it"""
-    o = K.g('ornament', 'overhang', .14); K.add('corbel', 'profile', 'trim', 'cap', over=v, section=[[-.3, H - .5], [.02, H - .5], [o + .06, H - .16], [o + .06, H + .02], [-.3, H + .02]], top_material=('trim', 'ledge')); K.add('parapet', 'battlement', 'wall', over=v, inset_m=-o, height_m=.5, thick_m=.36, crest=dict({'type': 'square', 'merlon_m': [.75, .65], 'gap_m': .5}, **({'type': K.g('ornament', 'crest')} if isinstance(K.g('ornament', 'crest'), str) else K.g('ornament', 'crest') or {})))
+    o = K.g('ornament', 'overhang', .14); K.add('corbel', 'profile', 'trim', 'cap', over=v, section=[[-.3, H - .5], [.02, H - .5], [o + .06, H - .16], [o + .06, H + .02], [-.3, H + .02]], top_material=('trim', 'ledge')); K.add('parapet', 'battlement', 'wall', over=v, inset_m=-o, height_m=.5, thick_m=.36, crest=K.merlons(dict({'type': 'square', 'merlon_m': [.75, .65], 'gap_m': .5}, **({'type': K.g('ornament', 'crest')} if isinstance(K.g('ornament', 'crest'), str) else K.g('ornament', 'crest') or {})), K.round_of(v)))
     if K.g('ornament', 'band'): K.add('band', 'profile', 'band', over=v, section=[[.02, H - 1.5], [.05, H - 1.45], [.05, H - .85], [.02, H - .8]])
 
 
 @form('curtain', 'a stretch of town or castle wall with a walk on top, thick enough to stand by itself', solid=True)
 def _curtain(K, w, n, u):
     L, T = w; H = K.g('structure', 'curtain_h', 6.0); T = max(1.8, T); P = rect(L, T); v = K.add('curtain', 'wall', 'wall', path=P, height_m=H, thick_m=T / 2 - .06, top_thick_m=T / 2 - .16, foot_m=-.5, openings=[]); K.add('walk', 'slab', 'paving', inside=v, level_m=H - .02, thick_m=.4, bottom=True, role='floor')
-    K.add('corbel', 'profile', 'trim', 'cap', over=v, section=[[-.3, H - .4], [.02, H - .4], [.16, H - .12], [.16, H + .03], [-.3, H + .03]]); c = K.g('ornament', 'crest', 'square'); K.add('parapet', 'battlement', 'wall', over=v, on_sides=[2], inset_m=.02, height_m=.55, thick_m=.45, crest=dict({'type': 'square', 'merlon_m': [.8, .7], 'gap_m': .5}, **({'type': c} if isinstance(c, str) else c)))
+    K.add('corbel', 'profile', 'trim', 'cap', over=v, section=[[-.3, H - .4], [.02, H - .4], [.16, H - .12], [.16, H + .03], [-.3, H + .03]]); c = K.g('ornament', 'crest', 'square'); K.add('parapet', 'battlement', 'wall', over=v, on_sides=[2], inset_m=.02, height_m=.55, thick_m=.45, crest=K.merlons(dict({'type': 'square', 'merlon_m': [.8, .7], 'gap_m': .5}, **({'type': c} if isinstance(c, str) else c)), L))
     up = flight(K, L, T, H, v) if K.req.get('stair') is not None else None
-    if not up: K.add('rail', 'battlement', 'wall', over=v, on_sides=[0], height_m=.45, thick_m=.35)
+    if not up: K.add('rail', 'wall', 'wall', path=[[L / 2, -T / 2], [-L / 2, -T / 2]], at=[0, H, 0], height_m=.8, thick_m=.35, rests_on=[v])            # toward the yard a plain breast wall: nobody shoots that way
     K.footing(v, .5); m = max(0, int(L / 6) - 1)
     if K.g('ornament', 'band'): K.add('band', 'profile', 'band', over=v, section=[[.0, H - 1.35], [.05, H - 1.3], [.05, H - .75], [.0, H - .7]])
     for i in range(m): [K.add('pier', 'buttress', 'wall', type='plain', height_m=H * .75, out_m=.8, width_m=1.0, at=[-L / 2 + L * (i + 1) / (m + 1), 0, q * (T / 2 - .05)], rot_deg=[0, 0 if q > 0 else 180, 0], sink_m=.4) for q in (1, -1) if q > 0 or not up or not up[0] - .6 < -L / 2 + L * (i + 1) / (m + 1) < up[1] + .6]
@@ -350,11 +350,11 @@ def _curtain(K, w, n, u):
 
 def flight(K, L, T, H, v):
     """stone steps up the inner face to the walk, a landing at their head and a gap in the rail there; K.req["stair"]: where they begin, metres from the middle. Returns the stretch they take, or None"""
-    n = max(3, int(round(H / .2))); run = .28; w = 1.7; x = float(K.req['stair']); e = x + n * run; f = e + 1.8; z = -T / 2 - w / 2
+    n = max(3, int(round(H / .24))); run = .33; w = 1.7; x = float(K.req['stair']); e = x + n * run; f = e + 1.8; z = -T / 2 - w / 2
     if x < -L / 2 + .3 or f > L / 2 - .3: raise BuildError('stair: the steps to a walk at %.1f m take %.1f m; from %.1f they leave this wall of %.1f m' % (H, f - x, x, L))
     K.add('steps', 'stairs', 'paving', rise_m=H, width_m=w, step_m=[H / n, run], at=[x, 0, z], rot_deg=[0, -90, 0], below='solid', riser=('wall',), side=('wall',), rests_on=['ground'])
     K.add('landing', 'slab', 'paving', rim=('wall',), at=[0, H, 0], path=[[e, z - w / 2], [f, z - w / 2], [f, z + w / 2 + .05], [e, z + w / 2 + .05]], thick_m=H, role='body', rests_on=['ground'])
-    for i, (a, b) in enumerate(((-L / 2, e + .1), (f - .1, L / 2))): K.add('rail', 'wall', 'wall', path=[[a, -T / 2], [b, -T / 2]], at=[0, H, 0], height_m=.45, thick_m=.35, crest={'type': 'square', 'merlon_m': [.7, .7], 'gap_m': .6}, rests_on=[v])
+    for i, (a, b) in enumerate(((-L / 2, e + .1), (f - .1, L / 2))): K.add('rail', 'wall', 'wall', path=[[b, -T / 2], [a, -T / 2]], at=[0, H, 0], height_m=.8, thick_m=.35, rests_on=[v])
     return x, f
 
 
@@ -807,7 +807,7 @@ def _stepped(K, w, n, u):
     for q in (-1, 1): K.add('cheek', 'beam', 'trim', 'course', **{'from': [q * (w2 / 2 + .17), -.1, z + .1], 'to': [q * (w2 / 2 + .17), y + .1, D / 2 + inn]}, size_m=[.42, .55], role='stair', rests_on=['tier', 'ground', 'stairs'])
     sh = K.g('small', 'shrine', {}); W, D = W * .8, D * .7; H = sh.get('h', 3.0); P = rect(W, D, 0, -.3); ops = [{'id': 'door', 'side': 2, 'at_m': W / 2 - .75, 'size_m': [1.5, 2.2], 'sill_m': 0, 'head': K.door_size()['head']}]
     v = K.add('room', 'wall', 'upper', path=P, at=[0, y, 0], height_m=H, thick_m=.5, inside='inside', openings=ops, rests_on=[on], bottom=False); K.dress(v, ops, None, P, y, .5)
-    if K.g('roof', 'type') == 'flat': K.add('lid', 'roof', 'roof', type='flat', over=v, eave_m=.12, thick_m=.35, node='roof', edge=('trim', 'edge')); K.cornice(v, H * .74, .2, .35)
+    if K.g('roof', 'type') == 'flat': K.add('lid', 'roof', 'roof', type='flat', over=v, eave_m=.12, thick_m=.35, node='roof', edge=('trim', 'edge')); K.cornice(v, H * .74, .16, .28, root=.06)
     else: K.roof(over=v)
     if sh.get('comb'): K.add('comb', 'wall', 'upper', path=rect(W * .7, .7, 0, -.3), at=[0, y + H + .34, 0], height_m=sh['comb'], thick_m=.3, node='roof', rests_on=['lid'], openings=[{'id': 'eye', 'side': q, 'count': 2, 'size_m': [.45, .7], 'sill_m': .5} for q in (0, 2)], bottom=False)
     K.cls = 'hall'

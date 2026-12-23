@@ -6,6 +6,7 @@
       {"site": "palace" | "castle" | "camp" | "street", "style" or "mix": ...}      a folder of species and scene.json for lp scn scene (str_site.py)
       Each is judged by the support check before it is written, and one that could not stand is refused; --check prints what is strained too (lp scn check does all the rest),
       --anyway writes it whatever the judge says.
+      "detail": "far" in a request, a building's or a site's: the same with half the triangles, for beyond 45 m (str_far.py). Same places, same file names: build into a second folder and swap by distance
   lp build <request.json> <name>.arch.json --save      keeps the request's mix as a style of its own; then {"style": "<name>.arch.json"}
   lp build --styles [words | id]                       the styles and how well each is built: built, rough or none; one id: its uses, parts and facts
 A request that can't stand, or can't keep out its weather, is refused with the reason; exit 1."""
@@ -37,7 +38,9 @@ def _write(path, d):
 
 def _told(path, d, notes, flags):
     """judged, written, and told; 1 where it is refused"""
-    I = scenery.assemble(scenery.Species(d), 0); m = I.mesh([], {}); J = str_support.judge(I)
+    I = scenery.assemble(scenery.Species(d), 0); m = I.mesh([], {}); far = (d.get('built') or {}).get('detail') == 'far'
+    if far: _write(path, d); print('wrote %s: %s, far, %d triangles; only looked at, so its support is not judged: build the full one too' % (path, d['name'], len(m['T']))); return 0
+    J = str_support.judge(I)
     if J.verdict == 'impossible' and '--anyway' not in flags: print('refused: %s could not stand; another seed or size may, or --anyway writes it' % d['name']); [print('    ' + x) for x in J.text(4)]; return 1
     _write(path, d); print('wrote %s: %s, %s, %d triangles, %.1f m high, %d materials' % (path, d['name'], d['class'], len(m['T']), max(p[1] for p in m['P']), len(d['materials'])))
     for n in notes: print('  ' + n)
