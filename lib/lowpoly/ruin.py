@@ -685,10 +685,17 @@ class Ruin:
     def wall(self, z, s, c, w):
         tops = _new_top(z, s, c, w, self.R); self.own[z.name] = s
         if all(t is None for t in tops): return
-        old = z.mesh, z.data
-        try: more = carve(self.inst, z, tops, self.core, self.R, s.gone)
-        except (ValueError, scenery.ScnError) as e:                   # an opening the cut runs into: without its openings on the sides that broke
-            self.info['notes'].append('%s: closed up where it broke, without its openings (%s)' % (z.name, e)); z.mesh, z.data = old; s.gone |= {(z.name, id(o)) for x, t in zip(z.data['W']['sides'], tops) if t for o in x['openings']}; more = carve(self.inst, z, tops, self.core, self.R, s.gone)
+        old = z.mesh, z.data; near = lambda j, a, b: [x for x in s.cells[j] if x.s1 > a - .4 and x.s0 < b + .4]
+        while True:                                              # an opening the cut runs into goes too, down to its sill: never walled up, or a door would be shut for good
+            try: more = carve(self.inst, z, tops, self.core, self.R, s.gone); break
+            except (ValueError, scenery.ScnError):
+                z.mesh, z.data = old
+                O = sorted((h for h in s._holes(z) if (z.name, id(h[5])) not in s.gone and any(x.y < x.top for x in near(*h[:3]))), key=lambda h: min(x.y for x in near(*h[:3])) - h[4])
+                if not O: raise
+                j, a, b, lo, hi, o = O.pop(0); s.gone.add((z.name, id(o)))
+                for x in s.cells[j]:
+                    if min(x.s1, b) - max(x.s0, a) > .05: x.y = min(x.y, max(lo, x.foot + .02)); x.tilt = (0.0, 0.0); x.lost = max(0.0, x.top - x.y)
+                s.even(); tops = _new_top(z, s, c, w, self.R)
         for y in more: self.own[y.name] = s
         if not z.mesh.T: self.lose(z, 'came down whole')
 

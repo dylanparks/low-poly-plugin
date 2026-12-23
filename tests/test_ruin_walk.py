@@ -24,6 +24,9 @@ class Colliders(unittest.TestCase):
             for a in (.5,):
                 i = fallen(s, b, a); S = str_walk.shut(i); W = ruin.ways(i) if S else (); self.assertEqual([(k, t) for n, k, t in S if W[n]['open']], [], (s, b, a))
 
+    def test_a_doorway_is_never_walled_up(self):
+        i = fallen('shoin_teahouse', 'house', .4, 1); self.assertEqual(str_walk.shut(i), [])         # the cut ran into its window
+
     def test_the_walker_finds_a_box_in_the_door(self):
         i = fallen('viking_hall', 'hall', 0); o = ruin.doors(i)[0]; M = str_walk.marks(i); self.assertEqual(str_walk.through(str_walk.Walk(M), o), '')
         box = {'name': 'collide.box', 'piece': 'x', 'at': (o['at'][0], 1.0, o['at'][2]), 'q': scenery.QID, 'size': (o['width_m'] + 1, 2.0, o['width_m'] + 1), 'node': None, 'extras': {}}
