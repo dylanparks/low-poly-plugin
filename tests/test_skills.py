@@ -2,6 +2,7 @@
 the repository. A skill whose frontmatter does not parse is installed with no name and no description, so it is never used, and
 nothing says so: that is why the first test is strict."""
 import glob, hashlib, json, os, re, subprocess, sys, unittest
+from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = sorted(glob.glob(os.path.join(ROOT, 'skills', '*', 'SKILL.md')))
 CLI = os.path.join(ROOT, 'lib', 'lowpoly', 'cli.py')
@@ -32,6 +33,17 @@ def tracked():
     out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-z'], capture_output=True)
     if out.returncode: raise unittest.SkipTest('not a git checkout')
     return [f for f in out.stdout.decode('utf-8').split('\0') if f and os.path.exists(os.path.join(ROOT, f))]
+
+
+def commands(text):
+    """Every `lp ...` line of a page, inline or in a fenced block, as (command, [subcommands], [options]); `a|b` names both."""
+    fenced = re.findall(r'^```[^\n]*\n(.*?)^```', text, re.S | re.M); rest = re.sub(r'^```.*?^```', '', text, flags=re.S | re.M)
+    lines = [l.split(' #')[0].strip() for b in fenced for l in b.splitlines()] + [' '.join(c.split()) for c in re.findall(r'`(lp [^`]+)`', rest)]
+    out = []
+    for l in lines:
+        m = re.match(r'lp ([a-z][a-z-]+)(?: ([a-z][a-z\\|-]*)(?![\w./]))?(.*)', l)
+        if m: out.append((m.group(1), re.split(r'\\?\|', m.group(2)) if m.group(2) else [], re.findall(r'(?<![\w-])--[a-z][a-z-]*', m.group(3))))
+    return out
 
 
 def frontmatter(text):
@@ -90,6 +102,53 @@ class Skills(unittest.TestCase):
         runs = {c: subprocess.Popen([sys.executable, CLI, c, '--help'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for c in sorted(named)}
         bad = [c for c, p in runs.items() if (p.communicate()[0] is None) or p.returncode]
         self.assertEqual(bad, [])
+
+
+    def test_subcommands_and_options(self):
+        """Every `lp <command> <subcommand> --option` in the guidance exists: the subcommand answers --help, the help names the option."""
+        said, groups = {}, ('scn', 'ter', 'compose', 'fx')
+        for f in tracked():
+            if not f.endswith('.md') or f.startswith('docs/'): continue
+            for c, subs, opts in commands(read(os.path.join(ROOT, f))):
+                for sub in subs if c in groups and subs else ['']: said.setdefault((c, sub), {}).update({o: f for o in opts})
+        def helps(a):
+            r = subprocess.run([sys.executable, CLI] + [x for x in a if x] + ['--help'], capture_output=True, timeout=120)
+            return a, r.returncode, (r.stdout + r.stderr).decode('utf-8', 'replace')
+        with ThreadPoolExecutor(4) as pool: got = {a: (code, text) for a, code, text in pool.map(helps, sorted(set(said) | {(c, '') for c, _ in said} | {('', '')}))}
+        bad = ['lp %s %s: no help' % a for a in said if got[a][0]]
+        for (c, sub), opts in said.items():
+            text = got[c, sub][1] + got[c, ''][1] + got['', ''][1]
+            bad += ['%s: lp %s %s has no %s' % (f, c, sub, o) for o, f in opts.items() if not re.search(re.escape(o) + r'(?![\w-])', text)]
+        self.assertEqual(sorted(bad), [])
+
+    def test_commands_are_read_out_of_a_page(self):
+        self.assertEqual(commands('see `lp scn a\\|b <x> --out d` and `lp build x.json`\n```\nlp ter check g --out r  # --not\n```\n'),
+                         [('ter', ['check'], ['--out']), ('scn', ['a', 'b'], ['--out']), ('build', [], [])])
+
+
+class Size(unittest.TestCase):
+    """A skill is read whole each time it is used, a description in every session: these stay small, the detail goes to references/."""
+    SHORT = ('lowpoly-compose', 'lowpoly-effects', 'lowpoly-objects', 'lowpoly-structures', 'lowpoly-terrain')
+
+    def test_skills_stay_short(self):
+        for p in SKILLS:
+            n = os.path.basename(os.path.dirname(p))
+            if n in self.SHORT:
+                with self.subTest(n): self.assertLess(len(read(p)), 10000)
+
+    def test_new_descriptions_stay_short(self):
+        for p in SKILLS:
+            n = os.path.basename(os.path.dirname(p))
+            if n in self.SHORT and n != 'lowpoly-effects':
+                with self.subTest(n): self.assertLessEqual(len(frontmatter(read(p))['description']), 460)
+
+    def test_no_two_descriptions_alike(self):
+        """Two skills that describe themselves in the same words are chosen by chance."""
+        words = {os.path.basename(os.path.dirname(p)): set(re.findall(r'[a-z]{4,}', frontmatter(read(p))['description'].lower())) for p in SKILLS}
+        names = sorted(words)
+        near = ['%s, %s: %.2f' % (a, b, len(words[a] & words[b]) / len(words[a] | words[b])) for i, a in enumerate(names) for b in names[i + 1:]
+                if len(words[a] & words[b]) > 0.4 * len(words[a] | words[b])]
+        self.assertEqual(near, [])
 
 
 class Routing(unittest.TestCase):

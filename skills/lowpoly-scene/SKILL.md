@@ -36,10 +36,10 @@ needs real anatomy references: for them the picture gives the look and the outli
 | Thing | Owner | Notes |
 |---|---|---|
 | tree, bush, fern, grass, reeds, flowers, lily pads, mushroom, rock, cliff, crystal, log, stump | `lowpoly-scenery` | a species each; one species and `lp scn vary` for many of a kind |
-| fence, sign, cart, barrel, chest, torch, lamp, poles, rope, one loose object | `lowpoly-scenery`, kind `prop` | repeated pieces inside one mesh; a flame on it: effects |
+| fence, sign, cart, barrel, chest, torch, lamp, poles, rope, one loose object | `lowpoly-objects` | repeated pieces inside one mesh; a flame on it: effects |
 | a lid, wheel or door that turns | the object's owner | a second rigid piece, its pivot on the hinge or axle, turned by the engine: no rig, no core |
-| hut, tower, wall, bridge, ruin | here, §4 | its small parts are props |
-| ground, slope, bank, path | here, §4 | |
+| hut, house, tower, castle, bridge, ruin, a modular kit | `lowpoly-structures` | its small parts are objects |
+| ground, slope, cliff, bank, path, water's edge | `lowpoly-terrain` | |
 | water's surface: pond, river, swamp, a falling sheet | here, §4 | its spray, foam, drips and ripples: `lowpoly-effects` |
 | animal, creature | `lowpoly-core`, then `lowpoly-animals` | the only case, with the next row, that needs core |
 | person, humanoid (ogre, goblin, a walking skeleton), and all they wear or hold | `lowpoly-core`, then `lowpoly-characters` | clothes and gear are layers: `lowpoly-characters/references/outfits-and-layers.md`. A small far figure: that skill's §2, "In the background", whose shortcuts win |

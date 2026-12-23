@@ -1,6 +1,6 @@
 # lowpoly-modeling
 
-A Claude Code plugin for building and checking low-poly, game-ready assets in the style of late-90s and early-2000s RPGs. Six skills and one command, `lp`:
+A Claude Code plugin for building and checking low-poly, game-ready assets in the style of late-90s and early-2000s RPGs. Ten skills and one command, `lp`:
 
 - `skills/lowpoly-scene/`: where a whole scene, map or picture starts: it splits the request into assets, sends each to the skill that owns it, sets scale, camera,
   light, palette and budgets once, and has the rules for buildings, ground, still water, light and fog.
@@ -22,6 +22,9 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
 - `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs, props and buildings as species: hand-shaped bases with
   sockets, a pool of parts and ranges, grown by a seed (exactly defined, so an engine can grow the same ones) into one mesh and
   one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity.
+- `skills/lowpoly-structures/`: houses, halls, towers, palaces, castles and camps from a named style or a mix, ruins at any strength, and kits of pieces that meet on a grid.
+- `skills/lowpoly-terrain/`: ground as data: levels, cliffs, ramps, paths, streams, ponds and shores, up to four pictures blended with torn borders, and where plants may stand.
+- `skills/lowpoly-objects/`: furniture in matching sets and common things (barrel, pot, tool, weapon) from a style file.
 - `skills/lowpoly-compose/`: what belongs in one room, yard, street or camp, how many, where and what is missing; `lp compose` places it,
   a separate judge checks it, and `agents/place-composer.md` does one place on its own
 
