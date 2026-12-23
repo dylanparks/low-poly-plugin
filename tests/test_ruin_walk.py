@@ -67,7 +67,7 @@ class Stairs(unittest.TestCase):
             with open(a, 'w', encoding='utf-8') as f: json.dump(made('georgian', 'house'), f)
             self.assertEqual(quiet(ruin.main, [a, b, '--amount', '.8'])[0], 0)
             with open(b, encoding='utf-8') as f: self.assertIn(False, [w['climbable'] for w in json.load(f)['stairs'].values()])
-            quiet(scn_cli.export, b, e, 1); side = json.load(open(glob.glob(os.path.join(e, '*.scn.json'))[0], encoding='utf-8')); gone = side['variants'][0]['no_way_up']; self.assertTrue(gone)
+            quiet(scn_cli.export, b, e, 1); side = json.load(open(glob.glob(os.path.join(e, '*.scn.json'))[0], encoding='utf-8')); gone = side['variants'][0]['broken_ways']; self.assertTrue(gone)
             self.assertTrue(all(side['stairs'][n]['climbable'] is False for n in gone)); self.assertIn('collide.mesh', {m['name'] for m in side['bases'][0]['marks']})
             self.assertFalse(scenery.Species(made('georgian', 'house')).varies)     # a sound building rolls nothing: one file, not six alike
 
