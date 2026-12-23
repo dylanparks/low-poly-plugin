@@ -175,13 +175,23 @@ ends. A part that only touches at a point (a sphere on a band) gets a flattened 
   and nothing floated at 2 or 6 mm. Seated bases add bind-pose crossings with their parent by design: split contact
   from real crossings before judging a layer's bind count.
 
-**Held weapons are one object, one mesh.** A haft split at the fist and capped left its stub below the hand as a
-separate piece 6-9 mm off the open hand: floating. A mitten fist has no clear tunnel for a haft (the closed fingers sit
-on the grip's axis in every clip), so the haft STARTS at the fist's top face and the fist is the grip the player sees.
-Measure the gap, don't guess it: pose the base with a full haft on every frame of every clip the weapon plays, on each
-body, map the hand's triangles into the weapon's frame and take the extent along the haft of every hand point within
-its radius plus 4 mm; the union over all frames plus 3 mm. Weapon mounts scale uniformly with the Height option, so a
-planted staff still reaches the ground.
+**Held weapons are one object, one mesh, and run through the hand.** The shaft, haft, handle or shield bar is one continuous
+piece from end to end, rigid on the grip bone, straight or bent the way the wood grew. It enters one side of the fist and
+leaves the other.
+- **Never leave a gap for the fist.** The two ways of doing it were both tried on the goblins and both read as a broken weapon
+  up close: split and capped (the stub below the hand floated 6-9 mm off it), and started at the fist's top face (a haft with no
+  butt, balanced on the knuckles). A thin pin through the fist joins the mesh and still looks broken.
+- **The fingers may cross the shaft.** A mitten fist has no clear tunnel: the closed fingers sit on the grip's axis in every
+  clip. Inside the fist nobody sees it, so it is contact (`joints-and-motion.md`), not a crossing to clear. Keep the shaft at least
+  0.16 of the hand's length (wrist to knuckles) in half width there, so it fills the hand and shows no neck beside it.
+- **A one-handed haft ends in a butt below the fist:** 0.8 to 1.05 of the hand's length from the fist's middle, about 1.9 for a javelin.
+  Shorten it where it would meet the body or the ground. Check it in every clip, attacks and the death first.
+- **No triangles are saved by the gap.** Caps and an extra ring cost as much as the stretch between them (measured: 6 to 12 more on
+  a one-hander that gains a butt, 10 fewer where a pinned gap went).
+- **For a light, crowd version, fill the fist:** one closed block with a real thumb, the fingers painted, rigid on the hand bone (33
+  triangles against 74). The shaft runs straight through it.
+
+Weapon mounts scale uniformly with the Height option, so a planted staff still reaches the ground.
 
 ## The head slot
 
