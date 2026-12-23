@@ -253,6 +253,34 @@ class Drawing(unittest.TestCase):
             pop = one({'kind': 'smoke', 'blend': 'add', 'emit': {'burst': 5}}); put(pop); r = lp('fx', 'check', bad, '--out', d); self.assertEqual(r.returncode, 1); self.assertIn('FAIL | fx.matter_blend', r.stdout)
 
 
+    def test_export_with_a_model(self):
+        """an effect anchored to a model's bones exports with --model: its golden states hold the bones posed at the clip's start, and a
+        player with only the exported files plays them back; without --model it says what it needs and writes nothing"""
+        sys.path.insert(0, HERE); import box_quadruped as bq
+        lp = lambda *a: subprocess.run([sys.executable, '-I', os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')] + list(a), capture_output=True, text=True, encoding='utf-8')
+        with tempfile.TemporaryDirectory() as d:
+            model = os.path.join(d, 'box.gltf'); bq.write(model, {'idle': lambda u: {}, 'raise': lambda u: {'head': (bq.IDENT, (0.0, 0.2 + 0.2 * u, 0.3))}})
+            e = one({'id': 'aura', 'kind': 'glow', 'socket': 'bone:head', 'emit': {'burst': 1}, 'life_s': 'hold', 'follow': {'pos': True}}, duration_s=1)
+            e['layers'].append({'id': 'motes', 'kind': 'spark', 'socket': 'bone:paw_l', 'emit': {'rate': 20, 'for_s': 0.5}})
+            src = os.path.join(d, 'aura.json')
+            with open(src, 'w') as fh: json.dump(e, fh)
+            r = lp('fx', 'export', src, os.path.join(d, 'none')); self.assertEqual(r.returncode, 2); self.assertIn('--model', r.stderr)
+            self.assertIn('bone:head', r.stderr); self.assertFalse(os.path.exists(os.path.join(d, 'none', 'golden.json')))
+            self.assertEqual(lp('fx', 'export', src, os.path.join(d, 'x'), '--clip', 'idle').returncode, 2)          # a clip without a model
+            out = os.path.join(d, 'out'); r = lp('fx', 'export', src, out, '--model', model, '--clip', 'idle'); self.assertEqual(r.returncode, 0, r.stderr)
+            G = fx.load(os.path.join(out, 'golden.json')); E = fx.load(os.path.join(out, [n for n in os.listdir(out) if n.endswith('.fx.json')][0]))
+            self.assertEqual(G['figure'], {'model': 'box.gltf', 'clip': 'idle', 'at_s': 0.0})
+            for n in ('bone:head', 'bone:paw_l'): self.assertLess(math.dist(G['sockets'][n][0], bq.JOINT[n[5:]]), 1e-4, n)
+            sock = lambda n, t: tuple(map(tuple, G['sockets'][n])); s = Sim(E, G['seed'], sock, stop_s=G['stop_s'], resolved=True)
+            for st in G['states']:
+                got = s.state(st['t']); self.assertEqual(len(got), len(st['items']))
+                for a, b in zip(got, st['items']): self.assertLess(math.dist(a['pos'], b['pos']), 1e-4)
+            aura = [it for st in G['states'] for it in st['items'] if it['layer'] == 0]; self.assertTrue(aura)
+            self.assertTrue(all(math.dist(it['pos'], bq.JOINT['head']) < 1e-3 for it in aura))
+            r = lp('fx', 'export', src, os.path.join(d, 'raised'), '--model', model, '--clip', 'raise'); self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertLess(math.dist(fx.load(os.path.join(d, 'raised', 'golden.json'))['sockets']['bone:head'][0], (0, 0.8, 0.6)), 1e-4)   # the clip's first pose
+
+
 class Help(unittest.TestCase):
     def test_every_command(self):
         cli = os.path.join(HERE, '..', 'lib', 'lowpoly', 'cli.py')

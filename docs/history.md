@@ -57,3 +57,5 @@
 - **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
   chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
   reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.
+- **The will-o'-wisp (2026-12-23):** the first creature whose effects (flame, burst, death) hang on its own bones. `lp fx export` could only
+  pose effects on the standing figure, so it couldn't export them; it drove `lp fx export --model --clip`.

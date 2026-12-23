@@ -11,9 +11,11 @@
   lp fx check <effect.json> [--out dir] [--textures dir] [--seed n] [--model m.gltf] [--clip name]
       The numbers judged against its family's and kinds' ranges (profiles/fx) and targets.json's fx.* checks; report.json and report.md
       in --out (default <effect>_report beside it); exit 1 on a check at the "fail" level.
-  lp fx export <effect.json> <folder> [--textures dir]
+  lp fx export <effect.json> <folder> [--textures dir] [--model m.gltf] [--clip name]
       For an engine or a viewer: <name>.fx.json with every profile and default written out, textures/<id>.png, and golden.json: sampled
-      states to test a player against the simulation contract (the docstring of lowpoly/fx.py).
+      states to test a player against the simulation contract (the docstring of lowpoly/fx.py). golden.json holds its sockets still,
+      as the standing figure's, or with --model as the model's (its extras sockets and bone:<name>, posed at the clip's start); an
+      effect that names a bone needs --model.
   lp fx view <effect.json | folder | pattern ...> <out dir> [--textures dir] [--title text]
       effects.html: one self-contained page that plays them live (WebGL): scrub, speed, loop, seed, layers on and off, three grounds, orbit.
   lp fx schema
@@ -29,7 +31,7 @@ else: sys.path.insert(0, os.path.dirname(HERE))
 from lowpoly import fx  # noqa: E402
 from lowpoly.cli import UsageError, judge, applies, to_md  # noqa: E402
 
-OPTIONS = {'validate': (), 'schema': (), 'export': ('textures',), 'metrics': ('out', 'textures', 'seed', 'stop', 'size', 'frames'),
+OPTIONS = {'validate': (), 'schema': (), 'export': ('textures', 'model', 'clip'), 'metrics': ('out', 'textures', 'seed', 'stop', 'size', 'frames'),
            'render': ('out', 'at', 'frames', 'size', 'grounds', 'textures', 'seed', 'detail', 'stop', 'yaw', 'pitch', 'width', 'model', 'clip'),
            'check': ('out', 'textures', 'seed', 'model', 'clip'), 'view': ('textures', 'title')}
 ARGS = {'validate': 1, 'render': 1, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'schema': 0}
@@ -79,25 +81,52 @@ def _plain(x):
     return x
 
 
-def golden(E, seed=7, samples=10):
-    """sampled states of a resolved effect with a still figure: what a port's Sim(effect, seed).state(t) must give to about 1e-3"""
-    tgt = (E.get('preview') or {}).get('target') or (0, 1.1, 5); rig = fx.StandRig(tgt); loop = E['loop'] == 'until_stopped'
-    sim = fx.Sim(E, seed, rig, stop_s=2.0 if loop else None, resolved=True); end = min(sim.end(), 12.0); names = list(fx.SOCKETS) + ['weapon_pt%d' % k for k in range(1, 9)]
-    return {'about': 'Sim(effect, seed, sockets, detail=1, stop_s).state(t) for each t: items in draw order. Sockets stand still: {name: [position, quaternion]}',
-            'seed': seed, 'stop_s': 2.0 if loop else None, 'sockets': {n: _plain(rig(n, 0.0)) for n in names}, 'stages': {k: [_plain(v) if v != fx.INF else None for v in s[:2]] for k, s in sim.stages.items()},
-            'rnd': [[a, _plain(fx.rnd(*a)), fx.hash32(*a)] for a in ((0, 0, 0, 0), (1, 2, 3, 4), (4294967295, 31, 100000, 42))],
-            'states': [{'t': round(end * (k + 0.5) / samples, 4), 'items': _plain(sim.state(round(end * (k + 0.5) / samples, 4)))} for k in range(samples)]}
+def golden(E, seed=7, samples=10, model=None, clip=None):
+    """sampled states of a resolved effect with a still figure: what a port's Sim(effect, seed).state(t) must give to about 1e-3. The figure
+    is the standing one, or a model (its sockets and bones posed at the start of a clip, or in the bind pose); either stands still"""
+    tgt = (E.get('preview') or {}).get('target') or (0, 1.1, 5); loop = E['loop'] == 'until_stopped'
+    if model:
+        from lowpoly import fx_render
+        posed = fx_render.ModelRig(model, clip, tgt); rig = lambda n, t: posed(n, 0.0)
+    else:
+        bones = sorted({n for n in _socket_names(E) if n.startswith('bone:')})
+        if bones: raise fx.FxError('the effect anchors to %s, which only a model has: export it with --model <model.gltf> (and --clip <name>)' % ', '.join(bones))
+        rig = fx.StandRig(tgt)
+    asked = []; seen = lambda n, t: (asked.append(n), rig(n, t))[1]          # every socket the sim asks for, a bone or a mover's too
+    sim = fx.Sim(E, seed, seen, stop_s=2.0 if loop else None, resolved=True); end = min(sim.end(), 12.0)
+    ts = [round(end * (k + 0.5) / samples, 4) for k in range(samples)]; states = [{'t': t, 'items': _plain(sim.state(t))} for t in ts]
+    names = list(fx.SOCKETS) + ['weapon_pt%d' % k for k in range(1, 9)] + sorted(set(asked) - set(fx.SOCKETS))
+    if model: names += sorted(set(getattr(posed, 'sockets', {})) - set(names))
+    out = {'about': 'Sim(effect, seed, sockets, detail=1, stop_s).state(t) for each t: items in draw order. Sockets stand still: {name: [position, quaternion]}',
+           'seed': seed, 'stop_s': 2.0 if loop else None, 'sockets': {n: _plain(rig(n, 0.0)) for n in dict.fromkeys(names)}, 'stages': {k: [_plain(v) if v != fx.INF else None for v in s[:2]] for k, s in sim.stages.items()},
+           'rnd': [[a, _plain(fx.rnd(*a)), fx.hash32(*a)] for a in ((0, 0, 0, 0), (1, 2, 3, 4), (4294967295, 31, 100000, 42))],
+           'states': states}
+    if model: out['figure'] = {'model': os.path.basename(model), 'clip': clip, 'at_s': 0.0}
+    return out
 
 
-def export(path, folder, textures=None):
-    effect = fx.load(path); E, _ = fx.resolve(effect)
+def _socket_names(E):
+    """every socket name a resolved effect's layers anchor to or aim at (strings anywhere under socket-like keys)"""
+    out = set()
+    def walk(x, key=None):
+        if isinstance(x, dict):
+            for k, v in x.items(): walk(v, k)
+        elif isinstance(x, list):
+            for v in x: walk(v, key)
+        elif isinstance(x, str) and x.startswith('bone:'): out.add(x)
+    walk(E.get('layers', [])); walk(E.get('movers', {}))
+    return out
+
+
+def export(path, folder, textures=None, model=None, clip=None):
+    effect = fx.load(path); E, _ = fx.resolve(effect); G = golden(E, model=model, clip=clip)     # first: an effect it can't export writes nothing
     from lowpoly import fx_render, fx_textures
     T = fx_render.Textures(textures); os.makedirs(folder, exist_ok=True); made = []; ids = sorted({t for l in E['layers'] for t in fx.sprites(l)}); E['textures'] = {}
     for i in ids:
         im = T.image(i); os.makedirs(os.path.join(folder, 'textures'), exist_ok=True); p = os.path.join(folder, 'textures', i + '.png'); im.save(p, optimize=True); made.append(p)
         sp = fx_textures.SPRITES.get(i, {}); E['textures'][i] = {'file': 'textures/%s.png' % i, 'size': list(im.size), 'class': sp.get('class', 'custom'), 'tiles': sp.get('tiles', [False, False])}
     E['meshes'] = {l['mesh']['shape']: fx.MESHES[l['mesh']['shape']] for l in E['layers'] if l['primitive'] == 'mesh' and not l['mesh']['file']}
-    for name, d in (('%s.fx.json' % slug(E['name']), E), ('golden.json', golden(E))):
+    for name, d in (('%s.fx.json' % slug(E['name']), E), ('golden.json', G)):
         p = os.path.join(folder, name); _write(p, json.dumps(d, indent=1 if d is E else None)); made.append(p)
     return made
 
@@ -183,7 +212,8 @@ def run(argv):
     if cmd == 'check':
         r, out = check(pos[0], o.get('out'), o.get('textures'), num('seed', 0, int), o.get('model'), o.get('clip'))
         sys.stdout.write(to_md(r)); print('\nreport: %s' % os.path.join(out, 'report.json')); return 0 if r['passed'] else 1
-    for p in export(pos[0], pos[1], o.get('textures')): print('wrote', p)
+    if 'clip' in o and 'model' not in o: raise UsageError('--clip needs --model')
+    for p in export(pos[0], pos[1], o.get('textures'), o.get('model'), o.get('clip')): print('wrote', p)
     return 0
 
 

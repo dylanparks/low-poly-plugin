@@ -48,7 +48,9 @@ always see-through (a ghost) says `"spectral": true` in `extras.lowpoly`.
 |---|---|
 | `<name>.fx.json` | the descriptor with every profile and default written out: a player needs no profiles. Plus `textures` (file, size, class, `tiles` [u, v]: repeat or clamp) and `meshes` (vertices in a unit box, triangles) |
 | `textures/<id>.png` | straight alpha |
-| `golden.json` | `seed`, `stop_s`, still `sockets`, `stages`, three known random numbers, and ten `states`: the items a player must produce |
+| `golden.json` | `seed`, `stop_s`, still `sockets`, `stages`, three known random numbers, and ten `states`: the items a player must produce. With `--model m.gltf --clip <name>`, `sockets` are the model's (its `extras.lowpoly.sockets` and every `bone:<name>` the effect uses), posed at the clip's start, and `figure` names the model and clip |
+
+An effect anchored to `bone:<name>` exports only with `--model`: the standing figure has no bones, so `lp fx export` stops and says so, writing nothing.
 
 ## What a player does
 
