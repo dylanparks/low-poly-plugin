@@ -16,7 +16,8 @@ Metres. Measured values come from two shipped RPGs of the era; "ours" is what th
 | step, rise x run | 0.20 to 0.27 x 0.30 to 0.50 | up to 0.30 rise; the limit is in `human.json` |
 | one-room cottage | 9 to 15 x 9 to 13 over all, 6 to 13 high | 5 to 8 m sides |
 
-Doors and storeys are larger than life on purpose: from above a true door is a slot. **Scale never varies, shape does.** One door size and one storey for a whole town.
+Doors and storeys are larger than life by default, for a camera above, where a true door is a slot. For another view say so once: `lp --settings <file>` with `{"view": "first"}` (true doors 0.92 x 2.07 m, rooms closed
+overhead); keys at the head of `lib/lowpoly/settings.py`. **Scale never varies within a game, shape does**: one door size and one storey for a whole town.
 
 ## Real wall widths
 
@@ -36,7 +37,8 @@ A wall with a walk is parapet, 1.2 m or more of walk, parapet: never under 2 m. 
 1. **Foot**: a strip of rougher stone outside the wall, flaring into the ground, its lower edge uneven. Earth and timber never touch wet ground.
 2. **Wall**: one solid with an outer and an inner face, a closed top, and true holes with reveals. The top is seen as soon as the roof hides, so it has a material of its own. The next storey stands on it and is
    never thicker.
-3. **Floor**: a slab inside the wall, a little over the ground; upper floors sit on node `upper`.
+3. **Floor**: a slab inside the wall, a little over the ground; upper floors sit on `upper`, `storey_2` ...; every one has a way up, listed in the species under `stairs`. A ladder or a steep
+   stair (`climbable: false`) is there where a stair would eat the room. Halls open to the roof (`open`) have galleries instead of a floor.
 4. **Openings**: a frame that stands proud, the pane or leaf set back, dark behind it.
 5. **Trim**: posts, plates, braces and sills are loose bars pushed into the shell, never cut into it. That is where the triangles go: measured, trim has 38 % of them and the roof 6 %, while the
    roof fills half the picture and more.
@@ -78,8 +80,8 @@ joints, small braces high up, pegs, carving, repeated ornament. The one part a s
 
 ## Budget and the far level
 
-- By ground covered, all storeys and the inside included: the table `BUDGET` in `lib/lowpoly/str_build.py` (1,200 for a hut, 3,000 for a cottage, 5,500 for a palace hall, 25,000 for a site when this was
-  written). It is guidance; `scn.budget` in the check judges by class instead, so the two can disagree by a little.
+- By ground covered, inside included: 1,200 triangles under 40 m2, 3,000 under 90, 3,500 under 160, 5,000 under 300, else 5,500 (`BUDGET` in `lib/lowpoly/str_build.py`), plus 600 for each upper storey. `scn.budget`
+  judges by the same table. A castle site is about 18,000 to 20,000, one with courtyard houses more.
 - Too many: fewer windows (`"fill"` under openings: 0.2 saved a fifth on a timbered house, but does nothing in styles with a fixed set of windows), no jetty on all sides, one ridge instead of three. Not thinner walls.
 - `"detail": "far"` in the same request makes the same building with about half the triangles: same outline, no inside. Build it into a second folder and swap by distance; 45 m is a judgement from
   pictures, not tried in an engine. It is only looked at: no way in, no support verdict, and `lp ruin` refuses it.

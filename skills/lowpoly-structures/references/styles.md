@@ -17,6 +17,7 @@ Five things: **place, date, mood, use, state**. Place and date beat a mood word.
 | Arabian city | Morocco to India in one street | several regions | `courtyard_medina`, one landmark of another |
 | African village | one mud hut for a continent | dozens of ways to build | ask the region: `sahelian`, `african_round_house`, `swahili` |
 | Asian temple | one curled roof for all | each country has its own curve, colour, base | ask the country |
+| Moroccan palace, riad | a sand-coloured fort | a blind wall round a tiled court | `courtyard_medina`; a desert fort: `amazigh_ksar` |
 | jungle pyramid | grey, green | plastered and painted | `maya`; grey and green is a ruin |
 | 1950s, retro house | glass box | low roof, wood, one stone chimney | `mid_century` |
 

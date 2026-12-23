@@ -14,7 +14,12 @@ lp scn scene d/room/scene.json --out look
 ```
 
 The draft holds `"space": {"from": "inn.species.json"}`: size, doors, windows, posts and hearth are read at solving, so a rebuilt house needs only a new solve. Never copy them by hand.
-Say `--style`: without it the furniture is the card's own style, not the building's. The scene hides roof and upper storeys, and what hangs from the ceiling goes with them; `--hide none` keeps them.
+Say `--style`: without it the furniture is the card's own style, not the building's. The scene hides only what is above the furnished floor, and what hangs from the ceiling goes with it; `--hide none` keeps all, `--hide roof,upper` says it by name.
+
+**A floor above:** `--storey 1`. The foot and the head of stairs count as doors and stay free. A deck nobody can reach is refused. If no room is found, give `size_m` and `doors` beside `from`.
+**How large:** a room of 6 to 8 by 5 to 6 m inside holds one seat group and a table; `free_floor` over .8 in a home reads as empty. Build a smaller house, or add a second zone.
+**What the camera will see:** the building's near wall, and a chimney in it, hide a third of the room. Put the group at the far wall, look from the other sides as well, and let the engine cut or fade the near wall. `lp compose sheet` cuts
+it for you and draws a stand-in floor, so judge colours in `lp scn scene`.
 
 | Part | What happens | What you do |
 |---|---|---|
@@ -29,8 +34,8 @@ The sofa is the anchor and the rest are its `with`:
 
 ```json
 {"id": "sofa", "role": "sofa", "strength": "must", "why": "the seat everyone sees first", "relations": {"faces": {"role": "low_cabinet", "gap_m": [1.2, 4.5]}},
- "with": [{"relation": "front", "role": "coffee_table", "gap_m": 0.43}, {"relation": "flank", "role": "armchair", "count": 2, "gap_m": 0.5},
-          {"relation": "beside", "role": "side_table", "gap_m": 0.06}, {"relation": "under", "role": "rug"}]}
+ "with": [{"relation": "front", "role": "coffee_table", "count": 1, "gap_m": 0.43}, {"relation": "flank", "role": "armchair", "count": 2, "gap_m": 0.5},
+          {"relation": "beside", "role": "side_table", "count": 1, "gap_m": 0.06}, {"relation": "under", "role": "rug", "count": 1}]}
 ```
 
 - `flank` puts the first two armchairs at the ends of the low table, facing in, the third across it. Armchairs as pieces of their own drift off: that is the usual reason for `seat_group`.
@@ -42,16 +47,31 @@ The sofa is the anchor and the rest are its `with`:
 **Lamps.** A standing lamp belongs to a seat or a corner: `{"near": {"role": "armchair", "gap_m": [0.05, 0.45]}}`. One lamp a group is enough; a second goes to another zone. Table lamps come from the sets on
 tops. Ceiling lights hang over a table, and hide with the roof: never let one carry the look.
 
+## A pattern
+
+Beds, graves, tents and desks stand by rule. Let a card write it, then change it: `lp compose draft physic_garden garden.place.json --size 16x14` gives
+
+```json
+{"id": "well", "role": "well", "strength": "must", "relations": {"on_axis": true}, "why": "water for the beds"},
+{"id": "physic_bed1", "role": "physic_bed", "strength": "must", "relations": {"mirror": true}, "why": "one plant kind in each"},
+```
+
+and so on to `physic_bed12`: one piece each, all with the same word. `mirror` sets pairs on both sides of the middle line (even numbers), `rows` rows with an aisle, `one_heading` rows that all face one way, `bays` along the walls, `grid`
+trees 6 to 8.5 m apart. A pattern takes the whole place, not a zone: a clipped garden inside a yard is a place of its own.
+
 ## A yard in a site
 
 ```
 lp build castle.json site
-lp compose draft castle_yard yard.place.json --from site/scene.json --style castle_hall
+lp compose draft castle_yard yard.place.json --from site/scene.json --style tavern_1300
 lp compose solve yard.place.json --seed 3 --out d
 lp compose scene d/yard.layout.json full/scene.json --into site/scene.json
 ```
 
 - **Card:** `castle_yard` for a castle, `courtyard` for a house or a palace, `ruin_court` where nobody lives any more, `army_camp` or `travellers_camp` for tents.
+- **A palace** is not a castle: from a `courtyard` draft delete the pieces whose `zone` is `smith`, `stable`, `stores` or `fuel`, and see that the basin stands where one sees it from the gate.
+- **A house with a court of its own** may have its basin already; the report then says the second one is in a solid: delete it. There use `--hide roof,upper` to look in.
+- **Another ground**: the key `ground` in `scene.json`, `{"motif": "flagstone"}`.
 - **Ways first.** The site gives the cart way from gate to hall and the foot ways to the wall stairs. They stay free.
 - **Zones and stations.** A station is a corner with a job: water, stable, smith, stores, gate, fuel, garden, flowers, trees, drill, market, cook, horses, wagons. The site names zones for some; the solver finds
   free ground for the rest, in the order of the card. `lib/lowpoly/profiles/places/stations.json` says what stands in each, what it keeps near and far, and from what yard size it comes.
@@ -66,14 +86,15 @@ Ruin the **empty** site, then lay it out again:
 
 ```
 lp ruin site/scene.json old --amount 0.6
-lp compose draft castle_yard oldyard.place.json --from old/scene.json --style castle_hall
+lp compose draft castle_yard oldyard.place.json --from old/scene.json --style tavern_1300
 ```
 
 - The draft carries `state.ruin` from the walls. Then sacks and hay are gone, carts and sheds are wrecks, barrels have fallen, beds are overgrown, weeds stand at the foot of things. The report lists what the years took.
 - Heaps of rubble are solids with their own ground. Made things get the wear and growth of the walls, broken stone the walls' own stone.
 - `lp ruin` on a finished, furnished scene only ages the looks of its things. They all still stand where they stood: right for `--collapse 0`, wrong for a fallen castle.
 - Indoors `state.ruin` does nothing. There use `lp compose disturb` with `--neglect`.
-- Ground that the walls or heaps shut off by themselves is told, not judged.
+- Ground that the walls or heaps shut off by themselves is told, not judged. A tower's door behind the ruin's own rubble is still reported as `lane`: look at the plan; when no thing of yours stands in the way, take another
+  ruin seed, a larger castle, or say that the tower is closed.
 
 ## Known to be weak
 

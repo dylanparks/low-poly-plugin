@@ -15,8 +15,8 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 | Read | For |
 |---|---|
 | `references/families.md` | each kind: the jobs its parts must do, budgets, cards, texel density, palette, heights |
-| `references/formats.md` | regions and motifs, the export folder, the sidecar, and for every kind of asset: into Unity, what a shader must do |
-| `examples/*.json` | seven finished species in the `rich` look (palm, birch, snag, log, crystals, toadstools, flowers): read one for how the parts fit, then design your own |
+| `references/formats.md` | regions and motifs, the export folder, the sidecar, what a shader must do; every exported file of every kind: `references/export-files.md` |
+| `examples/*.json` | seven finished species in the `rich` look (palm, autumn birch, snag, log, crystals, toadstools, flowers): read one for how the parts fit, then design your own |
 | `references/example-species.json` | the smallest worked example, in the `classic` look |
 | `lp scn schema` | every key, its type, default and meaning, every shape and socket layout |
 | the docstring of `lib/lowpoly/scenery.py` | the assembly contract, for a port |

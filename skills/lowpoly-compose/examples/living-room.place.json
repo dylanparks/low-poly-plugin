@@ -1,0 +1,17 @@
+{"compose_version": 1, "name": "living-room", "place": "living_room", "style": "warm_retro",
+ "space": {"from": "living-room.scn.json"}, "people": {"number": 4, "wealth": 2}, "state": {"use": 0.6},
+ "pieces": [
+  {"id": "sofa", "role": "sofa", "tint": {"fabric": "#a8762c"}, "strength": "must", "why": "the seat everyone sees first",
+   "relations": {"faces": {"role": "hearth", "gap_m": [1.2, 4.5]}},
+   "with": [{"relation": "front", "role": "coffee_table", "count": 1, "gap_m": 0.43, "why": "cups and books"},
+            {"relation": "flank", "role": "armchair", "count": 2, "gap_m": 0.5, "why": "talk needs a face opposite"},
+            {"relation": "beside", "role": "side_table", "count": 1, "gap_m": 0.06, "why": "a lamp within reach"},
+            {"relation": "under", "role": "rug", "count": 1, "why": "ties the seats into one group"}]},
+  {"id": "lamp", "role": "floor_lamp", "strength": "should", "relations": {"near": {"role": "armchair", "gap_m": [0.05, 0.45]}}, "why": "light for the reader"},
+  {"id": "records", "role": "low_cabinet", "strength": "should", "why": "records and their player"},
+  {"id": "books", "role": "bookcase", "strength": "should", "why": "what the owner reads"},
+  {"id": "breakfast", "role": "round_table", "strength": "should", "relations": {"apart": {"role": "sofa", "gap_m": 1.2}, "by_window": true},
+   "with": [{"relation": "around", "role": "chair", "count": 2, "why": "two eat here"}], "why": "breakfast at the window"},
+  {"id": "plant", "role": "planter", "strength": "like", "relations": {"by_window": true}, "why": "a soft corner"}],
+ "tops": [{"set": "coffee", "on": "coffee_table", "share": 1}, {"set": "mantel", "on": "low_cabinet", "share": 1}, {"set": "shelf_books", "on": "bookcase", "share": 1}],
+ "hung": [{"role": "picture", "count": 1, "why": "one accent on a quiet wall"}]}

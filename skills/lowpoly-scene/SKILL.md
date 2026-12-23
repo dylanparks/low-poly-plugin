@@ -5,7 +5,7 @@ description: Plan a whole low-poly scene, map area, level, biome or diorama, or 
 
 # Low-poly scenes: from a request to assets
 
-Read this once at the start. Then open **one** other skill at a time, for the asset in hand. A scene needs no skill in full up front.
+Read this once at the start. **A furnished house, a castle, a village: go straight to `references/recipes.md`**, whole requests as commands to copy, the ground included. Otherwise open one other skill at a time, for the asset in hand.
 
 Numbers marked * are working judgement, not measurements: start there, look, and change them when the picture says so.
 
@@ -15,7 +15,8 @@ Write these ten lines in the scene's notes before any asset. Ask the user only f
 otherwise choose, and say what you chose.
 
 1. **Scale:** metres. A 1.8 m figure stands in every view. Read sizes in a picture off a human figure, a door or a step (an ogre is not 1.8 m), and state the guess.
-2. **Camera:** the game's, not the picture's. A concept picture is often at eye level; most games of this look see from above, 10 to 20 m away. Budgets and checks assume that.
+2. **Camera:** ask for the view first: above, third person, first person or side. Buildings, rooms and their checks assume one from above, 10 to 20 m away; for another pass `lp --settings <file>` with `{"view": "first"}` to every command (keys:
+   head of `lib/lowpoly/settings.py`). It is the game's camera, not the picture's: a concept picture is often at eye level.
    If the game really has the picture's camera (leaves at arm's length), say so: the few nearest assets then go to the top of their kind's range, never past it, with twice the pixels*.
 3. **Style:** scenery `rich` or `classic`, one for the whole scene.
 4. **Light:** one sun direction, and what the engine lights. Textures carry only soft shade from above (lighter tops, dark undersides and joins), never the picture's sun.
@@ -68,27 +69,8 @@ the number of different materials: one atlas a species, one species reused. The 
 
 ## 4. How the parts come together
 
-All makers write the same kind of file (a species), so they stand in one another. Two chains, both run as written:
-
-```
-# a hut in a glen: the stand in glen.ter.json names hut.species.json as its "species"
-# hut.json: {"style": "wattle_cottage", "build": "house", "size": "s", "seed": 2}
-lp build hut.json hut.species.json
-lp ter render glen.ter.json --with yes
-lp scn bundle glen.ter.json glen_bundle
-
-# a castle with a yard that is lived in
-# keep.json: {"site": "castle", "style": "stone_castle", "seed": 1, "name": "Corrow Hold"}
-lp build keep.json site
-lp compose draft castle_yard yard.place.json --from site/scene.json
-lp compose solve yard.place.json --out .
-lp compose scene yard.layout.json full/scene.json --into site/scene.json
-lp scn scene full/scene.json --out full
-lp scn bundle full/scene.json full_bundle
-```
-
-An old or broken one: `lp ruin site/scene.json old --amount 0.5` before the yard is drafted. A room the same way, from one building's file. **Not joined by the tools yet:** a whole site or composed place on a
-terrain patch. Export both, put them together in the engine, on a `stand` of the site's size.
+All makers write the same kind of file (a species), so they stand in one another: build, let it fall, furnish, set on the ground. A single building stands on a patch by a `stand` that names its file; a castle or a
+furnished place, thing by thing. The commands for both: `references/recipes.md`.
 
 **Many areas from a game's rules.** Every request is JSON with a `seed`, and the same request gives the same result. So the rules (sizes, lanes, what stands beside a way, what each kind of area holds) belong in the **game's own project**, as a script that writes
 requests: `lp build` (style, size, storeys), `lp compose` (`space`, `people`, `limits`), `lp ter` (levels, paths, scatter). Keep a result only when its check exits 0, and look at every tenth. This is generation while the game is made, not while it runs: the engine

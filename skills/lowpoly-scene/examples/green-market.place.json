@@ -1,0 +1,15 @@
+{"compose_version": 1, "name": "green-market", "place": "green", "setting": "outdoor", "style": "tavern_1300",
+ "space": {"size_m": [30, 24], "ground": {"patch": "green.ter.json", "at": [6, 16]},
+  "doors": [{"id": "south", "wall": "S", "at_m": 10, "width_m": 3, "main": true}, {"id": "inn", "wall": "N", "at_m": 16, "width_m": 3}],
+  "keep_clear": [[13, 0, 5, 8], [11, 8, 6, 7], [9, 15, 5, 9]]},
+ "limits": {"lane_m": 1.6},
+ "pieces": [
+  {"id": "well", "role": "well", "strength": "must", "relations": {"on_view": true}, "at_hint": [19, 17, 3], "why": "why the houses are here"},
+  {"id": "stall1", "role": "stall", "strength": "must", "tint": {"fabric": "#8c3b32"}, "at": [7, 0, 5], "turn": 90, "why": "market day"},
+  {"id": "stall2", "role": "stall", "strength": "must", "tint": {"fabric": "#3f5f73"}, "at": [6.4, 0, 9], "turn": 90, "why": "market day"},
+  {"id": "stall3", "role": "stall", "strength": "must", "tint": {"fabric": "#a8813a"}, "at": [5, 0, 13], "turn": 90, "why": "market day"},
+  {"id": "bench", "role": "garden_bench", "strength": "should", "relations": {"faces": {"role": "well"}}, "why": "a rest with a view of the well"},
+  {"id": "notice", "role": "notice_post", "strength": "should", "relations": {"by_door": true}, "why": "read on the way in"},
+  {"id": "cart", "role": "cart", "strength": "like", "relations": {"near": {"role": "stall", "gap_m": [0.8, 3]}}, "why": "a trader unloads"},
+  {"id": "tree", "role": "tree", "strength": "should", "relations": {"near": {"role": "well", "gap_m": [1.5, 5]}}, "why": "shade for those who wait"}],
+ "tops": [{"set": "shelf_goods", "on": "stall", "share": 1}]}

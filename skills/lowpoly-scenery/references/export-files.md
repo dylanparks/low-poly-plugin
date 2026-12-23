@@ -52,7 +52,8 @@ Vertex colour, where present, is shade: it multiplies the picture. No metal, no 
   open space one side can go alone. The roof is `roof`. Show the storey the figure is on: hide the node of the next one and `roof`.
 - **`open`**: halls that go up through several storeys: `kind`, `rect` [x0, z0, x1, z1], `from_m`, `to_m`, `sky` (no roof).
 - **`stairs`**: every way up: `kind` (`straight`, `quarter`, `half`, `spiral`, `ladder`), `outside`, `from` and `to` (storeys; null: the ground outside), `foot` and `head` (the middle of the first and last edge),
-  `foot_turn` and `head_turn` (the way one walks there, going up: 0 to +Z, 90 to +X), `width_m`, `climbable` (false: a ladder, which needs a climbing action, or a broken flight), `well`, `node`.
+  `foot_turn` and `head_turn` (the way one walks there, going up: 0 to +Z, 90 to +X), `width_m`, `climbable` (false: a ladder, which needs a climbing action, or a broken flight), `well`, `node`. In a ruin each variant also has `broken_ways`:
+  the names in `stairs` nobody climbs any more in that file. The top-level `climbable` is false if any variant lost that way.
 - **Doors**: `move.door...` turns about its hinge; `socket.door.NN` stands in the opening with its size. A door's own leaf has no mark: give it a collider if a shut door should stop someone.
 - **`hearths`**: where a fire goes. **`built`**: the request it was made from; `settings` in it, if any, are the view and scale it was made for. **`no_way_up`**: floors nobody is meant to reach.
 - An older export may lack `storeys`, `open` and `stairs`: treat them as empty.

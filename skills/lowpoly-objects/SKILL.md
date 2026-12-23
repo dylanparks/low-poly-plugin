@@ -17,7 +17,7 @@ species that already has the right heights, a budget and a style. Draw by hand o
 
 ## What makes it read
 
-1. **Seen from above.** Tops, seats, cushions and bed covers carry the style; legs much less. Spend shape and picture there.
+1. **Seen from above (the default view).** Tops, seats, cushions and bed covers carry the style; legs much less. Spend shape and picture there. For a view at eye level fronts and legs count as much.
 2. **Real heights, fat parts.** A seat is where a person can sit whatever the style; boards and legs are up to three times their real thickness. Nothing thinner than 2.5 cm.
 3. **Triangles go to the outline:** a cushion's edge, the bend of an arm, a rim, a crest. A round leg needs 6 sides, a barrel 8 to 10.
 4. **Model what breaks the outline, paint the rest.** Pegs, nails, seams, weave, shallow carving are picture; overhangs, gaps, lids, straps are mesh.
@@ -47,9 +47,9 @@ lp scn check sofa.species.json
 
    Open `look/sheet.png`. The first picture is the game camera and decides; then turned round, from above, at eye level, beside a 1.8 m figure.
 4. **Change the request, not the species.** The species is output: the next run overwrites it. The request is kept inside it, under `furnish`.
-5. **Beside its neighbours:** put a set into a scene file and `lp scn scene` it, or hand it to `lowpoly-compose`. Two pieces that are fine alone may clash in colour or pixel size.
-6. **Hand over:** `lp scn view <folder> <out>` is a page to turn, open and recolour the pieces; `lp scn export` writes files for an engine; `lp scn bundle` is what the Unity importer
-   reads (`lowpoly-scenery/references/formats.md`).
+5. **Beside its neighbours:** put a set into a scene file (`references/things.md`, "A few things together") and `lp scn scene` it, or hand it to `lowpoly-compose`. Two pieces that are fine alone may clash in colour or pixel size.
+6. **Hand over:** `lp scn view <folder> <out>` is a page to turn, open and recolour the pieces; `lp scn export` writes files for an engine; `lp scn bundle` one folder for a
+   whole scene (`lowpoly-scenery/references/export-files.md`).
 
 Two requests to start from, both run: `examples/retro-lounge.json` (a matching room) and `examples/tavern-1300.json` (the opposite). `examples/wash-stand.json` is a species drawn by hand.
 
@@ -63,7 +63,7 @@ Two requests to start from, both run: `examples/retro-lounge.json` (a matching r
 | wider | `seats` 1 to 8; for tables and cases `width_m` |
 | other legs, arms, back | `"parts": {"leg": "blade", "arm": "track"}` |
 | another draw of the same style | `seed`; one seed gives a whole set the same parts |
-| used, faded, sagging | `wear` 0 to 1 |
+| used, faded, sagging | `wear` 0 to 1; under 0.4 hardly seen |
 | a matching room | `"furnish": "set"` with `set` or `pieces` |
 | a touch of another style | `"guest": {"style": "nordic_pale", "take": ["fabrics", "colours"]}`, two things at most |
 

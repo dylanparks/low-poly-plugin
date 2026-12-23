@@ -46,12 +46,13 @@ lp scn scene hold/scene.json --out hold_p --at 0,15 --wide 14
 | `camp` | a big hut, smaller ones facing it, a fence with a way in if the style has one | `count` |
 | `street` | houses in two rows, no two alike | `count` |
 
-Also `size`, `wealth`, `climate`, `age`, `palette`, `detail`, `mix`. In a mixed site each **building** is whole and of one style: the lead has walls, towers and gate.
+Also `size`, `wealth`, `climate`, `age`, `palette`, `detail`, `mix`. `count` is 2 to 24. A site is written whole or not at all. In a mixed site each **building** is whole and of one style: the lead has walls, towers and gate.
 
 - **Read the last lines.** "left out" means that no style of the request has that part. A whole castle comes from `stone_castle`, `wizard_tower`, `mughal` or `chinese_city_wall` alone; `stone_tower_house` has
-  no corner towers, and `courtyard_medina` no great hall, so alone it is refused. Most other styles give one hall in an empty field, and still say "wrote". Let one of the four lead and give the hall to the other:
+  no corner towers, and `courtyard_medina` no great hall: name one, `"parts": {"hall": "mughal"}`. Most other styles give one hall in an empty field, and still say "wrote". Let one of the four lead and give the hall to the other:
   `"mix": {"lead": "stone_castle", "support": "gothic"}`.
 - `"parts": {"hall": "ottoman"}` says who builds what. `"ages": {"wall": 0.9, "hall": 0.2}`: an old fortress round a younger hall.
+- **Ways up**: tower doors open onto the wall walks, and stairs lead from the yard to every tower, gate room and walk.
 - A building may use 8 materials; a castle is a dozen files for that reason, and each hides its own roof.
 - The rows of a street and the ring of a castle are regular. For a grown village, build a list of houses, and place them by hand or with `lowpoly-compose`; turn some by 5 to 30 degrees, gaps of 4 to 9 m, the largest house at the hub.
 
@@ -61,7 +62,7 @@ The scene of a castle, palace or camp has a `yard`: `ways` (a cart way of 3 m fr
 by the gate, store and wood by the hall, garden in the sun, well beside the way, the open middle for a crowd or a fight. Why each is there: docstring of `lib/lowpoly/str_yard.py`. To furnish it, from the folder of the site:
 
 ```
-lp compose draft castle_yard yard.place.json --from hold/scene.json
+lp compose draft castle_yard yard.place.json --from hold/scene.json --style tavern_1300
 lp compose solve yard.place.json --seed 3 --out yard
 lp compose check yard/yard.layout.json
 lp compose scene yard/yard.layout.json full/scene.json --into hold/scene.json

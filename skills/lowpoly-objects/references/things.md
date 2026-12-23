@@ -36,6 +36,21 @@ to +Z. Give it a `class`, so that its budget is right, and at most three materia
 - **Lamps** are a body and a mark, `light`, where the flame or bulb is. The flame's picture and flicker are an effect, the light itself is the engine's: about 4 to 10 m, warm.
 - **Carts** stand on their wheels *and* their shafts or a prop. Loaded ones say more than empty ones.
 
+## A few things together
+
+Outside a room one writes the places by hand, in a scene file: x to the right, z toward the camera, metres. `on` puts a thing on another, `lift_m` over the ground or over that thing.
+
+```json
+{"scene_version": 1, "name": "hoard", "ground": {"motif": "flagstone"}, "size_m": [4, 4], "things": [
+ {"id": "chest", "species": "loot/chest.json", "at": [0, 0], "state": {"lid": "open"}},
+ {"id": "coins", "species": "loot/coins.json", "at": [0.55, 0.45], "yaw_deg": 20},
+ {"id": "coins2", "species": "loot/coins.json", "at": [0.8, 0.3], "yaw_deg": 130, "seed": 1},
+ {"id": "sword", "species": "loot/sword.json", "at": [0.65, 0.6], "lift_m": 0.08, "yaw_deg": 70}]}
+```
+
+The files come from a list, `[{"furnish": "chest", "style": "dwarven", "name": "chest"}, ...]`, with `lp furnish things.json loot`. Then `lp scn scene hoard.json --out look`; `--at 0.4,0.4 --wide 3` for a close one, `--figure no` when the
+figure stands in the way. Every key: the last tables of `lp scn schema`. **A pile** is things that overlap: three heaps of coins a hand apart, one large thing half in them, small ones (ring, key) on top and never beside a larger one.
+
 ## Loot
 
 - A dropped thing is drawn **lying**, its lowest point on the ground, and keeps its `grip` mark, so that the same model can be held. How it sits in the hand: `lowpoly-characters`.

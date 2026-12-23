@@ -18,7 +18,7 @@ measuring the ground of shipped games of the era; only the measurements are used
 | `references/features.md` | you lay out cliffs, ramps, paths or water, or `lp ter validate` refuses something |
 | `references/pictures.md` | you choose grounds and biomes, a border or a repeat looks wrong, or two patches must meet |
 | `lp ter schema` | the exact keys, types and defaults |
-| `lowpoly-scenery/references/formats.md`, "Into Unity" | it goes into an engine |
+| `lowpoly-scenery/references/export-files.md` | it goes into an engine |
 
 ## The method
 
@@ -34,7 +34,7 @@ measuring the ground of shipped games of the era; only the measurements are used
 5. `lp ter render <file> --at x,z` with the place a player stands. **Open `sheet.png` and `plan.png`.** Ask: where can I walk? Where does my eye go? Is there a straight line, a
    stripe or a repeated mark? Is a level only a green table?
 6. **Dress the edges.** Bare feet of cliffs, banks and walls are what makes ground look unfinished: a `scatter` rule for the first metre at the cliff's foot, one for the water's
-   edge, one for trees away from the path. Then `--with yes`, which sets the species down.
+   edge, one for trees away from the path. Then `--with yes`, which sets the species down (one to three minutes; leave it out while you move things).
 7. `lp ter check`: a "fail" is a crack or a broken join; answer each warning or mend it.
 8. `lp ter export`, or `lp scn bundle` for the ground with everything on it.
 
@@ -76,10 +76,11 @@ Areas, paths and water that reach the border run **past it** by 4 m or more, so 
 - **Rules** (`scatter`) say where: on which layer, how far from path, water and cliff, how steep, on which level, how close together. For a band along the water give both
   `"near_water_m": 1` and `"water_m": 0`; without the second it also fills the water. A rule spreads evenly: groves with gaps come from two or three rules with
   different `species` and `levels`, or from the exported mask in the engine.
-- What the plants are: `lowpoly-scenery`. Under 25 degrees for most plants, 15 for trees.
+- `path_m` over 6 or `water_m` over 8 finds no place at all, without a message.
+- What the plants are: `lowpoly-scenery`. The example birch is an autumn one, yellow; for a green wood copy it with the palette's `from` `green` and without its four `leaf` colours, or take the tree `lp compose scene` makes. Under 25 degrees for most plants, 15 for trees.
 - **A building** gets a `stand`: its middle, its turn, its size, and `species` with its file. `"layer": "soil"` wears the ground round it. Its front (the door)
   looks down the page, +Z; `"yaw_deg": 90` turns it to the right, -90 to the left. Lead a path there.
-- **A whole castle, camp or furnished yard** (a folder with `scene.json`) cannot be set into a patch by the tools yet. Leave a stand of its size and put both together in the engine.
+- **A whole castle, camp or furnished place** (a folder with `scene.json`) comes in thing by thing: `lowpoly-scene/references/recipes.md`, "On the ground". Add one plain `stand` of its size, so that the ground is level and no plant grows inside.
 - Cover in the engine (grass cards) takes its colour from the ground picture, or it looks laid on.
 
 ## Built, rough, not yet

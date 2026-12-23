@@ -42,7 +42,8 @@ The measured shares of wall, height and rubble at each step: "steps" in `lib/low
 | used as a quarry | `robbed` |
 | looked after, mown | `kept` |
 
-Take a preset for a story, the number for a slider in a game, parts for "standing but green" (`--collapse 0`). A part you give wins over the preset. A part that you leave out next to other parts counts as 0; with nothing given at all the amount is 0.4.
+Take a preset for a story, the number for a slider in a game, parts for "standing but green" (`--collapse 0`). A part you give wins over the preset; **`--amount` beside a preset does nothing**, so for "mostly ruined and overgrown" say `--preset overgrown --collapse 0.75`. A part that you leave out next to other parts counts as 0; with nothing
+given at all the amount is 0.4.
 
 More settings, all in `lp ruin --help` or the table `KEYS` in `lib/lowpoly/ruin.py`: `seed`; `biome` (temperate, swamp, jungle, autumn, desert, snow, cave); `weak_deg`, the side that goes first (0 is +X, 90 is +Z); `sides`, where the stones fell;
 `kept`, how much of them still lies there; `spare`, pieces that must stay; `spread`, how unevenly a site ages (one corner first). Written as options, `--weak_deg 90`.
@@ -59,7 +60,8 @@ Good signs from above: you can still say what it was; one tall broken piece is t
 
 ## Then
 
-- **Check** a building: `lp scn check` adds `ruin.stands`, `ruin.way` (doors one can no longer use; often right when a breach is the new way in) and `ruin.clear`.
+- **Check** a building: `lp scn check` adds `ruin.stands`, `ruin.way` (doors one can no longer use; often right when a breach is the new way in), `ruin.clear`, and
+  `ruin.colliders`: a door open in the picture that the exported colliders close to a figure. `scn.orphans` (a piece nothing holds) turns up now and then: another seed, or report it.
 - **Furnish after the collapse, age the furniture after that.** The composer draws the court from the ruined scene, with what is gone, fallen and overgrown. Then age the things;
   the walls, a ruin already, are left alone: `lp ruin full/scene.json full_aged --collapse 0 --wear 0.9 --growth 0.8`.
 - **Cost**: about 1.3 times the sound building; a small house up to 900 triangles more, because its rafters come into sight.
@@ -69,7 +71,9 @@ Good signs from above: you can still say what it was; one tall broken piece is t
 - Timber houses with jutting storeys lose both upper infills at once from about 0.3 on, and the bare frame stands.
 - At 0.9 a tower may keep one slim finger at full height. Another seed.
 - Other biomes change density and colour of the same temperate plants; there are no vines or strangling roots yet. Only temperate was looked at closely.
-- Checks of pictures (`mat.repeat`, `mat.mark`, `mat.levels`) warn on most ruins: stains and moss are marks. Judge them by eye. **`scn.backface` fails on small ruined houses**
-  (three seeds of the example cottage, all three): somewhere low and behind, one sees into the back of a face. Report it, never call that ruin clean.
+- Checks of pictures (`mat.repeat`, `mat.mark`, `mat.levels`) warn on most ruins: stains and moss are marks. Judge them by eye.
+- A ruin keeps to 8 materials: the least seen are drawn as their nearest relation.
+- Colliders follow what stands: boxes for walls, `collide.mesh` for rubble and broken floors. Stairs that broke are `climbable: false`; the floor above them may then have no way up.
+- `lp ruin` on a scene needs a folder other than the scene's own.
 - A far building (`"detail": "far"`) is refused: ruin the full one.
 - The sound and the ruined building are two files. There is no morph between them; for a slider in a game, make three or four steps and swap.
