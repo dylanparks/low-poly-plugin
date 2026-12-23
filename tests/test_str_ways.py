@@ -38,6 +38,13 @@ class Ways(unittest.TestCase):
                 d, i = built(**q); o = [x for x in d['open'].values() if x['kind'] == kind]; self.assertTrue(o); self.assertGreater(o[0]['to_m'] - o[0]['from_m'], 4)
                 if sides: S = d['storeys']['1']['sides']; self.assertEqual(sorted(S), ['E', 'N', 'S', 'W']); self.assertTrue(all(d['nodes'][n]['parent'] == d['storeys']['1']['node'] for n in S.values()))
 
+    def test_no_hidden_storey_leaves_a_hole(self):
+        """a skirt roof goes with the storey it runs round, the roof with the storey under it; what is left is closed and does not flicker"""
+        for q in ({'style': 'japanese_castle', 'build': 'keep', 'storeys': 3}, {'style': 'contemporary', 'storeys': 2}, {'style': 'lighthouse', 'build': 'tower', 'storeys': 3}, {'style': 'ottoman', 'build': 'bath'}):
+            with self.subTest(**q):
+                d, i = built(**q); self.assertLessEqual(max([s for s, _ in scn_faults.see_through(i)], default=0), .001); self.assertEqual(scn_faults.zfights(i), [])
+        d, _ = built(style='japanese_castle', build='keep', storeys=3); self.assertEqual(d['nodes']['roof']['parent'], 'storey_2'); self.assertEqual([p['node'] for p in d['bases']['house']['pieces'] if p['id'].startswith('skirt')], ['upper', 'storey_2'])
+
     def test_a_ring_shut_twice_is_no_lid(self):
         _, i = built(style='chinese_city_wall', build='tower', storeys=2); s = next(s for s in str_support.solids(i) if s.name == 'parapet'); c = str_support.Site([s], 'building', {}, cell=.1)
         for x, z in ((.55, 1.37), (0, 0), (-1.2, .3)): self.assertFalse(c.all.get(c.cell(x, z)))

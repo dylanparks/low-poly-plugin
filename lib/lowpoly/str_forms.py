@@ -310,7 +310,7 @@ def wings(K, b, how, S, level):
         for i in range(n): one = dict(K.window()); one['size'] = [min(one['size'][0], ww - 2 * t - .5), one['size'][1]]; ops += K.openings(P, level + i * SS, SS, (1, 3), t=t - .1) + [{'id': 'win', 'side': 2, 'at_m': ww / 2 - one['size'][0] / 2 + .001 * i, 'size_m': one['size'], 'sill_m': level + i * SS + min(one['sill'], SS - one['size'][1] - .35), 'head': one['head'], 'arc': 4}]
         K.avoid = keep
         ops = [o for o in ops if not (o['side'] in (1, 3) and on_side(P, o['side'], o['at_m'], 0)[2] < D / 2 + .3 or o['side'] in (1, 3) and on_side(P, o['side'], o['at_m'] + o['size_m'][0], 0)[2] < D / 2 + .3)]
-        K.see.add('way'); way = [{'id': 'way', 'at_m': 0, 'size_m': [min(1.6, ww - 2 * t - .4), 2.2], 'sill_m': level + S * i, 'head': 'flat'} for i in range(n)]; main = next(p for p in K.pieces if p['id'] == b['id']); mid = lambda Q, s, o: dict(o, side=s, at_m=(x - Q[0][0] if s == 0 else Q[1][0] - x) - o['size_m'][0] / 2); ops += [mid(P, 0, o) for o in way]; main['openings'] = main['openings'] + [mid(b['P'], 2, o) for o in way]
+        K.see.add('way'); way = [{'id': 'way', 'at_m': 0, 'size_m': [min(1.6, ww - 2 * t - .4), 2.2], 'sill_m': level + S * i, 'head': 'flat'} for i in range(n)]; main = next(p for p in K.pieces if p['id'] == b['id']); mid = lambda Q, s, o: dict(o, side=s, at_m=(x - Q[0][0] if s == 0 else Q[1][0] - x) - o['size_m'][0] / 2); ops += [mid(P, 0, dict(o, size_m=[o['size_m'][0] + .05, o['size_m'][1] + .03], sill_m=o['sill_m'] - .02)) for o in way]; main['openings'] = main['openings'] + [mid(b['P'], 2, o) for o in way]
         w = K.add('wing', 'wall', 'wall', path=P, height_m=H, thick_m=t - .1, foot_m=-.3, inside='inside', openings=ops); K.dress(w, ops, None, P, 0.0, t - .1, False); K.footing(w); K.add('wing_floor', 'slab', 'paving' if K.g('structure', 'floor', 'boards') == 'paving' else 'floor', inside=w, level_m=level)
         for i in range(1, n): K.add('wing_storey', 'slab', 'boards', inside=w, level_m=level + S * i, thick_m=.22, node=K.level(i, level + S * i), bottom=True)
         q = K.pitch(); K.roof(rec=[P[0][0], 0.0, P[1][0], z1], y=H, ridge='z', ends=['buried', K.g('roof', 'wing_end', 'gable')], rests_on=[w], columns=None)
@@ -375,9 +375,9 @@ def _nave(K, w, n, u):
     K.see |= {'arch', 'triforium', 'way'}; K.tall('nave', 'nave', [-Wn / 2 + t, -D / 2 + t, Wn / 2 - t, D / 2 - t], level, H)
     if west:
         ax = Wn / 2 - t; z1 = D / 2 - t; z0 = z1 - 2.6; L = 2 * ax + .1; mid = min(2.6, L * .4); sd = (L - mid) / 2 - .95; hh = yg - .24 - level; Q = [[-L / 2, z0 + .4], [L / 2, z0 + .4]]; o2 = [{'id': 'arch', 'side': 0, 'at_m': L / 2 - mid / 2, 'size_m': [mid, hh - .4], 'head': A.get('head', win['head'] if win['head'] != 'flat' else 'round'), 'arc': 6}] + [{'id': 'arch', 'side': 0, 'at_m': q - sd / 2, 'size_m': [sd, hh - .65], 'head': A.get('head', win['head'] if win['head'] != 'flat' else 'round'), 'arc': 6} for q in (.45 + sd / 2, L - .45 - sd / 2) if sd > .9]
-        K.add('screen', 'wall', 'inside', path=Q, closed=False, at=[0, level - .012, 0], height_m=hh, thick_m=.5, foot_m=-.5, openings=o2, rests_on=['ground'], reveal=('trim', 'course')); K.add('west_gallery', 'slab', 'boards', path=rect(2 * ax + .16, 2.76, 0, z0 + 1.3 + .02), at=[0, yg, 0], thick_m=.24, node=K.level(1, yg), bottom=True, rests_on=[nave, 'screen'], role='floor'); e0 = -ax + .03
+        K.add('screen', 'wall', 'inside', path=Q, closed=False, at=[0, level - .04, 0], height_m=hh + .07, thick_m=.5, foot_m=-.5, openings=o2, rests_on=['ground'], reveal=('trim', 'course')); K.add('west_gallery', 'slab', 'boards', path=rect(2 * ax + .16, 2.76, 0, z0 + 1.3 + .02), at=[0, yg - .012, 0], thick_m=.228, node=K.level(1, yg), bottom=True, rests_on=[nave, 'screen'], role='floor'); e0 = -ax + .03
         if not tw:                                           # up from the nave: a stair along its wall, or a ladder where arcades stand there
-            f3 = ways.Flight('ladder', yg - level + .012, ways.STEEP, .24) if aisle else ways.Flight('straight', yg - level + .012, ways.TIERS[2], .24); x3 = -ax + (.55 if aisle else f3.w / 2 + .04); U = ways.Ways(K, [level - .012, yg], [(-ax, -z1, ax, z1)] * 2, th=.24, look='stone', fixed={0: f3.placed(180, (x3, z0 + (.3 if aisle else .04) - (f3.run if aisle else f3.n * f3.run)))}); U.build(0, 'floor', 'west_gallery', rail='hand'); e0 = x3 + (.38 if aisle else f3.w / 2 + .08)
+            f3 = ways.Flight('ladder', yg - level + .012, ways.STEEP, .24) if aisle else ways.Flight('straight', yg - level + .012, ways.TIERS[2], .24); x3 = -ax + (.55 if aisle else f3.w / 2 + .04); U = ways.Ways(K, [level - .012, yg], [(-ax, -z1, ax, z1)] * 2, th=.24, look='stone', fixed={0: f3.placed(180, (x3, z0 + (.34 if aisle else .04) - (f3.run if aisle else f3.n * f3.run)))}); U.build(0, 'floor', 'west_gallery', rail='hand'); e0 = x3 + (.38 if aisle else f3.w / 2 + .08)
         balustrade(K, [((e0, z0 + .06), (ax - .03, z0 + .06))], yg, K.level(1, yg), 'west_gallery', ('trim', 'course'), gap=.5)
     K.dress(nave, [door], None, Pn, 0.0, t); K.steps(Pn, 2, Wn / 2, level, 2.8); K.footing(nave, .5)
     if aisle:
@@ -413,7 +413,7 @@ def _nave(K, w, n, u):
             flat = tw.get('top') == 'battlement'; U = None
             if first:                                        # one tower has the way up: to the gallery, to the bells, and out onto its top
                 R = (x - a / 2 + tt, z - a / 2 + tt, x + a / 2 - tt, z + a / 2 - tt); yb = up - 4.0; y0 = yg if west else level; k = max(1, int(round((yb - y0) / 4.2))); Y = [level - .012] + ([yg] if west else []) + [y0 + (yb - y0) * (i + 1) / k for i in range(k)] + ([up - .312] if flat else []); K.add('tower_floor', 'slab', 'paving', inside=v, level_m=level); low = 'tower_floor'
-                r9 = a / 2 - tt; U = ways.Ways(K, Y, [R] * len(Y), th=.22, fixed={0: ways.newel(Y[1] - Y[0] + .012, .22, x, z, r9, 0, most=r9 - .004)} if west and r9 > .95 else None, keep=[(i, (R[2] - .5, c - .5, R[2], c + .5)) for i, c in ((0, tc), (1, z)) if i == 0 or west], door=(R[2] - .45, tc), top='ladder', on_top=flat, look='boards')
+                r9 = a / 2 - tt; U = ways.Ways(K, Y, [R] * len(Y), th=.22, fixed={0: ways.newel(Y[1] - Y[0] + .012, .22, x, z, r9, 0, most=r9 + .03)} if west and r9 > .95 else None, keep=[(i, (R[2] - .5, c - .5, R[2], c + .5)) for i, c in ((0, tc), (1, z)) if i == 0 or west], door=(R[2] - .45, tc), top='ladder', on_top=flat, look='boards')
                 for i in range(1, len(Y) - (1 if flat else 0)): K.add('tower_storey', 'slab', 'boards', inside=v, level_m=Y[i], thick_m=.22, node=K.level(i, Y[i]), holes=U.well(i), bottom=True); U.build(i - 1, low, K.last('tower_storey')); low = K.last('tower_storey')
             if flat:
                 K.add('tower_deck', 'slab', 'floor', inside=v, level_m=up - .3, thick_m=.3, bottom=True, node='roof', holes=U.well(len(Y) - 1) if U else None); U and U.build(len(Y) - 2, low, K.last('tower_deck')); K.crest(v, .5, .4)
@@ -438,10 +438,10 @@ def round_tower(K, x, z, r, H, sides=12, door=None, hat=None, node_hat='roof', n
     """levels: its floors from the ground up, without the top; every 3 m or so when nobody says. ways_out [(degrees, floor, width)]: doors higher up, onto a wall or into the next room. climb False: floors for the eye, reached from ways_out; ids: which storeys of the building they are, when it has fewer than those"""
     t = thick or min(1.25, r * (.4 if r > 2.4 else .3)); hat = K.g('small', 'hat') if hat is None else hat; m = max(1, int(round((H - .3) / 3.1 - .15))); L = list(levels or [.25 + (H - .31) * i / m for i in range(m)]); f = K.door_size(); outs = [(d, L[i], w) for d, i, w in ways_out]; taken = ([(door, .25, 1.3)] if door is not None else []) + outs
     if outs: K.see.add('way'); f = dict(f, head='round' if f['head'] == 'horseshoe' else f['head'])          # a horseshoe bulges: with others beside it no wall is left
-    ops = [{'id': 'slit', 'at_deg': d, 'sill_m': H * q, 'size_m': [.26, 1.3], 'splay_m': .22} for d, q in slits if all(abs((d - a + 180) % 360 - 180) > 40 or H * q > y + 2.5 or H * q + 1.4 < y for a, y, _ in taken)]
+    ops = [{'id': 'slit', 'at_deg': d, 'sill_m': next((l + .3 for l in L[1:] if -.2 < H * q - l < .25), H * q), 'size_m': [.26, 1.3], 'splay_m': .22} for d, q in slits if all(abs((d - a + 180) % 360 - 180) > 40 or H * q > y + 2.5 or H * q + 1.4 < y for a, y, _ in taken)]
     if door is not None: ops.append({'id': 'door', 'at_deg': door, 'size_m': [1.3, 2.3], 'sill_m': .25, 'head': f['head'], 'arc': 4})
-    for d, y, w in outs: ops.append({'id': 'way', 'at_deg': d % 360, 'size_m': [w, 2.4 if f['head'] in ('pointed', 'ogee') else 2.1], 'sill_m': y, 'head': f['head'], 'arc': 4})
-    for d, y, a, b in wins: ops.append({'id': 'win', 'at_deg': d, 'sill_m': y, 'size_m': [a, b], 'head': K.window()['head'], 'arc': 4})
+    for d, y, w in outs: ops.append({'id': 'way', 'at_deg': d % 360, 'size_m': [w, 2.4 if f['head'] in ('pointed', 'ogee') else 2.1], 'sill_m': y + .01, 'head': f['head'], 'arc': 4})
+    for d, y, a, b in wins: y = next((l + .45 for l in L if -.4 < y - l < .4), y); ops.append({'id': 'win', 'at_deg': d, 'sill_m': y, 'size_m': [a, b], 'head': K.window()['head'], 'arc': 4})
     v = K.add(name, 'wall', 'wall', round_m=r, sides=sides, height_m=H, thick_m=t, top_thick_m=t * (1 - (taper if r > 2.4 else .04)), foot_m=-.5, at=[x, 0, z], openings=ops, inside='inside'); K.footing(v)
     if any(o['id'] == 'win' for o in ops): K.add('tower_panes', 'leaf', K.g('openings', 'pane', 'pane'), of=v, opening='win', back_m=.2, edges=False)
     if door is not None: K.add('ring', 'frame', 'trim', 'ledge', of=v, opening='door', width_m=.22, out_m=.07)
@@ -553,7 +553,7 @@ def _gate(K, w, n, u):
 def portal_panel(K, v, P, aw, ah, H):
     """the tiled frame round a great arch"""
     a, d, n, L = side(P, 2); w = aw / 2 + .5
-    for s in (-1, 1): K.add('panel', 'post', 'band', at=on_side(P, 2, L / 2 + s * (w + .16), .02, .03), size_m=.3, height_m=ah + .75, rests_on=['ground'], role='trim')
+    for s in (-1, 1): K.add('panel', 'post', 'band', at=on_side(P, 2, L / 2 + s * (w + .14), .02, .06), size_m=.3, height_m=ah + .75, rests_on=['ground'], role='trim')
     K.add('panel_top', 'beam', 'band', **{'from': on_side(P, 2, L / 2 - w - .3, ah + .9, .03), 'to': on_side(P, 2, L / 2 + w + .3, ah + .9, .03)}, size_m=[.32, .34], rests_on=['panel'], role='trim')
 
 
@@ -564,7 +564,7 @@ def _court(K, w, n, u):
     ops = []
     for i in range(n): ops += K.openings(P, level + i * S, S, (0, 1, 2, 3), fill=K.g('openings', 'street', .12) if i == 0 else K.g('openings', 'street', .12) * 3, door=door if i == 0 else None, t=t)
     g = K.g('openings', 'gate'); d = [o for o in ops if o['id'] == 'door'][0]
-    if g: d.update(at_m=W / 2 - g[0] / 2, size_m=[g[0], min(g[1], S * n - .4)], arc=8); ops = [o for o in ops if o is d or not (o['side'] == 2 and o['at_m'] < W / 2 + g[0] / 2 + .4 and o['at_m'] + o['size_m'][0] > W / 2 - g[0] / 2 - .4)]
+    if g: K.see.add('door'); d.update(at_m=W / 2 - g[0] / 2, size_m=[g[0], min(g[1], S * n - .4)], arc=8); ops = [o for o in ops if o is d or not (o['side'] == 2 and o['at_m'] < W / 2 + g[0] / 2 + .4 and o['at_m'] + o['size_m'][0] > W / 2 - g[0] / 2 - .4)]
     crest = K.g('ornament', 'crest'); v = K.add('shell', 'wall', 'wall', path=P, height_m=H + par, thick_m=t, foot_m=-.3, inside='inside', reveal=None, openings=ops); K.dress(v, ops, None, P, 0.0, t); K.footing(v)
     if flat and crest: K.crest(v, .1, min(.34, t - .05))
     if flat and K.g('ornament', 'horns'): horns(K, P, H + par, K.g('ornament', 'horns'))
@@ -720,12 +720,12 @@ def _tiers(K, w, n, u):
     for i in range(n):
         node = K.level(i, Y[i]); P = rect(W, D); last = i == n - 1; Wn, Dn = W * k, D * k; c = (min(W - Wn, D - Dn)) / 2 + .02; rise = 0 if last else math.tan(math.radians(p)) * c + .14; H = S if i == 0 or not K.g('structure', 'low') else S * .8
         ops = K.openings(P, 0 if not i else yv, H if not i else H, (0, 1, 2, 3), door=(2, None) if i == 0 else None, t=t); h = H + (yv if i else 0)
-        v = K.add('storey', 'wall', 'wall' if i else 'upper' if K.g('structure', 'first') else 'wall', path=P, at=[0, y, 0], height_m=h, thick_m=t, inside='inside', reveal=('timber', 'board'), openings=ops, node=node, rests_on=[on]); K.dress(v, ops, node, P, y, t, door=i == 0)
+        v = K.add('storey', 'wall', 'wall' if i else 'upper' if K.g('structure', 'first') else 'wall', path=P, at=[0, y, 0], height_m=h, thick_m=t, inside='inside', reveal=('timber', 'board'), openings=ops, node=node, rests_on=[on], **({} if i else {'bottom': False})); K.dress(v, ops, node, P, y, t, door=i == 0)
         if K.g('structure', 'skirting'): K.add('boarding', 'profile', 'boards', over=v, section=[[-.05, .02 if not i else yv + .02], [.05, .02 if not i else yv + .02], [.05, (0 if not i else yv) + H * .4], [-.05, (0 if not i else yv) + H * .4 + .04]], gaps=True, node=node)
         if K.g('structure', 'drawn_frame'): K.timbers(P, y + (yv if i else 0), H, ops, v, node, 'plain')
         y += h
         if not last:
-            K.add('skirt', 'roof', 'roof', type='hip', over=v, cut_m=c, pitch_deg=p, eave_m=e, thick_m=K.g('roof', 'thick', .2), curl_m=K.g('roof', 'curl'), edge=K.edge(), soffit='gable', node='roof', ridge_m=K.g('roof', 'ridge'), ridge_material=K.g('roof', 'ridge_of', 'trim') if K.g('roof', 'ridge') else None, sag_m=0); [middle(K, W - .1, D - .1, 0, 0, y - h + .02, h - .22, 'ground' if on == 'ground' else on, node, size=.28 if n - i < 4 else .38) for _ in (1,) if D > 4.6]; K.add('floor', 'slab', 'boards', size_m=[W - .1, D - .1], at=[0, y + .02, 0], thick_m=.24, node=K.level(i + 1, Y[i + 1]), rests_on=[v], bottom=True, role='floor', holes=U.well(i + 1)); y += .02; low = on; on = K.last('floor'); yv = rise; U.build(i, low if low != 'ground' or 'ground' in K.ids else None, on)
+            K.add('skirt', 'roof', 'roof', type='hip', over=v, cut_m=c, pitch_deg=p, eave_m=e, thick_m=K.g('roof', 'thick', .2), curl_m=K.g('roof', 'curl'), edge=K.edge(), soffit='gable', node=K.level(i + 1, Y[i + 1]), ridge_m=K.g('roof', 'ridge'), ridge_material=K.g('roof', 'ridge_of', 'trim') if K.g('roof', 'ridge') else None, sag_m=0); [middle(K, W - .1, D - .1, 0, 0, y - h + .02, h - .22, 'ground' if on == 'ground' else on, node, size=.28 if n - i < 4 else .38) for _ in (1,) if D > 4.6]; K.add('floor', 'slab', 'boards', size_m=[W - .1, D - .1], at=[0, y + .02, 0], thick_m=.24, node=K.level(i + 1, Y[i + 1]), rests_on=[v], bottom=True, role='floor', holes=U.well(i + 1)); y += .02; low = on; on = K.last('floor'); yv = rise; U.build(i, low if low != 'ground' or 'ground' in K.ids else None, on)
             if K.g('roof', 'dormer') and (i + K.seed) % 2 == 0: gablet(K, W, D, y, c, e, p, v)
             struts = K.g('ornament', 'struts')
             if struts:
@@ -746,7 +746,8 @@ def stairs_up(K, W, D, h, q):
 
 def gablet(K, W, D, y, c, e, p, v):
     """a small gable on the front of a skirt roof"""
-    w = min(W * .42, 3.4); yy = y - .02 + math.tan(math.radians(p)) * (-e * .3) + .22; K.add('dormer', 'roof', 'roof', type='gable', rect=[-w / 2, D / 2 - c - .3, w / 2, D / 2 + e * .3], at=[0, yy, 0], ridge='z', ends=['buried', 'gable'], pitch_deg=38, eave_m=.3, verge_m=.3, thick_m=.16, gable='gable', edge=K.edge(), node='roof', rests_on=['skirt', v], curl_m=.12, soffit='gable'); K.add('dormer', 'roof', 'roof', type='gable', rect=[-w / 2, -D / 2 - e * .3, w / 2, -D / 2 + c + .3], at=[0, yy, 0], ridge='z', ends=['gable', 'buried'], pitch_deg=38, eave_m=.3, verge_m=.3, thick_m=.16, gable='gable', edge=K.edge(), node='roof', rests_on=['skirt', v], curl_m=.12, soffit='gable')
+    node = next(p['node'] for p in K.pieces if p['id'] == K.last('skirt'))
+    w = min(W * .42, 3.4); yy = y - .02 + math.tan(math.radians(p)) * (-e * .3) + .22; K.add('dormer', 'roof', 'roof', type='gable', rect=[-w / 2, D / 2 - c - .3, w / 2, D / 2 + e * .3], at=[0, yy, 0], ridge='z', ends=['buried', 'gable'], pitch_deg=38, eave_m=.3, verge_m=.3, thick_m=.16, gable='gable', edge=K.edge(), node=node, rests_on=['skirt', v], curl_m=.12, soffit='gable'); K.add('dormer', 'roof', 'roof', type='gable', rect=[-w / 2, -D / 2 - e * .3, w / 2, -D / 2 + c + .3], at=[0, yy, 0], ridge='z', ends=['gable', 'buried'], pitch_deg=38, eave_m=.3, verge_m=.3, thick_m=.16, gable='gable', edge=K.edge(), node=node, rests_on=['skirt', v], curl_m=.12, soffit='gable')
 
 
 # ------------------------------------------------------------------ domes
@@ -774,7 +775,7 @@ def _domed(K, w, n, u):
     ch = K.g('ornament', 'eave_slab')
     if ch: K.add('eave', 'profile', 'trim', 'cap', over=v, section=[[-.02, H - .75], [ch, H - .95], [ch, H - .85], [-.02, H - .6]], node=None)
     if K.g('ornament', 'band'): K.add('band', 'profile', 'band', over=v, section=[[-.0, H - 1.5 + .1], [.04, H - 1.35], [.04, H - 1.0], [0, H - .97]] if ch else [[0, H - .9], [.05, H - .85], [.05, H - .35], [0, H - .3]])
-    K.crest(v, .35, .32) if K.g('ornament', 'crest') else K.cornice(v, H + .3, .18, .5) if not ch else K.crest(v, .4, .3)
+    K.crest(v, .35, .32) if K.g('ornament', 'crest') else K.cornice(v, H - .012, .18, .5) if not ch else K.crest(v, .4, .3)
     r = min(W, D) * open_
     if K.g('roof', 'half'):                                    # lower domes round the great one
         r2 = r * .62; q = r * .72
@@ -842,7 +843,7 @@ def _temple(K, w, n, u):
     ci = gap * .95 if full else .35; cz = ci if full else .35; CW, CD = W - 2 * ci - d if full else W - d * .1, D - 2 * cz - (d if full else gap * (2 if K.g('structure', 'deep') else 1) + d * .4); zc = 0 if full else -(D - CD) / 2 + cz + d * .05; P = rect(CW, CD, 0, zc); dw = min(1.5, CW * .4); dh = min(h - .8, 3.9); ops = [{'id': 'door', 'side': 2, 'at_m': CW / 2 - dw / 2, 'size_m': [dw, dh], 'sill_m': .0, 'taper': K.g('openings', 'taper', .92)}]
     c = K.add('cella', 'wall', 'wall', path=P, at=[0, y, 0], height_m=h + (.0 if full else -.01), thick_m=.6, inside='inside', openings=ops, rests_on=[top], bottom=False); K.dress(c, ops, None, P, y, .6)
     if not full: fix_order(K, 'beam', 'cella')
-    K.add('ceiling', 'slab', 'boards', path=rect(X[-1] - X[0] + .1, zz - d * .8), at=[0, y + h + .3, 0], thick_m=.3, bottom=True, node='roof', rests_on=[v, 'cella'], role='roof')
+    K.add('ceiling', 'slab', 'boards', path=rect(X[-1] - X[0] + .1, zz - d * .8), at=[0, y + h + .312, 0], thick_m=.3, bottom=True, node='roof', rests_on=[v, 'cella'], role='roof')
     if K.g('roof', 'type') == 'flat': K.add('roof', 'roof', 'roof', type='flat', over=v, eave_m=.35, thick_m=.3, node='roof', edge=('trim', 'edge'))
     else:
         K.support['roof'] = {'span': 'queen_post_truss' if W <= 12 else 'composite_truss'}; K.roof(over=v, ridge='z', gable='wall', eave_m=.3, verge_m=.28); pk = math.tan(math.radians(K.pitch())) * W / 2
@@ -912,7 +913,7 @@ def _shaft(K, w, n, u):
         r2 = min(r1 * head, r1 + .95); K.add('flare', 'profile', 'trim', 'step', round_m=r1, sides=sq, closed=True, section=[[-.25, H - .9], [.0, H - .9], [r2 - r1 + .02, H - .1], [r2 - r1 + .02, H + .12], [-.4, H + .12], [-.25, H - .9]], role='wall', rests_on=[v]); K.support['flare'] = {'overhang': 'corbel'}; h = K.g('structure', 'head_h', 2.7); o2 = [{'id': 'win', 'at_deg': 360.0 * i / 6 + 30, 'size_m': [min(1.0, wv['size'][0] * 1.1), min(h - .9, 1.6)], 'sill_m': .7, 'head': wv['head'], 'arc': 4} for i in range(6)]
         K.add('head_floor', 'slab', 'boards', round_m=r2 - .1, sides=sq, at=[0, H + .14, 0], thick_m=.2, node=up, bottom=True, rests_on=[v], role='floor', holes=U.well(n)); U.build(n - 1, low, 'head_floor')
         hd = K.add('head', 'wall', 'upper', round_m=r2, sides=sq, at=[0, H + .1, 0], height_m=h, thick_m=.3, inside='inside', openings=o2, node=up, rests_on=['flare', v], bottom=False); K.add('head_panes', 'leaf', 'pane', of=hd, back_m=.12, edges=False, node=up); y = H + .1 + h; last, rr = hd, r2
-    else: last, rr = v, r1; K.cornice(v, H, .2, .4)
+    else: last, rr = v, r1; q = r - r1; K.add('cornice', 'profile', 'trim', 'cap', over=v, section=[[-q - .05, H - .4], [.1 - q, H - .24], [.2 - q, H - .18], [.2 - q, H], [-q - .05, H]])          # the wall has leaned in by q up there
     if K.g('ornament', 'crest'): crown_of(K, last, y - (H + .1 if last != v else 0)) if last == v else None
     hat = K.g('small', 'hat', 60); lant = K.g('small', 'lantern')
     if lant: K.add('gallery', 'slab', 'trim', 'ledge', round_m=rr + .55, sides=sq, at=[0, y + .12, 0], thick_m=.42, bottom=True, rests_on=[last], node='roof', role='floor'); K.no_way['gallery'] = 'the narrow ledge round a lantern: a hatch in it is not drawn'; a = K.add('lantern', 'wall', 'pane', round_m=rr * .62, sides=8, at=[0, y + .1, 0], height_m=1.7, thick_m=.14, node='roof', rests_on=['gallery'], role='panel', bottom=True); K.add('hat', 'roof', 'dome', type='dome', at=[0, y + 1.78, 0], radius_m=rr * .7, sides=10, height_m=rr * .55, eave_m=.1, thick_m=.1, node='roof', rests_on=[a], under='full'); K.finial(0, y + 1.75 + rr * .55, 0, .8, .09, 'roof', 'hat')
@@ -927,9 +928,10 @@ def _modern(K, w, n, u):
     W, D = w; S = K.storey(3.0); lv = .15; bw = K.g('structure', 'bay', 2.4); nx = max(3, int(round(W / bw))); X = [-W / 2 + W * i / nx for i in range(nx + 1)]; t = .24; e = K.g('roof', 'eave', 1.2); flat = K.g('roof', 'type') == 'flat'; sol = max(1, int(round(nx * K.g('openings', 'solid', .34)))); y = lv; id_ = None
     sh = K.g('structure', 'shift', 0); Y = [lv + (S + .28) * i + .02 for i in range(n)]; R = [(sh * (i % 2) - W / 2 + t, sh * (i % 2) * .3 - D / 2 + t, sh * (i % 2) + W / 2 - t, sh * (i % 2) * .3 + D / 2 - t) for i in range(n)]; dx0 = (W * sol / nx + W * (sol + 1) / nx) / 2 - W / 2; U = None
     if n > 1: K.R_ = None; U = ways.Ways(K, Y, R, th=.3, door=(-dx0, D / 2 - t - .5), keep=[(0, (min(-dx0, dx0) - .8, D / 2 - t - 1.1, max(-dx0, dx0) + .8, D / 2))] + ([(None, (W / 2 - W * sol / nx * .5 - 1.3, D / 2 - 2.0, W / 2 - W * sol / nx * .5 + 1.3, D / 2))] if K.g('small', 'chimney') else []))
+    wells = (U.well(1) or []) if U else []
     K.add('pad', 'slab', 'paving', size_m=[W + 2 * e * .8, D + 2 * e * .8], at=[0, lv - .012, 0], thick_m=.4, bottom=False, rests_on=['ground'], role='floor', rim='paving')
     for i in range(n):
-        dx = K.g('structure', 'shift', 0) * (i % 2); node = K.level(i, Y[i]); P = rect(W, D, dx, dx * .3); ops = []; g = lambda s, a, b, sill=.0, top=.32: ops.append({'id': 'glass', 'side': s, 'at_m': a, 'size_m': [b - a, S - top - sill], 'sill_m': sill})
+        dx = K.g('structure', 'shift', 0) * (i % 2); node = K.level(i, Y[i]); P = rect(W, D, dx, dx * .3); ops = []; g = lambda s, a, b, sill=.0, top=.32: ops.append({'id': 'glass', 'side': s, 'at_m': a, 'size_m': [b - a, S - top - max(sill, .015 if i else 0)], 'sill_m': max(sill, .015 if i else 0)})
         for k in range(nx):
             a = W * k / nx + .09 + (.24 if k == 0 else 0); b = W * (k + 1) / nx - .09 - (.24 if k == nx - 1 else 0)
             if k < sol and i == 0: continue
@@ -938,10 +940,10 @@ def _modern(K, w, n, u):
         for k in range(nx):
             a = W * k / nx + .09 + (.24 if k == 0 else 0); b = W * (k + 1) / nx - .09 - (.24 if k == nx - 1 else 0)
             if k >= nx - sol or K.g('openings', 'back', True) is False: g(0, a + .2, b - .2, 1.7, .4) if k % 2 == 0 else None
-            else: g(0, a, b)
+            elif not (i == 0 and any(min(p[0] for p in h) < W / 2 - a - .3 and max(p[0] for p in h) > W / 2 - b + .3 and min(p[1] for p in h) < -D / 2 + 1.0 for h in wells)): g(0, a, b)          # a stair stands against a wall, not against glass
         g(1 if K.seed % 2 else 3, .35, D * .55)
         v = K.add('walls', 'wall', 'wall', path=P, at=[0, y, 0], height_m=S, thick_m=t, inside='inside', openings=ops, node=node, foot_m=-.08, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False, reveal=('timber', 'board')); K.add('glass', 'leaf', 'pane', of=v, opening='glass', back_m=.12, edges=False, node=node, panes=[1, 1] if K.stuff_of('pane') in ('window', 'clear') else None); K.dress(v, [o for o in ops if o['id'] == 'door'], node, P, y, t); K.add('boards', 'slab', 'floor', inside=v, level_m=.02, thick_m=.06, node=node, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False, holes=U.well(i) if U else None); i and U.build(i - 1, K.last('boards') if i == 1 and False else 'boards' if i == 1 else 'boards%d' % i, K.last('slab')); y += S
-        if i < n - 1: K.add('slab', 'slab', 'upper', size_m=[W + .9 + abs(K.g('structure', 'shift', 0)) * 2, D + 1.4], at=[0, y + .28, 0], thick_m=.28, node=K.level(i + 1, Y[i + 1]), bottom=True, rests_on=[v], role='floor', rim='upper', holes=U.well(i + 1)); y += .28
+        if i < n - 1: K.add('slab', 'slab', 'upper', size_m=[W + .9 + abs(K.g('structure', 'shift', 0)) * 2, D + 1.4], at=[0, y + .28, 0], thick_m=.28, node=K.level(i + 1, Y[i + 1]), bottom=True, rests_on=[v], role='floor', rim='upper', holes=[ways.grown(h, .012) for h in U.well(i + 1) or []]); y += .28
     ov = [(-W / 2 - e, W / 2 + e)]; m = nx + 1; car = K.g('small', 'carport')
     cx = W / 2 + car if car else W / 2
     if flat:
@@ -1038,7 +1040,7 @@ def _delve(K, w, n, u):
     if n > 1:                                                # the high middle stays open; a floor behind the pillars at the far end, and along one side where there is width for it
         S = min(S, 3.5); y1 = .3 + S; rows_ = [-c + .8 + (2 * c - 1.6) * i / (m - 1.0) for i in range(m)]; z0 = rows_[1] if m > 2 and rows_[1] < -c + c else -c + 2.2; aisle = a - px - .5; arm = aisle >= .95; X, Z, e = a + .12, c + .12, px - .12
         F = [ways.Flight('straight', S + .012, q, .25) for q in ways.TIERS]; f = next((q for q in F if q.n * q.run < c - z0 - .95 and (not arm or q.w < aisle - .04)), F[-1]); x = (px + .5 + a) / 2 if arm else px - .56 - f.w / 2; U = ways.Ways(K, [.288, y1], [(-a, -c, a, c)] * 2, th=.25, look='stone', fixed={0: f.placed(0, (x, z0 + .02 + f.n * f.run))})
-        K.support['gallery'] = {'material': 'oak'}; K.add('gallery_beam', 'beam', 'timber', 'post', **{'from': [-X, y1 - .42, z0], 'to': [X, y1 - .42, z0]}, size_m=[.3, .36], rests_on=['pillars', v]); arm and K.add('gallery_beam', 'beam', 'timber', 'post', **{'from': [-px, y1 - .42, z0], 'to': [-px, y1 - .42, Z]}, size_m=[.3, .36], rests_on=['pillars', v])
+        K.support['gallery'] = {'material': 'oak'}; K.add('gallery_beam', 'beam', 'timber', 'post', **{'from': [-X, y1 - .42, z0], 'to': [X, y1 - .42, z0]}, size_m=[.3, .36], rests_on=['pillars', v]); arm and K.add('gallery_beam', 'beam', 'timber', 'post', **{'from': [-px, y1 - .42, z0], 'to': [-px, y1 - .42, Z + .03]}, size_m=[.3, .36], rests_on=['pillars', v])
         g = K.add('gallery', 'slab', 'boards', path=[[-X, -Z], [X, -Z], [X, z0 + .12]] + ([[-e, z0 + .12], [-e, Z], [-X, Z]] if arm else [[-X, z0 + .12]]), at=[0, y1, 0], thick_m=.25, node=K.level(1, y1), bottom=True, rests_on=[v, 'gallery_beam', 'gallery_beam2', 'pillars'][:4 if arm else 2], role='floor'); U.build(0, 'floor', g, rail='hand'); zz = z0 + .04; ex = -px + .04; w = f.w / 2 + .06
         balustrade(K, ([((ex, zz), (px + .3, zz)), ((ex, zz), (ex, c - .05))] if arm else [((-a + .05, zz), (x - w, zz)), ((x + w, zz), (a - .05, zz))]), y1, K.level(1, y1), g, ('trim', 'course'), gap=.5)
     K.roof(over=v, ridge='z', gable='wall', ends=['gable', 'gable']); pk = H + math.tan(math.radians(K.pitch())) * W / 2

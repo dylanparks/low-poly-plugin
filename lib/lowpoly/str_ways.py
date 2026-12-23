@@ -107,6 +107,11 @@ class Spiral(Flight):
 def steps(H): return max(4, int(math.ceil(H / .218 - 1e-6)))
 
 
+def grown(P, by):
+    """a well a little wider all round: where two slabs lie on each other, the edges of their wells don't lie in one plane"""
+    x, z = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P); return [[p[0] + math.copysign(by, p[0] - x), p[1] + math.copysign(by, p[1] - z)] for p in P]
+
+
 def newel(H, th, cx, cz, R, face, post=True, most=None):
     """round a post, the free part of the circle turned toward face"""
     n = steps(H); step = max(15.5, min(18.0, 285.0 / n)); return Spiral(H, th, cx, cz, .1, R - .1, face + ((360 - n * step) / 2.0 if n * step < 340 else 40), step, post, most)
@@ -133,7 +138,7 @@ class Ways:
             H = Y[i + 1] - Y[i] + .012
             if self.top and i == len(Y) - 2 and self.top == 'ladder': f = Flight('ladder', H, STEEP, self.th); t = math.radians((a if a is not None else R.door + 60) + 60); q = R.r * .3; rot = 0; f = f.placed(rot, (R.x, R.z + f.run / 2)); self.W.append(f); continue
             if R.spins and (R.how == 'newel' or R.spins[0][1]): f = Spiral(H, self.th, R.x, R.z, .1, R.r - .08, *R.spins[min(i, len(R.spins) - 1)], True)
-            elif R.how == 'newel': big = R.r > 1.75; r = min(1.15, R.r) if big else R.r + .02; d = math.radians(R.face); e = R.r - r if big else 0.0; f = newel(H, self.th, R.x - math.cos(d) * e, R.z - math.sin(d) * e, r, R.face, most=None if big else R.r - .004)
+            elif R.how == 'newel': big = R.r > 1.75; r = min(1.15, R.r) if big else R.r + .02; d = math.radians(R.face); e = R.r - r if big else 0.0; f = newel(H, self.th, R.x - math.cos(d) * e, R.z - math.sin(d) * e, r, R.face, most=None if big else R.r + .03)
             else:
                 w = min(1.05, R.r * .5); m = R.r - w / 2; n = max(4, int(math.ceil(H / .218 - 1e-6))); step = math.degrees(.275 / m); a = R.spins[min(i, len(R.spins) - 1)][0] if R.spins else R.door + math.degrees(1.15 / R.r) if a is None else a; f = Spiral(H, self.th, R.x, R.z, R.r + .03 - w, w, a % 360, step, False); a = a + f.span + math.degrees(R.gap / m)
             self.W.append(f)

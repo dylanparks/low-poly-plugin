@@ -14,7 +14,9 @@ they are made: structure (what holds it up), roof, openings, ornament, small (ki
 PLAY SCALE. Doors 1.4 m wide, storeys 2.7 m and more: larger than life, for a camera above. Real sizes are in the facts. "settings" (settings.py) says otherwise for another view.
 FIRE. A chimney stands behind a hearth: K.hearth() says where one belongs, keeps that stretch of wall free of windows on every storey and hands it on as the species field "hearths" (arch_fields.py has its
        words): lp compose puts its fireplace there, under the stack. The recipe's small.hearth "open": a fire on the floor in the middle, as in old halls and round houses; no stack.
-NODES. roof hides; upper (floors over the player, and what stands on them) hides; door turns. One can walk in through "door" unless the form is solid (says so in the note).
+WAYS UP. str_ways.py finds a stair, a steep stair or a ladder for every upper floor and tells of it in "stairs" (arch_fields.py). structure.stair asks for a kind; structure.hall 1.5 opens a great hall to its roof, with a gallery so deep round it.
+walk       what a site says to its towers and gate: {"at_m": height of the walk on the walls beside them, "doors": [degrees]}: a floor lies on that level and doors lead out
+NODES. roof hides; upper (floors over the player, and what stands on them) hides, storey_2 on it, storey_3 on that; round an open space upper_n, _e, _s, _w hide one side each; door turns. One can walk in through "door" unless the form is solid (says so in the note).
 
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
 import difflib, functools, math, random, re
@@ -324,7 +326,9 @@ class Kit:
         c = self.g('ornament', 'crest'); c = {'type': c} if isinstance(c, str) else c
         return self.add('parapet', 'battlement', role, over=over, inset_m=inset, height_m=h, thick_m=t, crest=self.merlons(c, self.round_of(over)) if c else None, node=node, on_sides=sides)
 
-    def cornice(self, over, y, out=.12, h=.24, role='trim', node=None, root=.01): return self.add('cornice', 'profile', role, 'cap' if role == 'trim' else None, over=over, section=[[-root, y - h], [out * .5, y - h * .6], [out, y - h * .45], [out, y], [-root, y]], node=node)      # root: how far it is built into the wall, which is what holds it
+    def cornice(self, over, y, out=.12, h=.24, role='trim', node=None, root=.01):
+        p = next((p for p in self.pieces if p['id'] == over), {}); lean = max(0.0, p.get('thick_m', 0) - p.get('top_thick_m', p.get('thick_m', 0))) if root == .01 else 0; root += lean      # a wall that leans in has left the cornice by so much
+        return self.add('cornice', 'profile', role, 'cap' if role == 'trim' else None, over=over, section=[[-root, y - h], [out * .5, y - h * .6], [out, y - h * .45], [out, y], [-root, y - .02 * (lean > 0)]], node=node)      # root: how far it is built into the wall, which is what holds it
 
     def kiosk(self, x, z, y, r=1.0, h=1.7, node='roof', on=None):
         """an open lantern of posts under a small dome: chhatri, belvedere, lamp room"""
@@ -343,7 +347,7 @@ class Kit:
         kind = kind or self.g('roof', 'dome', 'dome'); drum = self.g('roof', 'drum', .5) * r if drum is None else drum; h = h or r * self.g('roof', 'dome_h', .95)
         if drum > .3:
             ops = [{'id': 'eye', 'at_deg': 360.0 * (i + .5) / windows, 'size_m': [min(.9, r * .3), drum * .62], 'sill_m': drum * .2, 'head': 'round', 'arc': 4} for i in range(windows)]; R = r / math.cos(math.pi / sides)
-            d = self.add('drum', 'wall', self.g('roof', 'drum_of', 'wall'), round_m=r, sides=sides, height_m=drum, thick_m=min(r * .4, .5) if r < 2 else max(.5, r * .24), at=[x, y, z], openings=ops, node=node, rests_on=[on] if on else None, bottom=True)
+            d = self.add('drum', 'wall', self.g('roof', 'drum_of', 'wall'), round_m=r, sides=sides, height_m=drum, thick_m=max(.19, min(r * .4, .5)) if r < 2 else max(.5, r * .24), at=[x, y, z], openings=ops, node=node, rests_on=[on] if on else None, bottom=True)
             if windows: self.add('drum_panes', 'leaf', self.g('openings', 'pane', 'pane') if self.g('openings', 'pane', 'pane') != 'none' else 'pane', of=d, back_m=.2, edges=False, node=node)
             if self.g('ornament', 'band'): self.add('drum_band', 'profile', 'band', over=d, section=[[.03, drum - .5], [.05, drum - .48], [.05, drum - .12], [.03, drum - .1]] if drum > .9 else [[.03, .08], [.05, .1], [.05, drum - .12], [.03, drum - .1]], node=node)
             if drum > .3 and self.g('roof', 'step', True) and FAMILY.get(self.stuff_of('dome')) in ('plaster', 'stone', None): r = r * .82; self.support['dome*'] = {'material': 'brick'}    # the ring it steps back on takes its push
@@ -386,6 +390,9 @@ class Kit:
         self.fold(); name = self.req.get('name') or self.title(use); pal = self.req.get('palette')
         d = {'scn_version': 1, 'name': name, 'kind': 'building', 'class': self.cls or 'house', 'materials': {n: A.look(v, self.age, pal) for n, v in sorted(self.used.items())}}
         self.nodes = {n: v for n, v in self.nodes.items() if v.get('move') or n in self.worn()}
+        top = max(((int(i), s['node']) for i, s in self.storeys.items() if s['node'] in self.nodes and s['node'] != 'roof'), default=(0, None))[1]
+        for n in ('roof', 'spire'):                          # hiding a storey takes the roof over it along; the roof goes alone too
+            if top and n in self.nodes and self.nodes[n].get('hide'): self.nodes[n] = dict(self.nodes[n], parent=top)
         if self.nodes: d['nodes'] = self.nodes
         d['bases'] = {'house': {'pieces': self.pieces}}; sup = dict(self.main('support', {})); because = dict(sup.get('because', {}), **self.because); D = A.looks()['materials']; stuff = {n: STUFF[k] for n in d['materials'] for k in [next((w for w in ('lead', 'copper') if self.used[n].rpartition(':')[2].startswith(w)), self.used[n].rpartition(':')[0] or D[self.used[n]][0])] if k in STUFF}
         if stuff: sup['materials'] = dict(stuff, **sup.get('materials', {}))
@@ -440,7 +447,7 @@ def SYSTEMS():
 
 
 MATS = {'material', 'inside', 'reveal', 'top_material', 'end_material', 'gable', 'gable_pane', 'edge', 'soffit', 'ridge_material', 'parapet_material', 'under', 'back', 'rim', 'trim', 'riser', 'side', 'coping', 'cap', 'inner'}
-NODES = {'roof': {'hide': True, 'about': 'over the player'}, 'upper': {'hide': True, 'about': 'floors over the player'}, 'over_door': {'hide': True}}
+NODES = {'roof': {'hide': True, 'about': 'over the player'}, 'upper': {'hide': True, 'about': 'floors over the player'}, 'over_door': {'hide': True}, 'spire': {'hide': True, 'about': 'the roof of a tower, over its ladder'}}
 SIZES = {'s': .8, 'm': 1.0, 'l': 1.3}
 
 

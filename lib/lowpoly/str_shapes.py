@@ -675,6 +675,8 @@ def _rect_roof(k, R, job, m, P, y0, host):
     if k['ridge_m']:
         rs = _ridge(job, edge, k['ridge_m']); L = [[pt(x, Y(top, x), zf(top)) for x in cols(top, False)]] if x1(top) - x0(top) > .05 and not lean and k['cut_m'] is None else []
         for i in (0, 1):
+            if L and ends[i] == 'gablet' and len(L[0]) > 1:                          # its end stands clear of the edge of the covering
+                a, b = L[0][-1 if i else 0], L[0][-2 if i else 1]; q = .02 / math.dist(a, b); L[0][-1 if i else 0] = tuple(u + (u - v) * q for u, v in zip(a, b))
             D = [d for d in ds if ends[i] == 'hip' or half[i] and d >= d1 - 1e-6 or ends[i] == 'gablet' and d <= d1 + 1e-6]
             if len(D) > 1 and k['caps'] == 'all': L += [[pt(x1(d) if i else x0(d), Y(d, x1(d) if i else x0(d)), s * zf(d)) for d in D] for s in (1, -1)]
         for l in L: _cap(m, rs, l, k['ridge_m'], R)
