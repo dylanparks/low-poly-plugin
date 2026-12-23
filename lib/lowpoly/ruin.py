@@ -1144,6 +1144,7 @@ def main(a):
     if a[:1] == ['presets']:
         for k, v in table()['presets'].items(): print('%-10s collapse %.2f  wear %.2f  growth %.2f  soot %.2f  kept %.2f   %s' % (k, v['collapse'], v['wear'], v['growth'], v['soot'], v['kept'], v['about']))
         return 0
+    if '--help' in a or '-h' in a: print(__doc__); return 0
     if len(a) < 2 or len(a) % 2: print(__doc__); return 2
     s = {}
     for k, v in zip(a[2::2], a[3::2]):
