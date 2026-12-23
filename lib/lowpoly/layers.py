@@ -185,9 +185,9 @@ def load_model(path):
 
 
 def tone_masks(G):
-    """the tone options' (id, mask path) in the character file's order (the viewer uses the first two)"""
+    """the tone and color options' (id, mask path) in the character file's order (the viewer uses the first six)"""
     d = os.path.dirname(G['path'])
-    return [(o['id'], os.path.join(d, o['mask']) if o.get('mask') else None) for o in G['cfg']['options'] if o.get('type') == 'tone']
+    return [(o['id'], os.path.join(d, o['mask']) if o.get('mask') else None) for o in G['cfg']['options'] if o.get('type') in ('tone', 'color')]
 
 
 def dominant(G, v):
@@ -1190,6 +1190,12 @@ def viewer_options(layers, sets, rel, G=None, labels=None, outfit_id='outfit'):
     mask_ids = [i for i, _ in tm] or None; n_masks = max(1, min(2, len(tm))) if tm else 2
     so = slot_options(layers, rel, n_masks, 0, labels, mask_ids)
     return [outfit_option(sets, so, 0, outfit_id)] + so
+
+
+def is_off(option, values):
+    """whether a character option is off for these picks {option id: choice index}: another option has a choice its 'off_with' names (a belt
+    while the bottom is underwear). An option that is off wears nothing and keeps its pick"""
+    return any(values.get(k) in v for k, v in option.get('off_with', {}).items())
 
 
 def merge_options(char_json, options, drop_ids=()):

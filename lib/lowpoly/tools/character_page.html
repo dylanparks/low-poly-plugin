@@ -23,7 +23,7 @@
   .wrap { flex: 1; display: flex; min-height: 0; }
   main { flex: 1; position: relative; min-width: 0; }
   aside { width: 300px; flex: none; background: var(--panel); border-left: 1px solid var(--border); padding: 16px; overflow-y: auto; }
-  .opt { margin-bottom: 22px; }
+  .opt { margin-bottom: 22px; } .opt[hidden] { display: none; }
   .opt label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 4px; }
   .opt label output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
   .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 2px; }
@@ -36,19 +36,27 @@
   .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #17191d; display: block; }
   .card span { font-size: 12px; color: var(--text); }
   .card[aria-checked="true"] { background: #33405a; border-color: var(--accent); }
+  .dyes { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .dye { min-height: 44px; padding: 0; border-radius: 6px; }
+  .dye[aria-checked="true"] { outline: 2px solid var(--text); outline-offset: 1px; border-color: var(--bg); }
   .actions { display: flex; gap: 8px; margin-top: 8px; }
   pre { background: #17191d; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; white-space: pre-wrap; margin: 8px 0 0; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
   .hint { position: absolute; left: 16px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  .touch { display: none; } @media (pointer: coarse) { .mouse { display: none; } .touch { display: inline; } }
   #err { padding: 24px; color: #ff9b8f; }
-  @media (max-width: 760px) { .wrap { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--border); max-height: 45vh; } }
+  @media (max-width: 760px) { .wrap { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--border); max-height: 45vh; }
+    /* a phone: the header in two lines, and each row of cards one line to swipe, so a design and its colours show together */
+    header { gap: 6px 12px; padding: 8px 16px; } header .group { flex: 1 1 100%; flex-wrap: nowrap; } #views { gap: 4px; } #views button { padding: 4px 7px; flex: 1; white-space: nowrap; }
+    .vlabel, #phaseval { display: none; } #phase { flex: 1; width: 60px; }
+    .cards { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; } .card { flex: 0 0 96px; } }
 </style>
 </head>
 <body>
 <header>
   <h1 id="name"></h1>
-  <div class="group" role="group" aria-label="Fixed views"><span>View</span><span id="views" class="group"></span></div>
+  <div class="group" role="group" aria-label="Fixed views"><span class="vlabel">View</span><span id="views" class="group"></span></div>
   <div class="group"><span><label for="clip">Clip</label></span>
     <select id="clip"><option value="">bind pose</option></select>
     <button id="play" type="button" aria-pressed="false">Play</button>
@@ -58,7 +66,7 @@
 </header>
 <div class="wrap">
 <main><canvas id="c" aria-label="The character, drag to turn it, scroll to zoom"></canvas>
-  <div class="hint">Drag to orbit · right-drag (or shift-drag) to pan · wheel to zoom · the viewer's lights</div></main>
+  <div class="hint"><span class="mouse">Drag to orbit · right-drag (or shift-drag) to pan · wheel to zoom · the viewer's lights</span><span class="touch">Drag to turn · two fingers to zoom and move</span></div></main>
 <aside aria-label="Customization">
   <h2>Customize</h2>
   <div id="opts"></div>
@@ -68,6 +76,7 @@
 </div>
 <script>
 const DATA = __DATA__;
+(function put(x) { for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (/^@\d+$/.test(v) && x !== DATA.shared) x[k] = DATA.shared[+v.slice(1)]; } else if (v && typeof v === 'object') put(v); } })(DATA);   // what several choices carry is written once
 const $ = id => document.getElementById(id);
 $('name').textContent = DATA.name;
 function bytes(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
@@ -118,7 +127,10 @@ function sample(keys, t, n) { if (!keys.length) return null; if (keys.length ===
 // ---- the customization: options from the model's character file
 const OPTS = DATA.options || [], VAL = {};
 OPTS.forEach(o => VAL[o.id] = o.default);
-function toneAt(o, t) { const r = o.ramp, x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(x)), u = x - i;
+// what recolours the texture, in the character file's order, up to six: a tone (a slider along a ramp) or a colour (a choice of dyes)
+const NT = 6, TONES = OPTS.filter(o => o.type === 'tone' || o.type === 'color').slice(0, NT);
+function toneAt(o, t) { if (o.type === 'color') return o.choices[t].color;
+ const r = o.ramp, x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(x)), u = x - i;
   return r[i].map((c, k) => c + (r[i + 1][k] - c) * u); }
 const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
 // ---- skeleton options (a Height slider): per bone a linear map in the bind pose, its length along the bone and its girth
@@ -177,27 +189,37 @@ function styleCards(o, d) {                                  // one picture card
     b.onkeydown = e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (k) { e.preventDefault(); const j = (i + k + o.choices.length) % o.choices.length; pickStyle(o, j); row.children[j].focus(); } };
     row.appendChild(b); }); }
+function dyeRow(o, d) {                                      // one swatch per colour as the light here shows it, a radio group; the picked one's name beside the label
+  d.innerHTML = `<label id="lg_${o.id}"><span>${o.label}</span><output id="out_${o.id}"></output></label><div class="dyes" role="radiogroup" aria-labelledby="lg_${o.id}"></div>` + (o.note ? `<p class="note">${o.note}</p>` : '');
+  const row = d.querySelector('.dyes'), pick = i => { VAL[o.id] = i; refresh(); };
+  o.choices.forEach((ch, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dye'; b.setAttribute('role', 'radio');
+    b.setAttribute('aria-label', ch.label); b.title = ch.label; b.style.background = 'rgb(' + ch.color.map(c => Math.min(255, Math.round(c * 1.6))).join(',') + ')'; b.onclick = () => pick(i);
+    b.onkeydown = e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k) { e.preventDefault(); const j = (i + k + o.choices.length) % o.choices.length; pick(j); row.children[j].focus(); } };
+    row.appendChild(b); }); }
 // the mesh for the current picks: a combination's model (style_models) when every pick matches one, else the one
 // non-default choice's own model, else the main model
+// an option is off while another has a choice its 'off_with' names: its row is hidden and it wears nothing, but keeps its pick
+const off = o => Object.entries(o.off_with || {}).some(([id, list]) => list.includes(VAL[id]));
 const COMBOS = DATA.combos || [];
-function styleMesh() { const S = OPTS.filter(o => o.type === 'style');
+function styleMesh() { const S = OPTS.filter(o => o.type === 'style' && !off(o));
   const c = COMBOS.find(c => S.every(o => (c.pick[o.id] ?? o.default) === VAL[o.id])); if (c) return c.mesh;
   const own = S.filter(o => VAL[o.id] !== o.default && o.choices[VAL[o.id]].mesh); return own.length === 1 ? own[0].choices[VAL[own[0].id]].mesh : BASE; }
 // what the picks make: the mesh with its attachments, the morph targets the picks set, and the texture and each tone
 // mask as layers (the face's paint, then each attachment's overlay)
-const STYLES = OPTS.filter(o => o.type === 'style'), picked = () => STYLES.map(o => o.choices[VAL[o.id]]);
+const STYLES = OPTS.filter(o => o.type === 'style'), picked = () => STYLES.filter(o => !off(o)).map(o => o.choices[VAL[o.id]]);
 function styleParts() { return [styleMesh()].concat(picked().filter(ch => ch.attach).map(ch => ch.attach)); }
 function styleMorphs() { return picked().filter(ch => ch.morph).map(ch => ch.morph); }
 function styleLayers() { const m = styleMesh(); let tex = m.tex, masks = m.masks || [];
   picked().forEach(ch => { if (ch.texture) tex = ch.texture; if (ch.masks) masks = ch.masks; });
-  const t = [tex], ms = [0, 1].map(k => [masks[k] || '']);
+  const t = [tex], ms = Array.from({ length: NT }, (_, k) => [masks[k] || '']);
   picked().forEach(ch => { const a = ch.attach; if (!a) return; if (a.overlay) t.push(a.overlay); (a.mask_overlays || []).forEach((u, k) => { if (u && ms[k]) ms[k].push(u); }); });
   return { tex: t, masks: ms }; }
 function showStyle() { loadMesh(styleParts()); uploadMesh(); const L = styleLayers();
   // every style option's cards marked from the values: a choice's 'sets' (an Outfit picking every slot) moves them too
   STYLES.forEach(s => [...document.querySelectorAll('#opt_' + s.id + ' .card')].forEach((b, j) => {
     b.setAttribute('aria-checked', j === VAL[s.id]); b.tabIndex = j === VAL[s.id] ? 0 : -1; }));
-  texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
+  texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < NT; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
 function pickStyle(o, i) { VAL[o.id] = i;
   [...document.querySelectorAll('#opt_' + o.id + ' .card')].forEach((b, j) => { b.setAttribute('aria-checked', j === i); b.tabIndex = j === i ? 0 : -1; });
   const pc = o.choices[i].clip;                              // a choice's 'clip' (an outfit class's idle) starts playing
@@ -207,6 +229,7 @@ function pickStyle(o, i) { VAL[o.id] = i;
 function buildPanel() { const box = $('opts'); box.innerHTML = '';
   OPTS.forEach(o => { const d = document.createElement('div'); d.className = 'opt'; const id = 'opt_' + o.id;
     if (o.type === 'style') { d.id = id; styleCards(o, d); box.appendChild(d); return; }
+    if (o.type === 'color') { d.id = id; dyeRow(o, d); box.appendChild(d); return; }
     const lo = o.type === 'tone' ? 0 : o.min, hi = o.type === 'tone' ? 1 : o.max;
     d.innerHTML = `<label for="${id}"><span>${o.type === 'tone' ? '<span class="swatch" id="sw_' + o.id + '"></span>' : ''}${o.label}</span><output id="out_${o.id}"></output></label>`
       + (o.type === 'tone' ? `<div class="tone-track" style="background:linear-gradient(90deg,${o.ramp.map(c => 'rgb(' + c.join(',') + ')').join(',')})"></div>` : '')
@@ -218,7 +241,10 @@ function buildPanel() { const box = $('opts'); box.innerHTML = '';
   refresh(); }
 function readout(o, v) { const s = o.scale, x = v < 0 ? s[1] + (s[0] - s[1]) * Math.min(1, -v / Math.abs(o.min || 1)) : s[1] + (s[2] - s[1]) * Math.min(1, v / Math.abs(o.max || 1));
   return x.toFixed(o.digits ?? 2) + (o.unit || ''); }
-function refresh() { OPTS.forEach(o => { if (o.type === 'style') return; $('out_' + o.id).textContent = fmt(VAL[o.id]);
+function refresh() { OPTS.forEach(o => { if (o.off_with) $('opt_' + o.id).closest('.opt').hidden = off(o); if (o.type === 'style') return;
+    if (o.type === 'color') { $('out_' + o.id).textContent = o.choices[VAL[o.id]].label;
+      [...document.querySelectorAll('#opt_' + o.id + ' .dye')].forEach((b, j) => { b.setAttribute('aria-checked', j === VAL[o.id]); b.tabIndex = j === VAL[o.id] ? 0 : -1; }); return; }
+    $('out_' + o.id).textContent = fmt(VAL[o.id]);
     if (o.scale) $('out_' + o.id).textContent = readout(o, VAL[o.id]);
     if (o.type === 'tone') $('sw_' + o.id).style.background = 'rgb(' + toneAt(o, VAL[o.id]).map(Math.round).join(',') + ')'; });
   $('values').textContent = JSON.stringify(VAL, null, 1); setFrame(); draw(); }
@@ -274,11 +300,13 @@ void main() { vec3 q = p - cen; float cy = cos(yaw), sy = sin(yaw), cp = cos(pit
   float zc = dist - Z; float nr = dist * 0.02, fr = dist * 4.0;
   gl_Position = vec4(X * f / aspect, Y * f, zc * (fr + nr) / (fr - nr) - 2.0 * fr * nr / (fr - nr), zc);
   vn = n; vuv = uv; }`;
-// up to two recolourings (a skin tone, a hair colour), each by its own mask: the texel times tone / painted keeps the painted
+// up to six recolourings (a skin tone, a hair colour, the colours of a top, a bottom, shoes and a belt), each by its own mask: the texel times
+// tone / painted keeps the painted
 // shading; a sheen adds back what was painted brighter than the reference, so dark hair keeps its highlights; a soften
 // lifts the painted shadows as the tone gets light (shadows painted for a mid colour read as smudges on platinum)
-const FS = `precision mediump float; varying vec3 vn; varying vec2 vuv; uniform sampler2D tex; uniform sampler2D mask0, mask1;
-uniform vec3 tone0, painted0, tone1, painted1; uniform float sheen0, sheen1, soften0, soften1;
+// written out once for each (six masks, the texture and the shade map are the eight textures every device can read at once)
+const EACH = (f, by = ' ') => Array.from({ length: NT }, (_, k) => f(k)).join(by);
+const FS = `precision mediump float; varying vec3 vn; varying vec2 vuv; uniform sampler2D tex; ${EACH(k => `uniform sampler2D mask${k}; uniform vec3 tone${k}, painted${k}; uniform float sheen${k}, soften${k};`)}
 uniform sampler2D shade; uniform vec4 shadeBox; uniform float shadeOn;   // baked light that follows the sliders, 0.5 for no change
 // c is the texel, painted the colour its shares were painted in (on a shared texel, the blend of both references, so a
 // brow's edge isn't read as hair painted brighter: that lit a pale halo round the brows on dark skin)
@@ -294,17 +322,16 @@ void main() { vec3 n = normalize(vn); vec3 nm = vec3(n.x, n.y, -n.z); float h = 
   vec2 sb = (vuv - shadeBox.xy) / (shadeBox.zw - shadeBox.xy);
   if (shadeOn > 0.5 && sb.x >= 0.0 && sb.y >= 0.0 && sb.x <= 1.0 && sb.y <= 1.0) c0 = min(vec3(1.0), c0 * texture2D(shade, sb).rgb * 2.0);
   vec3 c = c0;
-  // the two masks are shares of one texel (a brow's edge is part skin, part brow): weighted together, not one after the
+  // the masks are shares of one texel (a brow's edge is part skin, part brow): weighted together, not one after the
   // other, which left part of the painted skin on every shared texel (a pale halo round the brows on dark skin)
-  float m0 = texture2D(mask0, vuv).r, m1 = texture2D(mask1, vuv).r, ms = m0 + m1;
-  if (ms > 1.0) { m0 /= ms; m1 /= ms; ms = 1.0; }
+  ${EACH(k => `float m${k} = texture2D(mask${k}, vuv).r;`)} float ms = ${EACH(k => 'm' + k, ' + ')};
+  if (ms > 1.0) { ${EACH(k => `m${k} /= ms;`)} ms = 1.0; }
   // a part-masked texel (the GPU blends a skin texel with its cloth neighbour at the collar) is unmixed: the unmasked
   // share is the texel less the painted skin's share at the texel's shading, so no painted skin is left showing (a pale
   // or peach line round the collar on dark tones). A wholly masked texel gives exactly the recolour, an unmasked one c0
-  vec3 pb = painted0 * m0 + painted1 * m1 + c0 * (1.0 - ms);
+  vec3 pm = ${EACH(k => `painted${k} * m${k}`, ' + ')}, pb = pm + c0 * (1.0 - ms);
   vec3 r = c0 / max(pb, vec3(0.004));
-  c = max(vec3(0.0), recolour(c0, tone0, pb, sheen0, soften0) * m0 + recolour(c0, tone1, pb, sheen1, soften1) * m1
-      + c0 - r * (painted0 * m0 + painted1 * m1));
+  c = max(vec3(0.0), ${EACH(k => `recolour(c0, tone${k}, pb, sheen${k}, soften${k}) * m${k}`, ' + ')} + c0 - r * pm);
   // past full brightness the colour is scaled down whole, keeping its hue, and eased a little toward white: clipped one
   // channel at a time, red saturated first on brown skin while green and blue climbed, so surfaces facing the sun (a
   // neck's base, an open collar) turned salmon on mid and dark tones
@@ -325,7 +352,7 @@ function uploadMesh() {                                      // a style change: 
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IDX, gl.STATIC_DRAW); }
 // a texture from one image, or from layers drawn in order on a canvas (a face's paint, then a hairstyle's overlay);
 // a later call for the same unit wins over one still loading
-const TEX_GEN = [0, 0, 0];
+const TEX_GEN = [0, 0, 0, 0, 0];
 function texture(unit, src, fallback) { const urls = (Array.isArray(src) ? src : [src]).filter(u => u), gen = ++TEX_GEN[unit];
   const up = img => { gl.activeTexture(gl.TEXTURE0 + unit); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -339,8 +366,7 @@ function texture(unit, src, fallback) { const urls = (Array.isArray(src) ? src :
     if (ims.length === 1) { up(ims[0]); return; }
     const cv = document.createElement('canvas'); cv.width = ims[0].width; cv.height = ims[0].height; const cx = cv.getContext('2d');
     ims.forEach(im => cx.drawImage(im, 0, 0, cv.width, cv.height)); up(cv); }); }
-const TONES = OPTS.filter(o => o.type === 'tone').slice(0, 2);
-{ const L = styleLayers(); texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < 2; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
+{ const L = styleLayers(); texture(0, L.tex, [180, 180, 180, 255]); for (let k = 0; k < NT; k++) texture(1 + k, L.masks[k], [0, 0, 0, 255]); }
 // the light that follows the sliders: each morph option's maps (a log of the change at full on), summed by the values into one
 // small texture of multipliers. Kept until a value changes; the shader skips it while nothing is moved
 const SHADE = DATA.shade, SHADED = SHADE ? OPTS.filter(o => o.type === 'morph' && o.shade) : [], SMAP = {};
@@ -359,13 +385,13 @@ function shadeMap() { const key = SHADED.map(o => VAL[o.id]).join(); if (key ===
   if (!sum) return;
   const px = new Uint8Array(sum.length * 4), f = SHADE.falloff || [1, 1, 1];
   for (let i = 0; i < sum.length; i++) { for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.min(255, Math.round(127.5 * Math.exp(sum[i] * f[k]))); px[i * 4 + 3] = 255; }
-  gl.activeTexture(gl.TEXTURE3); if (!shadeTex) shadeTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadeTex);
+  gl.activeTexture(gl.TEXTURE0 + 1 + NT); if (!shadeTex) shadeTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadeTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]));
   shadeOn = 1; }
 let shadeTex = null;
-gl.uniform1i(U('shade'), 3); gl.uniform4fv(U('shadeBox'), SHADE ? SHADE.box : [0, 0, 1, 1]);
-gl.uniform1i(U('tex'), 0); gl.uniform1i(U('mask0'), 1); gl.uniform1i(U('mask1'), 2); gl.enable(gl.DEPTH_TEST);
+gl.uniform1i(U('shade'), 1 + NT); gl.uniform4fv(U('shadeBox'), SHADE ? SHADE.box : [0, 0, 1, 1]);
+gl.uniform1i(U('tex'), 0); for (let k = 0; k < NT; k++) gl.uniform1i(U('mask' + k), 1 + k); gl.enable(gl.DEPTH_TEST);
 const cam = { yaw: 55 * Math.PI / 180, pitch: 10 * Math.PI / 180, dist: size * 1.7 };
 let pan = [0, 0];                                         // a sideways shift of the view, so orbiting stays on the model
 const FOV = 35 * Math.PI / 180;
@@ -373,7 +399,7 @@ function draw() {
   const w = canvas.clientWidth, h = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(40 / 255, 42 / 255, 48 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  for (let k = 0; k < 2; k++) { const to = TONES[k];
+  for (let k = 0; k < NT; k++) { const to = TONES[k];
     const tone = to ? toneAt(to, VAL[to.id]) : [1, 1, 1], painted = to ? to.painted : [1, 1, 1];
     gl.uniform3fv(U('tone' + k), tone.map(x => x / 255)); gl.uniform3fv(U('painted' + k), painted.map(x => x / 255));
     gl.uniform1f(U('sheen' + k), to ? (to.sheen || 0) : 0); gl.uniform1f(U('soften' + k), to ? (to.soften || 0) : 0); }
@@ -405,8 +431,16 @@ let drag = null;
 // up (the model follows the pointer at the depth of its centre) while the orbit's centre stays on the model, so after a
 // pan the model still turns in place
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, e.button === 2 || e.shiftKey]; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { if (!drag) return;
+// two fingers zoom (their spread) and pan (their middle)
+const fingers = new Map(); let pinch = null;
+const spread = () => { const [a, b] = [...fingers.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+const zoom = k => cam.dist = Math.max(size * 0.15, Math.min(size * 10, cam.dist * k));
+const lift = e => { fingers.delete(e.pointerId); drag = pinch = null; };
+canvas.addEventListener('pointerdown', e => { fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = fingers.size === 2 ? spread() : null; drag = [e.clientX, e.clientY, e.button === 2 || e.shiftKey]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch) { const s = spread(), k = 2 * cam.dist * Math.tan(FOV / 2) / Math.max(1, canvas.clientHeight);
+    pan = [pan[0] + (s[1] - pinch[1]) * k, pan[1] - (s[2] - pinch[2]) * k]; zoom(pinch[0] / Math.max(1, s[0])); pinch = s; draw(); return; }
+  if (!drag) return;
   const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
   if (drag[2]) {
     const k = 2 * cam.dist * Math.tan(FOV / 2) / Math.max(1, canvas.clientHeight);
@@ -415,8 +449,8 @@ canvas.addEventListener('pointermove', e => { if (!drag) return;
     cam.yaw -= dx * 0.01; cam.pitch = Math.max(-1.55, Math.min(1.5707, cam.pitch + dy * 0.01));
   }
   drag = [e.clientX, e.clientY, drag[2]]; vb.forEach(x => x.setAttribute('aria-pressed', 'false')); draw(); });
-canvas.addEventListener('pointerup', () => drag = null);
-canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(size * 0.15, Math.min(size * 10, cam.dist * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); draw(); }, { passive: false });
 window.addEventListener('resize', draw);
 buildPanel();
 </script>

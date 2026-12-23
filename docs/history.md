@@ -48,6 +48,12 @@
 - **The goblin crowd (2026-12-22):** two of the goblins by the hundred in an engine test. Their run skated at a crowd's speed, copies looked
   alike and stood inside each other, and thin grass sparkled. It drove `skills/lowpoly-core/references/crowds.md`, `lp foot-slide` and the
   `centroid` rule in `skills/lowpoly-scenery/references/formats.md`.
+- **Clothes that read as cloth (2026-12-23):** the first character's outfit looked "quite flat like body paint". A linen shirt, wool
+  trousers, leather belt and boots and the bare neck, arms and hands were painted again, after the chart under them was mended
+  (shoulders stretched 23 to 1, a thumb folded to a line, hips over the belt). It drove `lib/lowpoly/cloth.py` and
+  `skills/lowpoly-characters/references/clothing-and-skin.md`. Then six tops, six bottoms, seven kinds of shoes (sandals among them,
+  which took a rounder foot) and five belts to mix, or none of each, each slot with its own row of colours, which drove the viewer's `color` option,
+  its six masks, the `off_with` rule, its phone layout and the guide's section on designs and colours.
 - **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
   chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
   reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.
@@ -55,3 +61,5 @@
   furniture are put together, then generators of our own: `lp build`, `lp ruin`, `lp ter`, `lp furnish`, `lp scn kit` and `lp compose`, all on the scenery
   format, with a support judge that refuses what could not stand and a Unity importer. For ground the measurements turned an assumption round: old game
   ground is not rolling, three quarters of it is exactly level, with sharp steps between, and its borders are hard and torn (`skills/lowpoly-terrain/`).
+- **The will-o'-wisp (2026-12-23):** the first creature whose effects (flame, burst, death) hang on its own bones. `lp fx export` could only
+  pose effects on the standing figure, so it couldn't export them; it drove `lp fx export --model --clip`.
