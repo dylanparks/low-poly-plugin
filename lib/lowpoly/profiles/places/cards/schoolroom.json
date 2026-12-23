@@ -15,7 +15,7 @@
   {"name": "pupils", "where": "rows"},
   {"name": "warm", "where": "stove at the side"}],
  "pieces": [
-  {"role": "teacher_place", "count": [1, 1, 1], "zone": "teacher", "strength": "must", "with": [{"relation": "ranks", "role": "pew", "count": 8, "gap_m": 1.8, "columns": 2}], "relations": {"on_view": true}, "why": "one watches many"},
+  {"role": "teacher_place", "count": [1, 1, 1], "zone": "teacher", "strength": "must", "with": [{"relation": "ranks", "role": "pew", "count": [1, 4, 8], "gap_m": 1.8, "columns": 2}], "relations": {"on_view": true}, "why": "one watches many"},
   {"role": "cupboard", "count": [1, 1, 2], "zone": "teacher", "strength": "should", "with": [], "relations": {}, "why": "slates, books"},
   {"role": "stove", "count": [0, 1, 1], "zone": "warm", "strength": "should", "with": [], "relations": {}, "why": "by the smallest children"},
   {"role": "globe", "count": [0, 1, 1], "zone": "teacher", "strength": "like", "with": [], "relations": {"near": {"role": "teacher_place", "gap_m": [0.5, 2.5]}}, "why": "one wonder of the world"}],

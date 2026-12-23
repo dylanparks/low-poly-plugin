@@ -31,5 +31,6 @@
  "event_variants": {"moved_out": "pale squares and fire rings in rows"},
  "paths": {"width_m": [3.0, 6.0], "entries": [1, 4], "line": "grid"},
  "closure": [0.9, 1.0],
+ "stations": ["cook", "horses", "stores", "wagons", "smith"],
  "spacing": "planted",
  "edge": ["bank", "stakes"]}

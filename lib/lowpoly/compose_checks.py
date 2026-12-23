@@ -28,6 +28,8 @@ RULES = {
  'hung': ('a hung thing with no wall behind it, not at the ceiling, before a door or window, or low enough to hit a head', 'hang it on a free piece of wall; a lamp over a table'),
  'landing': ('something stands on the floor before a door, over 0.02 m2', 'keep the landing empty'),
  'swing': ('the door cannot open: something stands in the way of its leaf', 'move it, hang the door the other way or let it open outwards'),
+ 'window': ('something taller than a person\'s chest, or a fire, stands before a window', 'a wall without glass; under the sill only what is lower than it'),
+ 'flue': ('a hearth away from the chimney the building has for it', 'its back on the published place (space.hearths), facing the same way'),
  'keep_clear': ('something solid on floor that must stay clear, or on a way', 'move it off'),
  'door': ('the main door is blocked: nobody gets in', 'clear the way in'),
  'cut_off': ('over 3% of the floor cannot be reached from the main door', 'open the gap or close the pocket with one larger piece'),
@@ -53,6 +55,8 @@ MEASURES = {
  'hidden_ground': 'walkable floor where a person is wholly hidden from the game camera',
  'tall_near': 'things over 1.2 m in the third nearest the camera, away from side walls',
  'window_covered': 'windows with something standing before the glass',
+ 'lamp_place': 'standing lamps in the middle of the floor: they belong in a corner, or beside or behind a seat',
+ 'seat_group': 'a sofa and its armchairs that do not make one group: one rug, within 2.6 m, turned to each other, with something to look at',
  'backs_to_camera': 'share of pieces with a front whose front the camera never sees',
  'focus': 'how much the strongest piece outweighs the next of another kind, seen from the main door',
  'calm': 'things in the quietest quarter against the average quarter (no limit where the order is an axis, rows or a grid)',
@@ -85,7 +89,7 @@ WORDS = {'bed': 'bed bed_double bed_curtained bunk', 'beds': 'bed bed_double bed
  'trees on the quay': 'tree great_tree fruit_tree', 'tall chairs': 'chair', 'tavern seats': 'stool settle'}
 WEAK = {'decoration', 'decor', 'filler', 'fill', 'fills space', 'fills the space', 'looks nice', 'nice', 'test', 'todo', 'tbd', 'because', 'none', 'n/a', 'prop', 'clutter', 'random', 'detail', 'variety'}
 FUEL = {'fuel_stack', 'rack_wood', 'woodpile', 'fallen_beam'}
-FACING, WAIVED = {'front', 'around', 'long', 'ranks'}, {'fallen', 'stacked', 'broken', 'burnt'}
+FACING, WAIVED = {'front', 'around', 'long', 'ranks', 'flank'}, {'fallen', 'stacked', 'broken', 'burnt'}
 FIXED_OF = lambda role: role.endswith('table') or role in ('desk', 'teacher_place', 'workbench', 'table_tomb')
 _cache = {}
 
@@ -97,8 +101,8 @@ def data(name):
 
 
 def card_of(place):
-    p = os.path.join(DATA, 'cards', '%s.json' % place)
-    return data('cards/' + place) if isinstance(place, str) and place.replace('_', '').isalnum() and os.path.exists(p) else None
+    ok = isinstance(place, str) and place.replace('_', '').isalnum()
+    return next((data(f + place) for f in ('cards/', 'variants/') if ok and os.path.exists(os.path.join(DATA, f, place + '.json'))), None)
 
 
 # ------------------------------------------------------------------ outlines: convex, counted as (x, z)
@@ -358,7 +362,16 @@ class Judge:
         for o in self.windows:
             f = head(o['turn']); P = outline(o['at'][0] + f[0] * .2, o['at'][1] + f[1] * .2, o['width_m'] * .9, .4, o['turn']); sill = o.get('sill_m') or 0
             cov += [t.id for t in self.sol if t.top > sill + .3 and shared(t.out, P) > .04]
+            for t in self.sol:
+                n = shared(t.out, outline(o['at'][0] + f[0] * .15, o['at'][1] + f[1] * .15, o['width_m'] * .92, .3, o['turn']))
+                if (t.h > 1.2 and t.owner != 'scenery' and 'light' not in t.tags or t.tags & {'fire'}) and t.state is None and t.top > sill + .1 and n > .03: self.fault('window', '%s, %.1f m tall, stands before the window "%s"' % (t.id, t.h, o.get('id')), [t.id], n, .03, (t.x, t.z))
         self.measure('window_covered', len(cov), ('max', 0), cov)
+        H = [h for h in self.S.get('hearths') or [] if isinstance(h, dict) and _nums(h.get('at'), 2) and _num(h.get('turn')) and not h.get('drawn')]
+        if H:
+            for t in self.sol:
+                if t.role not in ('hearth', 'great_hearth', 'floor_hearth') or t.state in WAIVED: continue
+                k = 0 if t.role == 'floor_hearth' else t.d / 2; b = t.x - t.front[0] * k, t.z - t.front[1] * k; h = min(H, key=lambda h: math.dist(b, h['at'])); n = math.dist(b, h['at'])
+                if n > .3 or abs((t.turn - h['turn'] + 180) % 360 - 180) > 5 and t.role != 'floor_hearth': self.fault('flue', '%s stands %.1f m from the chimney%s' % (t.id, n, '' if n > .3 else ', turned another way'), [t.id], n, .3, (t.x, t.z))
 
     # -------------------------------------------------------------- walking
     def field(self, cap):
@@ -556,6 +569,23 @@ class Judge:
         n = (self.L.get('people') or {}).get('number')
         if self.indoor and _num(n) and n > 0 and places: self.measure('seats', places / n, ('min', .8), text='%s (%d for %g)' % (MEASURES['seats'], places, n))
 
+    def lounge(self):
+        """standing lamps, and whether a sofa and the soft chairs belong together"""
+        S = [t for t in self.sol if t.seat]; W = [(a, b) for a, b in zip(self.rect, self.rect[1:] + self.rect[:1])] + [s[1] for s in self.solids]; loose = []
+        for t in self.sol:
+            if t.role != 'floor_lamp' or t.state or not self.indoor: continue
+            two = sorted(gap(t.out, [a, b]) for a, b in zip(self.rect, self.rect[1:] + self.rect[:1]))[1]; beside = any(gap(t.out, s.out) <= .6 and (t.x - s.x) * s.front[0] + (t.z - s.z) * s.front[1] < s.d / 2 for s in S)
+            if two > .6 and not beside and not any(gap(t.out, w) < .6 and gap(t.out, [a, b]) < .6 for w in W[4:] for a, b in W[:4]): loose.append(t.id)
+        self.measure('lamp_place', len(loose), ('max', 0), loose); sofas = [t for t in S if t.role == 'sofa']; bad = []
+        for s in sofas:
+            see = [o for o in self.sol if o is not s and 1.0 <= gap(s.out, o.out) <= 5.5 and self.aim(s, o) < 40 and (o.role not in ('coffee_table', 'floor_lamp'))]
+            if not see and not any(self.aim(s, _Spot(w['at'])) < 40 for w in self.windows + [h for h in self.S.get('hearths') or [] if isinstance(h, dict) and _nums(h.get('at'), 2)]) and self.indoor: bad.append(s.id)
+        for t in S:
+            if t.role != 'armchair' or not sofas: continue
+            s = min(sofas, key=lambda s: gap(t.out, s.out)); d = gap(t.out, s.out); mid = [o for o in self.sol if o.group == s.group and 'table' in o.role and o.role != 'side_table'] + [s]; rugs = [o for o in self.floor if o.role == 'rug' and shared(o.out, s.side('front', .6)) > .1]; toe = [(t.x + t.front[0] * t.d * .35, t.z + t.front[1] * t.d * .35)]
+            if d > 2.6 or min(self.aim(t, o) for o in mid) > 60 or rugs and not any(gap(r.out, toe) < .05 for r in rugs): bad.append(t.id)
+        self.measure('seat_group', len(bad), ('max', 0), bad)
+
     # -------------------------------------------------------------- what belongs there
     def asked(self):
         req = self.req if isinstance(self.req, dict) else {}; self.wants = [p for p in req.get('pieces') or [] if isinstance(p, dict)]; named = {p.get('role') for p in self.wants} | {w.get('role') for p in self.wants for w in p.get('with') or []}
@@ -736,7 +766,7 @@ class Judge:
 
     def run(self):
         if self.read():
-            self.asked(); self.places(); self.support(); self.hanging(); self.openings(); self.walk(); self.usable(); self.seats(); self.fires(); self.locks(); self.camera(); self.picture(); self.tidy(); self.wishes()
+            self.asked(); self.places(); self.support(); self.hanging(); self.openings(); self.walk(); self.usable(); self.seats(); self.lounge(); self.fires(); self.locks(); self.camera(); self.picture(); self.tidy(); self.wishes()
             self.info.update(things=len(self.T), to_make=sorted({t.role for t in self.T if not t.p.get('asset')}), cell_m=self.q, gave_up=self.L.get('gave_up') or [])
         return self.report()
 

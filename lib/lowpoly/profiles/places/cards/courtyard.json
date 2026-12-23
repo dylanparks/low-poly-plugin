@@ -18,7 +18,7 @@
   {"role": "basin", "count": [1, 1, 1], "zone": "middle", "strength": "must", "with": [], "relations": {}, "why": "cool air and water"},
   {"role": "garden_bench", "count": [1, 1, 3], "zone": "sun", "strength": "should", "with": [], "relations": {"faces": {"role": "basin"}}, "why": "wall behind, water in front"},
   {"role": "planter", "count": [2, 3, 8], "zone": "doors", "strength": "should", "with": [], "relations": {}, "why": "pairs at doors"},
-  {"role": "tree", "count": [0, 1, 2], "zone": "middle", "strength": "like", "with": [], "relations": {}, "why": "shade for the bench"}],
+  {"role": "tree", "count": [0, 1, 1], "zone": "corner", "strength": "like", "with": [], "relations": {}, "why": "shade for the bench"}],
  "fill": [
   {"role": "pot_large", "count": [2, 4, 10]},
   {"role": "flower_clump", "count": [1, 3, 8]}],
@@ -28,5 +28,6 @@
  "event_variants": {},
  "paths": {"width_m": [1.0, 1.5], "entries": [1, 3], "line": "door to door"},
  "closure": [0.9, 1.0],
+ "stations": ["water", "flowers", "trees", "stores", "gate", "fuel", "trees"],
  "spacing": "planted",
  "edge": ["wall"]}

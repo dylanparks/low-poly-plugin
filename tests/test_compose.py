@@ -2,7 +2,7 @@
 import json, math, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); LIB = os.path.join(HERE, '..', 'lib'); sys.path.insert(0, LIB)
-from lowpoly import compose as C, compose_checks as K, compose_cli, compose_solve as V, fx, obj_furniture, scenery  # noqa: E402
+from lowpoly import compose as C, compose_checks as K, compose_cli, compose_solve as V, compose_yard as Y, fx, obj_furniture, scenery  # noqa: E402
 
 CLI = os.path.join(LIB, 'lowpoly', 'cli.py'); KEPT = {}
 
@@ -18,7 +18,7 @@ def room(W, D, pieces, **k): return C.request(dict({'compose_version': 1, 'name'
 class Data(unittest.TestCase):
     def test_cards_name_what_exists(self):
         R, S = C.classes(), C.sets()
-        for n in C.places():
+        for n in C.places() + C.variants():
             c = C.card(n); self.assertEqual(c['id'], n)
             for p in c['pieces']:
                 self.assertIn(p['role'], R, n); self.assertTrue(p['why'], n)
@@ -131,6 +131,77 @@ class Out(unittest.TestCase):
             self.assertIn('tavern', lp('places', 'pub')); lp('draft', 'study', 'a.place.json', '--size', '3.4x2.6'); self.assertIn('wrote', lp('solve', 'a.place.json')); lp('lock', 'a.layout.json', 'desk'); lp('again', 'a.layout.json', '--out', 'b.layout.json'); lp('disturb', 'a.layout.json', 'fled'); self.assertIn('sound', lp('check', 'a.layout.json', '--before', 'a.layout.json'))
             lp('shop', 'a.layout.json', '--make', 'm'); lp('export', 'a.layout.json', 'a.json'); lp('sheet', 'a.layout.json', '--size', '240'); self.assertTrue(os.path.isfile(os.path.join(t, 'a.png'))); self.assertTrue(os.path.isfile(os.path.join(t, 'a.fled.layout.json')))
             self.assertIn('no item', lp('lock', 'a.layout.json', 'dsk', code=2)); self.assertIn('does not take', lp('solve', 'a.place.json', '--sede', '3', code=2)); self.assertIn('unknown command', lp('resolve', code=2)); self.assertIn('lp compose add', lp('add', '--help'))
+
+
+YARD = {'size_m': [28, 34], 'doors': [{'id': 'gate', 'wall': 'S', 'at_m': 16, 'width_m': 3.0, 'main': True}, {'id': 'hall', 'at': [17, 14], 'turn': 0, 'width_m': 1.6}],
+        'solid': [{'id': 'hall', 'rect': [10, 3, 13, 11], 'height_m': 8}] + [{'id': 'wall%d' % i, 'rect': r, 'height_m': 6} for i, r in enumerate(([0, 0, 28, .6], [0, 0, .6, 34], [27.4, 0, .6, 34], [0, 33.4, 14, .6], [18, 33.4, 10, .6]))]}
+
+
+class Yard(unittest.TestCase):
+    def test_every_station_can_be_named_and_made(self):
+        S = Y.data()['stations']; R = C.classes()
+        for n, s in S.items():
+            self.assertEqual(Y.station(n + '2'), n); self.assertTrue(s['pieces'])
+            for p in s['pieces']: self.assertIn(p['role'], R); self.assertTrue(p['why'])
+        for n in C.places() + C.variants():
+            for s in C.card(n).get('stations', []): self.assertIn(s, S, n)
+        for r, t in Y.data()['time'].items():
+            if isinstance(t, dict): self.assertIn(r, R); self.assertIn((t.get('swap') or [r])[0], R)
+
+    def test_corners_with_a_job_and_an_open_middle(self):
+        r = C.draft('castle_yard', space=json.loads(json.dumps(YARD))); L = V.solve(r, 2, compose_cli.judge); self.assertEqual(L['stats']['faults'], []); Z = {z['name']: z for z in L['space']['zones']}
+        for n in ('water', 'stable', 'smith', 'stores'): self.assertIn(n, Z)
+        for z in Z.values():
+            for s in L['space']['solid']: a, b = z['rect'], s['rect']; self.assertFalse(min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > .3 and min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > .3, (z, s))
+        for p in L['request']['pieces']:
+            i = next((i for i in L['items'] if i['id'] == p['id']), None)
+            if i and p.get('zone') in Z: x, z, w, d = Z[p['zone']]['rect']; self.assertTrue(x - .6 < i['at'][0] < x + w + .6 and z - .6 < i['at'][2] < z + d + .6, i['id'])
+        self.assertLess(sum(z['rect'][2] * z['rect'][3] for z in Z.values()), .5 * 28 * 34); self.assertEqual([h['text'] for h in K.check(C.public(L))['hard']], [])
+
+    def test_a_site_has_the_last_word(self):
+        s = dict(json.loads(json.dumps(YARD)), zones=[{'id': 'stable', 'use': 'stable', 'rect': [1, 24, 6, 9], 'turn': 90}, {'id': 'muster', 'use': 'muster', 'rect': [20, 18, 6, 6], 'turn': 270}])
+        Z, _ = Y.set_out(C.space(s, True), ['stable', 'smith']); D = {z['name']: z for z in Z}; self.assertEqual(D['stable']['rect'], [1, 24, 6, 9]); self.assertIn('muster', D); self.assertFalse([p for p in Y.pieces(Z) if p['zone'] == 'muster'])
+
+    def test_a_cards_own_zone_is_no_station(self):
+        L = solved('travellers_camp', [18.4, 13.6]); self.assertGreater(sum(i['role'] == 'fallen_log' for i in L['items']), 0, L['gave_up']); self.assertFalse([t for t in L['gave_up'] if 'no ground for fire' in t])
+
+    def test_the_years(self):
+        def yard(v): r = C.draft('castle_yard', space=json.loads(json.dumps(YARD))); r['state']['ruin'] = v; L = V.solve(r, 2, compose_cli.judge); self.assertEqual(L['stats']['faults'], []); return L
+        new, old = yard(0), yard(.9); n = lambda L, *R: sum(i['role'] in R for i in L['items']); self.assertGreater(n(new, 'sack', 'cart', 'vegetable_bed'), 2); self.assertEqual(n(old, 'sack', 'cart', 'stable_shed'), 0)
+        self.assertGreater(n(old, 'wreck', 'shed_wreck', 'overgrown_bed'), 1); self.assertEqual(n(old, 'well'), 1); self.assertGreater(n(old, 'tall_grass', 'fern', 'herb_clump'), n(new, 'tall_grass', 'fern', 'herb_clump') + 10); self.assertTrue([t for t in old['gave_up'] if t.startswith('the years')])
+
+
+class Rooms(unittest.TestCase):
+    def test_a_hearth_stands_at_its_flue(self):
+        s = {'size_m': [9, 6], 'doors': [{'id': 'main', 'wall': 'S', 'at_m': 6.5, 'width_m': 1.0, 'main': True}], 'windows': [{'id': 'w', 'wall': 'N', 'at_m': 4.5, 'width_m': 3}], 'hearths': [{'id': 'hearth1', 'role': 'hearth', 'at': [0, 2.5], 'turn': 90, 'width_m': 1.9, 'drawn': False}]}
+        L = V.solve(C.draft('tavern', space=s), 1, compose_cli.judge); h = next(i for i in L['items'] if i['role'] == 'hearth'); self.assertEqual(L['stats']['faults'], []); self.assertEqual(h['turn'], 90); self.assertAlmostEqual(h['at'][2], 2.5, 2); self.assertLess(h['at'][0] - h['size'][1] / 2, .05)
+        s['hearths'] = []; self.assertTrue([t for t in V.solve(C.draft('tavern', space=s), 1, compose_cli.judge)['gave_up'] if 'no chimney' in t])
+        s['hearths'] = [{'id': 'hearth1', 'role': 'hearth', 'at': [0, 2.5], 'turn': 90, 'width_m': 1.9, 'drawn': True}]; L = V.solve(C.draft('tavern', space=s), 1, compose_cli.judge); self.assertFalse([i for i in L['items'] if i['role'] == 'hearth'])
+
+    def test_a_living_room_is_one_group(self):
+        for size in ([5, 4.2], [7, 5]):
+            for seed in (1, 2):
+                L = solved('living_room', size, seed); S = {s['measure']: s for s in K.check(L)['soft']}; self.assertTrue(S['seat_group']['ok'], (size, seed, S['seat_group']['items'])); self.assertTrue(S['lamp_place']['ok'], (size, seed))
+
+    def test_tall_things_leave_the_glass_alone(self):
+        for p in ('study', 'bedroom', 'living_room', 'workshop'):
+            if p in C.places(): self.assertFalse([h for h in K.check(solved(p, [5.5, 4.5]))['hard'] if h['check'] == 'window'], p)
+
+    def test_what_is_left_behind_stands_for_itself(self):
+        L = V.disturb(solved('bedroom', [5.5, 4.5]), 'moved_out', seed=1, judge=compose_cli.judge); ids = {i['id'] for i in L['items']}; self.assertFalse([i['id'] for i in L['items'] if i['group'] not in ids]); self.assertEqual([h['text'] for h in K.check(C.public(L))['hard']], [])
+
+    def test_the_judge_has_a_say_in_what_is_added(self):
+        L = V.add(solved('tavern', [7, 5]), 'chest', 1, lambda x: (['never: no chests'], 0)); self.assertEqual(L['stats']['faults'], ['judge: never: no chests'])
+
+    def test_the_rows_a_room_has_room_for(self):
+        L = solved('schoolroom', [7.8, 5.8]); self.assertEqual(sum(i['role'] == 'pew' for i in L['items']), 4); self.assertFalse([t for t in L['gave_up'] if 'pew' in t])
+
+    def test_a_lamp_reaches_its_ceiling(self):
+        L = solved('tavern', [10, 8]); up = [i for i in L['items'] if i['mount'] == 'ceiling']; self.assertTrue(up)
+        for i in up: self.assertAlmostEqual(i['at'][1] + i['size'][2], L['space']['height_m'], 2); e = C.catalogue(L).look(i['role'], i['wish']); self.assertAlmostEqual(e.size[2], i['size'][2], delta=.06)
+
+    def test_stones_are_not_all_one(self):
+        d = C.recipe('rubble_block', C.classes()['rubble_block']['size_m'], 'alehouse', 'b'); S = scenery.Species(d); self.assertGreater(len({round(max(p[1] for p in scenery.assemble(S, i).mesh()['P']), 3) for i in range(12)}), 2)
 
 
 if __name__ == '__main__': unittest.main()

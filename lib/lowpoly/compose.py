@@ -1,7 +1,7 @@
 """The composer: what stands in one place (a room, a yard, a camp), where, and what must still be made. Standard library only.
 
 WHY. A model, or a person, is good at saying WHAT a place needs and what belongs with what; it is bad at coordinates. So a REQUEST says roles and relations ("a settle, near the hearth, facing it"),
-the solver (compose_solve.py) finds positions, and a check that shares no code with it judges the result. The files are described in profiles/places/FORMAT.md; the 56 place cards, the roles, the sets of small
+the solver (compose_solve.py) finds positions, and a check that shares no code with it judges the result. The files are described in profiles/places/FORMAT.md; the place cards, the roles, the sets of small
 things and the events are data beside it.
 
   r = compose.request('ferry.place.json')          every default written out; raises ComposeError with every fault
@@ -17,7 +17,7 @@ if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles', 'places'); STYLES = os.path.join(os.path.dirname(DATA), 'furniture')
 FLAT = {'flat', 'soft'}; COMPASS = {'N': 0, 'W': 90, 'S': 180, 'E': 270}
-RELATIONS = ('near', 'apart', 'faces', 'sees_door', 'by_door', 'far_door', 'by_window', 'on_view', 'on_axis'); PATTERNS = ('grid', 'mirror', 'rows', 'one_heading', 'bays'); WITH = ('front', 'ahead', 'back', 'behind', 'beside', 'around', 'long', 'under', 'ranks')
+RELATIONS = ('near', 'apart', 'faces', 'sees_door', 'by_door', 'far_door', 'by_window', 'on_view', 'on_axis'); PATTERNS = ('grid', 'mirror', 'rows', 'one_heading', 'bays'); WITH = ('front', 'ahead', 'back', 'behind', 'beside', 'around', 'long', 'under', 'ranks', 'flank')
 HOMES = ('wall', 'corner', 'free', 'axis', 'edge', 'any', 'under', 'hung', 'ceiling')
 
 
@@ -56,21 +56,23 @@ def small(): return _data('sets.json')['small']
 def sets(): return _data('sets.json')['sets']
 def events(): return _data('events.json')
 def places(): return sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(glob.escape(DATA), 'cards', '*.json')))
+def variants(): return sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(glob.escape(DATA), 'variants', '*.json')))          # cards of their own that are a kind of another place
 def tags(role): return set((classes().get(role) or {}).get('tags', ()))
 def rnd(*k): return random.Random(int.from_bytes(hashlib.sha256('|'.join(map(str, k)).encode()).digest()[:8], 'big'))
 def near(x, n): r = round(x, n); return 0.0 if r == 0 else r
 
 
 def card(name):
-    if name not in places(): raise ComposeError('place: no card %r; there are %s' % (name, ', '.join(find(name) or places())))
+    if name in variants(): return _data('variants/%s.json' % name)
+    if name not in places(): raise ComposeError('place: no card %r; there are %s' % (name, ', '.join(find(name) or places() + variants())))
     return _data('cards/%s.json' % name)
 
 
 def find(words):
     """cards whose name or loose names hold every word; else any word, the best first"""
     W = str(words).lower().replace('_', ' ').split(); out = []
-    for n in places():
-        c = _data('cards/%s.json' % n); text = ' '.join([n.replace('_', ' '), c['name'].lower()] + [a.lower() for a in c['also_called']]); hit = sum(w in text for w in W); own = sum(w in n.replace('_', ' ') for w in W)
+    for n in places() + variants():
+        c = card(n); text = ' '.join([n.replace('_', ' '), c['name'].lower()] + [a.lower() for a in c['also_called']]); hit = sum(w in text for w in W); own = sum(w in n.replace('_', ' ') for w in W)
         if hit: out.append((-hit, -own, n))
     out.sort(); return [n for h, _, n in out if h == out[0][0]]
 
@@ -104,7 +106,15 @@ def space(q, outdoor, folder='.'):
     for o in s['doors']: o['main'] = o is first
     s['solid'] = [dict({'id': 'solid%d' % (i + 1), 'turn': 0, 'height_m': 3.0 if outdoor else s['height_m']}, **o) for i, o in enumerate(s.get('solid') or [])]; s['keep_clear'] = s.get('keep_clear') or []
     if s.get('ground') and 'patch' in s['ground']: s['ground'], s['origin'] = from_patch(s['ground'], W, D, folder)
-    s.setdefault('ground', None); s.pop('room_at', None); return s
+    s.setdefault('ground', None); s.pop('room_at', None); s.setdefault('hearths', None); s['keep_clear'] = s['keep_clear'] + [k for k in _before_fire(s) if k not in s['keep_clear']]; return s
+
+
+def _before_fire(s):
+    """the floor before a fireplace that the building has already: nothing stands there"""
+    out = []
+    for h in s.get('hearths') or []:
+        if h.get('drawn') and h.get('role') != 'floor_hearth': a = math.radians(h['turn']); dx, dz = round(math.sin(a)), round(math.cos(a)); w, x, z = h['width_m'], h['at'][0], h['at'][1]; out.append([near(v, 3) for v in ((x - w / 2, z if dz > 0 else z - 1, w, 1) if dz else (x if dx > 0 else x - 1, z - w / 2, 1, w))])
+    return out
 
 
 def height(ground, x, z):
@@ -150,7 +160,9 @@ def from_building(path, room_at=None):
         for q in getattr(i, 'pieces', ()):                       # glass that nobody opens, down to the floor, is a window
             if q.shape == 'leaf' and not q.k.get('node'): panes += _middles(q.mesh)
     else: b = d['bases'][0]; marks = b['marks']; socks = [dict(group=s['group'], pos=s['pos'], q=s['q'], **s['extras']) for s in b['sockets']]; moves = [n['name'] for n in b['nodes'] if n.get('move') == 'turn']; pivots = [n['pivot'] for n in b['nodes'] if n.get('move') == 'turn' and n.get('pivot')]
-    boxes = []
+    boxes = []; fires = d.get('hearths')
+    if isinstance(fires, dict): fires = [dict(h, id=k) for k, h in fires.items()]
+    if fires is None: fires = [{'role': m.get('role') or 'hearth', 'at': m['at'], 'turn': round(2 * math.degrees(math.atan2(m['q'][1], m['q'][3])) / 90) % 4 * 90, 'width_m': m['size'][0], 'drawn': bool(m.get('drawn'))} for m in marks if m['name'] == 'hearth'] or (None if 'hearths' not in d else [])
     room_of = {s['piece'] for s in socks if 'width_m' in s and s.get('piece')}; own = {}
     for m in marks:
         if m['name'] == 'collide.box': t = 2 * math.degrees(math.atan2(m['q'][1], m['q'][3])); w, h, e = m['size']; w, e = (w, e) if round(t / 90) % 2 == 0 else (e, w); x, y, z = m['at']; boxes.append((x - w / 2, y - h / 2, z - e / 2, x + w / 2, y + h / 2, z + e / 2)); own.setdefault(m.get('piece'), []).append(boxes[-1])
@@ -174,7 +186,9 @@ def from_building(path, room_at=None):
         else: windows.append({'id': 'window%d' % (len(windows) + 1), 'wall': side, 'at_m': a, 'width_m': s['width_m'], 'sill_m': near(y - low, 3), 'head_m': near(y - low + s['height_m'], 3)})
     doors.sort(key=lambda d: d.pop('_leaf')); doors = [dict(d, id='door%d' % (i + 1), main=not i) for i, d in enumerate(doors)]
     if not doors: raise ComposeError('space.from: %s: no way into this room was found; give doors' % path)
-    return {'size_m': [near(x1 - x0, 3), near(z1 - z0, 3)], 'height_m': near(min(max([b[4] for b in wall if abs(b[k] - v) < .01] or [foot + 2.8]) for k, v in ((3, x0), (0, x1), (5, z0), (2, z1))) - low, 3), 'doors': doors, 'windows': windows, 'origin': {'at': [near(x0, 3), near(low, 3), near(z0, 3)], 'turn': 0},
+    hot = None if fires is None else [{'id': 'hearth%d' % (n + 1), 'role': h.get('role', 'hearth'), 'at': [near(min(max(h['at'][0], x0), x1) - x0, 3), near(min(max(h['at'][2], z0), z1) - z0, 3)], 'turn': h['turn'], 'width_m': near(h['width_m'], 3), 'drawn': bool(h.get('drawn'))} for n, h in enumerate(h for h in fires if x0 - .8 < h['at'][0] < x1 + .8 and z0 - .8 < h['at'][2] < z1 + .8 and abs(h['at'][1] - low) < 1.2)]
+    windows = [w for w in windows if not any(COMPASS[w['wall']] == h['turn'] and abs(w['at_m'] - h['at'][w['wall'] in 'EW']) < .45 for h in hot or [] if h['drawn'])]              # the mouth of a fireplace is no window
+    return {'hearths': hot, 'size_m': [near(x1 - x0, 3), near(z1 - z0, 3)], 'height_m': near(min(max([b[4] for b in wall if abs(b[k] - v) < .01] or [foot + 2.8]) for k, v in ((3, x0), (0, x1), (5, z0), (2, z1))) - low, 3), 'doors': doors, 'windows': windows, 'origin': {'at': [near(x0, 3), near(low, 3), near(z0, 3)], 'turn': 0},
             'solid': [{'id': 'fixed%d' % (n + 1), 'rect': [near(a, 3), near(b, 3), near(c - a, 3), near(e - b, 3)], 'turn': 0, 'height_m': near(h, 3)} for n, (a, b, c, e, h) in enumerate(q for q in sorted((max(0, t[0] - x0), max(0, t[2] - z0), min(x1, t[3]) - x0, min(z1, t[5]) - z0, t[4] - low) for t in things if t[4] > low + .3 and t[1] < low + 1.6) if q[2] - q[0] > .03 and q[3] - q[1] > .03)]}
 
 
@@ -182,7 +196,32 @@ def from_scene(d, path):
     """the open ground of a site that lp build set out: its yard, the way in, the doors of its houses, and what stands in it"""
     y = d.get('yard')
     if not y: raise ComposeError('space.from: %s has no "yard"; lp build writes one for a palace or castle, else give size_m, doors and solid' % path)
-    return {'size_m': y['rect'][2:], 'height_m': 3.0, 'doors': json.loads(json.dumps(y['doors'])), 'windows': [], 'solid': json.loads(json.dumps(y['solid'])), 'origin': {'at': [y['rect'][0], 0, y['rect'][1]], 'turn': 0}}
+    return {'zones': json.loads(json.dumps(y.get('zones') or [])), 'ways': json.loads(json.dumps(y.get('ways') or [])), 'site': _site(d, path), 'size_m': y['rect'][2:], 'height_m': 3.0, 'doors': json.loads(json.dumps(y['doors'])), 'windows': [], 'solid': json.loads(json.dumps(y['solid'])), 'origin': {'at': [y['rect'][0], 0, y['rect'][1]], 'turn': 0}}
+
+
+def _site(d, path):
+    """what the walls say of the place: their stone, broken, and how far the years have gone (0 to 1)"""
+    from lowpoly import ruin as U
+    stone, aged = {}, []; f = os.path.dirname(os.path.abspath(path))
+    for n in sorted({t['species'] for t in d['things']}):
+        try: q = read(os.path.join(f, n))
+        except ComposeError: continue
+        if q.get('kind') != 'building': continue
+        M = q.get('materials') or {}; own = (q.get('after') or {}).get('ruin')
+        if own: P = U.parts({k: v for k, v in own.items() if k in U.KEYS and v is not None}); aged.append((P['collapse'], P['wear'], P['growth']))
+        for b in q['bases'].values():
+            for p in b['pieces']:
+                m = M.get(str(p.get('material')).split('/')[0]) or {}
+                if p.get('shape') == 'wall' and m.get('motif') in U.STONE: k = json.dumps(M.get('ruin_core') or m, sort_keys=True); stone[k] = stone.get(k, 0) + 1
+    a = [sum(v) / len(aged) for v in zip(*aged)] if aged else [0, 0, 0]; return {'stone': _broken(json.loads(max(sorted(stone), key=stone.get))) if stone else None, 'ruin': near(max(a[0], .75 * max(a[1:])), 2), 'wear': near(a[1], 2), 'growth': near(a[2], 2)}
+
+
+def _broken(m):
+    """a wall's material as its stones look inside: no joints, the same colours"""
+    if m['motif'] == 'rock_face': return m
+    from lowpoly import scn_materials
+    own = dict(scn_materials.motif_of(m['motif'])['colours'], **{k: v for k, v in (m.get('palette') or {}).items() if isinstance(v, str)}); n = next((n for n in ('stone', 'sand_stone', 'brick', 'mud', 'rock') if n in own), None); P = {'rock' + e: own[n + e] for e in ('', '_dark', '_light') if n and n + e in own}; P.update({k: own[k] for k in ('warm', 'cool') if k in own})
+    return {'motif': 'rock_face', 'tile_m': 2.0, 'params': {'beds': 0, **({'moss': m['params']['moss']} if 'moss' in (m.get('params') or {}) else {})}, 'palette': P}
 
 
 # ------------------------------------------------------------------ the request
@@ -192,15 +231,23 @@ def _counted(v, A, S):
     i = 0 if A <= S[1] else 1; return v[i] + (v[i + 1] - v[i]) * (A - S[i]) / (S[i + 1] - S[i])
 
 
+def space_(S, out): return space({k: v for k, v in S.items() if k != 'from'}, out)
+
+
 def draft(place, size=None, style=None, density='normal', name=None, space=None):
     """a request from a card: counts by floor area, every piece with its relations and its reason"""
     c = card(place); out = c['setting'] == 'outdoor'; size = [float(x) for x in (size or (space or {}).get('size_m') or _shape(c))]; A = size[0] * size[1]; k = rules()['density'].get(density)
     if not k: raise ComposeError('density: %s' % ', '.join(rules()['density']))
-    P = []; n = lambda v: _counted(v, A, c['size_m2'])
+    if out and (space or {}).get('solid'): A = max(.4 * A, A - sum(b['rect'][2] * b['rect'][3] for b in space['solid']))                # by the ground that is free
+    P = []; n = lambda v: _counted(v, A, c['size_m2']); heaps = ((space or {}).get('site') or {}).get('ruin', 0) > .3
     for p in c['pieces']:
-        m = n(p['count']); m = int(m * (k['main'] if m > 2 else 1) + .5)
+        m = n(p['count']); m = int(m * (k['main'] if m > 2 else 1) * (.55 if heaps and m > 2 and classes()[p['role']]['class'] == 'ruin' else 1) + .5)          # the fallen walls have left their heaps already
         if any(q in p['relations'] for q in ('mirror',)): m += m % 2
-        for i in range(m): P.append({'id': p['role'] + (str(i + 1) if m > 1 else ''), 'role': p['role'], 'relations': p['relations'], 'with': p['with'], 'strength': p['strength'], 'zone': p['zone'], 'why': p['why']})
+        W = json.loads(json.dumps(p['with']))
+        for w in W:
+            if isinstance(w.get('count'), list): w['count'] = int(_counted(w['count'], A, c['size_m2']) + .5)
+        W = [w for w in W if w.get('count', 1)]
+        for i in range(m): P.append({'id': p['role'] + (str(i + 1) if m > 1 else ''), 'role': p['role'], 'relations': p['relations'], 'with': json.loads(json.dumps(W)), 'strength': p['strength'], 'zone': p['zone'], 'why': p['why']})
     count = lambda L: [dict({a: b for a, b in f.items() if a != 'count'}, count=m) for f in L for m in [int(n(f['count']) * (1 if 'why' in f else k['small']) + .5)] if m]
     S = dict(space or {}); S['size_m'] = size
     if out and not S.get('doors') and c.get('paths'):
@@ -211,6 +258,10 @@ def draft(place, size=None, style=None, density='normal', name=None, space=None)
     r = {'compose_version': 1, 'name': name or place, 'place': place, 'setting': c['setting'], 'style': style or default_style(c), 'mix': [], 'assets': [], 'space': S, 'people': {'number': None, 'wealth': 2}, 'density': density, 'state': {'use': .5, 'event': None}, 'camera': {'pitch_deg': 50, 'heading_deg': 0},
          'limits': {'lane_m': lane, 'pieces': None, 'forbid': [], 'loop': None, 'lane_to': [], 'year': None}, 'pieces': P, 'fill': count(c['fill']), 'tops': c['surface_sets'], 'hung': count(c.get('hung', []))}
     if out: r['path_m'] = min(2.4, c['paths']['width_m'][0])
+    if c.get('ruin') is not None or S.get('site'): r['state']['ruin'] = S['site']['ruin'] if S.get('site') else c['ruin']
+    if c.get('stations'):                                                                                # the corners of a yard, each with its job
+        from lowpoly import compose_yard as Y
+        zones, _ = Y.set_out(space_(S, out), Y.names(c, A), r['limits'], density); have = {p['role'] for p in P}; r['pieces'] = P + [p for p in Y.pieces(zones) if not (p['role'] in ('well', 'basin', 'campfire') and p['role'] in have)]
     return r
 
 
@@ -227,7 +278,7 @@ def request(r, folder='.'):
     S = r.get('space') or {}
     if not S.get('size_m') and not S.get('from'): err.append('space.size_m: [width, depth], or "from": a building')
     if not r.get('place') and not r.get('pieces'): err.append('place: a card (lp compose places), or "pieces"')
-    if r.get('place') and r['place'] not in places(): err.append('place: no card %r; nearest: %s' % (r['place'], ', '.join(find(r['place'])[:5]) or 'none, see lp compose places'))
+    if r.get('place') and r['place'] not in places() + variants(): err.append('place: no card %r; nearest: %s' % (r['place'], ', '.join(find(r['place'])[:5]) or 'none, see lp compose places'))
     if err: raise ComposeError(err)
     c = card(r['place']) if r.get('place') else None; out = (r.get('setting') or (c['setting'] if c else 'indoor')) == 'outdoor'
     if S.get('from'): S = dict(from_building(os.path.join(folder, S['from']), S.get('room_at')), **{k: v for k, v in S.items() if v is not None})
@@ -235,7 +286,9 @@ def request(r, folder='.'):
     if 'pieces' in r: base.update(fill=[], tops=[], hung=[])
     q = dict(base, **{k: v for k, v in r.items() if k not in ('limits', 'state', 'camera', 'space')}); q['space'] = dict(base.get('space') or {}, **S) if c and 'doors' not in S else S
     for k in ('limits', 'state', 'camera'): q[k] = dict(base[k], **{a: b for a, b in (r.get(k) or {}).items()})
-    q['state'] = dict({'use': .5, 'wear': 0, 'neglect': 0, 'event': None, 'ruin': 0}, **q['state']); q['name'] = q.get('name') or q.get('place') or 'place'; q['setting'] = 'outdoor' if out else 'indoor'; q['assets'] = [a if os.path.isabs(a) else os.path.normpath(os.path.join(folder, a)) for a in q.get('assets') or []]
+    q['state'] = dict({'use': .5, 'wear': 0, 'neglect': 0, 'event': None, 'ruin': 0}, **q['state'])
+    if S.get('site') and 'ruin' not in (r.get('state') or {}): q['state']['ruin'] = S['site']['ruin']                    # the walls tell how long nobody was here
+    q['name'] = q.get('name') or q.get('place') or 'place'; q['setting'] = 'outdoor' if out else 'indoor'; q['assets'] = [a if os.path.isabs(a) else os.path.normpath(os.path.join(folder, a)) for a in q.get('assets') or []]
     if q['state']['event'] not in (None,) + tuple(events()['events']): err.append('state.event: one of %s' % ', '.join(events()['events']))
     C = classes(); seen = set(); have = {p.get('role') for p in q['pieces']} | {w.get('role') for p in q['pieces'] for w in p.get('with') or []} | {f.get('role') for f in q.get('fill') or []}
     for i, p in enumerate(q['pieces']):
@@ -264,11 +317,46 @@ def request(r, folder='.'):
     for f in q['limits']['forbid']:
         if f not in C and f not in small(): err.append('limits.forbid: %r is not a role%s' % (f, _guess(f, C)))
     if err: raise ComposeError(err)
-    q['space'] = space(q['space'], out, folder); q['pieces'] = [dict(p) for p in q['pieces'] if p['role'] not in q['limits']['forbid']]; q['_folder'] = folder
+    q['space'] = space(q['space'], out, folder); q['_notes'] = _fires(q) + (_zones(q) if out else []); q['pieces'] = [dict(p) for p in q['pieces'] if p['role'] not in q['limits']['forbid']]; q['_folder'] = folder
     for k in ('fill', 'tops', 'hung'): q[k] = [f for f in q.get(k) or [] if f.get('role') not in q['limits']['forbid']]
     for t in q['limits']['lane_to']:
         if t not in seen: raise ComposeError('limits.lane_to: no piece with the id %r' % t)
     return q
+
+
+def _fires(q):
+    """a fire that needs a chimney goes where the building has one; returns what had to be left out"""
+    H = q['space'].get('hearths')
+    if H and any(h.get('drawn') for h in H):                                                             # the fire is what a sofa looks at
+        for p in q['pieces']:
+            if p['role'] == 'sofa' and (p['relations'].get('faces') or {}).get('role') == 'low_cabinet': p['relations']['faces'] = {'role': 'hearth', 'gap_m': [1.0, 4.5]}
+    P = [p for p in q['pieces'] if p['role'] in ('hearth', 'great_hearth', 'floor_hearth') and 'at' not in p]; note = []
+    if H is None or not P: return []
+    if not H: return ['the building has no chimney: the %s stands where no flue is' % P[0]['role'].replace('_', ' ')]
+    place = [h for h in H if not h.get('drawn')]; swap = {}
+    for p in P:
+        if place:
+            h = place.pop(0); s = list(p.get('size') or classes()[p['role']]['size_m'])
+            if h['role'] == 'floor_hearth' or p['role'] == 'floor_hearth': swap[p['role']] = h['role']; p['role'] = h['role']; s = list(classes()[h['role']]['size_m'])
+            elif h['width_m'] < s[0]: p['size'] = [near(max(1.0, h['width_m']), 2), s[1], s[2]]
+            p['flue'] = {k: h[k] for k in ('id', 'at', 'turn')}
+        else: q['pieces'] = [o for o in q['pieces'] if o is not p]; note += [] if any(h.get('drawn') for h in H) else ['%s: the building has no more chimneys' % p['id']]
+    for p in q['pieces']:                                                                                # who sat by the hearth sits by what is there
+        for b in p['relations'].values():
+            if isinstance(b, dict) and b.get('role') in swap: b['role'] = swap[b['role']]
+    return note
+
+
+def _zones(q):
+    """gives every station its ground again, from the finished space: a file with other walls stays right"""
+    from lowpoly import compose_yard as Y
+    own = {base for c in Y.data()['stations'].values() for base in c['zone']} | set(Y.data()['stations']); N = list(dict.fromkeys(p['zone'] for p in q['pieces'] if p.get('zone') and Y.base(p['zone']) in own and 'at' not in p and 'at_hint' not in p)) if q.get('place') and card(q['place']).get('stations') or q['space'].get('zones') else []
+    if not (q.get('place') and card(q['place']).get('stations')): N = [n for n in N if any(Y.base(z.get('name')) == Y.base(n) for z in q['space']['zones'])]
+    order = Y.names(card(q['place']), 1e9) if q.get('place') else []; own = {p.get('zone') for p in card(q['place'])['pieces']} if q.get('place') else set(); site = {Y.base(z.get('name')) for z in q['space'].get('zones') or []}
+    N = [n for n in N if n in order or n not in own or Y.base(n) in site]                                      # a card's own word for a part of the place ("fire") is no station
+    if not N: return []
+    N.sort(key=lambda n: order.index(n) if n in order else -1); Z, miss = Y.set_out(q['space'], N, q['limits'], q.get('density', 'normal')); q['space']['zones'] = Z; gone = [p for p in q['pieces'] if p.get('zone') in miss and p['strength'] != 'must']; q['pieces'] = [p for p in q['pieces'] if not any(p is g for g in gone)]
+    return ['no ground for %s: %s' % (n, ', '.join(sorted({p['role'] for p in gone if p['zone'] == n}))) for n in miss if any(p['zone'] == n for p in gone)]
 
 
 def _guess(w, have):
@@ -323,10 +411,11 @@ def recipe(role, size, style, name):
     v = dict(zip('wdh', size)); d = _worked({k: x for k, x in m.items() if k not in ('surface_m',)}, v); st = read(os.path.join(STYLES, style + '.json')); mats = dict(M['materials'])
     for k, pool in (('wood', 'woods'), ('fabric', 'fabrics'), ('metal', 'metals')): mats[k] = json.loads(json.dumps(st[pool][st['default'][k]]))
     mats['fabric']['tint'] = {'fabric': st['colours'].get(st['default'].get('colour'), '#7c6a58')}; mats['linen'] = json.loads(json.dumps(st['fabrics'].get('linen') or mats['fabric'])); col = [c for c in st['colours'] if c != st['default'].get('colour')]; mats['rugcloth'] = dict(json.loads(json.dumps(mats['fabric'])), tint={'fabric': st['colours'][col[0]] if col else '#7c6a58'}); used = []
-    for p in d['pieces']:
+    B = d.get('bases') or {'main': {'pieces': d['pieces']}}
+    for p in (p for b in B.values() for p in b['pieces']):
         for x in p.values():
             if isinstance(x, str) and x in mats and x not in used: used.append(x)
-    return dict({'scn_version': 1, 'name': name, 'kind': d['kind']}, **({'class': d['class']} if d.get('class') else {}), about='a first model for the role %s' % role, materials={k: mats[k] for k in used}, **({'nodes': d['nodes']} if d.get('nodes') else {}), bases={'main': {'pieces': d['pieces']}}, instance={'scale': [1, 1], 'width': [1, 1], 'yaw': 0, 'lean_deg': [0, 0]})
+    return dict({'scn_version': 1, 'name': name, 'kind': d['kind']}, **({'class': d['class']} if d.get('class') else {}), about='a first model for the role %s' % role, materials={k: mats[k] for k in used}, **({'nodes': d['nodes']} if d.get('nodes') else {}), bases=B, instance={'scale': [1, 1], 'width': [1, 1], 'yaw': 0, 'lean_deg': [0, 0]})
 
 
 def box_of(species, seed=0):
@@ -416,7 +505,7 @@ def shop(L, cat=None):
     cat = cat or catalogue(L); C = classes(); lines = {}; want = {p['id']: p for p in (L.get('request') or {}).get('pieces', [])}
     for i in L['items']:
         if i['asset']: continue
-        c = C.get(i['role']) or {'kind': 'prop', 'class': None, 'owner': 'objects', 'home': 'on'}; s = i['size'] if not i.get('tip') else None; e = cat.look(i['role'], (want.get(i['id']) or {}).get('size')); size = (want.get(i['id']) or {}).get('size') or (C.get(i['role']) or small().get(i['role']) or {'size_m': i['size']})['size_m']
+        c = C.get(i['role']) or {'kind': 'prop', 'class': None, 'owner': 'objects', 'home': 'on'}; s = i['size'] if not i.get('tip') else None; e = cat.look(i['role'], i.get('wish') if i['mount'] == 'ceiling' else (want.get(i['id']) or {}).get('size')); size = i.get('wish') if i['mount'] == 'ceiling' and i.get('wish') else (want.get(i['id']) or {}).get('size') or (C.get(i['role']) or small().get(i['role']) or {'size_m': i['size']})['size_m']
         if c['owner'] == 'terrain': continue
         k = (i['role'], tuple(size)); l = lines.get(k)
         if not l:
@@ -479,6 +568,14 @@ def scene(L, out, into=None, hide=(), cat=None):
             for t in base['things']:
                 p = os.path.join(f, t['species']); h = sorted(set(t.get('hide') or []) | set(hide) & set(read(p).get('nodes') or {})); things.append(dict({k: v for k, v in t.items() if k != 'hide'}, species=rel(p), **({'hide': h} if h else {})))
         else: things.append({'id': 'building', 'species': rel(os.path.abspath(into)), 'at': [0, 0], 'hide': [h for h in hide if h in (base.get('nodes') or {})]})
+    site = L['space'].get('site') or {}; old = max((L.get('state') or {}).get('ruin') or 0, 0); grey = site.get('stone')
+    def aged(d, role):
+        """broken stone is the walls' own stone, and what stood there as long as they did is as worn and as green"""
+        if grey and 'rubble' in (d.get('materials') or {}): d = dict(d, materials=dict(d['materials'], rubble=grey))
+        if old < .1 or not d.get('materials') or role in _data('stations.json')['weeds']['roles']: return d
+        from lowpoly import ruin as U
+        try: return U.dress(d, collapse=0, wear=near(max(old, site.get('wear', 0)), 2), growth=near(.8 * max(old, site.get('growth', 0)), 2))
+        except (scenery.ScnError, ValueError, KeyError): return d
     names = {t['id'] for t in things}; seen = {}; q0 = scenery.axis_q((0.0, 1.0, 0.0), o['turn'])
     for i in L['items']:
         if into and 'roof' in hide and i['mount'] == 'ceiling': continue      # what hangs from the ceiling goes with it
@@ -487,7 +584,7 @@ def scene(L, out, into=None, hide=(), cat=None):
         if e.path: f = rel(os.path.abspath(Stage._source(e.path)))
         else:
             f = 'things/%s.json' % e.asset
-            if f not in made: made[f] = e.species; os.makedirs(os.path.join(home, 'things'), exist_ok=True); write(os.path.join(home, f), e.species)
+            if f not in made: made[f] = aged(e.species, i['role']); os.makedirs(os.path.join(home, 'things'), exist_ok=True); write(os.path.join(home, f), made[f])
         p, q = pose(i, e); p = fx._add(fx.qrot(q0, p), o['at']); n = i['id']; k = 2
         while n in names: n = '%s.%d' % (i['id'], k); k += 1
         names.add(n); t = {'id': n, 'species': f, 'at': [near(p[0], 4), near(p[2], 4)]}

@@ -45,7 +45,7 @@ def tavern():
 def lounge():
     """5 x 4 m, sofa north, low cabinet south, door east"""
     sofa = it('sofa', 'sofa', 2.0, .45, 0, [1.9, .9, .8]); table = it('sofa.coffee_table1', 'coffee_table', 2.0, 1.63, 0, [1.1, .6, .4], group='sofa')
-    I = [sofa, table, it('sofa.rug1', 'rug', 2.0, 1.6, 0, group='sofa'), it('chair', 'armchair', .5, 2.35, 120, [.75, .75, .8]), it('media', 'low_cabinet', 2.2, 3.78, 180, [1.6, .42, .5]), it('side', 'side_table', 3.25, .3, 0, [.45, .45, .5]),
+    I = [sofa, table, it('sofa.rug1', 'rug', 2.0, 1.6, 0, group='sofa'), it('chair', 'armchair', .6, 2.35, 120, [.75, .75, .8]), it('media', 'low_cabinet', 2.2, 3.78, 180, [1.6, .42, .5]), it('side', 'side_table', 3.25, .3, 0, [.45, .45, .5]),
          it('lamp', 'floor_lamp', .3, .3, 0, [.35, .35, 1.6], why='light for the reader'), it('plant', 'planter', 4.7, .3, 0, [.4, .4, .9], why='a soft corner'), top(table, 'book_stack', .2), top(table, 'cup', -.3)]
     return place('hand lounge', 'living_room', 5, 4, [door('hall', 'E', 3.0, 5, 4, .9, True, swing='in')], I, windows=[('N', 4.2, .9)], people=dict(number=4))
 
@@ -113,6 +113,8 @@ BAD = [
  ('chandelier that ends in the air', tavern, put('chand', 'ceiling_light', 0, 0, at=[4.6, 1.7, 2.9], mount='ceiling'), 'hung', ''),
  ('crate in the doorway', tavern, put('crate', 'crate', 3.0, 5.6), 'landing', 'swing lane'),
  ('barrel in the arc of the door, beyond the short landing', tavern, both(lambda L: L['space']['doors'][0].__setitem__('landing_m', .3), put('b2', 'barrel', 2.8, 5.1)), 'swing', 'lane'),
+ ('a cupboard before the glass', lounge, put('case', 'cupboard', 4.2, .3, 0, [.8, .4, 1.9], group='case'), 'window', 'overlap'),
+ ('the hearth on the wrong wall', tavern, lambda L: L['space'].__setitem__('hearths', [dict(id='hearth1', role='hearth', at=[8, 2.5], turn=270, width_m=1.9, drawn=False)]), 'flue', ''),
  ('chest on floor to be kept clear', tavern, both(lambda L: L['space'].__setitem__('keep_clear', [[2.6, 4.0, 2, 1]]), put('chest', 'chest', 3.6, 4.6)), 'keep_clear', 'lane'),
  ('cart on the way to the well', yard, move('cart', 6.2, 10.4), 'keep_clear', ''),
  ('nobody gets in: a cart before the gate', yard, lambda L: L['items'].append(it('hay', 'hay_stack', 4, 13, 0, [3.4, 1.9, 1.8])), 'door', 'landing keep_clear lane'),
@@ -182,7 +184,10 @@ class Bad(unittest.TestCase):
 DULL = [
  ('hearth and casks unseen: a tall case before the seats', tavern, put('case', 'cupboard', 5.4, 4.9, 180, [1.4, .5, 2.6]), 'hidden_ground tall_near'),
  ('a chest straight before the way in', tavern, put('chest', 'chest', 3.0, 4.3, 180), 'entry'),
- ('a cupboard before the window', tavern, put('case', 'chest', 7.75, 4.76, 270, [.5, .4, 1.5]), 'window_covered'),
+ ('a chest half over the sill (over 1.2 m it would be refused)', tavern, both(put('case', 'chest', 7.75, 4.76, 270, [.5, .4, 1.15]), lambda L: L['space']['windows'][0].update(sill_m=.8)), 'window_covered'),
+ ('a lamp in the middle of the floor', lounge, move('lamp', 3.7, 2.9), 'lamp_place'),
+ ('an armchair with its back to the talk', lounge, move('chair', .5, 2.35, 270), 'seat_group'),
+ ('an armchair off by itself', lounge, both(move('chair', 4.5, 1.4, 250), lambda L: I(L, 'sofa.rug1').update(size=[1.4, 1.2, .02])), 'seat_group'),
  ('cask rack 40 cm off its wall', tavern, both(move('casks', .8, 2.2), lambda L: move('casks.serving_board1', 2.4, 2.2)(L), drop('casks.serving_board1/jug1', 'casks.serving_board1/cup1')), 'off_wall'),
  ('a basket in the middle of nothing', yard, put('basket', 'basket', 3.6, 8.4), 'ownerless'),
  ('eight equal barrels', yard, lambda L: L['items'].extend(it('b%d' % i, 'barrel', 10.8 + .7 * i, .4) for i in range(7)) or L['items'].append(it('b8', 'barrel', 10.8, 1.1)), 'repetition'),
@@ -287,7 +292,7 @@ class Words(unittest.TestCase):
                 if p['strength'] == 'must': self.assertIn(p['role'], l, i)
 
     def test_every_rule_is_explained(self):
-        t = self.text('skills', 'lowpoly-compose', 'references', 'judging.md')
+        t = self.text('skills', 'lowpoly-compose', 'references', 'judging.md') + self.text('agents', 'place-composer.md')          # the page the agent works from explains the yard and lounge rules
         for k in list(K.RULES) + list(K.MEASURES): self.assertIn('| `%s` |' % k, t)
 
 

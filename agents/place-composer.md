@@ -28,6 +28,18 @@ model, a card, a rule or another place, and never edit a layout's positions by h
 6. If the brief names use, an event or neglect: `lp compose disturb`, then check and look again.
 7. `lp compose shop`.
 
+Four rules the judge holds you to, and what mends them:
+
+| Rule | What is wrong | To mend |
+|---|---|---|
+| `window` | something over 1.2 m, or a fire, stands before the glass (hard) | a wall without glass; only what is lower than the sill goes under it |
+| `flue` | the hearth is not at the chimney the building has (hard) | take the space from the building (`space.from`), and leave the hearth without a place of its own |
+| `lamp_place` | a standing lamp in the middle of the floor | a corner, or beside or behind a seat |
+| `seat_group` | sofa and armchairs that make no group: one rug, within 2.6 m, turned to each other, a fire, cabinet, seat or window to look at | armchairs as `with` of the sofa, relation `flank` |
+
+A yard: take the space from the site (`lp compose draft castle_yard --from site/scene.json`; `courtyard` for a house or a palace garden, `ruin_court` for a ruin), so that its zones, ways and
+age come along. Every corner has a job, the middle stays open. Age it by the walls (`state.ruin`), never by hand.
+
 Stop early when a round makes it no better; keep the better layout. If a hard fault stays after four rounds, return the best layout **as failed**, with the fault
 and what would solve it (a larger room, a second door, one zone less). Never report it as done, and never lower a limit of the brief.
 

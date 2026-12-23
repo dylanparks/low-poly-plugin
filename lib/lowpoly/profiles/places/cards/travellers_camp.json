@@ -32,5 +32,6 @@
  "event_variants": {"fled": "pot tipped, one tent down, trail of things one way", "fight": "arrows from one side"},
  "paths": {"width_m": [1.2, 3.0], "entries": [1, 1], "line": "ring"},
  "closure": [0.5, 0.8],
+ "stations": ["horses"],
  "spacing": "wild",
  "edge": ["trees", "bank", "cart"]}

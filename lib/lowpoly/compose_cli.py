@@ -100,7 +100,7 @@ def run(argv):
         return v
     if cmd == 'places':
         if 'show' in o: print(json.dumps(C.card(o['show']), indent=1, ensure_ascii=False)); return 0
-        P = C.find(' '.join(pos)) if pos else C.places()
+        P = C.find(' '.join(pos)) if pos else C.places() + C.variants()
         if not P: print('no card fits; name the nearest use: %s' % ', '.join(C.places())); return 1
         for n in P[:12] if pos else P: c = C.card(n); print('%-18s %-8s %5g to %5g m2  %s%s' % (n, c['setting'], c['size_m2'][0], c['size_m2'][2], c['name'], ' (%s)' % ', '.join(c['also_called'][:4]) if c.get('also_called') else ''))
         return 0

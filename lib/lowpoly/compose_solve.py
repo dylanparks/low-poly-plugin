@@ -9,7 +9,8 @@ HOW. 1 patterns (rows, bays, grids, pairs) are laid by rule. 2 Anchors go in wit
 worse (a fixed number of steps, never a clock). 4 Outdoors, ways: the cheapest line on a grid, old ways cost less, so tracks join; then they are closed to everything else. 5 A flood from the main door
 says what can't be reached and starts repairs. 6 Small floor things, each with an owner, each kept only while the floor stays in one piece. 7 What hangs. 8 What lies on tops. 9 A few seats are pulled.
 A judge (any function layout -> [faults], or ([faults], how many measures ask for a look)) may refuse the result: then the next seed, then the order of giving up; of several sound ones the least remarked wins. Random numbers come from SHA-256 of names, so a seed gives the same layout anywhere."""
-import copy, heapq, json, math, os, sys, time
+import copy, heapq, json, math, os, re, sys, time
+from collections import Counter
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lowpoly import compose as C  # noqa: E402
@@ -18,6 +19,7 @@ from lowpoly.compose import FLAT, rnd, near as rounded, tags  # noqa: E402
 BODY = 0.25                                                              # a person as a disc, m
 BEHIND = C.rules()['gaps_m']['behind_seat']                            # wished for behind a loose seat
 FUEL = {'fuel_stack', 'rack_wood', 'woodpile', 'fallen_beam'}               # may touch a hearth, and catch fire a hand away from it
+LIGHT = {'light'}
 HARD = 6.0                                                               # a cost from here on is a fault, below it a wish
 
 
@@ -53,7 +55,10 @@ class Room:
         s = self.d = r['space']; self.W, self.D = s['size_m']; self.out = r['setting'] == 'outdoor'; L = r['limits']; self.lane, self.lane_to, self.loop = L['lane_m'], L.get('lane_to') or [], L.get('loop'); A = self.W * self.D; self.q = .1 if A < 150 else .2 if A < 1300 else .4; self.high = s.get('height_m') or 1e9
         self.solids = [dict(b, box=(b['rect'][0] + b['rect'][2] / 2, b['rect'][1] + b['rect'][3] / 2, b['rect'][2] / 2, b['rect'][3] / 2, b['turn'])) for b in s['solid']]; self.SA = [aabb(b['box']) for b in self.solids]; self.doors, self.windows = s['doors'], s['windows']; self.main = next(d for d in self.doors if d['main'])
         self.keep = [self.landing(d) for d in self.doors] + [(x + w / 2, z + d / 2, w / 2, d / 2, 0) for x, z, w, d in s['keep_clear']]; self.KA = [aabb(k) for k in self.keep]; h = math.radians(r['camera'].get('heading_deg', 0)); self.cam = (math.sin(h), math.cos(h)); self.ground = s['ground']; self.path, self.ways, self.G = set(), [], r['_gaps'] if '_gaps' in r else C.rules()['gaps_m']
-        self.bad = set()
+        for y in s.get('ways') or []:                                                                    # the ways a site has laid out
+            for p, q in zip(y['points'], y['points'][1:]): n = math.dist(p, q); self.keep.append(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, y['width_m'] / 2, n / 2, math.degrees(math.atan2(q[0] - p[0], q[1] - p[1])) % 360))
+        self.KA = [aabb(k) for k in self.keep]; self.bad = set(); self.zones = {z['name']: (tuple(z['rect']), z.get('turn')) for z in s.get('zones') or [] if z.get('name')}; m = self.main; l = min(1.8, .5 * (self.D if m['turn'] % 180 == 0 else self.W)); x, z = rot(0, l / 2, m['turn']); self.entry = None if self.out else (m['at'][0] + x, m['at'][1] + z, min(.7, m['width_m']) / 2, l / 2, m['turn'])
+        self.panes = [(o, *(lambda b: (b, aabb(b)))((lambda x, z: (o['at'][0] + x, o['at'][1] + z, o['width_m'] * .46, .15, o['turn']))(*rot(0, .15, o['turn'])))) for o in self.windows]      # the floor before each window
         if self.ground:
             q, N = self.ground['cell_m'], self.ground['no_walk']; f = lambda v, n: min(n - 1, max(0, int(v / q + .5)))
             self.bad = {(i, j) for i in range(int(math.ceil(self.W / self.q))) for j in range(int(math.ceil(self.D / self.q))) if N[f((j + .5) * self.q, len(N))][f((i + .5) * self.q, len(N[0]))]}
@@ -106,12 +111,14 @@ class Mover:
 
     def _with(self, w, size_of):
         r, n, rel, g = w['role'], w.get('count', 1), w['relation'], w.get('gap_m', .03); W, D = self.size[0] / 2, self.size[1] / 2; wish = w.get('size')
-        if rel == 'under' and not wish: seat = 'seat' in tags(self.role); wish = [round(self.size[0] + (.5 if seat else 1.2), 1), 1.7 if seat else round(self.size[1] + 1.2, 1), .02]
+        if rel == 'under' and not wish: seat = 'seat' in tags(self.role); ends = [abs(p['x']) - p['size'][1] / 2 + .3 for p in self.parts[1:] if p['t'] in (90, 270)] if seat else []; wish = [round(max([self.size[0] + (.5 if seat else 1.2)] + [2 * v for v in ends]), 1), max([1.7] + [round(2 * (p['z'] - p['size'][1] / 2 + .2 - f['z']), 1) for f in self.parts[1:2] for p in self.parts[2:] if p['t'] == 180 and p['x']]) if seat else round(self.size[1] + 1.2, 1), .02]
         if rel == 'long' and not wish: s = C.classes()[r]['size_m']; wish = [round(max(.9, self.size[0] - .2), 1), s[1], s[2]]
         sz, e, wish = size_of(r, wish, w.get('asset')); w2, d2 = sz[0] / 2, sz[1] / 2; out = []
         if rel in ('front', 'ahead', 'back', 'behind'):
             f = 1 if rel in ('front', 'ahead') else -1; step = max(sz[0] + .15, self.size[0] / max(n, 1)); out = [((i - (n - 1) / 2) * step, f * (D + g + d2), 180 if rel == 'front' else 0) for i in range(n)]
         elif rel == 'beside': out = [((1, -1)[i % 2] * (W + g + w2), -D + d2, 0) for i in range(n)]
+        elif rel == 'flank':                                                                              # talking distance: at the ends of the low table, and one across it, beside the line of sight
+            f = next((p for p in self.parts[1:] if p['t'] == 180 and p['x'] == 0), None); hw, hd, z0 = (f['size'][0] / 2, f['size'][1] / 2, f['z']) if f else (W, D, 0); g = max(g, .5); z1 = max(z0 + .1, D + .52 + w2); out = [(s * (hw + g + d2), z1, 270 if s > 0 else 90) for s in (1, -1)[:n]] + [(hw * .55 * (1, -1)[i % 2], z0 + hd + g + .15 + d2, 180) for i in range(max(0, n - 2))]
         elif rel == 'under': f = next((p for p in self.parts[1:] if p['t'] == 180 and p['x'] == 0), None); out = [(0, f['z'] if f and 'seat' in tags(self.role) else 0, 0)]
         elif rel == 'long': out = [(0, (1, -1)[i % 2] * (D + g + d2), (180, 0)[i % 2]) for i in range(n)]
         elif rel == 'around' and ('round' in tags(self.role) or abs(W - D) < .05):
@@ -129,7 +136,10 @@ class Mover:
         U = []
         for k, side, b in self.zones: x, z = rot(b[0], b[1], T); b = (X + x, Z + z, b[2], b[3], (T + b[4]) % 360); U.append((k, side, b, aabb(b)))
         S = [B[k] for k in self.solid]; A = [aabb(b) for b in S]; H = (min((a[0] for a in A), default=X), min((a[1] for a in A), default=Z), max((a[2] for a in A), default=X), max((a[3] for a in A), default=Z))
-        return dict(pose=pose, boxes=B, zones=U, solid=S, A=A, hull=H, kept={})
+        N = {}                                                                                            # where each role of it stands: "near the table" is not near its last chair
+        for p, b in zip(self.parts, B):
+            a = aabb(b); o = N.get(p['role']); N[p['role']] = a if o is None else (min(a[0], o[0]), min(a[1], o[1]), max(a[2], o[2]), max(a[3], o[3]))
+        return dict(pose=pose, boxes=B, zones=U, solid=S, A=A, hull=H, near=N, seats=self.seats, kept={})
 
 
 # ------------------------------------------------------------------ the floor as cells
@@ -195,6 +205,9 @@ class Solver:
     def __init__(self, room, movers, seed, steps=None):
         self.R, self.M, self.seed = room, movers, seed; self.floor = Floor(room); self.S = {}; self.by = {m.id: m for m in movers}; self.log = []; n = len(movers); self.steps = steps or int(min(150 * n + 600, 9000 + 25 * n))
         L = room.loop or {}; big = [m for m in movers if m.home == 'free' and m.solid and m.size[0] * m.size[1] >= L.get('island_m2', 4) - 1e-6] if L else []
+        self.built = []                                                                                  # a fireplace the building has already: one may sit by it
+        for h in room.d.get('hearths') or []:
+            if h['drawn']: b = (h['at'][0], h['at'][1], h['width_m'] / 2, .03, h['turn']); a = aabb(b); self.built.append(dict(pose=(b[0], b[1], b[4]), boxes=[b], solid=[b], A=[a], hull=a, near={'hearth': a, 'great_hearth': a}))
         self.isle = max(big, key=lambda m: ('at' in m.d, m.size[0] * m.size[1])).id if big else None; self.ring = L.get('width_m', 3) + 2 * room.q      # what one runs round, and the ground kept free round it
 
     # ---------- places worth trying
@@ -219,6 +232,24 @@ class Solver:
         if self.R.out and (m.d.get('turn') == 'any' or not m.made): return r.randrange(0, 360, 5)
         return r.choice((0, 90, 180, 270))
 
+    def tumbled(self, m, p, r):
+        """what fell lies as it fell"""
+        if not p or not 'ruin' == C.classes()[m.role]['class'] or m.role == 'rubble_fan' or m.items: return p
+        t = r.randrange(0, 360, 5); a, b = m.hull(p[2]), aabb((0, 0, m.size[0] / 2, m.size[1] / 2, t)); x, z = rot(0, max(0, max(b[2:]) - max(a[2:])), p[2]); return p[0] + x, p[1] + z, t
+
+    def in_zone(self, m, r, to):
+        """on its station's ground: by the wall at the station's back, or loose before it"""
+        (X, Z, W, D), t = self.R.zones[m.d['zone']]; n = m.rel.get('near'); o = self.find(n['role'], m) if n else None
+        if t is not None and (m.home in ('wall', 'corner', 'edge') or m.role in ('hearth', 'forge')):
+            e = m.hull(t); g = .04 + r.uniform(0, .25); p = lambda lo, hi: r.uniform(lo, hi) if hi > lo else (lo + hi) / 2
+            if t == 0: return p(X - e[0], X + W - e[2]), Z + g - e[1], t
+            if t == 180: return p(X - e[0], X + W - e[2]), Z + D - g - e[3], t
+            if t == 90: return X + g - e[0], p(Z - e[1], Z + D - e[3]), t
+            return X + W - g - e[2], p(Z - e[1], Z + D - e[3]), t
+        x, z = r.uniform(X, X + W), r.uniform(Z, Z + D); wild = C.classes()[m.role]['kind'] in ('grass', 'tree', 'bush', 'rock') and m.role not in ('hedge_run', 'clipped_cone')
+        if o and r.random() < .6: H = o['near'].get(n['role']) or o['hull']; q = r.uniform(*n.get('gap_m', [0, 1.5])) + max(m.size[:2]) / 2; a = r.uniform(0, 6.2832); x = (H[0] + H[2]) / 2 + math.cos(a) * ((H[2] - H[0]) / 2 + q); z = (H[1] + H[3]) / 2 + math.sin(a) * ((H[3] - H[1]) / 2 + q)
+        return x, z, r.randrange(0, 360, 5) if wild and not to else self.heading(m, x, z, r, to) if to or t is None or not m.made or r.random() < .25 else (t + r.choice((0, 0, 0, 90, 270)) + (r.choice((-1, 1)) * r.randrange(4, 24) if m.home != 'wall' and 'bed' not in m.role else 0)) % 360
+
     def propose(self, m, r, now=None):
         R = self.R; to = self.find(m.rel['faces']['role'], m) if 'faces' in m.rel else None; h = m.home
         if now and r.random() < .5:
@@ -226,6 +257,7 @@ class Solver:
             if h == 'axis': return None
             if h in ('wall', 'corner') and not R.out: return (x + r.gauss(0, a), z, t) if t in (0, 180) else (x, z + r.gauss(0, a), t)
             return x + r.gauss(0, a), z + r.gauss(0, a), t
+        if m.d.get('zone') in R.zones: return self.in_zone(m, r, to)
         if m.d.get('at_hint') and r.random() < .7: x, z, q = m.d['at_hint']; a = r.uniform(0, 6.2832); q *= math.sqrt(r.random()); x += q * math.cos(a); z += q * math.sin(a); return x, z, self.heading(m, x, z, r, to)
         if h == 'any': h = 'wall' if r.random() < .55 else 'free'
         if h == 'axis':
@@ -239,11 +271,11 @@ class Solver:
         if n and r.random() < .7:
             o = self.find(n['role'], m)
             if o:
-                H = o['hull']; q = r.uniform(*n.get('gap_m', [0, 1.5])); a = r.uniform(0, 6.2832); e = (m.ext[3] - m.ext[1]) / 2; c, s = math.cos(a), math.sin(a); k = 1 / max(abs(c), abs(s)) if r.random() < .5 else 1; x = (H[0] + H[2]) / 2 + c * k * ((H[2] - H[0]) / 2 + q + e); z = (H[1] + H[3]) / 2 + s * k * ((H[3] - H[1]) / 2 + q + e); return x, z, self.heading(m, x, z, r, to)
+                H = o['near'].get(n['role']) or o['hull']; q = r.uniform(*n.get('gap_m', [0, 1.5])); a = r.uniform(0, 6.2832); e = (m.ext[3] - m.ext[1]) / 2; c, s = math.cos(a), math.sin(a); k = 1 / max(abs(c), abs(s)) if r.random() < .5 else 1; x = (H[0] + H[2]) / 2 + c * k * ((H[2] - H[0]) / 2 + q + e); z = (H[1] + H[3]) / 2 + s * k * ((H[3] - H[1]) / 2 + q + e); return x, z, self.heading(m, x, z, r, to)
         x, z = r.uniform(min(-m.ext[0], R.W / 2), max(R.W - m.ext[2], R.W / 2)), r.uniform(min(-m.ext[1], R.D / 2), max(R.D - m.ext[3], R.D / 2)); return x, z, self.heading(m, x, z, r, to)
 
     def find(self, role, m, every=False):
-        L = [w for n, w in self.S.items() if n != m.id and any(p['role'] == role for p in self.by[n].parts)]
+        L = [w for n, w in self.S.items() if n != m.id and any(p['role'] == role for p in self.by[n].parts)] or (self.built if role in ('hearth', 'great_hearth') else [])
         if every: return L
         if not L: return None
         if m.id not in self.S: return L[0]
@@ -283,6 +315,8 @@ class Solver:
             h = v['hull']
             if H[0] - 1.3 > h[2] or h[0] - 1.3 > H[2] or H[1] - 1.3 > h[3] or h[1] - 1.3 > H[3]: continue
             o = self.by[n]; mg = 9.0; sg = 9.0
+            for p, q in ((m, o), (o, m)):                                                                 # grass inside a trunk is grass nobody sees
+                if not p.solid and q.solid and 'flat' not in tags(p.role): b = (w if p is m else v)['boxes'][0]; c += sum(7 for b2, a2 in zip(*((v if p is m else w)[k] for k in ('solid', 'A'))) if depth(b, b2) > .3 * min(p.size[:2]))
             for i, (b, a) in enumerate(zip(w['solid'], w['A'])):
                 for j, (b2, a2) in enumerate(zip(v['solid'], v['A'])):
                     q = depth(b, b2, a, a2)
@@ -307,11 +341,11 @@ class Solver:
         if m.home == 'corner' and not R.out: c += min(1.5, min(H[0], R.W - H[2]) + min(H[1], R.D - H[3]))
         if 'near' in q:
             o = self.find(q['near']['role'], m)
-            if o: d = min(gap(a, b) for a in (w['A'] or [aabb(w['boxes'][0])]) for b in (o['A'] or [aabb(o['boxes'][0])])); lo, hi = q['near'].get('gap_m', [0, 1.5]); c += 3 * min(2, max(lo - d, d - hi, 0))
+            if o: n = next((n for n, v in self.S.items() if v is o), None); O = [aabb(b) for p, b in zip(self.by[n].parts, o['boxes']) if p['role'] == q['near']['role']] if n else o['A']; d = min(gap(a, b) for a in (w['A'] or [aabb(w['boxes'][0])]) for b in O); lo, hi = q['near'].get('gap_m', [0, 1.5]); c += 3 * min(2, max(lo - d, d - hi, 0))
         if 'apart' in q: c += sum(3 * max(0, q['apart'].get('gap_m', 1) - gap(H, o['hull'])) for o in self.find(q['apart']['role'], m, True))
         if 'faces' in q:
             o = self.find(q['faces']['role'], m)
-            if o: a = o['hull']; dx, dz = (a[0] + a[2]) / 2 - x, (a[1] + a[3]) / 2 - z; c += 4 * (1 - (dx * fx + dz * fz) / (math.hypot(dx, dz) or 1))
+            if o: a = o['hull']; dx, dz = (a[0] + a[2]) / 2 - x, (a[1] + a[3]) / 2 - z; u = (dx * fx + dz * fz) / (math.hypot(dx, dz) or 1); c += 4 * (1 - u) + (6 if m.role == 'sofa' and u < .77 else 0); lo, hi = q['faces'].get('gap_m', (0, 99)); e = gap(aabb(w['boxes'][0]), o['near'].get(q['faces']['role']) or a); c += 2 * min(3, max(lo - e, e - hi, 0))
         dx, dz = M['at'][0] - x, M['at'][1] - z; d = math.hypot(dx, dz) or 1
         if 'sees_door' in q: c += 5 * max(0, .26 - (dx * fx + dz * fz) / d)
         if 'by_door' in q: c += max(0, d - 2.5 - max(m.ext[2], -m.ext[0]))
@@ -323,13 +357,31 @@ class Solver:
         if m.tall > 1.0 and 'fades' not in m.tags and not R.out:
             near = max((px * R.cam[0] + pz * R.cam[1]) for px, pz in ((H[0], H[1]), (H[2], H[3]), (H[0], H[3]), (H[2], H[1]))); edge = max(px * R.cam[0] + pz * R.cam[1] for px in (0, R.W) for pz in (0, R.D))
             if edge - near < 1.0: c += 2.5                                                             # it would hide the room from the camera
-        if m.tall > 1.0:
-            for o in R.windows:
-                if m.tall > o['sill_m'] + .1 and gap(H, aabb((o['at'][0], o['at'][1], o['width_m'] / 2, .01, o['turn']))) < .3: c += 4.5
+        for o, b, a in R.panes:                                                                           # never a tall thing, or a fire, before the glass; a low one may stand under the sill
+            for p, b2 in zip(m.parts, w['boxes']):
+                if p['size'][2] > o['sill_m'] + .1 and depth(b2, b) > .04: c += 2 if LIGHT & tags(p['role']) - {'fire'} or p['role'] == 'planter' else 8 if p['size'][2] > 1.2 or 'fire' in tags(p['role']) else 4.5
+        if R.entry and m.solid: c += 2 * min(1.5, sum(depth(b, R.entry) > .01 for b in w['solid']))      # one does not walk in onto a table's end
+        z = R.zones.get(m.d.get('zone'))
+        if z: (a, b, e, f), _ = z; o = max(0, a - H[0], H[2] - a - e, b - H[1], H[3] - b - f); c += 2.5 * max(0, min(4, o - .3))
+        elif R.zones and m.solid and 'at' not in m.d:
+            for (a, b, e, f), _ in R.zones.values():
+                if min(H[2], a + e) - max(H[0], a) > .3 and min(H[3], b + f) - max(H[1], b) > .3: c += .9
+        if m.role == 'floor_lamp' and not R.out: c += self.lamp(H)
         if m.home in ('free', 'any') and not R.out and 'near' not in q:
             e = min(H[0], R.W - H[2], H[1], R.D - H[3])
             if .1 < e < .55: c += 2                                                                   # neither at the wall nor a way behind it
         return c
+
+    def lamp(self, H):
+        """a standing lamp belongs in a corner, or beside or behind a seat; never in the middle of the floor or before the knees"""
+        R = self.R; best = max(min(H[0], R.W - H[2]), min(H[1], R.D - H[3])); x, z = (H[0] + H[2]) / 2, (H[1] + H[3]) / 2
+        if best < .5: return 0
+        for v in self.S.values():
+            for k, b in enumerate(v['boxes']):
+                if k in v['seats']:
+                    u, f = rot(x - b[0], z - b[1], -b[4])
+                    if f < b[3]: best = min(best, gap(H, aabb(b)))
+        return 0 if best < .55 else min(5, 3 + best)
 
     # ---------- who gets where
     def reach(self):
@@ -347,8 +399,11 @@ class Solver:
             if not hit(F.spots(None, 0, b, r), G): lanes.append(d['id'])
         for t in R.lane_to:
             if t in self.S and not hit(F.spots(self.S[t], 'lane', self.S[t]['boxes'][0], R.lane / 2 + .5), G): lanes.append(t)
+        self.shut = []                                                                                   # where the floor nobody reaches is
+        if n < .97 * free: nx, q = F.nx, R.q; P = [k for k in range(len(B)) if not B[k] and not got[k]]; self.shut = [((k % nx - .5) * q, (k // nx - .5) * q) for k in P[::max(1, len(P) // 60)]]
         return bad, 1 - n / max(1, free), lanes
 
+    def near_shut(self, m): H = self.S[m.id]['hull']; return min((math.hypot(max(H[0] - x, 0, x - H[2]), max(H[1] - z, 0, z - H[3])) for x, z in self.shut), default=0)
     def penalty(self): bad, cut, lanes = self.reach(); return 12 * len(bad) + 60 * cut + 25 * len(lanes), bad, lanes, cut
     def total(self): return sum(self.cost(m, self.S[m.id]) for m in self.M)
 
@@ -362,7 +417,7 @@ class Solver:
                 if m.id in start: self.S[m.id] = m.world(start[m.id]); continue
                 best = None; rr = rnd(self.seed, m.id, 'place')
                 for _ in range(90 if len(self.M) < 80 else 40):
-                    p = self.propose(m, rr)
+                    p = self.tumbled(m, self.propose(m, rr), rr)
                     if p: w = m.world(p); c = self.cost(m, w); best = (c, w) if best is None or c < best[0] else best
                 if best is None: self.log.append('no wall is long enough for %s' % m.id)
                 else: self.S[m.id] = best[1]
@@ -382,6 +437,7 @@ class Solver:
             if not pool: break
             if ids and r.random() < .5: m = self.by[r.choice(ids)]
             elif ids: x, z, _ = self.S[r.choice(ids)]['pose']; m = min(pool, key=lambda q: math.hypot(self.S[q.id]['pose'][0] - x, self.S[q.id]['pose'][1] - z) + r.random() * 1.5)
+            elif self.shut and r.random() < .8: m = min(r.sample(pool, max(1, len(pool) * 2 // 3)), key=lambda q: self.near_shut(q) + r.random() * .5)
             else: m = r.choice(pool)
             old = self.S[m.id]; a = self.cost(m, old); best = None
             for _ in range(25):
@@ -393,6 +449,38 @@ class Solver:
             self.S[m.id] = best[1]; new = self.penalty()
             if new[0] + best[0] < cur + a: cur, bad, lanes, cut = new
             else: self.S[m.id] = old
+        for m in [m for m in self.M if m.role == 'floor_lamp' and not m.locked and not R.out and self.lamp(self.S[m.id]['hull'])]:                       # a lamp left in the open takes the place of something small that was only liked
+            was = dict(self.S); a = self.cost(m, was[m.id]); best = None; e = max(m.ext[2] - m.ext[0], m.ext[3] - m.ext[1]) / 2 + .03
+            def seek(q, n):
+                b = None
+                for _ in range(n):
+                    p = self.propose(q, r)
+                    if p: w = q.world(p); c = self.cost(q, w); b = (c, w) if b is None or c < b[0] else b
+                return b
+            for o in [None] + [o for o in self.M if o.d.get('strength') == 'like' and not o.locked and o.id in was and o.area < 1]:
+                self.S = dict(was); b = self.cost(o, was[o.id]) if o else 0
+                if o: del self.S[o.id]
+                x = seek(m, 60); spots = [m.world((u, v, t)) for u in (e, R.W - e) for v in (e, R.D - e) for t in (0, 180)]; x = min([x] * bool(x) + [(self.cost(m, w), w) for w in spots], key=lambda v: v[0]); self.S[m.id] = x[1]; y = seek(o, 60) if o else (0, None)
+                if y is None: continue
+                if o: self.S[o.id] = y[1]
+                if x[0] + y[0] < min(a + b - .5, HARD) and (best is None or x[0] + y[0] - a - b < best[0]):
+                    new = self.penalty()
+                    if new[0] <= cur + .01: best = (x[0] + y[0] - a - b, dict(self.S), new)
+            self.S = was
+            if best: self.S = best[1]; cur, bad, lanes, cut = best[2]
+        self.gone = []; blind = 0                                                                                    # one thing that was only liked and is in the way goes, not all of them
+        for _ in range(24):
+            many = Counter(m.role for m in self.M); odd = [m for m in self.M if (m.d.get('strength') == 'like' or many[m.role] > 1) and 'at' not in m.d and m.id != self.isle and (m.solid or m.made) and not m.locked]; worst = [(self.cost(m, self.S[m.id]), m) for m in odd]; worst = [(c, m) for c, m in worst if c >= HARD]; ids = {b[0] for b in bad if b[0]}
+            if not worst and not (cur > 1.0 and odd): break
+            if worst: out = max(worst, key=lambda v: (v[1].d.get('strength') == 'like', v[0], v[1].id))[1]
+            else:                                                                                         # what bars the way: try who stands nearest to what cannot be reached
+                P = [self.S[i]['pose'] for i in ids if i in self.S] + [(d['at'][0], d['at'][1]) for d in R.doors if d['id'] in lanes or any(b[1] == d['id'] for b in bad)] or [(R.W / 2, R.D / 2)]; out = None
+                for m in sorted(odd, key=lambda m: self.near_shut(m) if not bad and not lanes else (m.id not in ids, min(math.hypot(self.S[m.id]['pose'][0] - p[0], self.S[m.id]['pose'][1] - p[1]) for p in P)))[:8 if bad or lanes else 14]:
+                    w = self.S.pop(m.id); self.M.remove(m); new = self.penalty(); self.M.append(m); self.S[m.id] = w
+                    if new[0] < cur - (.5 if bad or lanes else .25): out = m; break
+                if out is None and not bad and not lanes and cut > .03 and blind < 6: out = min(odd, key=self.near_shut); blind += 1          # shut from two sides: open the nearest
+                if out is None: break
+            self.M = [m for m in self.M if m is not out]; self.S.pop(out.id); self.gone.append(out.id); cur, bad, lanes, cut = self.penalty()
         self.repairs, self.bad, self.lanes, self.cut = k, bad, lanes, cut; self.base = cur; self.hard = ['%s: %s cannot be reached' % (b[1], b[2]) for b in bad] + ['no lane to %s' % x for x in lanes] + (['%.0f%% of the floor is cut off' % (100 * cut)] if cut > .03 else []) + ['%s finds no sound place' % m.id for m in self.M if not (m.locked and m.items) and self.cost(m, self.S[m.id]) >= HARD] + self.log; self.tight = self._tight(); self.score = self.total() + cur; return self
 
     def _tight(self):
@@ -481,11 +569,13 @@ def _simple(P, tol):
 # ------------------------------------------------------------------ rows, bays, grids and pairs
 def patterns(r, size_of, held=()):
     """gives the pieces of a pattern their places. Returns the pieces and what found none"""
-    R = Room(r); W, D = R.W, R.D; keep = list(R.keep) + [b['box'] for b in R.solids] + list(held); air = []; by, rest, short, band = {}, [], [], 0
+    R = Room(r); W, D = R.W, R.D; keep = list(R.keep) + [b['box'] for b in R.solids] + list(held) + [(x + w / 2, z + d / 2, w / 2, d / 2, 0) for (x, z, w, d), _ in R.zones.values()]; air = []; by, rest, short, band = {}, [], [], 0
     for p in r['pieces']:
         k = next((k for k in C.PATTERNS if k in p['relations']), None)
         if k and 'at' not in p: by.setdefault((p['role'], k), []).append(p)
         else: rest.append(p)
+    for p in rest:                                                                                        # under the flue, its back to the breast
+        if 'flue' in p and 'at' not in p: s = size_of(p['role'], p.get('size'), p.get('asset'))[0]; f = p['flue']; x, z = rot(0, s[1] / 2 + .01 if p['role'] != 'floor_hearth' else 0, f['turn']); p.update(at=[rounded(f['at'][0] + x, 3), rounded(f['at'][1] + z, 3)], turn=f['turn'], pattern='flue'); keep.append((p['at'][0], p['at'][1], s[0] / 2, s[1] / 2, f['turn'])); air.append((p['at'][0] + rot(0, s[1] / 2 + .5, f['turn'])[0], p['at'][1] + rot(0, s[1] / 2 + .5, f['turn'])[1], s[0] / 2, .5, f['turn']))
     if not by: return r['pieces'], []
     for p in rest:
         if 'on_axis' in p['relations'] and 'at' not in p: s = size_of(p['role'], p.get('size'), p.get('asset'))[0]; p.update(at=[W / 2, D / 2], turn=0, pattern='on_axis'); keep.append((W / 2, D / 2, s[0] / 2 + 1, s[1] / 2 + 1, 0))
@@ -523,7 +613,7 @@ def _firm(w): return [b for k, side, b, a in w['zones'] if side not in ('side', 
 
 
 def _fitting(m, P, keep, R, pairs=False, air=()):
-    def ok(q): w = m.world(q); h = w['hull']; return all(depth(b, c) <= .1 for b in _firm(w) for c in keep) and all(depth(b, c) <= .05 for b in w['solid'] for c in air) and h[0] >= -.001 and h[1] >= -.001 and h[2] <= R.W + .001 and h[3] <= R.D + .001 and all(depth(b, c) <= 0 for b in w['solid'] for c in keep) and not any(k in R.bad for a in w['A'] for k in R.cells(a))
+    def ok(q): w = m.world(q); h = w['hull']; return not any(p['size'][2] > max(1.2, o['sill_m'] + .1) and depth(e, b) > .04 for o, b, _ in R.panes for p, e in zip(m.parts, w['boxes'])) and all(depth(b, c) <= .1 for b in _firm(w) for c in keep) and all(depth(b, c) <= .05 for b in w['solid'] for c in air) and h[0] >= -.001 and h[1] >= -.001 and h[2] <= R.W + .001 and h[3] <= R.D + .001 and all(depth(b, c) <= 0 for b in w['solid'] for c in keep) and not any(k in R.bad for a in w['A'] for k in R.cells(a))
     G = [ok(q) for q in P]; out = []; taken = []; front = []
     if pairs: G = [G[i] and G[i ^ 1] for i in range(len(P))]                                               # a pair stands or falls together
     for q, g in zip(P, G):
@@ -610,7 +700,9 @@ def hang(r, R, items, spec, seed, size_of):
                 if role == 'wall_shelf' or role == 'tool_rack': s += .5 * min([gap(aabb(b), aabb(q)) for q, i in low if K[i['role']]['class'] == 'table' or i['role'] in ('hearth', 'forge')] or [2])
                 if best is None or s < best[0]: best = (s, x, y, z, t)
             if not best: note.append('%s: no free wall' % role if c['home'] != 'ceiling' else '%s: no free place under the ceiling' % role); break
-            _, x, y, z, t = best; n0 = '%s_h%d' % (role, 1 + sum(i['role'] == role for i in items + out)); i = _item(n0, role, [rounded(x, 3), rounded(y, 3), rounded(z, 3)], t, size, n0, f.get('why') or 'hangs there', e, wish, detail=.4); i['mount'] = 'ceiling' if c['home'] == 'ceiling' else 'wall'
+            _, x, y, z, t = best
+            if c['home'] == 'ceiling': wish = [w, d, rounded(R.high - y, 3)]; size, e, wish = size_of(role, wish, f.get('asset')); size = [w, d, wish[2]]          # as long as its chain must be
+            n0 = '%s_h%d' % (role, 1 + sum(i['role'] == role for i in items + out)); i = _item(n0, role, [rounded(x, 3), rounded(y, 3), rounded(z, 3)], t, size, n0, f.get('why') or 'hangs there', e, wish, detail=.4); i['mount'] = 'ceiling' if c['home'] == 'ceiling' else 'wall'
             if e and e.boards: i['surface_m'] = e.boards
             out.append(i); (up if i['mount'] == 'ceiling' else wall).append(i)
     return out, sorted(set(note))
@@ -671,7 +763,7 @@ def _items(m, w, R, seed):
         i = _item(p['id'], p['role'], [rounded(b[0], 3), R.y(b[0], b[1]), rounded(b[1], 3)], b[4], p['size'], m.id, p['why'], p['entry'], p['wish'], base + (.1 if k else 0), getattr(m, 'scale', 1))
         if p['entry'] and p['entry'].boards: i['surface_m'] = p['entry'].boards
         elif 'surface_m' in C.classes()[p['role']]: i['surface_m'] = [C.classes()[p['role']]['surface_m']]
-        if C.classes()[p['role']]['owner'] == 'scenery': i['variant'] = rnd(seed, p['id'], 'variant').randrange(8)
+        if C.classes()[p['role']]['owner'] == 'scenery' or C.classes()[p['role']]['class'] == 'ruin': i['variant'] = rnd(seed, p['id'], 'variant').randrange(8)
         if m.d.get('tint') and k == 0: i['tint'] = m.d['tint']
         out.append(i)
     return out
@@ -771,10 +863,13 @@ def smaller(r, level):
         for w in p['with']:
             if w['relation'] == 'ranks':                                                                # as many rows as fit before the door, the first nearer when it is tight
                 s = w.get('size') or K[w['role']]['size_m']; col = w.get('columns', 2); w['aisle_m'] = 1.0 if W < 8 else 1.4; w['size'] = [round(min(s[0], (W - 1.5 - w['aisle_m'] * (col - 1)) / col), 2), s[1], s[2]]; free = D - (p.get('size') or K[p['role']]['size_m'])[1] - K[p['role']]['use_space_m'].get('back', 0) * (K[p['role']]['home'] == 'axis') - 1.2
-                for g in (w.get('gap_m', 1.8), 1.4, 1.1, .9):
-                    rows = int((free - g + .55) / (s[1] + .55))
-                    if rows >= 1: break
+                G = [(g, int((free - g + .55) / (s[1] + .55))) for g in sorted({w.get('gap_m', 1.8)} | {v for v in (1.4, 1.1, .9) if v < w.get('gap_m', 1.8)}, reverse=True)]; most = max(n for _, n in G[:3]) or max(n for _, n in G)
+                g, rows = next(((g, n) for g, n in G if n * col >= w['count'] or n >= most), G[-1])          # the widest gap that has room for the asked rows, else for the most
                 rows = max(1, rows - max(0, level - 1)); w['gap_m'] = g; was = w['count']; w['count'] = 1 if level >= 2 and free - g < s[1] else min(was, rows * col); note += ['%d of the %ss' % (was - w['count'], w['role'].replace('_', ' '))] if was > w['count'] else []
+    for w in (w for p in r['pieces'] if level >= 1 and 'at' not in p for w in p['with'] if w['relation'] == 'flank' and w['count'] > 1): w['count'] -= 1; note.append('one %s' % w['role'].replace('_', ' '))
+    if level >= 3:                                                              # a very small room: the sofa alone, not a chair in the door
+        for p in r['pieces']:
+            if 'at' not in p and any(w['relation'] == 'flank' for w in p['with']): note += ['the ' + w['role'].replace('_', ' ') for w in p['with'] if w['relation'] == 'flank']; p['with'] = [w for w in p['with'] if w['relation'] != 'flank']
     if level >= 1: n = len(r['pieces']); r['pieces'] = [p for p in r['pieces'] if p['strength'] != 'like' or 'at' in p]; note += ['%d pieces that were only liked' % (n - len(r['pieces']))] if n > len(r['pieces']) else []; r['fill'] = [dict(f, count=(f['count'] + 1) // 2) for f in r['fill']]
     if level >= 2:
         r['limits']['lane_m'] = min(r['limits']['lane_m'], .75 if r['setting'] == 'indoor' else 1.2); k = (1, 1, .88, .8, .72, .66, .62)[min(level, 6)]
@@ -788,7 +883,8 @@ def smaller(r, level):
             if level >= 3 and 'bays' in p['relations'] and p['role'] == 'bed' and 'two sleep over' not in p['why']: p.update(role='bunk', zone=p.get('zone'), why=p['why'] + '; two sleep over each other'); p['with'] = [dict(w, gap_m=.05) for w in p['with'] if w['role'] != 'locker']; note.append('bunks in place of single beds')
         if any('two sleep over' in p['why'] for p in r['pieces']): B = [p for p in r['pieces'] if 'two sleep over' in p['why'] and 'at' not in p]; gone = B[(len(B) + 1) // 2:]; r['pieces'] = [p for p in r['pieces'] if not any(p is q for q in gone)]
     if level >= 4:
-        L = sorted((p for p in r['pieces'] if p['strength'] == 'should' and 'at' not in p), key=lambda p: -K[p['role']]['size_m'][0] * K[p['role']]['size_m'][1])[:level - 3]; r['pieces'] = [p for p in r['pieces'] if not any(p is q for q in L)]; note += ['the ' + p['id'].replace('_', ' ') for p in L]
+        seen = {(p['relations'].get('faces') or {}).get('role') for p in r['pieces'] if p['strength'] == 'must'}                     # what the seats look at goes last
+        L = sorted((p for p in r['pieces'] if p['strength'] == 'should' and 'at' not in p), key=lambda p: (p['role'] in seen, -K[p['role']]['size_m'][0] * K[p['role']]['size_m'][1]))[:level - 3]; r['pieces'] = [p for p in r['pieces'] if not any(p is q for q in L)]; note += ['the ' + p['id'].replace('_', ' ') for p in L]
     return r, sorted(set(note), key=note.index)
 
 
@@ -797,20 +893,23 @@ def once(r, seed, tries=4, kept=(), start=None, heat=3.0):
     t0 = time.perf_counter(); size_of = _sizer(r); r = dict(r, pieces=copy.deepcopy(r['pieces'])); held = [i for v in kept.values() for i in v if i.get('mount')] if kept else []; floor = {g: v for g, v in (kept or {}).items() if any(i['on'] is None and not i['mount'] for i in v)}; r['pieces'] = [p for p in r['pieces'] if p['id'] not in floor]; r['pieces'], short = patterns(r, size_of, [item_box(i) for v in floor.values() for i in v if i['on'] is None and not i['mount'] and not FLAT & tags(i['role'])]); card = C.card(r['place']) if r.get('place') else {}; best = None; want = {p['id']: p for p in r['pieces']}
     outside = r['setting'] == 'outdoor'; focus = next((p['id'] for p in r['pieces'] if p['strength'] == 'must'), None)
     for p in r['pieces']:
-        if outside and 'stage' not in p: p['stage'] = 1 if p['strength'] == 'must' and p.get('zone', 'anchor') in ('anchor', 'middle', 'centre', 'fire', 'command', 'water', 'view', 'axis', 'turn', 'rows') or p.get('at_hint') and p.get('zone') is None or 'at' in p else 2
+        if outside and 'stage' not in p: p['stage'] = 1 if p['strength'] == 'must' and p.get('zone', 'anchor') in ('anchor', 'middle', 'centre', 'fire', 'command', 'water', 'view', 'axis', 'turn', 'rows') or p.get('at_hint') and p.get('zone') is None or 'at' in p or any(z['name'] == p.get('zone') for z in r['space'].get('zones') or []) else 2
         if p['id'] == focus: p['focus'] = True
     for k in range(tries):
-        R = Room(r); R.d = dict(R.d, _path_m=r.get('path_m', 1.8), _axis='axis' in card.get('order', '')); old = {g: Mover.of(v, want.get(g)) for g, v in floor.items()}; s = Solver(R, list(old.values()) + [Mover(p, size_of) for p in r['pieces']], '%s/%d' % (seed, k)).run(start, heat); q = (len(s.hard), s.tight, s.score)
+        R = Room(r); R.d = dict(R.d, _path_m=r.get('path_m', 1.8), _axis='axis' in card.get('order', '')); old = {g: Mover.of(v, want.get(g)) for g, v in floor.items()}; s = Solver(R, list(old.values()) + [Mover(p, size_of) for p in r['pieces']], '%s/%d' % (seed, k)).run(start, heat); q = (len(s.hard), len(s.gone), s.tight, s.score)
         if best is None or q < best[0]: best = (q, s, R)
-        if not s.hard and not s.tight and k >= 1: break
+        if not s.hard and len(s.gone) <= R.out and not s.tight and k >= 1: break
     _, s, R = best; items = []; more = fill(s, r['fill'], seed, size_of) if r['fill'] else []
     for m in s.M: items += _items(m, s.S[m.id], R, seed)
     for m, w in more: items += [dict(i, detail=.7 if FLAT & tags(i['role']) else .5) for i in _items(m, w, R, seed)]
+    old = []
+    if r['state'].get('ruin', 0) > .08 and outside: from lowpoly import compose_yard; items, old = compose_yard.weather(items, R, r['state']['ruin'], seed, size_of, _item, _rest, {p['role'] for p in r['pieces'] if p['strength'] == 'must'})
     items += [dict(i) for i in held]; new, note = hang(r, R, items, [dict(h, count=h['count'] - sum(i['role'] == h['role'] for i in held)) for h in r['hung']], seed, size_of); items += new; loose = [i for i in items if i['id'] not in {j['id'] for v in (kept or {}).values() for j in v}]
     items += dress(loose, r['tops'], seed, size_of) if r['tops'] else []; live(items, R, seed, .33 * min(1, r['state']['use'] * 2)); cap = r['limits'].get('pieces')
     if cap and len(items) > cap:                                                                             # the budget: what shows least goes first
         for i in sorted((i for i in items if i['detail'] >= .4 and not i['lock']), key=lambda i: (-i['detail'], i['id']))[:len(items) - cap]: items = [j for j in items if j is not i and j['on'] != i['id']]
         note.append('small things over the budget of %d' % cap)
+    note = note + old; short = short + (['no room: %s' % ', '.join(s.gone)] if s.gone else [])
     req = {k: v for k, v in r.items() if not k.startswith('_')}
     return {'layout_version': 1, 'name': r['name'], 'place': r.get('place'), 'setting': r['setting'], 'style': r['style'], 'seed': seed, 'space': {k: v for k, v in R.d.items() if not k.startswith('_')}, 'people': r.get('people') or {}, 'state': r['state'], 'camera': r['camera'], 'limits': r['limits'], 'items': items, 'ways': R.ways, 'gave_up': [],
             'stats': {'seconds': round(time.perf_counter() - t0, 2), 'tries': k + 1, 'repairs': s.repairs, 'cost': round(s.score, 1), 'tight': s.tight, 'solver': s.hard, 'short': short, 'notes': note, 'faults': []}, 'request': req}
@@ -824,11 +923,11 @@ def solve(r, seed=1, judge=None, rounds=3, levels=7, **k):
         if level and q['pieces'] == last['pieces'] and q['limits'] == last['limits'] and level > 2: continue
         last = q
         for i in range(rounds if level == 0 else 2):
-            L = once(q, seed + 1000 * i, tries=4 if level == 0 else 3, **k); t += L['stats']['seconds']; n += 1; L['gave_up'] = note + L['stats']['short'] + L['stats']['notes']; e = audit(L); j = [] if e or not judge else judge(C.public(L)); hard, soft = j if isinstance(j, tuple) else (j, 0); e += ['judge: %s' % (x,) for x in hard]
-            L['stats'].update(faults=e, level=level, rounds=n, advice=soft); q_ = (len(e), len(L['gave_up']) if not e else 0, soft, L['stats']['tight'], L['stats']['cost'])
+            L = once(q, seed + 1000 * i, tries=4 if level == 0 else 3, **k); t += L['stats']['seconds']; n += 1; L['gave_up'] = r.get('_notes', []) + note + L['stats']['short'] + L['stats']['notes']; e = audit(L); j = [] if e or not judge else judge(C.public(L)); hard, soft = j if isinstance(j, tuple) else (j, 0); e += ['judge: %s' % (x,) for x in hard]
+            L['stats'].update(faults=e, level=level, rounds=n, advice=soft); q_ = (len(e), len(L['stats']['solver']) if not e else 0, len([n for n in L['gave_up'] if not n.startswith('the years')]) if not e else 0, soft, L['stats']['tight'], L['stats']['cost'])
             if best is None or q_ < best['_q']: best = L; best['_q'] = q_
-            if not e and not soft and not L['gave_up']: break
-        if not best['stats']['faults']: break
+            if not e and not soft and not [n for n in L['gave_up'] if not n.startswith('the years')]: break
+        if not best['stats']['faults'] and (level or not best['stats']['solver']): break          # sound, but a piece found no good place: try once with less
     best.pop('_q', None)
     best['stats']['seconds'] = round(t, 2); best['seed'] = seed; best['request']['pieces'] = [{a: b for a, b in p.items() if a not in ('stage', 'focus') and not (p.get('pattern') and a in ('at', 'turn', 'pattern'))} for p in best['request']['pieces']]; return best
 
@@ -893,7 +992,7 @@ def add(L, piece, seed=1, judge=None):
         new, note = hang(r, Room(r), L['items'], [dict(role=p['role'], count=1, size=p.get('size'), over=p.get('over'), why=p['why'])], seed, size_of)
         if not new: raise C.ComposeError('add: %s' % '; '.join(note))
         out = json.loads(json.dumps(C.public(L))); new[0]['id'] = new[0]['group'] = n; out['items'].append(new[0]); out['request']['hung'] = out['request'].get('hung', []) + [{'role': p['role'], 'count': 1, 'why': p['why']}]; out['stats'].update(faults=audit(out), moved=[], dropped=[]); return out
-    held = [i for v in G.values() for i in v if i['mount']]; small = {g for g, v in G.items() if '_f' in g and not any(i['lock'] for i in v)}; floor = {g: [i for i in v] for g, v in G.items() if not v[0]['mount']}; best = None
+    held = [i for v in G.values() for i in v if i['mount']]; small = {g for g, v in G.items() if re.search(r'_[fw]\d+$', g) and not any(i['lock'] for i in v)}; floor = {g: [i for i in v] for g, v in G.items() if not v[0]['mount']}; best = None
     for step, gone, loose in ((0, set(), False), (1, small, False), (2, set(), True), (3, small, True)):
         for s0 in range(3):
             R = Room(r); R.ways = L.get('ways', []); R.path = _painted(R); M = []; start = {}
@@ -909,10 +1008,10 @@ def add(L, piece, seed=1, judge=None):
             for g in sorted(gone):                                                                            # the small things that are not in the way after all
                 v = floor[g]
                 if all(_rest(i, item_box(i), R, [o for o in items if o['on'] is None and not o['mount'] and not FLAT & tags(o['role'])]) for i in v if i['on'] is None): items += v; back.append(g)
-            out = dict(json.loads(json.dumps(C.public(L))), items=items); out['request']['pieces'].append({k: v for k, v in p.items()}); e = audit(out); was = {g: v[0]['at'] for g, v in floor.items()}; now = {i['id']: i['at'] for i in items}
+            out = dict(json.loads(json.dumps(C.public(L))), items=items); out['request']['pieces'].append({k: v for k, v in p.items()}); e = audit(out); j = judge(C.public(out)) if judge and not e else []; e += ['judge: ' + h for h in (j[0] if isinstance(j, tuple) else j)]; was = {g: v[0]['at'] for g, v in floor.items()}; now = {i['id']: i['at'] for i in items}
             out['stats'].update(faults=e, seconds=round(time.perf_counter() - t0, 2), moved=[g for g, v in floor.items() if v[0]['id'] in now and math.dist(now[v[0]['id']], v[0]['at']) > .02], dropped=[g for g in sorted(gone) if g not in back])
             if best is None or len(e) < len(best['stats']['faults']): best = out
-            if not e and not (judge and judge(C.public(out))): return out
+            if not e: return out
     if best is None: raise C.ComposeError('add: no wall is long enough for a %s' % p['role'])
     return best
 
@@ -1007,6 +1106,8 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
             if R.high - 2.05 > .2: i['size'][2] = rounded(R.high - 2.05, 3); i['at'][1] = 2.05
             else: L['items'].remove(i)
     left = {i['id'] for i in L['items']}; lost = {}
+    for i in L['items']:                                                                                    # what belonged to a thing that is gone stands for itself
+        if i['group'] not in left: i['group'] = i['id']
     for n, q in roles0.items():
         if n not in left: lost[q] = lost.get(q, 0) + 1
     if lost: L['gave_up'] = L.get('gave_up', []) + ['%s took away: %s' % (' and '.join(names).replace('_', ' '), ', '.join('%d %s' % (v, k) for k, v in sorted(lost.items())))]

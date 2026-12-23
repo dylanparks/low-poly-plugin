@@ -1,5 +1,6 @@
 {
  "sets": {
+  "crate_top": {"on_surface": [{"role": "goods", "count": [1, 1]}]},
   "meal": {"per_seat": [{"role": "bowl", "count": [1, 1]}, {"role": "cup", "count": [1, 1]}, {"role": "spoon", "count": [0, 1]}], "shared": [{"role": "jug", "count": [1, 1]}, {"role": "loaf", "count": [0, 1]}, {"role": "candle", "count": [1, 1]}]},
   "meal_left": {"per_seat": [{"role": "cup", "count": [0, 1]}, {"role": "bowl", "count": [0, 1]}], "shared": [{"role": "jug", "count": [0, 1]}, {"role": "crumbs", "count": [1, 1]}]},
   "meal_formal": {"per_seat": [{"role": "plate", "count": [1, 1]}, {"role": "glass", "count": [1, 1]}, {"role": "cutlery", "count": [1, 1]}], "shared": [{"role": "flowers", "count": [0, 1]}, {"role": "serving_dish", "count": [1, 2]}]},

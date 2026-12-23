@@ -31,5 +31,7 @@
  "event_variants": {"later_use": "fold of hurdles, camp in the driest corner", "siege": "soot, no growth"},
  "paths": {"width_m": [2.0, 4.0], "entries": [2, 3], "line": "loop"},
  "closure": [0.4, 0.7],
+ "stations": ["water", "stable", "stores", "smith", "gate", "trees", "fuel"],
+ "ruin": 0.7,
  "spacing": "wild",
  "edge": ["broken_wall"]}

@@ -15,8 +15,7 @@
   {"name": "eat", "where": "by the door"},
   {"name": "plants", "where": "rim"}],
  "pieces": [
-  {"role": "sofa", "count": [1, 1, 2], "zone": "lounge", "strength": "must", "with": [{"relation": "front", "role": "coffee_table", "count": 1, "gap_m": 0.43}], "relations": {}, "why": "faces the view, not the wall"},
-  {"role": "armchair", "count": [1, 2, 3], "zone": "lounge", "strength": "should", "with": [], "relations": {"near": {"role": "sofa", "gap_m": [1.2, 2.4]}, "faces": {"role": "coffee_table"}}, "why": "closes the circle"},
+  {"role": "sofa", "count": [1, 1, 2], "zone": "lounge", "strength": "must", "with": [{"relation": "front", "role": "coffee_table", "count": 1, "gap_m": 0.43}, {"relation": "flank", "role": "armchair", "count": [1, 2, 3], "gap_m": 0.5, "why": "closes the circle"}], "relations": {}, "why": "faces the view, not the wall"},
   {"role": "table", "count": [0, 1, 2], "zone": "eat", "strength": "should", "with": [{"relation": "around", "role": "chair", "count": 4}], "relations": {"by_door": true}, "why": "carried from the kitchen"},
   {"role": "planter", "count": [2, 4, 10], "zone": "rim", "strength": "should", "with": [], "relations": {}, "why": "privacy and shade"}],
  "fill": [
