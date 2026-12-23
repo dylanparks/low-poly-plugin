@@ -12,6 +12,8 @@
 MASSING. A form (FORMS) sets out blocks, bays, storeys, wings, towers and courts, and calls the same few makers for walls, frames, openings, roofs and trim. Five JOBS, each a table of the recipe, say how
 they are made: structure (what holds it up), roof, openings, ornament, small (kiosks, chimneys, finials). In a mix each job belongs to a style of its own, so a part is always whole and from one style.
 PLAY SCALE. Doors 1.4 m wide, storeys 2.7 m and more: larger than life, for a camera above. Real sizes are in the facts.
+FIRE. A chimney stands behind a hearth: K.hearth() says where one belongs, keeps that stretch of wall free of windows on every storey and hands it on as the species field "hearths" (arch_fields.py has its
+       words): lp compose puts its fireplace there, under the stack. The recipe's small.hearth "open": a fire on the floor in the middle, as in old halls and round houses; no stack.
 NODES. roof hides; upper (floors over the player, and what stands on them) hides; door turns. One can walk in through "door" unless the form is solid (says so in the note).
 
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
@@ -91,7 +93,7 @@ def r4(v): return [r4(x) for x in v] if isinstance(v, (list, tuple)) else round(
 class Kit:
     def __init__(self, req, by, folder='.'):
         self.req, self.by, self.folder = req, by, folder; self.lead = by['structure']; self.seed = int(req.get('seed', 0)); self.R = random.Random('build/%s/%d' % (self.lead.id, self.seed)); self.pieces, self.nodes, self.notes = [], {}, []
-        self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None
+        self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}
 
     # ---------------------------------------------------------- reading the recipe
     def main(self, k, d=None): v = self.by['structure'].recipe.get(k); return d if v is None else v
@@ -283,6 +285,11 @@ class Kit:
             self.add('stack_cap', 'profile', m, over=a, node=node, section=[[0, e - h - .32], [.09, e - h - .24], [.09, e - h - .06], [-.02, e - h - .06]]); return
         self.add('stack', 'wall', self.g('small', 'chimney_of', 'foot'), path=rect(w, w, x + .023, z + .031), height_m=top, thick_m=.42, foot_m=y); self.add('stack_cap', 'profile', self.g('small', 'chimney_of', 'foot'), over='stack' if 'stack2' not in self.ids else 'stack2', section=[[0, top - .32], [.09, top - .24], [.09, top - .06], [-.02, top - .06]])
 
+    def hearth(self, wall, at, width=1.9, flue=None, drawn=False):
+        """a place for a fire: a wall's letter (or None: open, on the floor), a point on the floor at the wall's room face, how much of the wall is free. flue: (piece, x, z, w, d, top)"""
+        t = {'W': 90, 'E': 270, 'N': 0, 'S': 180, None: 0}[wall]; h = r4({'role': 'hearth' if wall else 'floor_hearth', 'at': [float(x) for x in at], 'turn': t, 'wall': wall, 'width_m': float(width), 'drawn': drawn, 'flue': {'piece': flue[0], 'at': [flue[1], flue[2]], 'size_m': [flue[3], flue[4]], 'top_m': flue[5]} if flue else None})
+        self.hearths['hearth%d' % (len(self.hearths) + 1)] = h; return h
+
     def finial(self, x, y, z, h=.8, s=.12, node='roof', on=None): self.add('tip', 'post', 'metal', at=[x, y - .25, z], height_m=h + .2, size_m=max(.15, s), top=.25, sides=5, node=node, rests_on=[on] if on else None)
 
     def crest(self, over, h=.45, t=.34, inset=.0, node=None, role='wall', sides=None):
@@ -358,6 +365,7 @@ class Kit:
         if because: sup['because'] = because
         if self.support: sup['parts'] = dict(self.support, **sup.get('parts', {}))
         if sup: d['support'] = sup
+        if self.hearths: d['hearths'] = self.hearths
         d['built'] = {k: v for k, v in self.req.items() if k not in ('texts',)}; return d
 
     def title(self, use): return '%s %s %d' % (self.lead.facts.get('name', self.lead.id), use.replace('_', ' '), self.seed)

@@ -98,7 +98,7 @@ def _house(K, w, n, u):
     W, D = w; S = K.storey(); how = K.g('structure', 'wall', 'mass'); level = K.g('structure', 'level', .25); rt = K.g('roof', 'type', 'gable'); ridge = ridge_of(K, W, D, u); par = K.g('roof', 'parapet', .5) if rt == 'flat' else 0.0
     door = (2, u.get('door_bay')); up = K.g('ornament', 'raised'); wing = u.get('wing') or K.main('wing', 'none'); wing = wing if isinstance(wing, str) else wing[K.R.randrange(len(wing))]; gab = (0, 2) if ridge == 'z' else (1, 3)
     if wing in ('L', 'T') and rt != 'flat' and not up and how == 'mass': ww = min(W * .38, D * .8); c = W / 2 - (W / 2 - ww / 2 - .03 if wing == 'L' else 0); nb = K.bays(W)[0]; door = (2, nb - 1 if nb < 4 or wing == 'T' else nb - 2); K.beside = [(2, c - ww / 2 - .1, c + ww / 2 + .1)]
-    if K.g('small', 'chimney') not in (None, 'none'): cz = -.18 * D if ridge == 'x' else -.22 * D; K.avoid = [(3, D / 2 - cz - .7, D / 2 - cz + .7)] + ([(1, D / 2 + cz - .7, D / 2 + cz + .7)] if K.g('small', 'chimney') == 'both' and ridge == 'x' else [])
+    if K.g('small', 'chimney') not in (None, 'none'): cz = -.18 * D if ridge == 'x' else -.22 * D; K.avoid = [(3, D / 2 - cz - 1.05, D / 2 - cz + 1.05)] + ([(1, D / 2 + cz - 1.05, D / 2 + cz + 1.05)] if K.g('small', 'chimney') == 'both' and ridge == 'x' else [])
     K.avoid = getattr(K, 'avoid', []) + getattr(K, 'beside', [])
     if how == 'frame':
         h = K.g('structure', 'plinth', .45); foot = K.add('plinth', 'wall', 'foot', path=rect(W + .14, D + .14), height_m=h, thick_m=.42, foot_m=-.3); K.add('floor', 'slab', 'floor', size_m=[W - .3, D - .3], at=[0, h + .02, 0], thick_m=.16, bottom=False, rests_on=['ground', foot]); b = frame(K, W, D, 0, 0, n, S, h, door, on=foot); fix_steps(K, h) if h > .3 else None
@@ -141,15 +141,21 @@ def _house(K, w, n, u):
     if K.g('structure', 'inner_posts'): inner(K, b, H, ridge)
     pk = math.tan(math.radians(K.pitch())) * (D1 if ridge == 'x' else W1) / 2 if rt != 'flat' else .6; c = K.g('small', 'chimney')
     if c and c != 'none':
-        wx = W1 / 2 + .2; cw = 1.1; cuts = ([(round(H - (n - 1) * S + .03, 3), 'upper')] if n > 1 else []) + [(round(H + .03, 3), 'roof')]
-        if ridge == 'x': K.chimney(-wx, (-.18 * D1), H + pk + .9, cw, cuts=cuts)
-        else: K.chimney(-W1 / 2 - .2, -D1 * .22, H + pk * .75 + 1.2, cw, cuts=cuts)
-        if c == 'both' and ridge == 'x': K.chimney(wx, (-.18 * D1), H + pk + .9, cw, cuts=cuts)
+        cw = 1.1; cuts = ([(round(H - (n - 1) * S + .03, 3), 'upper')] if n > 1 else []) + [(round(H + .03, 3), 'roof')]
+        z, top = (-.18 * D, H + pk + .9) if ridge == 'x' else (-.22 * D, H + pk * .75 + 1.2); fl = fire_floor(K, how, level); t = next(p['thick_m'] for p in K.pieces if p['id'] in ('walls', 'shell')); wx = W1 / 2 + cw / 2 - min(.35, b['t'] - .03, t - .03)          # it stands in the wall, not in the room: the hearth goes there
+        for s in (-1, 1) if c == 'both' and ridge == 'x' else (-1,):
+            K.chimney(s * wx, z, top, cw, cuts=cuts); n_ = K.last('stack'); gap = wx - cw / 2 - W / 2
+            if gap > -.02: K.add('breast', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(gap + .25, cw - .04, s * (W / 2 + gap / 2 + .02), z + .031), height_m=(cuts[0][0] if n > 1 else H) - .3, thick_m=.12 if gap < .3 else .2, foot_m=-.3, rests_on=['ground'])      # the storeys above stand out: what joins the wall below to the stack
+            K.hearth('W' if s < 0 else 'E', [s * (W / 2 - t), fl, z], 2 * min(.95, D / 2 + z - t - .05), (n_, s * wx, z, cw, cw, top))
+    if K.g('small', 'hearth') == 'open' and n == 1: K.hearth(None, [0.0, fire_floor(K, how, level), 0.0], 1.6)
     if wing in ('L', 'T', 'H') and rt != 'flat' and not up and how == 'mass': wings(K, b, wing, S, level)
     if K.g('small', 'porch') and how != 'mixed': porch(K, b, level if how == 'mass' else K.g('structure', 'plinth', .45))
     if K.main('tower') and u.get('tower', True): square_tower(K, b, S, K.main('tower'))
     if K.g('small', 'awning'): K.add('awning', 'roof', 'boards', type='lean_to', rect=[-W1 * .42, D / 2, W1 * .42, D / 2 + 1.0], at=[0, S + level - .55, 0], ridge='x', pitch_deg=18, eave_m=.1, verge_m=.05, thick_m=.08, role='trim', rests_on=[b['id']])
     K.cls = 'hall' if W * D * n > 190 else 'house'
+
+
+def fire_floor(K, how, level): return K.g('structure', 'plinth', .45) + .02 if how == 'frame' else level
 
 
 def fix_steps(K, h):
@@ -369,7 +375,9 @@ def _tower(K, w, n, u):
 
 
 def square_keep(K, W, D, n, S, turrets=True):
+    t = K.g('structure', 'thick', 1.1); fire = D - 2 * t > 4.5; K.avoid = [(3, D * .4 - 1.05, D * .4 + 1.05)] if fire else []
     b = mass(K, W, D, 0, 0, n, S, (2, None), level=.25, fill=[0, .34, .6, .6], thick=K.g('structure', 'thick', 1.1), stairs=W > 8.5, parapet=.35); K.dress(b['id'], b['ops'], None, b['P'], 0.0, .8); K.footing(b['id'], .8); H = b['H']
+    if fire: K.hearth('W', [-W / 2 + t, .25, D * .1], 2.0)                    # its flue goes up inside the wall
     K.add('top', 'slab', 'floor', inside=b['id'], level_m=H, thick_m=.3, node='roof', bottom=True, role='roof'); H2 = H + .35; crown_of(K, b['id'], H2)
     if turrets:
         for i, p in enumerate(b['P']):
@@ -695,6 +703,7 @@ def _round(K, w, n, u):
     r = min(w) / 2; H = K.g('structure', 'height', 1.9); t = K.g('structure', 'thick', .35); p = K.pitch(); e = K.g('roof', 'eave', .6); kind = K.g('roof', 'type', 'cone'); sides = K.g('structure', 'sides', 14); lv = .06; dz = K.door_size(); dh = max(2.15, min(dz['size'][1], 2.3)); up = K.g('structure', 'wall', 'mass'); hd = max(H, dh + .3) if K.g('openings', 'door_wall', True) else H
     ops = [{'id': 'door', 'at_deg': 90, 'size_m': [1.3, dh], 'sill_m': lv, 'head': dz['head'], 'arc': 4}] + [{'id': 'win', 'at_deg': d, 'size_m': K.window()['size'], 'sill_m': 1.0, 'head': K.window()['head'], 'arc': 4} for d in ((0, 180) if K.g('openings', 'fill', 0) else ())]; bat = K.g('structure', 'batter', 0)
     v = K.add('shell', 'wall', 'wall', round_m=r, sides=sides, height_m=hd, thick_m=t, top_thick_m=t - bat if bat else None, foot_m=-.3, inside='inside', openings=ops, reveal=('timber', 'board') if K.g('structure', 'reveal') == 'timber' else None); K.add('floor', 'slab', 'floor', inside=v, level_m=lv); K.dress(v, ops, None, None, 0, t, False); K.footing(v)
+    if K.g('small', 'hearth') == 'open' and r > 2.2: K.hearth(None, [0.0, lv, 0.0], 1.4)
     if kind in ('cone',): K.add('roof', 'roof', 'roof', type='cone', over=v, pitch_deg=p, eave_m=e, thick_m=K.g('roof', 'thick', .3), rolls=K.g('roof', 'rolls'), curve_deg=K.g('roof', 'curve'), edge=K.edge(), node='roof', under='full', skirt_m=K.g('roof', 'skirt'), skirt_deg=K.g('roof', 'skirt_deg')); pk = hd + r * math.tan(math.radians(p))
     else: hh = K.g('roof', 'height', .8) * r; K.add('roof', 'roof', 'roof', type=kind, over=v, height_m=hh, eave_m=e, thick_m=K.g('roof', 'thick', .2), bands=5, rib_m=K.g('roof', 'rib'), node='roof', under='full', edge=K.edge()); pk = hd + hh
     post = K.g('structure', 'inner')
@@ -777,7 +786,9 @@ def _modern(K, w, n, u):
             for s in (-1, 1): xx = X[sx] * .985; K.add('rafter', 'beam', 'timber', 'post', end_material=('timber', 'ends'), **{'from': [xx, y - .16 - math.tan(math.radians(p)) * (e + .08), s * (D / 2 + e + .08)], 'to': [xx, y - .16 + math.tan(math.radians(p)) * D / 2, 0]}, size_m=[.13, .26], node='roof', rests_on=[v], role='beam')
     if car: K.add('carport', 'post', 'timber', 'post', points=[[cx - .1, lv - .1, z] for z in (-D / 2 + .15, 0, D / 2 - .15)], size_m=.16, height_m=y - lv + (.0 if flat else -.06) + .08, rests_on=['ground'])
     if car: K.add('carbeam', 'beam', 'timber', 'post', **{'from': [cx - .1, y - .13, -D / 2 - .3], 'to': [cx - .1, y - .13, D / 2 + .3]}, size_m=[.16, .24], rests_on=['carport'], node='roof'); K.add('drive', 'slab', 'paving', size_m=[car + e, D + .6], at=[W / 2 + e * .8 + (car + e) / 2 - .02, .1, 0], thick_m=.35, bottom=False, rests_on=['ground'], role='floor')
-    if K.g('small', 'chimney'): cw, cd = K.g('small', 'chimney_size', [2.2, .9]); K.add('stack', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(cw, cd, W / 2 - W * sol / nx * .5, D / 2 - .1 if K.g('small', 'chimney') == 'front' else -D * .12), height_m=y + .03, thick_m=.28, foot_m=-.3); K.add('stack_up', 'wall', K.g('small', 'chimney_of', 'foot'), over=K.last('stack'), thick_m=.28, height_m=1.47 if flat else 1.87, node='roof')
+    if K.g('small', 'chimney'):                              # a broad breast in the front wall, its fireplace toward the room
+        cw, cd = K.g('small', 'chimney_size', [2.2, .9]); cx_, cz_ = W / 2 - W * sol / nx * .5, D / 2 - .1; top = y + .03 + (1.47 if flat else 1.87); K.add('stack', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(cw, cd, cx_, cz_), height_m=y + .03, thick_m=.28, foot_m=-.3, openings=[{'id': 'fire', 'side': 0, 'at_m': cw / 2 - .6, 'size_m': [1.2, .75], 'sill_m': lv + .3, 'socket': 'hearth'}])
+        K.hearth('S', [cx_, lv + .02, cz_ - cd / 2], cw, ('stack', cx_, cz_, cw, cd, top), True); K.add('stack_up', 'wall', K.g('small', 'chimney_of', 'foot'), over=K.last('stack'), thick_m=.28, height_m=1.47 if flat else 1.87, node='roof')
     c = {'material': 'reinforced_concrete'}; K.support['slab*'] = dict(c, overhang='beam_cantilever'); K.support['walls*'] = c if n > 1 else {'material': 'softwood'}
     K.cls = 'house' if n == 1 or W * D * n < 220 else 'hall'; K.support['roof'] = {'overhang': 'beam_cantilever', 'span': 'laminated_beam'}
 
@@ -833,21 +844,27 @@ def _pods(K, w, n, u):
 @form('delve', 'a hall of huge dressed blocks: walls that lean in, a deep portal with a corbelled head, square piers, a stone roof')
 def _delve(K, w, n, u):
     W, D = w; S = K.storey(3.6); H = .3 + n * S; t = K.g('structure', 'thick', 1.3); bat = K.g('structure', 'batter', .5); P = rect(W, D); wv = K.window(); dw, dh = 2.0, 2.9; ops = [{'id': 'door', 'side': 2, 'at_m': W / 2 - dw / 2, 'size_m': [dw, dh], 'sill_m': .3, 'head': K.door_size()['head'], 'arc': 6}]; nb, bw = K.bays(D)
-    for s in (1, 3): ops += [{'id': 'win', 'side': s, 'at_m': max(t + .3, min(D - t - .3 - wv['size'][0], bw * (i + .5) - wv['size'][0] / 2)), 'size_m': wv['size'], 'sill_m': H - wv['size'][1] - .9, 'head': wv['head'], 'splay_m': .2} for i in range(nb)]
+    clear = lambda s, i: K.g('small', 'chimney') in (None, 'none') or abs((bw * (i + .5) if s == 1 else D - bw * (i + .5)) - t - 1.15) > 1.05 + wv['size'][0] / 2
+    for s in (1, 3): ops += [{'id': 'win', 'side': s, 'at_m': max(t + .3, min(D - t - .3 - wv['size'][0], bw * (i + .5) - wv['size'][0] / 2)), 'size_m': wv['size'], 'sill_m': H - wv['size'][1] - .9, 'head': wv['head'], 'splay_m': .2} for i in range(nb) if clear(s, i)]
     ops += [{'id': 'win', 'side': 2, 'at_m': W / 2 + q - wv['size'][0] / 2, 'size_m': wv['size'], 'sill_m': H - wv['size'][1] - .7, 'head': wv['head'], 'splay_m': .2} for q in ((-W * .3, W * .3) if W >= 9 else ())]
     v = K.add('shell', 'wall', 'wall', path=P, height_m=H, thick_m=t, top_thick_m=t - bat, foot_m=-.5, inside='inside', reveal=('trim', 'course'), openings=ops); K.add('floor', 'slab', 'paving', inside=v, level_m=.3); K.dress(v, ops, None, P, 0.0, t); K.steps(P, 2, W / 2, .3, 2.6); K.footing(v, .7)
     K.add('bandcourse', 'profile', 'trim', 'carved', over=v, section=[[-bat * .5 - .06, H * .5 - .28], [-bat * .5 + .1, H * .5 - .22], [-bat * .5 + .1, H * .5 + .22], [-bat * .5 - .1, H * .5 + .28]], gaps=False) if H * .5 - .3 > dh + .35 else None
     K.add('corn', 'profile', 'trim', 'course', over=v, section=[[-bat - .02, H - .7], [-bat + .3, H - .5], [-bat + .3, H + .03], [-bat - .3, H + .03]]); q = 1.15; pw = dw / 2 + .95; ph = dh + 1.0
     for s in (-1, 1): K.add('portal', 'post', 'wall', at=[s * pw, -.2, D / 2 + .25], size_m=q, height_m=ph + .2, top=.86, rests_on=['ground']); K.add('portal_cap', 'post', 'trim', 'course', at=[s * pw, ph, D / 2 + .25], size_m=q + .1, height_m=.42, rests_on=[K.last('portal')], closed='both')
     K.add('lintel', 'beam', 'trim', 'course', **{'from': [-pw - q * .62, ph + .75, D / 2 + .2], 'to': [pw + q * .62, ph + .75, D / 2 + .2]}, size_m=[1.0, .7], rests_on=['portal_cap', 'portal_cap2']); K.add('key', 'post', 'metal', at=[0, ph + .45, D / 2 + .5], size_m=.62, height_m=.72, turn_deg=0, rests_on=['lintel'], role='trim', closed='both')
+    vz = -D / 2 + t + 1.15; stacks = K.g('small', 'chimney') not in (None, 'none')
     for sx in (-1, 1):
-        for i in range(nb + 1): z = max(-D / 2 + .5, min(D / 2 - .5, -D / 2 + bw * i)); K.add('pier', 'buttress', 'wall', type='stepped', steps=3, height_m=H * .86, out_m=1.0, width_m=1.0, at=[sx * (W / 2 - .04), 0, z], rot_deg=[0, 90 * sx, 0], sink_m=.4)
+        for i in range(nb + 1):
+            z = max(-D / 2 + .5, min(D / 2 - .5, -D / 2 + bw * i))
+            if stacks and abs(z - vz) < 1.3 and i: continue        # the stack props the wall there
+            K.add('pier', 'buttress', 'wall', type='stepped', steps=3, height_m=H * .86, out_m=1.0, width_m=1.0, at=[sx * (W / 2 - .04), 0, z], rot_deg=[0, 90 * sx, 0], sink_m=.4)
     px = W * .22; m = max(2, nb); K.add('pillars', 'post', 'trim', 'course', points=[[s * px, .3, -D / 2 + t + .8 + (D - 2 * t - 1.6) * i / (m - 1.0)] for i in range(m) for s in (-1, 1)], size_m=.85, sides=8, height_m=H + math.tan(math.radians(K.pitch())) * (W / 2 - px) - .55 - .3, base='step', base_m=.4, capital='block', capital_m=.5, rests_on=['floor'], closed='top')
     for s in (-1, 1): K.add('purlin', 'beam', 'trim', 'course', **{'from': [s * px, H + math.tan(math.radians(K.pitch())) * (W / 2 - px) - .32, -D / 2 + .3], 'to': [s * px, H + math.tan(math.radians(K.pitch())) * (W / 2 - px) - .32, D / 2 - .3]}, size_m=[.5, .45], node='roof', rests_on=['pillars', v])
     K.roof(over=v, ridge='z', gable='wall', ends=['gable', 'gable']); pk = H + math.tan(math.radians(K.pitch())) * W / 2
     K.add('spine', 'beam', 'trim', 'course', **{'from': [0, pk + .3, -D / 2 - .5], 'to': [0, pk + .3, D / 2 + .5]}, size_m=[.55, .5], node='roof', rests_on=['roof'], role='trim')
-    if K.g('small', 'chimney'):
-        for s in (-1, 1): a = K.add('vent', 'wall', 'wall', path=rect(1.5, 1.5, s * (W / 2 - .3), -D / 2 + 1.0), height_m=pk + .9, thick_m=.4, top_thick_m=.3, foot_m=-.4); K.add('vent_cap', 'profile', 'trim', 'course', over=a, section=[[-.12, pk + .3], [.16, pk + .45], [.16, pk + .95], [-.2, pk + .95]])
+    if stacks:
+        for s in (-1, 1): K.hearth('W' if s < 0 else 'E', [s * (W / 2 - t), .3, vz], 2.0, ('vent' if s < 0 else 'vent2', s * (W / 2 - .3), vz, 1.5, 1.5, pk + .9))
+        for s in (-1, 1): a = K.add('vent', 'wall', 'wall', path=rect(1.5, 1.5, s * (W / 2 - .3), vz), height_m=pk + .9, thick_m=.4, top_thick_m=.3, foot_m=-.4); K.add('vent_cap', 'profile', 'trim', 'course', over=a, section=[[-.12, pk + .3], [.16, pk + .45], [.16, pk + .95], [-.2, pk + .95]])
     K.cls = 'hall'
 
 

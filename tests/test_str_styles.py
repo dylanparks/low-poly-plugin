@@ -37,6 +37,17 @@ class Builds(unittest.TestCase):
         ids = lambda **q: {p['id'].rstrip('0123456789') for p in B.build(q)['bases']['house']['pieces']}
         self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'stair_posts', 'storey'}, ids(style='tibetan'))
 
+    def test_a_hearth_has_its_flue_behind_it_and_no_window(self):
+        for q in ({'style': 'wattle_cottage'}, {'style': 'inn_1300', 'build': 'inn', 'storeys': 3}, {'style': 'georgian', 'seed': 2}, {'style': 'tudor_jacobean', 'seed': 3}, {'style': 'jettied_town_house'}, {'style': 'mid_century', 'seed': 3}, {'style': 'dwarven'}, {'style': 'log_cabin'}):
+            with self.subTest(**q):
+                d = B.build(q); self.assertTrue(d['hearths']); I = scenery.assemble(scenery.Species(d), 0); room = next(p for p in I.pieces if p.id in ('shell', 'walls')).data
+                for h in d['hearths'].values():
+                    x, y, z = h['at']; f = h['flue']; i = 0 if h['wall'] in 'EW' else 2; self.assertAlmostEqual(f['at'][1 if i == 0 else 0], h['at'][2 - i], 2); self.assertIn(f['piece'], [p.id for p in I.pieces])
+                    if not h['drawn']: self.assertLess(abs(h['at'][i]), abs(f['at'][0]) - f['size_m'][0] / 2 + .001)                      # the stack does not stand in the room
+                    for o in room['openings']:
+                        if abs(o['at'][i] - h['at'][i]) < 1.6 and abs(o['out'][i]) > .9: self.assertGreater(abs(o['at'][2 - i] - h['at'][2 - i]), h['width_m'] / 2 + o['width_m'] / 2 - .02, o['id'])
+        self.assertEqual(B.build({'style': 'viking_hall', 'build': 'hall'})['hearths']['hearth1']['role'], 'floor_hearth'); self.assertNotIn('hearths', B.build({'style': 'greek_temple'}))
+
     def test_refused_with_a_reason(self):
         for q, why in (({'style': 'pueblo', 'climate': 'cold_snow'}, 'earth roof'), ({'style': 'viking_hall', 'storeys': 3}, 'storeys'), ({'style': 'viking_hall', 'build': 'mosque'}, 'it has'), ({'style': 'iglu'}, 'not yet'), ({'style': 'georgian', 'colour': 1}, 'not a word'), ({}, 'style'), ({'style': 'georgian', 'size': [1, 5]}, 'size')):
             with self.subTest(**q), self.assertRaisesRegex(B.BuildError, why): B.build(q)
