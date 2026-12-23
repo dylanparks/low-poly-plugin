@@ -19,7 +19,7 @@ A LAYOUT is drawn with a character for each cell, each edge and each crossing, s
   edge      - or |  a wall, some of them with a detail    X a plain one    D door    O arch    W window    N one with a detail    = a rail    space: nothing
   cell      A to Z  a room    ^ v < >  a stair in that room's own half cell, climbing that way (^ is north, -Z)    # no floor: open to the room below    . or space: outside
   crossing  not read; + by custom
-A room's floor may be any number of "low" pieces up: a door in its wall gets steps on the lower side. A stair cell needs the cell above it drawn with # or left out of the storey above;
+A room's floor may be any number of "low" pieces up: a door in its wall gets steps on the lower side. A stair cell needs the cell before its foot open to it, and the cell above it drawn with # or left out of the storey above;
 the half beside the stair is floored, and what one could fall from gets a rail.
 "roofs": "auto" (one gable roof when the top storey is a rectangle one or two cells deep), "none", or [{"rect": [column, row, columns, rows], "ridge": "x" or "z", "level": storey, "into": "first" or "last"}]:
 into, that end runs on into the slope of a roof beside it, or ends against the wall of a higher storey.
@@ -173,18 +173,18 @@ TRIALS = {
                              '  +W+  ']], 'roofs': [{'rect': [0, 0, 3, 2], 'ridge': 'x'}, {'rect': [1, 2, 1, 2], 'ridge': 'z', 'into': 'first'}]},
         'inn': {'about': 'two storeys, a stair, and a low wing against its wall', 'seed': 5,
                 'levels': [['+-+W+-+W+',
-                            '|A AOB B|',
+                            '|AOB B B|',
                             '+ + + + +',
-                            'WA A|B ^|',
-                            '+W+O+D+W+',
+                            'WA|B < B|',
+                            '+W+O+W+D+',
                             '  |K|    ',
                             '  + +    ',
                             '  |KD    ',
                             '  +W+    '],
                            ['+W+W+W+W+',
-                            '|C C|E E|',
+                            '|CDE E E|',
                             '+ + + + +',
-                            'WC CDE #|',
+                            'WC|E # E|',
                             '+W+-+W+W+']], 'roofs': [{'rect': [0, 0, 4, 2], 'ridge': 'x', 'level': 1}, {'rect': [1, 2, 1, 2], 'ridge': 'z', 'level': 0, 'into': 'first'}]}},
 }
 
@@ -265,7 +265,8 @@ class Plan:
         for s, c, r, yaw in stairs:
             dx, dz = WAY[yaw]; foot = self.cells.get((s, c - dx, r - dz)); T = self.T[s]; near = [self.cells[s, a, b] for a, b, w, x, y in ((c + 1, r, 'v', c + 1, r), (c - 1, r, 'v', c, r), (c, r + 1, 'h', c, r + 1), (c, r - 1, 'h', c, r)) if T.edge(w, x, y) == ' ' and (s, a, b) in self.cells and self.cells[s, a, b]['room']]
             if not near: self.bad(s, c, r, 'a stair joins a room: leave an edge of its cell open'); continue
-            home = foot if foot in near else near[0]; self.cells[s, c, r] = {'room': home['room'], 'y': home['y'], 'stair': yaw, 'open': False, 'pillar': False}
+            if foot not in near: self.bad(s, c, r, 'this stair starts against a wall: leave column %d, row %d open to it, in the same storey' % (c - dx, r - dz)); continue       # from the side one would have a strip of 0.25 m
+            home = foot; self.cells[s, c, r] = {'room': home['room'], 'y': home['y'], 'stair': yaw, 'open': False, 'pillar': False}
             if not self.have.get('stair'): self.bad(s, c, r, 'the kit has no stair')
             top = self.cells.get((s + 1, c + dx, r + dz)); over = self.cells.get((s + 1, c, r)); gap = _between(c, r, c + dx, r + dz)
             if s + 1 >= len(self.T) or not top or top['room'] is None: self.bad(s, c, r, 'this stair ends in the air: draw a room in the storey above at column %d, row %d' % (c + dx, r + dz)); continue

@@ -223,7 +223,7 @@ function marks(list, d) {
   for (const o of list) for (const k of o.m.marks) {
     const M = o.F[k.node]; if (!M) continue; const at = p => add(k.at, qrot(k.q, p)), h = k.size.map(v => v / 2), kind = k.name.split('.')[0];
     if (kind === 'collide' && $('collide').checked) { const C = corners([mul(h, -1), h]).map(at).map(p => point(M, p)); for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) line(box, C[a], C[b]); }
-    if (kind === 'walk' && $('walk').checked) { if (k.polygon) for (const P of [k.polygon, ...(k.holes || [])]) ring(walk, M, k, P.map(p => at([p[0], 0.02, p[1]]))); else ring(walk, M, k, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at([a * h[0], 0.02, b * h[2]]))); }
+    if (kind === 'walk' && $('walk').checked) { if (k.polygon) for (const P of [k.polygon, ...(k.holes || [])]) ring(walk, M, k, P.map(p => [p[0], k.at[1] + 0.02, p[1]])); else ring(walk, M, k, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at([a * h[0], 0.02, b * h[2]]))); }
     if (kind === 'snap' || kind === 'socket') if ($('snaps').checked) { line(snap, point(M, k.at), point(M, at([0, 0, 0.3]))); line(snap, point(M, k.at), point(M, at([0, 0.3, 0]))); }
   }
   place(prog, IDENTITY); gl.disable(gl.DEPTH_TEST); loose(walk, 2, [0.48, 0.87, 0.42], gl.LINES); loose(box, 2, [1, 0.48, 0.35], gl.LINES); loose(snap, 2, [1, 0.83, 0.35], gl.LINES);

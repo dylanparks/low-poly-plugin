@@ -76,6 +76,11 @@ class Plans(unittest.TestCase):
     def test_a_malformed_text_is_refused_with_its_place(self):
         for L in ([['+-+', '|A?', '+-+']], [['+-+', '|A']]): self.assertTrue(kit.faults(MADE['stone-interior']['kit'], {'levels': L}) or self.plan('stone-interior', {'levels': L}).errors, L)
 
+    def test_a_stair_has_room_at_its_foot(self):
+        """one that starts against an outer wall can be climbed from the side only, through a strip narrower than a figure: an engine's navigation mesh refuses it"""
+        up = ['+-+-+', '|A A|', '+ + +', '|A #|', '+-+-+']; bad = self.plan('timber-house', {'levels': [['+-+-+', '|A A|', '+ + +', '|A ^|', '+-+-+'], up]})
+        self.assertTrue(any('against a wall' in e for e in bad.errors), bad.errors)
+
     def test_figures_walk_every_room_of_every_storey(self):
         for n in MADE:
             for k, L in MADE[n]['kit']['layouts'].items():
