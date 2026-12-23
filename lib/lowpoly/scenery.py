@@ -1109,7 +1109,7 @@ class Built:
         if base:                                                 # a base's own canopy pieces get their up normals and winding here; a part's after its pose
             v, t = self.cut_v, self.cut_t
             for p, m in zip(o['pieces'], raw): nv, nt = v + len({i for x, c in zip(m.T, m.cut) if c for i in x}), t + sum(m.cut); _finish(self.mesh.P, self.mesh.N, self.mesh.T, v, t, 0.25 if p['shape'] in SOLIDS else 0.8, nv, nt); v, t = nv, nt
-        P = self.mesh.P; self.foot = max([math.hypot(p[0], p[2]) for p in P if p[1] < 0.02 + 0.01 * max(q[1] for q in P)] or [0.0]) if P else 0.0
+        P = self.mesh.P; low = 0.02 + 0.01 * max(q[1] for q in P) if P else 0; self.foot = max([math.hypot(p[0], p[2]) for p in P if p[1] < low] or [0.0])
         self.sockets = [s for g, d in o['sockets'].items() for s in self._place(sp, g, d)]
         for g, at, up, out, node, t, scale, ground, extras in made: s = Socket(g, sum(x.group == g for x in self.sockets), at, up, out, t, scale, 0.0, ground); s.node, s.extras = node, extras; self.sockets.append(s)
 

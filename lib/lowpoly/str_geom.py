@@ -82,15 +82,26 @@ def _triangulate(P, outer, holes=()):
                     if (best is None or d < best[0]) and d > 1e-9 and _inside(poly, P, b, p) and not any(_cuts(p, q, P[e], P[f]) for e, f in E): best = (d, hi, a, b)
         if best is None: raise ValueError('a hole that touches the outline or another hole')
         _, hi, a, b = best; h = left.pop(hi); poly = poly[:b + 1] + h[a:] + h[:a + 1] + poly[b:]
-    T = []
+    T = []; bar, good = {}, {}                                   # corners only go: what stands in a corner's way does so until it is gone itself, and a free corner stays free
+    def barred(k, a, b, c):
+        j = bar.get(k)
+        if j is not None and j in poly: return True
+        (ax, ay), (bx, by), (cx, cy) = a, b, c; ux, uy, vx, vy, wx, wy = bx - ax, by - ay, cx - bx, cy - by, ax - cx, ay - cy
+        for j in poly:
+            x, y = q = P[j]
+            if ux * (y - ay) - uy * (x - ax) >= -1e-10 and vx * (y - by) - vy * (x - bx) >= -1e-10 and wx * (y - cy) - wy * (x - cx) >= -1e-10 and q not in (a, b, c): bar[k] = j; return True
+        return False
     while len(poly) > 3:
         n = len(poly); best = None
         for flat in (False, True):                               # a corner without area only when nothing else is left; the swaps below take it out again
             for i in range(n):
-                a, b, c = (P[poly[j % n]] for j in (i - 1, i, i + 1)); t = turn2(a, b, c)
-                if t <= 1e-10 and not (flat and abs(t) <= 1e-10): continue
-                if not flat and any(q not in (a, b, c) and turn2(a, b, q) >= -1e-10 and turn2(b, c, q) >= -1e-10 and turn2(c, a, q) >= -1e-10 for q in (P[j] for j in poly)): continue
-                s = _sharp(a, b, c)
+                k = poly[i - 1], poly[i], poly[(i + 1) % n]; s = good.get(k)
+                if s is None or flat:
+                    a, b, c = P[k[0]], P[k[1]], P[k[2]]; t = turn2(a, b, c)
+                    if t <= 1e-10 and not (flat and abs(t) <= 1e-10): continue
+                    if not flat and barred(k, a, b, c): continue
+                    s = _sharp(a, b, c)
+                    if not flat: good[k] = s
                 if best is None or s > best[0] + 1e-9: best = (s, i)
             if best: break
         if best is None: raise ValueError('an outline that crosses itself')

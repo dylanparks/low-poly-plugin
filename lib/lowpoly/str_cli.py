@@ -22,6 +22,9 @@ def _styles(words):
         s = A.get(ids[0]); f = s.facts; print('%s (%s), %s: %s' % (s.id, f['name'], f['region'], s.grade) + ('; lacks: ' + s.lacks if s.lacks else ''))
         if s.grade != 'none':
             for u, v in s.p('uses', {'house': {}}).items(): print('  build %-14s %s, %s m, storeys %s' % (u, v.get('form') or s.p('form', 'house'), ' x '.join('%g' % x for x in v.get('plan') or s.p('plan', [8, 6])), v.get('storeys') or s.p('storeys', [1, 1])))
+            from lowpoly import str_forms                      # the forms register themselves  # noqa: F401
+            can = str_build.FORMS.get(s.p('form', 'house'), {}).get('roofs')
+            if can: print('  set.roof.type: %s (usual: %s); "roofs" below is what the real ones have' % (', '.join(can), s.recipe.get('roof', {}).get('type', 'gable')))
         for k in ('see', 'climate', 'load', 'walls', 'roofs', 'covers', 'openings', 'ornament', 'never', 'aka'): print('  %-9s %s' % (k, json.dumps(f[k], ensure_ascii=False) if isinstance(f.get(k), list) else f.get(k)))
         return 0
     fam = None

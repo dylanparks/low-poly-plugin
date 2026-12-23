@@ -1489,6 +1489,9 @@ def thin(d, own, most, atlas):
 
 def _asked(s):
     """settings that say how much; with nothing but a seed, a side or a spread it is half a ruin"""
+    if s.get('amount') and s.get('preset') is not None:
+        p = table()['presets'].get(s['preset'])
+        if p: raise scenery.ScnError('an amount and a preset are two answers to one question: give one. For %r with less or more of it, add collapse, wear or growth to the preset (it has %s)' % (s['preset'], ', '.join('%s %.2f' % (k, p[k]) for k in ('collapse', 'wear', 'growth'))))
     return s if any(s.get(k) is not None for k in ('amount', 'preset', 'collapse', 'wear', 'growth', 'soot')) else dict(s, amount=.4)
 
 

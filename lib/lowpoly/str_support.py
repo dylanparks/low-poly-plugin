@@ -41,7 +41,7 @@ def _n(x): return ('%.2f' % x).rstrip('0').rstrip('.') if abs(x) < 10 else '%.0f
 
 # ------------------------------------------------------------------ plan figures
 def hull(P):
-    P = sorted(set(P))
+    P = [q for _, q in sorted({(round(x, 7), round(z, 7)): (x, z) for x, z in P}.items())]          # a wall that was turned has corners 1e-16 m apart, and sorted by those a corner is lost
     if len(P) < 3: return P
     def half(Q):
         o = []

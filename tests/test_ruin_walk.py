@@ -104,7 +104,7 @@ class Command(unittest.TestCase):
     def test_wrong_input_is_told(self):
         o = os.path.join(self.t.name, 'o.json'); bad = os.path.join(self.t.name, 'bad.json')
         with open(bad, 'w') as f: f.write('{')
-        for a, word in ((['--amount', 'much'], 'a number'), (['--amount', 'nan'], 'a number'), (['--amount', '5'], '0 to 1'), (['--spread', '9'], '0 to 0.4'), (['--seed', '1.5'], 'whole'), (['--biome', 'mars'], 'mars'), (['--preset', 'x'], 'have'), (['--sides', 'x'], 'one of'), (['--amont', '1'], 'amount')):
+        for a, word in ((['--amount', 'much'], 'a number'), (['--amount', 'nan'], 'a number'), (['--amount', '5'], '0 to 1'), (['--amount', '.3', '--preset', 'old'], 'give one'), (['--spread', '9'], '0 to 0.4'), (['--seed', '1.5'], 'whole'), (['--biome', 'mars'], 'mars'), (['--preset', 'x'], 'have'), (['--sides', 'x'], 'one of'), (['--amont', '1'], 'amount')):
             r, t = quiet(ruin.main, [self.f, o] + a); self.assertIn(r, (1, 2), a); self.assertIn(word, t); self.assertFalse(os.path.exists(o), a)
         for f in (bad, os.path.join(self.t.name, 'none.json')): self.assertEqual(quiet(ruin.main, [f, o])[0], 1)
 

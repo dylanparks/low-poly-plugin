@@ -56,11 +56,19 @@ class Ways(unittest.TestCase):
         for bad in ({'at_m': 1}, {'at_m': 6, 'door': [45]}, 6):
             with self.assertRaisesRegex(B.BuildError, 'walk'): B.build({'style': 'stone_castle', 'build': 'tower', 'walk': bad})
 
+    def test_a_turned_wall_is_judged_like_a_straight_one(self):
+        c, s = math.cos(.7), math.sin(.7); P = [(0, 0), (9, 0), (9, .5), (0, .5)]; Q = [(x * c - z * s, x * s + z * c) for x, z in P]; Q += [(x + 1e-16, z - 1e-16) for x, z in Q]
+        self.assertEqual(len(str_support.hull(Q)), 4)
+
 
 class Castle(unittest.TestCase):
     def test_one_gets_from_the_yard_up_every_tower_and_round_the_walls(self):
-        """by the colliders alone, as an engine gets them"""
-        R = str_site.site({'site': 'castle', 'style': 'stone_castle', 'seed': 1}); T = R['scene']['things']; M = {f: str_walk.marks(scenery.assemble(scenery.Species(d), 0)) for f, d in R['species'].items()}
+        """by the colliders alone, as an engine gets them: of every outline, and of walls so thick that the towers need a pier inside"""
+        for q in ({'plan': 'square'}, {'plan': 'cut_long'}, {'plan': 'long', 'thick_m': 5}):
+            with self.subTest(**q): self.goes(q)
+
+    def goes(self, q):
+        R = str_site.site(dict({'site': 'castle', 'style': 'stone_castle', 'seed': 1}, **q)); T = R['scene']['things']; M = {f: str_walk.marks(scenery.assemble(scenery.Species(d), 0)) for f, d in R['species'].items()}
         W = str_walk.Walk([(M[t['species']], t['at'], t['yaw_deg']) for t in T]); n = 0
         for t in T:
             d = R['species'][t['species']]; y = math.radians(t['yaw_deg'])
@@ -68,7 +76,8 @@ class Castle(unittest.TestCase):
                 if w['climbable']: x, h, z = w['head']; n += 1; self.assertTrue(W.near(t['at'][0] + x * math.cos(y) + z * math.sin(y), t['at'][1] - x * math.sin(y) + z * math.cos(y), h - .4, h + .4, .8), (t['id'], w['piece']))
             if t['id'].startswith('wall'): h = d['storeys']['1']['floor_m']; self.assertTrue(W.near(t['at'][0], t['at'][1], h - .4, h + .4, 1.5), t['id'])
         self.assertGreater(n, 14)
-        doors = {o['id']: o for o in R['scene']['yard']['doors']}; self.assertEqual(sorted(doors[k]['turn'] for k in doors if k.startswith('tower')), [45, 135, 225, 315])
+        doors = {o['id']: o for o in R['scene']['yard']['doors']}; self.assertFalse([f for f, d in R['species'].items() if str_support.judge(scenery.assemble(scenery.Species(d), 0)).verdict == 'impossible'])
+        if q['plan'] == 'square': self.assertEqual(sorted(doors[k]['turn'] for k in doors if k.startswith('tower')), [45, 135, 225, 315])
 
 
 if __name__ == '__main__': unittest.main()

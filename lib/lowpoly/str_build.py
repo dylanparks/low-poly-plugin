@@ -21,7 +21,7 @@ NODES. roof hides; upper (floors over the player, and what stands on them) hides
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
 import difflib, functools, math, random, re
 
-from lowpoly import fx, scenery, settings, str_far, str_styles as A
+from lowpoly import fx, scenery, settings, str_far, str_geom as G, str_styles as A
 
 JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
@@ -36,8 +36,8 @@ MOST = 8                                                                        
 class BuildError(ValueError): pass
 
 
-def form(name, about, solid=False):
-    def on(fn): FORMS[name] = dict(make=fn, about=about, solid=solid); return fn
+def form(name, about, solid=False, roofs=None):
+    def on(fn): FORMS[name] = dict(make=fn, about=about, solid=solid, roofs=roofs); return fn          # roofs: the types set.roof.type may name; None: any it knows
     return on
 
 
@@ -139,11 +139,15 @@ class Kit:
         if shape == 'slab' and 'inside' in p: self.bear(p)
         if p.get('node') and p['node'] not in self.nodes: self.nodes[p['node']] = dict(NODES.get(p['node'], {}))
         for o in p.get('openings', []):
+            if o.get('head') == 'horseshoe' and G.rise_of('horseshoe', o['size_m'][0]) > o['size_m'][1]: o['head'], o['rise_m'] = 'pointed', r4(min(o['size_m'][1] - .02, o['size_m'][0] * .62)); self.told('%s: a horseshoe %.1f m wide does not fit its height; pointed there' % (id, o['size_m'][0]))
             if o.get('over') and o['over'] not in self.nodes: self.nodes[o['over']] = dict(NODES.get(o['over'], {'hide': True}))
         if shape == 'leaf' and p.get('panes') is None and PANES.get(self.used.get(p.get('material'), '').rpartition(':')[0]):
             w = PANES[self.used[p['material']].rpartition(':')[0]]; o = next((o for q in self.pieces if q['id'] == p.get('of') for o in q.get('openings', []) if o['id'] == p.get('opening')), None)
             if o and o.get('size_m'): p['panes'] = [max(1, int(round(o['size_m'][0] / w))), max(1, int(round(o['size_m'][1] / w / 1.15)))]
         self.pieces.append(p); return i
+
+    def told(self, t):
+        if t not in self.notes: self.notes.append(t)
 
     def bear(self, p, by=.11):
         """a floor between walls: its edge lies in the wall, as the ends of its beams do"""
@@ -505,6 +509,8 @@ def unread(K, req):
             if (j, w) not in K.asked and w not in words(j): err.append('set.%s.%s: not a word of this job%s' % (j, w, near(w, words(j))))
             elif (j, w) not in K.asked: K.notes.append('set.%s.%s does nothing here: this building has no use for it' % (j, w))
             elif isinstance(v, str) and ':' not in v and v not in str(words(j).get(w, v)): K.notes.append('set.%s.%s: no style says %r here; if nothing changed, it is misspelt%s' % (j, w, v, near(v, [x for x in words(j)[w] if isinstance(x, str)])))
+    t = ((req.get('set') or {}).get('roof') or {}).get('type'); can = FORMS[K.form].get('roofs')
+    if t and can and t not in can: err.append('set.roof.type: %r is not a roof this building can have; it takes %s' % (t, ', '.join(can)))
     if err: raise BuildError('; '.join(err))
 
 
