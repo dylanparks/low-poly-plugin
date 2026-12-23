@@ -1,6 +1,6 @@
 ---
 name: lowpoly-characters
-description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
+description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, building hair from a photo or a sheet (straight to loose waves), texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
 ---
 
 # Low-poly humanoid characters (late-90s RPG style)
@@ -16,7 +16,7 @@ reviewer looking at it in the viewer from every side. The reference game's human
 (how much a face is modelled versus painted, how a jaw is cut); they are named generically and are never a target.
 
 **This is a base to adapt.** The human build is written as rings, a body-type parameter and parts built from parameter
-sets (the ear, the thumb, the hair's edge), so an orc, ogre, troll or goblin is a change of proportions and shapes on the
+sets (the ear, the thumb), so an orc, ogre, troll or goblin is a change of proportions and shapes on the
 same construction. `references/races.md` says what to change and what to keep for each.
 
 **Reference files** (read the one for the step you are on):
@@ -27,7 +27,8 @@ same construction. `references/races.md` says what to change and what to keep fo
 | `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, the era's painted shading, and faces of different populations from measured means |
 | `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
-| `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), hair painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
+| `references/hair.md` | hair of types 1 to 2b (straight to loose waves) from a reference: the type, reading a sheet or a photo, three ways to build it as one surface, waves, paint that holds on every hair colour, painted fades and hairlines, long ends resting on the body and moving, budgets and checks; what is still missing for types 2c to 4c |
+| `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), a plain hair shell painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
 | `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
 | `references/common-failures.md` | faults by what you see (folds, thumb, ears, seams, hair, floating gear, hovering cloth), cause and fix |
@@ -78,9 +79,10 @@ and joints that read as human, and modelled hair, takes nearly all of it: the fi
 triangles and 42 bones.
 
 - **Pieces.** One closed skin for the body and head, its clothes painted on it and shaped into its rings
-  (`references/body.md`, "Clothes, boots and feet"). The hair and the ears are separate closed pieces whose edges sink
-  into the skin (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). With several hairstyles the
-  hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
+  (`references/body.md`, "Clothes, boots and feet"). The ears are separate closed pieces whose edges sink into the skin
+  (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). The hair is a separate piece too: one surface
+  whose open edge lies on the skin, that edge declared as the spec's `"cards"` (`references/hair.md`). With several hairstyles
+  the hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
 - **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer),
   thin clothing is paint over its UVs, and only what leaves the silhouette is a mesh, fitted to the skin and seated where
   it attaches (`references/outfits-and-layers.md`). A hero outfit stays at or under about 2.2x the bare base's
@@ -117,14 +119,15 @@ The general rules are lowpoly-core §3. For a humanoid:
 3. **The head in planes.** Rings at the head's horizontal breaks (chin, lips, nose base, nose tip, eyes, brow, forehead);
    the lower face's rows local to the mouth's barrel, the cheek one plane from the cheekbone to the jaw. Rows wrapped round
    the whole head draw bands across the cheek (`references/head-and-face.md`).
-4. **The ear, thumb and hair are parts built from parameter sets**, so a race changes numbers, not the construction.
-   The thumb is grown from the palm's skin (it bends: lowpoly-core §3, rule 1). The hair and the ears are separate rigid
-   pieces set into the skin. An animal's ears are closed into its head's skin (lowpoly-animals §5); a person's are a
+4. **The ear and thumb are parts built from parameter sets**, so a race changes numbers, not the construction; the hair is built
+   from its locks, given as numbers.
+   The thumb is grown from the palm's skin (it bends: lowpoly-core §3, rule 1). The ears are separate rigid
+   pieces set into the skin; the hair is one surface laid on it, or moving on bones of its own when it is long (`references/hair.md`). An animal's ears are closed into its head's skin (lowpoly-animals §5); a person's are a
    separate piece because the head's rings are too few at the side of the skull to grow a shell from, and a piece can be
    placed and shaped by its own measurements.
-5. **Build one half and mirror it; break the symmetry after.** Hair is never symmetric: an asymmetry pass after the mirror
-   moves each side's hair on its own, and the hair's chart wraps all the way round. `lp check` mesh.mirror and mesh.sides
-   then warn on the hair alone: say so in the report.
+5. **Build one half and mirror it; break the symmetry after.** Hair is never quite symmetric: a cut that is alike on both sides
+   is mirrored, then moved a few millimetres on each side; a side part or a cut that leans is built whole.
+   `lp check` mesh.mirror and mesh.sides then warn on the hair alone: say so in the report.
 6. **Bind pose: upright and symmetric, the arms in an A-pose** (45 degrees down from level), the palms toward the thighs,
    the feet flat. This is the exception to lowpoly-core §3, rule 7: the shoulder has to deform both up (a punch, a reach)
    and down (the arms at rest), and the idle brings the arms down. The body's measures are taken in this pose.
@@ -166,8 +169,8 @@ In `references/head-and-face.md`. In brief:
 
 ## 6. Texture
 
-In `references/texture.md`. A character's texture is one chart per region, each unwrapped round its own axis and shared by
-both sides (the head mirrored, the hair a full wrap of its own), the head and hair at twice the body's density. Every
+In `references/texture.md` (hair: `references/hair.md`). A character's texture is one chart per region, each unwrapped round its own axis and shared by
+both sides (the head mirrored, the hair in cells of its own, one for each lock), the head and hair at twice the body's density. Every
 option a player can change (skin tone, hair colour) is a mask of the texels it recolours plus a tone ramp; shading stays
 in the paint, so the recolour keeps it. A strip that mixes two regions' vertices goes wholly to one chart, with the two
 paints made to agree on the ring where the seam sits. Muscle is painted as lit and shaded form, war paint as worn,
@@ -195,6 +198,7 @@ Run lowpoly-core's checklist first (§7 there); then:
       every clip played at each.
 - [ ] Joints folded in every clip with nothing open where tissue meets: knees, elbows, armpits, the fist.
 - [ ] The face against its proportions and profile, the jaw's angle, the ears from the front, side and back.
+- [ ] Hair: every rule under "What every cut must do" and every line of "Checks" in `references/hair.md`, for each hairstyle.
 - [ ] No seam, sawtooth or stray line where two charts meet (the throat, the hairline, an ear's root); every option's
       mask checked at its extremes (the darkest skin, the palest hair), at the eyes and every skin-to-cloth edge.
 - [ ] With face and hairstyle options: every combination assembled in the viewer, each hairstyle's overlay checked
