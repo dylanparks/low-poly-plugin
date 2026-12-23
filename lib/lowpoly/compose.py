@@ -468,7 +468,7 @@ def export(L, cat=None, middle=False):
 
 
 def scene(L, out, into=None, hide=(), cat=None):
-    """the layout as a scene for lp scn scene, lp scn bundle and lp ruin, written to `out`; into: the building or the scene it stands in, whose nodes named in `hide` are left out (a roof, to look in).
+    """the layout as a scene for lp scn scene, lp scn bundle and lp ruin, written to `out`; into: the building or the scene it stands in, whose nodes named in `hide` are left out (a roof, to look in, and what hangs from the ceiling with it).
     Models that no folder holds are made into the folder things/ beside it. Returns (scene, [roles that have no model])"""
     from lowpoly import fx, scenery
     from lowpoly.compose_sheet import Stage
@@ -481,6 +481,7 @@ def scene(L, out, into=None, hide=(), cat=None):
         else: things.append({'id': 'building', 'species': rel(os.path.abspath(into)), 'at': [0, 0], 'hide': [h for h in hide if h in (base.get('nodes') or {})]})
     names = {t['id'] for t in things}; seen = {}; q0 = scenery.axis_q((0.0, 1.0, 0.0), o['turn'])
     for i in L['items']:
+        if into and 'roof' in hide and i['mount'] == 'ceiling': continue      # what hangs from the ceiling goes with it
         e = cat.look(i['role'], i.get('wish'), i['asset'])
         if not e or not (e.path or e.species): miss.append(i['role']); continue
         if e.path: f = rel(os.path.abspath(Stage._source(e.path)))

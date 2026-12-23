@@ -56,6 +56,11 @@ class Rooms(unittest.TestCase):
             s = C.from_building(self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3)); self.assertGreater(s['size_m'][1], 6); self.assertGreaterEqual(len(s['solid']), 5); self.assertEqual([x['wall'] for x in s['doors']], ['S'])
             s = C.from_building(self.build(d, style='mid_century', build='house', size='s', seed=3)); self.assertEqual(len(s['doors']), 1); self.assertTrue(s['doors'][0]['main']); self.assertTrue(any(w['sill_m'] < .1 for w in s['windows']))
 
+    def test_what_hangs_from_the_ceiling_goes_with_the_roof(self):
+        with tempfile.TemporaryDirectory() as d:
+            h = self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3); L = V.solve(C.request(C.draft('tavern', space=dict(C.from_building(h)), name='tap'))); up = {i['id'] for i in L['items'] if i['mount'] == 'ceiling'}; self.assertTrue(up)
+            for hide, want in ((['roof'], set()), ([], up)): S, _ = C.scene(L, os.path.join(d, 's', 'scene.json'), h, hide); self.assertEqual({t['id'] for t in S['things']} & up, want)
+
     def test_the_chimney_hides_with_the_floors_and_the_roof(self):
         with tempfile.TemporaryDirectory() as d:
             q = scenery.load(self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3)); P = next(iter(q['bases'].values()))['pieces']; self.assertEqual({p.get('node') for p in P if p['id'].startswith('stack')}, {None, 'upper', 'roof'})
