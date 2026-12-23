@@ -121,6 +121,11 @@ class Asked(unittest.TestCase):
             with open(p, 'w', encoding='utf-8') as f: json.dump(str_build.build({'style': 'jettied_town_house', 'storeys': 2, 'seed': 3}), f)
             S = {'from': p}; L = V.solve(C.request(C.draft('cottage', space=dict(C.inside(S), **S)), tmp), 1); self.assertEqual(L['stats']['faults'], []); self.assertGreater(len(L['items']), 20)
 
+    def test_a_stall_is_whole_in_every_size(self):
+        from lowpoly import scenery, scn_faults, str_support
+        for size in ([2.0, 1.0, 2.2], [2.6, 1.5, 2.4], [3.5, 2.0, 2.6]):
+            i = scenery.assemble(scenery.Species(C.recipe('stall', size, 'tavern_1300', 'stall')), 0); self.assertEqual((scn_faults.see_through(i), scn_faults.zfights(i), scenery.floating(i)), ([], [], []), size); self.assertNotEqual(str_support.judge(i).verdict, 'impossible')
+
     def test_a_colour_for_nothing_is_refused(self):
         with self.assertRaisesRegex(C.ComposeError, 'it has '): C.request(dict(self.ROOM, pieces=[{'role': 'bed', 'tint': {'nope': '#aabbcc'}}]), '.')
 
