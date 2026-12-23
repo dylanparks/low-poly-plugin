@@ -43,7 +43,7 @@ def thin(species):
         b['pieces'] = [p for p in P if p['id'] not in gone]
     used = {str(v).split('/')[0] for b in d['bases'].values() for p in b['pieces'] for v in p.values() if isinstance(v, str)}; d['materials'] = {n: m for n, m in d['materials'].items() if n in used}
     if d.get('support', {}).get('materials'): d['support']['materials'] = {n: m for n, m in d['support']['materials'].items() if n in used}
-    d.pop('hearths', None)
+    for k in ('hearths', 'stairs', 'storeys', 'open', 'no_way_up'): d.pop(k, None)
     if d.get('nodes'):
         used = {p.get('node') for b in d['bases'].values() for p in b['pieces']} | {p.get('node2') for b in d['bases'].values() for p in b['pieces']} | {o.get('over') for b in d['bases'].values() for p in b['pieces'] for o in p.get('openings') or []}; up = lambda n: [n] + (up(d['nodes'][n]['parent']) if d['nodes'][n].get('parent') in d['nodes'] else [])
         keep = {x for n in used if n in d['nodes'] for x in up(n)}; d['nodes'] = {n: v for n, v in d['nodes'].items() if n in keep}
