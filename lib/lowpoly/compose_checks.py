@@ -179,10 +179,10 @@ def _nums(v, n): return isinstance(v, (list, tuple)) and len(v) == n and all(map
 
 # what kind of value each key holds: {} a table with these keys, [x] a list of x, else a type name. Other keys are left alone
 _REL = {'id': 'word', 'role': 'word', 'why': 'text', 'strength': 'word', 'relation': 'word', 'relations': {}}
-_OPEN = {'id': 'word', 'width_m': 'number', 'landing_m': 'number', 'sill_m': 'number', 'head_m': 'number', 'swing': 'word', 'hinge': 'word'}
+_OPEN = {'id': 'word', 'width_m': 'number', 'landing_m': 'number', 'sill_m': 'number', 'head_m': 'number', 'swing': 'word', 'hinge': 'word', 'stair': 'word'}
 _SHAPE = {'place': 'word', 'setting': 'word', 'limits': {'lane_m': 'number', 'pieces': 'number', 'year': 'number', 'forbid': ['word'], 'lane_to': ['word'], 'loop': {'width_m': 'number', 'island_m2': 'number'}},
           'state': {'use': 'number', 'event': 'word'}, 'camera': {'pitch_deg': 'number', 'heading_deg': 'number'}, 'people': {'number': 'number'}, 'gave_up': ['text'], 'ways': [{'id': 'word', 'to': 'word', 'width_m': 'number', 'points': ['any']}],
-          'space': {'height_m': 'number', 'doors': [_OPEN], 'windows': [_OPEN], 'solid': [{'id': 'word', 'turn': 'number', 'height_m': 'number'}], 'keep_clear': ['any'], 'ground': {'cell_m': 'number', 'height_m': [['number']], 'no_walk': [['number']]}},
+          'space': {'height_m': 'number', 'doors': [_OPEN], 'windows': [_OPEN], 'solid': [{'id': 'word', 'turn': 'number', 'height_m': 'number'}], 'storey': 'number', 'above': ['word'], 'low': ['any'], 'keep_clear': ['any'], 'ground': {'cell_m': 'number', 'height_m': [['number']], 'no_walk': [['number']]}},
           'items': [{'id': 'word', 'role': 'word', 'asset': 'word', 'variant': 'number', 'state': 'word', 'group': 'word', 'on': 'word', 'mount': 'word', 'tip': 'word', 'why': 'text'}]}
 _REQ = {'pieces': [dict(_REL, **{'with': [_REL]})]}
 
@@ -250,7 +250,7 @@ class Judge:
             c = self.C.get(p.get('role')) if not p.get('on') or p.get('role') in self.C else self.small.get(p.get('role')) and {'tags': [], 'size_m': self.small[p['role']]['size_m'], 'small': True}
             if not isinstance(c, dict): bad('unknown role "%s"' % p.get('role'), name); c = {'tags': [], 'size_m': p['size']}
             if p.get('mount') not in (None, 'wall', 'ceiling'): bad('mount is null, "wall" or "ceiling"', name)
-            if p.get('state') == 'fallen' and p.get('tip') not in ('front', 'back', 'left', 'right'): bad('a fallen thing says to which side: "tip"', name)
+            if p.get('state') == 'fallen' and p.get('tip') is None or p.get('tip') is not None and p.get('tip') not in ('front', 'back', 'left', 'right'): bad('a fallen thing says to which side: "tip"', name)
             self.T.append(Thing(p, c))
         self.by = {t.id: t for t in self.T}
         for t in self.T:
@@ -452,9 +452,15 @@ class Judge:
         if part > .03:
             P = self.parts(lost)[0] if n else [0]; c = [sum(v) / len(P) for v in zip(*map(self.at, P))]
             self.fault('cut_off', '%d%% of the floor cannot be reached; the largest pocket, %.1f m2, is round x %.1f, z %.1f' % (round(100 * part), len(P) * a, *c), self.about(c), part, .03, c)
-        start = [c for c in self.cells(self.landing(self.main)) if wide[c]] if self.main else []; ways = self.flood(start, wide) if start else bytearray(len(F))
+        start = [c for c in self.cells(self.landing(self.main)) if wide[c]] if self.main else []
+        if not start and begin:                              # beside a stair well the house itself can be narrower than the way: then it starts where the floor widens, and only things are to blame for the rest
+            E = self.field(cap, False); C = [c for c in range(len(F)) if wide[c] and R[c]]; m = self.main['at']
+            if C and not any(E[c] >= self.lane / 2 - tol for c in self.cells(self.landing(self.main))):
+                c = min(C, key=lambda c: math.dist(self.at(c), m)); self.info['narrow_before_things'] = 'the way is under %.2f m at the main door "%s" with nothing in the place' % (self.lane, self.main.get('id')); start = [c] if math.dist(self.at(c), m) < 3 else []
+        ways = self.flood(start, wide) if start else bytearray(len(F))
         if not start and self.main and begin: self.fault('lane', 'the way of %.2f m does not even start at the main door' % self.lane, [], at=self.main['at'], limit=self.lane)
         for o in self.doors if start else []:
+            if o is not self.main and o.get('stair') and 'narrow_before_things' in self.info and not any(v >= self.lane / 2 - tol for E in [self.field(cap, False)] for v in [E[c] for c in self.cells(self.landing(o, .2))]): continue
             if o is not self.main and not any(ways[c] for c in self.cells(self.landing(o, .2))): self.fault('lane', 'no way %.2f m wide from the main door to the door "%s"' % (self.lane, o.get('id')), [], limit=self.lane, at=o['at'])
         for i in self.lim.get('lane_to') or []:
             G = [self.by[i]] if i in self.by else [t for t in self.T if t.role == i]

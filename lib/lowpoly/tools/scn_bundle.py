@@ -5,6 +5,7 @@ Usage: python scn_bundle.py <scene.json | ground.ter.json | species.json> <out d
       places     [{"id", "species": key, "base", "seed", "pos", "q", "scale": number or [x, y, z], "set", "tint": {slot: "#rrggbb"}, "hide": [node], "state": {node: degrees or metres}}]
       floor      {"picture", "tile_m": [x, z], "size_m": [x, z]} of a scene with "ground", round the middle at height 0, or null
       ground     the .ground.json of a patch, or null; what stands on it (its stands and scatter rules) is in "places", in world metres
+      collide    {key: [{"name": "collide.cylinder" | "collide.box", "at", "size"}]} what stops a person at a plain species (a trunk, a boulder), in its own metres before "scale"; one with materials has its marks in its files
   <out>/<species>/           each species once, with the seeds the places ask for
 The Unity importer (unity/ in the plugin) takes this file: menu Assets > Lowpoly > Import bundle. Metres, right-handed, +Y up, quaternions x y z w.
 A place whose texture set isn't the default carries its name; the export has that set's pictures under files.sets."""
@@ -12,7 +13,7 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
-from lowpoly import fx, scenery  # noqa: E402
+from lowpoly import fx, obj_collide, scenery  # noqa: E402
 
 
 def _r(x, n=6): return round(x, n) + 0.0 if isinstance(x, float) else [_r(v, n) for v in x] if isinstance(x, (list, tuple)) else x
@@ -43,7 +44,9 @@ def _scatter(P, folder):
 def bundle(path, out, each=None):
     """writes the folder; returns the path of its .bundle.json. each: for a single species, every base as a place of its own, side by side (default: of a kit)"""
     from lowpoly import scn_cli, scn_materials, scn_scene, ter_cli, terrain
-    d = scenery.load(path); folder = os.path.dirname(os.path.abspath(path)); L = []; B = {'bundle_version': 1, 'name': d.get('name') or 'scene', 'kind': 'species', 'species': {}, 'places': [], 'floor': None, 'ground': None}; os.makedirs(out, exist_ok=True)
+    d = scenery.load(path)
+    if not isinstance(d, dict): raise fx.FxError('%s: a scene, a ground or a species is an object' % path)
+    folder = os.path.dirname(os.path.abspath(path)); L = []; B = {'bundle_version': 1, 'name': d.get('name') or 'scene', 'kind': 'species', 'species': {}, 'collide': {}, 'places': [], 'floor': None, 'ground': None}; os.makedirs(out, exist_ok=True)
     full = lambda f: os.path.normpath(os.path.join(folder, f))
     if d.get('scene_version'):
         S = scn_scene.Scene(d, folder); B['kind'] = 'scene'; L = [(full(p['species']), dict({k: v for k, v in p.items() if k not in ('species', 'on')}, state=_state(z))) for p, z in zip(S.places(), S.things)]
@@ -66,6 +69,9 @@ def bundle(path, out, each=None):
         n = scenery.slug(scenery.load(f)['name']); k = n; j = 2
         while k in keys.values(): k = '%s-%d' % (n, j); j += 1
         keys[f] = k; sp = scenery.Species(scenery.load(f)); mine = [p for g, p in L if g == f]; scn_cli.export(f, os.path.join(out, k), seeds=sorted({p['seed'] for p in mine}), each=True if sp.rich and (len(sp.bases) > 1) else None); B['species'][k] = '%s/%s.scn.json' % (k, n)
+        if not sp.rich:                                       # its own files hold no marks
+            M = obj_collide.stops(scenery.assemble(sp, mine[0]['seed'], base=mine[0]['base']))
+            if M: B['collide'][k] = [{'name': m['name'], 'at': _r(m['at'], 4), 'size': _r(m['size'], 4)} for m in M]
     B['places'] = [dict({'id': p['id'], 'species': keys[f]}, **{k: _r(v) for k, v in p.items() if k != 'id'}) for f, p in L]; p = os.path.join(out, scenery.slug(B['name']) + '.bundle.json')
     with open(p, 'w', encoding='utf-8', newline='\n') as fh: fh.write(json.dumps(B, indent=1))
     return p

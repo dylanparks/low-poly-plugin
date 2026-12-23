@@ -53,7 +53,7 @@ class Rooms(unittest.TestCase):
 
     def test_a_chimney_and_posts_stand_in_the_room_and_glass_is_no_door(self):
         with tempfile.TemporaryDirectory() as d:
-            s = C.from_building(self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3)); self.assertGreater(s['size_m'][1], 6); self.assertGreaterEqual(len(s['solid']), 5); self.assertEqual([x['wall'] for x in s['doors']], ['S'])
+            s = C.from_building(self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3)); self.assertGreater(s['size_m'][1], 6); self.assertGreaterEqual(len(s['solid']), 5); self.assertEqual([x['wall'] for x in s['doors'] if not x.get('stair')], ['S']); self.assertTrue(any(x.get('stair') == 'foot' for x in s['doors']))
             s = C.from_building(self.build(d, style='mid_century', build='house', size='s', seed=3)); self.assertEqual(len(s['doors']), 1); self.assertTrue(s['doors'][0]['main']); self.assertTrue(any(w['sill_m'] < .1 for w in s['windows']))
 
     def test_what_hangs_from_the_ceiling_goes_with_the_roof(self):

@@ -90,7 +90,8 @@ class TerError(fx.FxError):
 
 # ------------------------------------------------------------------ reading and checking
 def load(path):
-    d = fx.load(path)
+    try: d = fx.load(path)
+    except fx.FxError as e: raise TerError([x.replace('effect not found', 'ground not found') for x in e.errors])
     if isinstance(d, dict) and isinstance(d.get('library'), str):
         from lowpoly import scn_materials
         d = scn_materials.load_library(dict(d), os.path.dirname(os.path.abspath(path)))
@@ -160,12 +161,20 @@ def validate(d):
                 if not 0 < top < bed: err.append('%s: water_m between 0 and bed_m' % w)
                 if q['kind'] == 'stream' and q['width_m'] < 2 * bank + 0.5: err.append('%s: width_m %.1f leaves no bed between two banks of %.1f m' % (w, q['width_m'], bank))
                 if not fx._iscol(q['colour']): err.append('%s.colour: "#rrggbb"' % w)
+                if not 0 <= q['alpha'] <= 1: err.append('%s.alpha: 0 to 1' % w)
     for n, x in r['scatter'].items():
         w = 'terrain.scatter.%s' % n; m = len(err); fx._check(RULE, x, w, err)
         if len(err) == m:
             for k in x.get('on') or {}: lay(k, w + '.on')
             for k in x.get('levels') or []:
                 if k != 'base' and k not in [l.get('id') for l in r['levels']]: err.append('%s.levels: no level %r' % (w, k))
+            q = fx._fill(RULE, x)
+            if not .05 <= q['gap_m'] <= 200: err.append('%s.gap_m: 0.05 to 200' % w)
+            if q['max'] < 0: err.append('%s.max: 0 or more' % w)
+            if not 0 <= q['share'] <= 1: err.append('%s.share: 0 to 1' % w)
+            for k in q['species']:
+                if not (isinstance(k, str) or isinstance(k, (list, tuple)) and len(k) == 2 and isinstance(k[0], str) and fx._isnum(k[1]) and k[1] >= 0): err.append('%s.species: a file, or [file, weight], not %r' % (w, k))
+    if r['rolling'].get('size_m', 14) < 1: err.append('terrain.rolling.size_m: 1 or more')
     if not err:
         try: err += World(r).faults
         except TerError as e: err += e.errors

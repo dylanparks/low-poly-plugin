@@ -122,6 +122,13 @@ def _nodes(inst):
              'range': [v * (x.reach if x.move == 'slide' else 1) for v in x.range] if x.move else None, 'state': x.state * (x.reach if x.move == 'slide' else 1), 'motion': (inst.sp.d['nodes'].get(x.key) or {}).get('motion') or {}} for x in inst.nodes]
 
 
+def _marks(inst, own=None):
+    """the marks a shape made, and what stops a person where none does (obj_collide.py)"""
+    from lowpoly import obj_collide
+    if not hasattr(inst, '_stops'): inst._stops = obj_collide.stops(inst)
+    return list(inst.marks() if own is None else own) + inst._stops
+
+
 def scene_rich(inst, pics, posed=False):
     """an instance with materials or nodes (contract 9 of scenery.py) as gltf_io.write_scene takes it: the name > body, hide.*, move.*, node.*, one primitive a material; sockets and marks as
     empty nodes on what carries them. A moving node's origin is its pivot, and it stands at its default state"""
@@ -136,10 +143,10 @@ def scene_rich(inst, pics, posed=False):
         if i in G: node['mesh'] = len(S['meshes']); S['meshes'].append({'name': node['name'], 'prims': [dict(_prim(dict(g, P=[fx._sub(p, x.pivot) for p in g['P']])), material=at[a]) for a, g in G[i]]})
         S['nodes'].append(node)
     B = inst.sp.bases[inst.base]; own = lambda key, nodes, host: nodes.get(key, host) if key else host; E = [(s.name, s.pos, s.q, own(s.node, inst._own, 0), dict({'group': s.group, 'index': s.index, 't': s.t, 'scale': s.scale, 'ground': s.ground}, **s.extras)) for s in B.sockets]
-    E += [(k['name'], k['at'], k['q'], own(k['node'], inst._own, 0), dict(k['extras'], size=k['size'])) for k in inst.marks()]; count = {}
+    E += [(k['name'], k['at'], k['q'], own(k['node'], inst._own, 0), dict(k['extras'], size=k['size'])) for k in _marks(inst)]; count = {}
     for p in inst.placements:                                    # what a part's shapes mark goes along with each copy
         for k in inst.sp.parts[p.part].marks: f = -1.0 if p.mirror else 1.0; a = k['q']; E.append((k['name'], fx._add(p.pos, fx.qrot(p.q, (k['at'][0] * p.s * f, k['at'][1] * p.s, k['at'][2] * p.s))), fx.qmul(p.q, (a[0], -a[1], -a[2], a[3]) if p.mirror else a), own(k['node'], p.nodes, p.node), dict(k['extras'], size=[v * p.s for v in k['size']])))
-    marks = {k['name'] for k in inst.marks()} | {k['name'] for b in inst.sp.parts.values() for k in b.marks}
+    marks = {k['name'] for k in _marks(inst)} | {k['name'] for b in inst.sp.parts.values() for k in b.marks}
     for name, pos, r, k, more in E:
         if name in marks: count[name] = count.get(name, -1) + 1; name = '%s.%02d' % (name, count[name])
         S['nodes'].append({'name': name, 'parent': 1 + k, 't': fx._sub(pos, inst.nodes[k].pivot), 'r': r, 's': (1, 1, 1), 'mesh': None, 'extras': _plain(more)})
@@ -174,7 +181,7 @@ def sidecar_rich(sp, files, variants, pics):
     d = sp.d; bases = []
     for n, b in sp.bases.items():
         i = scenery.assemble(sp, variants[0]['seed'] if variants else 0, base=n); lo, hi = b.mesh.P and i.whole()['P'] and [[f(p[j] for p in i.whole()['P']) for j in range(3)] for f in (min, max)] or ([0] * 3, [0] * 3)
-        bases.append({'id': n, 'class': d['bases'][n]['class'] or d['class'], 'weight': d['bases'][n]['weight'], 'box': [lo, hi], 'nodes': _nodes(i), 'sockets': [dict(x, node=s.node, extras=s.extras) for x, s in zip(_socks(b), b.sockets)], 'marks': b.marks})
+        bases.append({'id': n, 'class': d['bases'][n]['class'] or d['class'], 'weight': d['bases'][n]['weight'], 'box': [lo, hi], 'nodes': _nodes(i), 'sockets': [dict(x, node=s.node, extras=s.extras) for x, s in zip(_socks(b), b.sockets)], 'marks': _marks(i, b.marks)})
     return _plain({'format': 'lowpoly-scenery', 'version': 2, 'about': 'docstrings of lowpoly/scenery.py (contract 9) and lowpoly/scn_materials.py (tints). Metres, degrees, right-handed, Y up, quaternions x y z w. Every variant is a finished file.',
                    'name': d['name'], 'slug': scenery.slug(d['name']), 'kind': d['kind'], 'class': d['class'], 'style': d['style'], 'biome': d['biome'], 'files': files, 'materials': {n or 'atlas': dict({'name': p['name'], 'file': p['uri'], 'alpha': p.get('alphaMode', 'OPAQUE').lower(), 'cutoff': p.get('alphaCutoff'), 'two_sided': p['doubleSided'], 'roughness': (p.get('pbrMetallicRoughness') or {}).get('roughnessFactor', 1)}, **(p.get('extras') or {}).get('lowpoly', {})) for n, p in pics.items()},
                    'tints': scn_materials.slots(d), 'bases': bases, 'instance': d['instance'], 'camera': d['camera'], 'detail_min': d['detail_min'], 'sway': d['sway'], 'variants': variants, **scenery.fields(d)})
@@ -201,9 +208,14 @@ def _export_rich(sp, folder, src, variants, seeds, ext, each):
     d = sp.d; n = scenery.slug(d['name']); pics = Pictures(sp, folder, src); made = []; V = []; sets = {}; drops = [g['lod_drop'] for g in d['groups'].values()]; each = d['kind'] == 'kit' if each is None else each; rolled = bool(d['groups'] or d['after']) or len(sp.bases) > 1 and not each
     kept = d['varieties'] if seeds is None and variants is None else None; S = list(kept or (seeds if seeds is not None else range((1 if each else d['variants']) if variants is None else variants) if rolled else (0,)))
     for b in (sp.bases if each else (None,)):
+        seen = set()
         for k, s in enumerate(S):
             own = scenery.Species(scn_vary.variety(sp.src, s)) if kept else sp; row = {'seed': s, 'files': [], 'triangles': []}; stem = n + ('_' + scenery.slug(b) if b else '') + ('_v%02d' % k if len(S) > 1 or rolled and not each else '')
             if kept: row['variety'] = s
+            elif seeds is None and variants is None and len(S) > 1:              # a seed that rolls nothing new is no file of its own
+                x = scenery.assemble(own, s, 0, b); same = repr((x.base, sorted(x.whole().items(), key=lambda q: q[0]), x.marks()))
+                if same in seen: continue
+                seen.add(same)
             for lod in range(3):
                 if lod and not any(x >= 3 - lod > 0 for x in drops if x): continue
                 i = scenery.assemble(own, s, lod, b); t = len(i.whole()['T'])
@@ -433,7 +445,7 @@ def run(argv):
     if cmd == 'metrics':
         from lowpoly import scn_metrics
         if not model: species(pos[0])
-        m = json.dumps(scn_metrics.measure(pos[0], num('seeds', 12, int, 1, 200), o.get('set')), indent=1)
+        m = json.dumps({k: v for k, v in scn_metrics.measure(pos[0], num('seeds', 12, int, 1, 200), o.get('set')).items() if k[:1] != '_'}, indent=1)
         if 'out' in o: os.makedirs(os.path.dirname(os.path.abspath(o['out'])), exist_ok=True); _write(o['out'], m); print('wrote', o['out'])
         else: print(m)
         return 0

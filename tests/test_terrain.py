@@ -122,6 +122,12 @@ class Tall(unittest.TestCase):
 
 
 class Faults(unittest.TestCase):
+    def test_numbers_that_would_break_a_step_later(self):
+        for k, v in (('gap_m', 0), ('gap_m', -1), ('max', -1), ('share', 5), ('species', [5])): self.has(k, scatter={'x': {'species': [], k: v}})
+        self.has('rolling.size_m', rolling={'height_m': .2, 'size_m': 0}); self.has('alpha', water=[dict(GLEN['water'][0], alpha=9)])
+        with self.assertRaises(t.TerError) as e: t.load('no_such_file.json')
+        self.assertIn('ground not found', str(e.exception))
+
     def has(self, text, **k): e = t.validate(with_(GLEN, **k)); self.assertTrue(any(text in x for x in e), (text, e))
 
     def test_said_plainly(self):

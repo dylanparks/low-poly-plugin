@@ -19,7 +19,7 @@ MIXING. The host keeps its shapes, thicknesses and way of sitting. A guest lends
 THINGS that are not furniture (barrel, cart, banner, well, sword ...) are asked for in the same words: obj_props.py.
 
 FITS: leg, arm, back, seat, stretcher, top, head. A part is a function of the whole piece's sizes (@part below and in obj_parts.py), so any goes with any other."""
-import json, math, os, sys
+import json, math, os, re, sys
 
 if __name__ == '__main__': sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lowpoly import fx, obj_shapes, scenery, scn_registry
@@ -598,12 +598,20 @@ def _guest(st, g, at):
     return st
 
 
+SPAN = {'width_m': (.02, 12), 'depth_m': (.02, 12), 'height_m': (.02, 12), 'length_m': (.02, 12)}                       # no thing of ours is smaller or larger than this; what stands in a room keeps to the second
+SPAN_IN = {'width_m': (.05, 8), 'depth_m': (.05, 6), 'height_m': (.05, 3.2)}
+OWN = {'bed': {'length_m': (1.1, 2.6), 'seat_w_m': (.5, 1.3)}, 'shelf': {'shelves': (1, 14), 'width_m': (.2, 6), 'depth_m': (.1, 1)}, 'chest': {'width_m': (.2, 2.4), 'depth_m': (.15, 1.2), 'height_m': (.12, 1.4)}}
+
+
 def faults(req, K=None):
     """[text]: what is wrong with a request; with K, with the sizes it came to"""
     t = req.get('furnish'); err = []; own = [k for k in TYPES.get(t, ()) if k != 'look']
     if t not in TYPES: return ['furnish: %r is not one of %s' % (t, ', '.join(sorted(TYPES)))]
     err += ['%s: not a word of a %s; it takes %s' % (k, t, ', '.join(sorted(set(SAYS) | set(own)))) for k in sorted(set(req) - set(SAYS) - set(own))]; f = req.get('form')
     if t in FORMS and f is not None and f not in FORMS[t]: err.append('form: %r is not one of %s' % (f, ', '.join(FORMS[t])))
+    err += ['%s: not %s' % (k, json.dumps(req[k])[:30]) + (', but a table: {...}' if k in ('parts', 'look') else ', but a text') for k in ('parts', 'look', 'name', 'wood', 'metal', 'top') if req.get(k) is not None and not isinstance(req[k], dict if k in ('parts', 'look') else (str, dict) if k != 'name' else str)]
+    err += ['%s: a whole number' % k for k in ('seed', 'shelves') if req.get(k) is not None and (isinstance(req[k], bool) or not isinstance(req[k], (int, float)) or req[k] != int(req[k]))]
+    if err: return err
     err += ['%s: a number' % k for k in own if k in req and k.rsplit('_', 1)[-1] in ('m', 'deg') and (isinstance(req[k], bool) or not isinstance(req[k], (int, float)))]
     if 'wear' in req and not (isinstance(req['wear'], (int, float)) and 0 <= req['wear'] <= 1): err.append('wear: 0 new to 1')
     for f, n in (req.get('parts') or {}).items():
@@ -613,6 +621,7 @@ def faults(req, K=None):
     n = K.S.get('seats', 1)
     if not isinstance(n, int) or not 1 <= n <= 8: err.append('seats: 1 to 8, whole')
     err += ['%s: over 0' % k for k, v in K.S.items() if k.endswith('_m') and v is not None and not v > 0]
+    err += ['%s: %g; a %s has %g to %g' % (k, K.S[k], t.replace('_', ' '), a, b) for k, (a, b) in {**SPAN, **({} if t in KIND else SPAN_IN), **OWN.get(t, {})}.items() if K.S.get(k) is not None and isinstance(K.S[k], (int, float)) and K.S[k] > 0 and not a <= K.S[k] <= b]
     with open(os.path.join(HERE, 'structure', 'human.json'), encoding='utf-8') as f: H = json.load(f)
     G = H['seat'].get(SEATING.get(t)) or {}
     for k, g in (('seat_h_m', 'height'), ('seat_d_m', 'depth'), ('arm_m', 'arm'), ('lean_deg', 'lean')):
@@ -650,6 +659,7 @@ def _settle(d, K):
 
 def furnish(req, style=None, at='.'):
     """a species, ready for lp scn. Raises ValueError with every fault. style: over the request's own"""
+    if not isinstance(req, dict): raise ValueError('a request is an object: {"furnish": "stool", ...}, not %s' % json.dumps(req)[:40])
     req = dict(req, furnish=ALIAS.get(req.get('furnish'), req.get('furnish'))); err = faults(req)
     if err: raise ValueError('; '.join(err))
     named = req.get('style') or 'larkwood'; st = load(style or named, at); st = _guest(st, req['guest'], at) if req.get('guest') else st; K = Kit(req, st); err = faults(req, K)
@@ -669,7 +679,7 @@ def furnish(req, style=None, at='.'):
 
 def furnish_all(req, style=None, at='.'):
     """[species] of a request, or of a set of matching pieces: every word said for the set goes to each piece that has it, and a piece may say its own"""
-    if req.get('furnish') != 'set': return [furnish(req, style, at)]
+    if not isinstance(req, dict) or req.get('furnish') != 'set': return [furnish(req, style, at)]
     L = req.get('pieces') or SETS.get(req.get('set', 'lounge'))
     if not isinstance(L, list): raise ValueError('set: %r is not one of %s; or give "pieces"' % (req.get('set'), ', '.join(sorted(SETS))))
     out = []; own = {k: v for k, v in req.items() if k not in ('furnish', 'set', 'pieces', 'name')}; used = {}
@@ -693,13 +703,25 @@ def main(argv):
     if argv[:1] == ['--types']:
         print('furniture: %s' % ', '.join(sorted(set(TYPES) - set(KIND)))); print('sets: %s' % ', '.join('%s (%s)' % (k, ' '.join(x if isinstance(x, str) else x['furnish'] for x in v)) for k, v in SETS.items() if k != 'all')); [print('  %-12s %-5s %s%s' % (t, KIND[t][0], ABOUT[t], '; form: ' + ', '.join(FORMS[t]) if t in FORMS else '')) for t in KIND]; return 0
     if not 1 <= len(argv) <= 2: print(__doc__); return 2
-    req = json.load(open(argv[0], encoding='utf-8')); many = isinstance(req, list) or req.get('furnish') == 'set'; at = os.path.dirname(os.path.abspath(argv[0]))
+    many = False; said = lambda e: (print('\n'.join('error: %s' % x for x in getattr(e, 'errors', None) or [e])), 1)[1]
+    try:
+        with open(argv[0], encoding='utf-8-sig') as f: req = json.load(f)
+    except (OSError, ValueError) as e: return said('%s: %s' % (argv[0], e))
+    many = isinstance(req, list) or isinstance(req, dict) and req.get('furnish') == 'set'; at = os.path.dirname(os.path.abspath(argv[0]))
     try: S = [s for r in (req if isinstance(req, list) else [req]) for s in furnish_all(r, at=at)]
-    except ValueError as e: print('error: %s' % e); return 1
+    except (ValueError, fx.FxError) as e: return said(e)
+    used = set()
     for s in S:
-        p = os.path.join(argv[1], s['name'] + '.json') if many and len(argv) > 1 else argv[1] if len(argv) > 1 else None; text = json.dumps(s, indent=1)
-        if p: os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); open(p, 'w', encoding='utf-8', newline='\n').write(text + '\n'); print(p)
-        else: print(text)
+        text = json.dumps(s, indent=1); p = argv[1] if len(argv) > 1 else None
+        if p and many:                                                       # a name is a person's: it stays in the folder, and two of one name are two files
+            n = stem = re.sub(r'[^A-Za-z0-9_.-]+', '-', s['name']).strip('.-') or 'piece'; k = 2
+            while n.lower() in used: n = '%s-%d' % (stem, k); k += 1
+            used.add(n.lower()); p = os.path.join(p, n + '.json')
+            if n != s['name']: s['name'] = n; text = json.dumps(s, indent=1)
+        try:
+            if p: os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); open(p, 'w', encoding='utf-8', newline='\n').write(text + '\n'); print(p)
+            else: print(text)
+        except OSError as e: return said(e)
     return 0
 
 

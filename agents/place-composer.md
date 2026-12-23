@@ -28,14 +28,10 @@ model, a card, a rule or another place, and never edit a layout's positions by h
 6. If the brief names use, an event or neglect: `lp compose disturb`, then check and look again.
 7. `lp compose shop`.
 
-Four rules the judge holds you to, and what mends them:
+What the judge refuses and what mends it stands in the skill's `references/judging.md`.
 
-| Rule | What is wrong | To mend |
-|---|---|---|
-| `window` | something over 1.2 m, or a fire, stands before the glass (hard) | a wall without glass; only what is lower than the sill goes under it |
-| `flue` | the hearth is not at the chimney the building has (hard) | take the space from the building (`space.from`), and leave the hearth without a place of its own |
-| `lamp_place` | a standing lamp in the middle of the floor | a corner, or beside or behind a seat |
-| `seat_group` | sofa and armchairs that make no group: one rug, within 2.6 m, turned to each other, a fire, cabinet, seat or window to look at | armchairs as `with` of the sofa, relation `flank` |
+A building: `lp compose draft <place> --from house.json`, and `--storey 1` for the floor above. One layout is one room on one floor. The foot and the head of the stairs come along as doors: leave the
+floor before them free. `lp compose scene` hides only what is above that floor.
 
 A yard: take the space from the site (`lp compose draft castle_yard --from site/scene.json`; `courtyard` for a house or a palace garden, `ruin_court` for a ruin), so that its zones, ways and
 age come along. Every corner has a job, the middle stays open. Age it by the walls (`state.ruin`), never by hand.
