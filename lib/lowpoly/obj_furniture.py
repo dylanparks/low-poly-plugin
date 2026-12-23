@@ -30,7 +30,7 @@ TYPES = {                                                               # what a
     'bench': {'seats': 2, 'seat_h_m': 0.45, 'seat_d_m': 0.34, 'seat_w_m': 0.62, 'arm_m': 0.2, 'tilt_deg': 0, 'lean_deg': 8, 'back_h_m': 0.4, 'cushion_m': 0.05, 'back_m': 0.05},
     'side_table': {'width_m': 0.46, 'depth_m': 0.46, 'height_m': 0.52}, 'coffee_table': {'width_m': 1.1, 'depth_m': 0.58, 'height_m': 0.42}, 'dining_table': {'width_m': 1.7, 'depth_m': 0.85, 'height_m': 0.74},
     'bed': {'seats': 1, 'seat_w_m': 0.92, 'length_m': 1.98, 'height_m': 0.50, 'cushion_m': 0.20, 'back_h_m': 0.55, 'lean_deg': 8, 'back_m': 0.08},
-    'shelf': {'width_m': 0.85, 'depth_m': 0.32, 'height_m': 1.75, 'shelves': 5}, 'cabinet': {'width_m': 1.3, 'depth_m': 0.42, 'height_m': 0.72}, 'floor_lamp': {'height_m': 1.52, 'width_m': 0.40}}
+    'shelf': {'width_m': 0.85, 'depth_m': 0.36, 'height_m': 1.75, 'shelves': 5}, 'cabinet': {'width_m': 1.3, 'depth_m': 0.42, 'height_m': 0.72}, 'floor_lamp': {'height_m': 1.52, 'width_m': 0.40}}
 SAYS = ('furnish', 'style', 'guest', 'name', 'seed', 'parts', 'wood', 'fabric', 'metal', 'colour', 'wear', 'look', 'buttons', 'seam', 'rows')
 
 
@@ -302,7 +302,7 @@ def _shelf(K):
     for s, side in ((1, 'right'), (-1, 'left')): K.board('side_' + side, (s * (w - b) / 2 - b / 2, f, -d / 2), (s * (w - b) / 2 + b / 2, h, d / 2), role='panel')
     for i in range(n): y = f + (0 if warm else .08) + (h - f - (0 if warm else .08) - t) * (i / (n - 1.0)) ** (.9 if warm else 1); K.board('shelf_%d' % (i + 1), (-w / 2 + b * .4, y, -d / 2 + .004), (w / 2 - b * .4, y + t * .9, d / 2 - (.004 if i in (0, n - 1) else .02)), role='panel', rests_on=['side_left', 'side_right'])
     K.board('back', (-w / 2 + b * .8, f + .01, -d / 2 + .001), (w / 2 - b * .8, h - .01, -d / 2 + .016), role='panel')
-    if warm: K.names['leg'] = 'raked' if K.names['leg'] == 'pedestal' else K.names['leg']; K.do('leg', w - .14, d - .08, f + .004)
+    if warm: K.names['leg'] = 'raked' if K.names['leg'] == 'pedestal' else K.names['leg']; K.do('leg', w - .14, d - .02, f + .004)
 
 
 def _cabinet(K):
@@ -313,12 +313,12 @@ def _cabinet(K):
 
 
 def _lamp(K):
-    h, w = K.S['height_m'], K.S['width_m']; t = max(.034, K.look['leg_m'] * .8); s = .62 * w; hub = h - s - .06; warm = K.look['section'] == 'soft'; r = .24
+    h, w = K.S['height_m'], K.S['width_m']; t = max(.034, K.look['leg_m'] * .8); s = .62 * w; hub = h - s - .06; warm = K.look['section'] == 'soft'; r = .29
     for i in range(3): a = math.radians(90 + 120 * i); c, z = math.cos(a), math.sin(a); K.rod('leg_%d' % (i + 1), [(c * r, 0, z * r, t * .8, t * .8), (c * .022, hub, z * .022, t, t)], (t, t), section='round' if warm else 'square', cap='flat', role='leg')
     K.add('stem', 'turned', 'metal', (0, hub - .05, 0), turns=[['cylinder', 1, 1], ['cylinder', 1.6, .42]], height_m=s + .075, radius_m=.034, sides=8, role='beam'); K.rod('spider', [(-w * .485, h - .035, 0), (w * .485, h - .035, 0)], (.014, .014), 'metal', section='square', cap='none', cap_foot='none', role='trim', rests_on=['stem']); K.add('shade', 'vessel', 'linen' if 'linen' in K.style['fabrics'] else 'fabric', (0, h - s, 0), form='drum' if warm else 'shade', size_m=[w, s], sides=12, wall_m=.008, light=True, role='trim', rests_on=['spider'])
 
 
-MAKE = dict({k: _seat for k in SEATING}, **{k: _table for k in TABLES}, bed=_bed, shelf=_shelf, cabinet=_cabinet, floor_lamp=_lamp); CLASS = dict(SEATING, side_table='table', coffee_table='table', dining_table='table', bed='bed', shelf='shelf', floor_lamp='lamp')
+MAKE = dict({k: _seat for k in SEATING}, **{k: _table for k in TABLES}, bed=_bed, shelf=_shelf, cabinet=_cabinet, floor_lamp=_lamp); CLASS = dict(SEATING, side_table='table', coffee_table='table', dining_table='table', bed='bed', shelf='shelf', cabinet='cabinet', floor_lamp='lamp')
 
 
 # ------------------------------------------------------------------ the request

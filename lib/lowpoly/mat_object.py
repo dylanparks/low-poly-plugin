@@ -38,7 +38,7 @@ def _finished(w, h, R, pal, a):
 def _walnut(w, h, R, pal, a): return _finished(w, h, R, pal, a)
 
 
-@_wood('wood_oak', 'oak: straw brown, strong rings, long open pores', {'rings': 6, 'pores': 1}, {'finish': '#a07e55', 'finish_dark': '#5f452b', 'finish_light': '#c9a97c', 'warm': '#a8743c', 'cool': '#8c8468'})
+@_wood('wood_oak', 'oak: straw brown, strong rings, long open pores', {'rings': 6, 'pores': 1}, {'finish': '#927a59', 'finish_dark': '#574430', 'finish_light': '#bba380', 'warm': '#97744c', 'cool': '#857f69'})
 def _oak(w, h, R, pal, a): return _finished(w, h, R, pal, a)
 
 
@@ -46,7 +46,7 @@ def _oak(w, h, R, pal, a): return _finished(w, h, R, pal, a)
 def _ash(w, h, R, pal, a): return _finished(w, h, R, pal, a)
 
 
-@_wood('wood_pine', 'pine: honey yellow, orange rings, knots', {'rings': 6, 'pores': .1, 'knots': 5}, {'finish': '#b88e58', 'finish_dark': '#754a26', 'finish_light': '#d9b984', 'warm': '#c0803c', 'cool': '#a89868'})
+@_wood('wood_pine', 'pine: honey yellow, orange rings, knots', {'rings': 6, 'pores': .1, 'knots': 5}, {'finish': '#a98c63', 'finish_dark': '#6b4b2d', 'finish_light': '#cbb48b', 'warm': '#ac8350', 'cool': '#9c9170'})
 def _pine(w, h, R, pal, a): return _finished(w, h, R, pal, a)
 
 
@@ -80,7 +80,7 @@ def _cloth_ramp(M, pal, a='cloth', b='cloth_dark'): return M.ramp(M._mix(pal[b],
 
 @tiling('basket_weave', 'heavy cloth, two threads over two', {'threads': 32, 'uneven': .6}, CLOTH, 'cloth', tint=('fabric',), size=(128, 128), tile_m=.5)
 def _basket(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); T, _, _ = _woven(M, S, a, lambda i, j: (i // 2 + j // 2) % 2 == 0); return {'image': M.image(w, h, M.drift(S, M.coat(M._level(T, .16, .86), _cloth_ramp(M, pal)), pal['warm'], pal['cool'], .12)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
+    M, S = _sheet(w, h, R); T, _, _ = _woven(M, S, a, lambda i, j: (i // 2 + j // 2) % 2 == 0); return {'image': M.image(w, h, M.drift(S, M.coat(M._level(T, .32, .82), _cloth_ramp(M, pal)), pal['warm'], pal['cool'], .12)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
 
 
 @tiling('linen', 'fine cloth: threads too thin to count, slubs both ways', {'slubs': .6}, dict(CLOTH, cloth='#b0a78f', cloth_dark='#6e6550'), 'cloth', tint=('fabric',), size=(128, 128), tile_m=.5)
@@ -106,17 +106,17 @@ def _leather(w, h, R, pal, a):
 @tiling('boucle', 'looped wool: small curls thrown over one another', {'loops': 1}, {'cloth': '#c2b8a4', 'cloth_dark': '#6e6453', 'warm': '#c4ac84', 'cool': '#b0b2aa'}, 'cloth', tint=('fabric',), size=(128, 128), tile_m=.5)
 def _boucle(w, h, R, pal, a):
     M, S = _sheet(w, h, R); L = _cloth_ramp(M, pal); f = S.noise(w / 5, None, 2); H = [.32 + .3 * (p - .5) for p in f]; A = M.Art(S, M.coat(H, L), H); q = w / 128.0
-    for m, lo, hi in ((520, .34, .52), (560, .46, .66), (420, .56, .80)):
+    for m, lo, hi in ((900, .42, .54), (1000, .50, .64), (760, .56, .72)):
         def curl(R, lo=lo, hi=hi):
-            r, a0, e, t, k = R.uniform(1.9, 3.6) * q, R.uniform(0, 6.283), R.uniform(2.6, 4.6), R.uniform(lo, hi), R.uniform(.62, 1); P = [(r * math.cos(a0 + e * i / 9.0), r * k * math.sin(a0 + e * i / 9.0)) for i in range(10)]
-            def draw(A, at): Q = [at(*p) for p in P]; A.line(Q, 2.9 * q, L[int(255 * t * .60)], t * .5); A.line(Q, 2.0 * q, L[int(255 * t)], t); A.line(Q[2:7], .7 * q, L[int(255 * min(1, t + .16))], t)
+            r, a0, e, t, k = R.uniform(1.2, 2.2) * q, R.uniform(0, 6.283), R.uniform(2.6, 4.6), R.uniform(lo, hi), R.uniform(.62, 1); P = [(r * math.cos(a0 + e * i / 9.0), r * k * math.sin(a0 + e * i / 9.0)) for i in range(10)]
+            def draw(A, at): Q = [at(*p) for p in P]; A.line(Q, 2.2 * q, L[int(255 * t * .74)], t * .5); A.line(Q, 1.5 * q, L[int(255 * t)], t); A.line(Q[2:7], .6 * q, L[int(255 * min(1, t + .09))], t)
             return r + 2, R.random() * w, R.random() * h, draw
         S.scatter(A, m * a['loops'], curl)
     px, H = A.done(30); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 5.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}
 
 
 def _dyed(w, h, R, pal, a, both):
-    M, S = _sheet(w, h, R); T, I, n = _woven(M, S, a, lambda i, j: (i + j) % 2 == 0); T = M._level(T, .20, .86); m = max(1, int(a['bands'])); q = n / float(m)
+    M, S = _sheet(w, h, R); T, I, n = _woven(M, S, a, lambda i, j: (i + j) % 2 == 0); T = M._level(T, .32, .84); m = max(1, int(a['bands'])); q = n / float(m)
     def dyed(i): p = (i % q) / q; return (.0 <= p < .34) or (.42 <= p < .50 and a['pin'] > 0) or (.84 <= p < .92 and a['pin'] > 0)
     A, B = _cloth_ramp(M, pal), _cloth_ramp(M, pal, 'accent', 'accent_dark'); on = [1.0 if (dyed(i) if up or not both else dyed(k)) else 0.0 for up, i, k in I]; px = [(B if o else A)[int(255 * M._clip(t))] for t, o in zip(T, on)]
     return {'image': M.image(w, h, M.drift(S, px, pal['warm'], pal['cool'], .10)), 'tint': M.masks(w, h, [1 - o for o in on], on), 'height': M.grey(w, h, T)}
@@ -161,6 +161,21 @@ def _brass(w, h, R, pal, a): return _metal(w, h, R, pal, a)
 
 @_smithed('gold', 'old gold: brown shadow, pale yellow light', {'hammered': .3, 'scratched': .3, 'tarnish': .1}, {'metal': '#bf9a48', 'metal_dark': '#664a1e', 'metal_light': '#ecd48c', 'tarnish': '#6e5428', 'warm': '#c48434', 'cool': '#b0a45c'}, 'gold')
 def _gold(w, h, R, pal, a): return _metal(w, h, R, pal, a)
+
+
+@tiling('coin_pile', 'coins heaped flat over one another, for the mound of a hoard; stamped 0 to 1: how clear the mark on each is', {'coins': 1, 'stamped': .6}, {'metal': '#ac8c48', 'metal_dark': '#3c2c14', 'metal_light': '#dcc47e', 'warm': '#ac7638', 'cool': '#a09a62'}, 'gold', tint=('metal',), size=(128, 128), tile_m=.5)
+def _coin_pile(w, h, R, pal, a):
+    M, S = _sheet(w, h, R); L = M.tones(pal['metal'], pal['metal_dark'], pal['metal_light']); f = S.noise(w / 6, None, 2); H = [.12 + .16 * (p - .5) for p in f]; A = M.Art(S, M.coat(H, L), H); q = w / 128.0
+    for m, lo, hi in ((90, .30, .44), (90, .42, .56), (80, .52, .70)):
+        def coin(R, lo=lo, hi=hi):
+            r, t, k, turn, warm, d = 8.2 * q * R.uniform(.92, 1.06), R.uniform(lo, hi), R.uniform(.62, 1), R.uniform(0, 6.283), R.uniform(-.3, .3), R.uniform(0, 6.283); c, s = math.cos(turn), math.sin(turn); C = M.shifted(L, pal['warm'] if warm > 0 else pal['cool'], abs(warm))
+            ring = lambda at, e, x=0.0, y=0.0: [at(e * (math.cos(j * .3927) * c - math.sin(j * .3927) * k * s) + x, e * (math.cos(j * .3927) * s + math.sin(j * .3927) * k * c) + y) for j in range(16)]; v = lambda x: C[int(255 * max(0, min(1, x)))]
+            def draw(A, at):
+                A.poly(ring(at, r + 1.1 * q), v(.10), t - .1); A.poly(ring(at, r), v(t + .16), t); A.poly(ring(at, r - 1.2 * q), v(t - .10 * a['stamped']), t); A.poly(ring(at, r - 2.0 * q), v(t + .03), t)
+                A.poly(ring(at, r * .36, r * .10 * math.cos(d), r * .10 * math.sin(d)), v(t + .20 * a['stamped']), t + .02); A.poly(ring(at, r * .16, r * .34 * math.cos(d), r * .34 * math.sin(d)), v(t - .16 * a['stamped']), t)                # a worn head, no lettering
+            return r + 3 * q, R.random() * w, R.random() * h, draw
+        S.scatter(A, m * a['coins'], coin)
+    px, H = A.done(30); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 5.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}
 
 
 # ------------------------------------------------------------------ clay, glass, bone, wicker

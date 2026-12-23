@@ -213,8 +213,8 @@ def _boards(w, h, R, pal, a):
     for i in range(n):
         m = 1 if R.random() < .35 else 2; o = R.uniform(0, h); c = [o] + ([o + h * R.uniform(.35, .65)] if m == 2 else []) + [o + h]
         for p, q in zip(c, c[1:]): B.append((xs[i], p, xs[i + 1], q)); N += [(x, y) for y in (p + 4, q - 5) for x in (xs[i] + 5, xs[i + 1] - 5)] if a['nails'] else []
-    K = _own(R, len(B), .15, .03); G = S.pieces([(_chipped(R, *b, .5, .5 + .5 * v, .12 * v), .8) for b in B], .35 + .5 * v, 14); D = G[0]; F = _fibre(S, G, K, w / float(n), 1, .28 + .3 * v); z = S.grit(); T = [t + f * M._step(0, 1.5, d) + .10 * (s - .5) for t, f, s, d in zip(_face(S, G, K, 12, .56, 1.2, .13, 1.3, .03), F, z, D)]; T = S.crisp(T, 1, .25); _nails(S, T, N); L = M.tones(pal['wood'], pal['wood_dark'], pal['wood_light']); px = M.coat(T, L, G[1], _hues(K, L, pal['warm'], pal['cool'], .5))
-    return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .22), w / 8.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
+    K = _own(R, len(B), .10, .03); G = S.pieces([(_chipped(R, *b, .5, .5 + .5 * v, .12 * v), .8) for b in B], .35 + .5 * v, 14); D = G[0]; F = _fibre(S, G, K, w / float(n), 1, .28 + .3 * v); z = S.grit(); T = [t + f * M._step(0, 1.5, d) + .10 * (s - .5) for t, f, s, d in zip(_face(S, G, K, 12, .56, 1.2, .13, 1.3, .03), F, z, D)]; T = S.crisp(T, 1, .25); _nails(S, T, N); L = M.tones(pal['wood'], pal['wood_dark'], pal['wood_light']); px = M.coat(T, L, G[1], _hues(K, L, pal['warm'], pal['cool'], .28))
+    return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .16), w / 8.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
 
 
 @tiling('logs', 'round logs lying on one another, dark between, split and knotted; chink 0 to 1: clay in the gaps', {'logs': 8, 'chink': 0}, {'log': '#75624a', 'log_dark': '#2c231a', 'log_light': '#a8957a', 'chink': '#a59a80', 'warm': '#7e5a36', 'cool': '#6c6c60'}, 'logs', tint=('wood',), grain='u')
@@ -543,6 +543,6 @@ def _plain_weave(w, h, R, pal, a):
     for y in range(h):
         for x in range(w):
             u, v = (x + .5) * n / w, (y + .5) * n / h; i, j = int(u), int(v); up = (i + j) % 2; s, c = (v % 1, u % 1) if up else (u % 1, v % 1)            # s: along the thread on top, c: across it
-            k = y * w + x; tone.append(.60 - .55 * (2 * c - 1) ** 4 - .26 * (2 * s - 1) ** 2 + .16 * a['uneven'] * (warp[i] if up else weft[j]) + .34 * (slub[k] - .5) + .16 * (slow[k] - .5))
-    im = T._image(w, h, T._level(tone, .06, .92), T._ramp([T._mix(pal['cloth_dark'], (0, 0, 0), .3), pal['cloth_dark'], pal['cloth'], T._mix(pal['cloth'], (255, 250, 236), .35)]))
+            k = y * w + x; tone.append(.60 - .55 * (2 * c - 1) ** 4 - .26 * (2 * s - 1) ** 2 + .16 * a['uneven'] * (warp[i] if up else weft[j]) + .22 * (slub[k] - .5) + .10 * (slow[k] - .5))
+    im = T._image(w, h, T._level(tone, .30, .84), T._ramp([T._mix(pal['cloth_dark'], (0, 0, 0), .3), pal['cloth_dark'], pal['cloth'], T._mix(pal['cloth'], (255, 250, 236), .35)]))
     return {'image': im, 'tint': Image.new('RGB', (w, h), (255, 0, 0)), 'height': None}

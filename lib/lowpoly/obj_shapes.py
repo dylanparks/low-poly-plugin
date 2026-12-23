@@ -65,6 +65,14 @@ class _Draw:
             i = (j + 1) % len(A); q = (A[j], A[i], B[i], B[j]); w = (uv(0, j, 0), uv(0, j, 1), uv(1, j, 1), uv(1, j, 0))
             for t in ((0, 1, 2), (0, 2, 3)) if math.dist(q[0], q[2]) <= math.dist(q[1], q[3]) + 1e-9 else ((0, 1, 3), (1, 2, 3)): self.tri([q[x] for x in t], [w[x] for x in t], skin, n)
 
+    def strip(self, A, B, skin, along=None):
+        """a flat strip between two lines of points that run the same way, A below B seen from outside: every point is a corner, so that the faces beside it meet it corner to corner"""
+        a = _norm(_sub(A[-1], A[0])); s = lambda p: _dot(_sub(p, A[0]), a); q = A + B[::-1]; at = dict(zip(q, self.flat(q, skin, along))); i = j = 0
+        while i < len(A) - 1 or j < len(B) - 1:
+            if j == len(B) - 1 or (i < len(A) - 1 and s(A[i + 1]) <= s(B[j + 1]) + 1e-9): t = (A[i], A[i + 1], B[j]); i += 1
+            else: t = (A[i], B[j + 1], B[j]); j += 1
+            self.tri(t, [at[p] for p in t], skin)
+
     def ring(self, A, B, skin, along=None):
         """four or more flat faces between two outlines, each with its own strip of the picture"""
         for i in range(len(A)): j = (i + 1) % len(A); self.poly([A[i], A[j], B[j], B[i]], skin, along=along or _sub(A[j], A[i]))
@@ -545,12 +553,14 @@ def panel_nodes(piece, slide=0.75, swing=105):
     'pull': (('none', 'knob', 'bar'), 'knob', ''), 'metal': ('material', None, 'of the pulls (default: the same)'), 'back': ('bool', True, 'closed behind'), 'bottom': ('bool', True, 'closed below')}, role='body', faults=_all(_over('size_m', 'board_m', 'proud_m'), _box_faults))
 def _panel_box(k, R, job):
     W, H, D = k['size_m']; b, z, x, C = k['board_m'], D / 2, W / 2, _cells(k); skin = job.skin(); front, ins, metal = job.skin('front') or skin, job.skin('inside') or skin, job.skin('metal') or skin; d = _Draw(R, 40)
-    R4 = lambda x0, x1, y0, y1, z: [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]; d.box((-x, 0, -z), (x, H, z), skin, 'Z' + ('' if k['back'] else 'z') + ('' if k['bottom'] else 'y')); rows = {}; last = H
+    R4 = lambda x0, x1, y0, y1, z: [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]; d.box((-x, 0, -z), (x, H, z), skin, 'xXZ' + ('' if k['back'] else 'z') + ('' if k['bottom'] else 'y')); rows = {}; last = H
     for c in C: rows.setdefault(c[0], []).append(c)
+    above, ys = [-x, x], [H]; line = lambda V, y: [(v, y, z) for v in V]
     for i in sorted(rows):
-        y0, y1 = rows[i][0][5:7]; d.poly(R4(-x, x, y1, last, z), skin, along=X_AXIS); last = y0; xs = [-x] + [v for c in rows[i] for v in c[3:5]] + [x]
+        y0, y1 = rows[i][0][5:7]; xs = [-x] + [v for c in rows[i] for v in c[3:5]] + [x]; d.strip(line(xs, y1), line(above, last), skin, X_AXIS); above, last = xs, y0; ys += [y1, y0]
         for a in range(0, len(xs), 2): d.poly(R4(xs[a], xs[a + 1], y0, y1, z), skin, along=UP)
-    d.poly(R4(-x, x, 0, last, z), skin, along=X_AXIS)
+    d.strip(line([-x, x], 0), line(above, last), skin, X_AXIS); ys = [0] + ys[::-1]
+    d.strip([(-x, y, z) for y in ys], [(-x, 0, -z), (-x, H, -z)], skin, UP); d.strip([(x, 0, -z), (x, H, -z)], [(x, y, z) for y in ys], skin, UP)
     for _, col, kind, x0, x1, y0, y1, node in C:
         al = X_AXIS if x1 - x0 > y1 - y0 else UP; f = z + k['proud_m']; thick = 0.02
         if kind == 'panel': d.ring(R4(x0, x1, y0, y1, z), R4(x0, x1, y0, y1, z - .016), skin); d.poly(R4(x0, x1, y0, y1, z - .016), front, along=al); continue
@@ -751,7 +761,7 @@ def _book(k, R, job):
 
 
 @shape('coin_heap', 'coins poured out: an uneven mound with separate coins on it and round its foot. Its pivot on the ground', {
-    'radius_m': ('num', 0.3, ''), 'height_m': ('num', 0.14, 'about half the radius; 0: only the loose coins'), 'sides': ('int', 9, 'of the mound'), 'coins': ('int', 18, 'lying on it, 10 to 16 triangles each: where they are few the mound itself needs a picture of coins'), 'loose': ('int', 4, 'and round about, on the ground, 16 each'), 'coin_m': ('num', 0.066, 'their width, two to three times real'), 'coin': ('material', None, 'of the separate ones (default: the same)')},
+    'radius_m': ('num', 0.3, ''), 'height_m': ('num', 0.14, 'about half the radius; 0: only the loose coins'), 'sides': ('int', 9, 'of the mound'), 'coins': ('int', 18, 'lying on it, 10 to 16 triangles each: the mound itself wants the motif coin_pile, the coins gold or brass'), 'loose': ('int', 4, 'and round about, on the ground, 16 each'), 'coin_m': ('num', 0.066, 'their width, two to three times real'), 'coin': ('material', None, 'of the separate ones (default: the same)')},
     role='body', faults=_all(_over('radius_m', 'coin_m'), _between('sides', 5, 16), _between('coins', 0, 60), _between('loose', 0, 40)))
 def _coin_heap(k, R, job):
     r, H, n, c = k['radius_m'], k['height_m'], k['sides'], k['coin_m'] / 2; skin = job.skin(); coin = job.skin('coin') or skin; d = _Draw(R, 38); T = []

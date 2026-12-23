@@ -12,6 +12,9 @@
       recolours, all of it in every picture. A species with several bases and materials (a kit) shows each base once; --base keeps to one.
   lp scn grove <species.json[:share]> ... <out dir> [--count 24] [--seed n] [--gap m] [--set name] [--yaw deg] [--pitch deg] [--zoom 1]
       grove.png: many copies with their own yaw, scale and lean on plain ground. Repetition and tiling show here, not on the sheet.
+  lp scn scene <scene.json> [--out dir] [--size 640] [--yaw deg] [--pitch deg] [--zoom 1.7] [--figure no]
+      Several species set down by hand on one floor, things on things (lowpoly/scn_scene.py): scene.png, from the game camera on four sides, closer and at eye level, and
+      places.json, where each one stands, for an engine.
   lp scn metrics <species.json | model.gltf> [--out file.json] [--seeds 12] [--set name]
       Budget, cards, size, outline, gaps, texel density, palette, alpha, difference between seeds (lowpoly/scn_metrics.py says what each is).
   lp scn check <species.json | model.gltf> [--out dir] [--seeds 12] [--set name] [--spec spec.json]
@@ -50,8 +53,8 @@ from lowpoly.cli import UsageError, judge, to_md  # noqa: E402
 from lowpoly.fx_cli import _plain, _write  # noqa: E402
 
 OPTIONS = {'validate': (), 'schema': (), 'build': ('seed', 'lod', 'set', 'posed', 'base'), 'render': ('out', 'seeds', 'size', 'set', 'yaw', 'pitch', 'posed', 'flip', 'base', 'hide', 'state', 'tint'), 'materials': ('of', 'set', 'check'),
-           'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb', 'bases'), 'view': ('title',), 'vary': ('count', 'from', 'tries', 'out', 'keep')}
-ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'materials': 1, 'grove': 2, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'vary': 1}
+           'scene': ('out', 'size', 'yaw', 'pitch', 'zoom', 'figure'), 'grove': ('count', 'seed', 'gap', 'set', 'yaw', 'pitch', 'zoom'), 'metrics': ('out', 'seeds', 'set'), 'check': ('out', 'seeds', 'set', 'spec'), 'export': ('variants', 'seeds', 'glb', 'bases'), 'view': ('title',), 'vary': ('count', 'from', 'tries', 'out', 'keep')}
+ARGS = {'validate': 1, 'schema': 0, 'build': 2, 'render': 1, 'materials': 1, 'grove': 2, 'scene': 1, 'metrics': 1, 'check': 1, 'export': 2, 'view': 2, 'vary': 1}
 GOLDEN_SEEDS = (0, 1, 7, 2026, 4294967295)
 
 
@@ -347,7 +350,11 @@ def run(argv):
         s = scenery.load(path)
         if 'set' in o and o['set'] not in (scn_materials.sets(s) if isinstance(s, dict) else ()): raise UsageError('--set: %s has no texture set %r' % (path, o['set']))
         return s
-    if cmd == 'schema': print(scenery.schema_md()); return 0
+    if cmd == 'schema': from lowpoly import scn_scene; print(scenery.schema_md() + '\n' + scn_scene.schema_md()); return 0
+    if cmd == 'scene':
+        from lowpoly import scn_scene
+        S = scn_scene.Scene(scn_scene.load(pos[0]), os.path.dirname(os.path.abspath(pos[0]))); out = o.get('out') or os.path.splitext(pos[0])[0] + '_scene'
+        print('wrote', scn_scene.sheet(S, out, num('size', 640, int, 160, 1600), num('yaw', 35.0), num('pitch', 40.0, float, 10, 80), num('zoom', 1.7, float, 1, 10), 'figure' not in o or flag('figure'))); p = os.path.join(out, 'places.json'); _write(p, json.dumps({'name': S.d['name'], 'units': 'metres, +Y up, right-handed; q is x y z w', 'places': S.places()}, indent=1)); print('wrote', p); return 0
     def base(sp):
         if 'base' in o and o['base'] not in sp.bases: raise UsageError('--base: no base %r (have: %s)' % (o['base'], ', '.join(sp.bases)))
         return o.get('base')

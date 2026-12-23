@@ -43,10 +43,15 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
-  lp scn validate|build|render|grove|metrics|check|export|view|schema ...   lp scn-textures <out>
-      Scenery as data (lowpoly/scenery.py): trees, bushes, grass, mushrooms, rocks, crystals, logs, props. A seed picks and poses hand-shaped
+  lp scn validate|build|render|grove|scene|metrics|check|export|materials|vary|view|schema ...   lp scn-textures <out>
+      Scenery, buildings, kits, furniture, props and items as data (lowpoly/scenery.py). A seed picks and poses hand-shaped
       parts on a base's sockets; each instance is one mesh and one texture. lp scn --help has each command. Needs Pillow. A model whose spec
       has body_plan "scenery" (or that lp scn wrote) goes from lp check to these checks, never to the creatures'.
+  lp furnish <request.json> [species.json | folder]        lp furnish --parts
+      Furniture from one style file (lowpoly/obj_furniture.py): a request such as {"furnish": "sofa", "style": "larkwood", "seats": 2, "fabric": "velvet"}, or a list of
+      them, into ordinary species for lp scn. --parts lists what a request may choose.
+  lp ter validate|render|check|export|schema ...
+      Ground as data (lowpoly/terrain.py): levels, cliffs, ramps, paths, water and stands for buildings, or the kit of edge pieces. lp ter --help has each command. Needs Pillow.
   lp fx validate|render|metrics|check|export|view|schema ...        lp fx-textures <out>
       Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
       grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
@@ -927,10 +932,14 @@ def run(argv):
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
     if cmd in ('scn', 'scn-textures'): return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py')] + (rest if cmd == 'scn' else argv)).returncode
+    if cmd == 'furnish':
+        from lowpoly import obj_furniture
+        if not rest or rest[0] in ('-h', '--help'): print(obj_furniture.__doc__); return 0
+        return obj_furniture.main(rest)
     if cmd == 'ter': return subprocess.run([sys.executable, os.path.join(HERE, 'ter_cli.py')] + rest).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, ter, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):

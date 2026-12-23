@@ -7,7 +7,7 @@ API  Eye(at, yaw, pitch, dist, fov, size)     a camera that looks at a point; lo
      pictures(d, set=None, folder=None) -> [Pillow RGBA, height in alpha]     the layers as an engine gets them       noise_png() drift_png()
      shot(patch or [meshes], eye, pics, d, things=[(mesh, Tex)], figure=(x, y, z)) -> Pillow RGB
      sheet(patch, out, ...)     game camera from four sides, from above and from low down        plan(patch)     a map: layers, walkable, heights       pieces(kit, ...)     the kit laid out
-Limits: the light is scn_render's sun and sky, no cast shadows on ground; pictures shrink by whole triangles, so far ground is softer or crisper than an engine's."""
+Limits: the light is scn_render's sun and sky; things throw a shadow on the level ground they stand on, cliffs throw none; pictures shrink by whole triangles, so far ground is softer or crisper than an engine's."""
 import math, os, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -67,6 +67,20 @@ def _near(q):
     return out
 
 
+def _before(cam, m):
+    """a thing's mesh cut at the near plane, for a camera that stands in a house"""
+    Z = [cam.seen(p)[2] for p in m['P']]
+    if min(Z) > NEAR: return m
+    C = m.get('C'); k = len(C[0]) if C else 0; A = {'P': [], 'N': [], 'UV': [], 'C': [] if C else None, 'T': []}
+    for t in m['T']:
+        q = _near([[0.0, 0.0, Z[i], *m['P'][i], *m['N'][i], *m['UV'][i][:2], *(C[i] if C else ())] for i in t]); o = len(A['P'])
+        for x in q:
+            A['P'].append(tuple(x[3:6])); A['N'].append(tuple(x[6:9])); A['UV'].append(tuple(x[9:11]))
+            if C: A['C'].append(tuple(x[11:11 + k]))
+        A['T'] += [(o, o + i, o + i + 1) for i in range(1, len(q) - 1)]
+    return A
+
+
 def _smooth(x, a, b): t = lambda e: e['min'](e['max']((e['x'] - a) / (b - a), 0.0), 1.0); return _ev(lambda e: t(e) * t(e) * (3.0 - 2.0 * t(e)), x=x)
 
 
@@ -119,21 +133,46 @@ def shot(meshes, eye, pics, d, things=(), figure=None, ss=2, sky=SKY):
         h = _ev(lambda e: e['float'](e['a']) / 255.0, a=L[k].getchannel('A')); e_ = _smooth(_ev(lambda e: e['w'] + c['k'] * (e['n'] - 0.5) + c['m'] * (e['h'] - 0.5), w=Wt[k - 1], n=N_[k - 1], h=h), 0.5 - c['s'], 0.5 + c['s']); im = Image.composite(L[k].convert('RGB'), im, _ev(lambda e: e['convert'](e['x'] * 255.0 + 0.5, 'L'), x=e_))
     wet = _smooth(_ev(lambda e: e['w'] + c['k'] * (e['n'] - 0.5), w=Wt[3], n=N_[0]), 0.4, 0.6); am = d['drift']['amount']; gain = _ev(lambda e: (1.0 + am * (e['float'](e['d']) / 127.5 - 1.0)) * (1.0 - 0.32 * e['w']) / 160.0, d=Dr, w=wet)
     im = Image.merge('RGB', [_ev(lambda e: e['convert'](e['min'](e['float'](e['c']) * e['float'](e['l']) * e['g'], 255.0), 'L'), c=a, l=b, g=gain) for a, b in zip(im.split(), Li.split())]); im = Image.composite(im, Image.new('RGB', cam.size, sky), on)
-    v = _Painter(cam, im, D, X, Y)
     if figure is not None: f, ft = scn_render._figure(); things = list(things) + [(scn_render._moved(f, figure), ft)]
-    for m, t in things: v.draw(m, t)
+    if things: im = _shadows(im, cam, things, D, X, Y)
+    v = _Painter(cam, im, D, X, Y)
+    for m, t, _ in scn_render._each([(m, t, 255) for m, t in things]): v.draw(_before(cam, m), t)
     for m, hexc, alpha in water:
         rgb = tuple(int(hexc[i:i + 2], 16) for i in (1, 3, 5)); t = Tex(Image.new('RGBA', (8, 8), rgb + (int(alpha * 255),)), surface='blend')
         mm = {'P': m.P, 'N': m.N, 'UV': m.UV, 'C': None, 'T': [q for q in m.T if min(cam.seen(m.P[i])[2] for i in q) > NEAR]}; v.draw(mm, t)
     return v.im.resize(eye.size, Image.BOX) if ss > 1 else v.im
 
 
+class _Lifted:
+    """a camera for things moved down by y"""
+    def __init__(self, cam, y): self.cam, self.y = cam, y
+    def project(self, p): return self.cam.project((p[0], p[1] + self.y, p[2]))
+
+
+def _shadows(im, cam, things, D, X, Y):
+    """each thing's shadow on the plane it stands on (its foot, to a quarter metre), where the ground really is about there"""
+    G = {}; low = Eye(cam.look, cam.yaw, cam.pitch, cam.dist, cam.fov, (cam.size[0] // 2, cam.size[1] // 2)); dark = Image.new('L', cam.size, 0)
+    for m, t in things:
+        y = min(p[1] for p in m['P']); y = 0.25 * math.floor(max(y, sorted(p[1] for p in m['P'])[len(m['P']) // 20]) * 4 + 0.5); G.setdefault(y, []).append((m, t, 255))
+    for y, L in G.items():
+        L = scn_render._each([(scn_render._moved(m, (0.0, -y, 0.0)), t, f) for m, t, f in L]); sh = scn_render.cast(_Lifted(low, y), L, low.size).resize(cam.size, Image.BILINEAR)
+        if not sh.getbbox(): continue
+        q = [cam.seen((cam.look[0] + a, y, cam.look[2] + b)) for a, b in ((0, 0), (1, 0), (0, 1))]
+        if min(p[2] for p in q) <= NEAR: continue
+        g = _plane([cam.screen(p) for p in q], [1.0 / p[2] for p in q])
+        if g: dark = ImageChops.lighter(dark, ImageChops.darker(sh, _ev(lambda e: e['convert']((abs(e['D'] / e['max'](e['X'] * g[0] + e['Y'] * g[1] + g[2], 1e-6) - 1.0) < 0.05) * 255, 'L'), X=X, Y=Y, D=D)))
+    k = dark.point([255 - int(i * 0.42) for i in range(256)]); return ImageChops.multiply(im, Image.merge('RGB', (k, k, k)))
+
+
 # ------------------------------------------------------------------ sheets
 def dress(patch, folder=None, set=None):
-    """the scatter rules that name species, as things to draw: (things, {rule: count}, triangles)"""
-    from lowpoly import scenery
+    """the stands' and scatter rules' species, as things to draw: (things, {rule: count}, triangles)"""
+    from lowpoly import scenery, scn_scene
     from lowpoly.fx import hash32, rnd
-    things, count, tris = [], {}, 0
+    things, count, tris, kept = [], {}, 0, {}
+    for s in patch.d['stands']:
+        g = s['species'] and patch.at(*s['at'])
+        if g: z = scn_scene.Thing({k: s[k] for k in ('id', 'species', 'at', 'yaw_deg', 'seed', 'base', 'set', 'hide', 'state')}, folder or '.', kept, (s['at'][0], g['y'], s['at'][1])); things.append((z.mesh, z.tex())); tris += len(z.mesh['T']); count[s['id']] = 1
     for name, r in patch.d['scatter'].items():
         S = [(x, 1.0) if isinstance(x, str) else (x[0], x[1]) for x in r['species']]; P = patch.place(name); count[name] = len(P)
         if not S: continue

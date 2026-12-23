@@ -13,7 +13,7 @@ import json, math, os
 from lowpoly import str_support
 from lowpoly.fx import _cross, _dot, _len, _mul, _sub
 
-HUMAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles', 'structure', 'human.json'), encoding='utf-8'))
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles', 'structure', 'human.json'), encoding='utf-8') as _f: HUMAN = json.load(_f)
 VIEWS = [(y, p) for p in (16, 50) for y in (35, 125, 215, 305)]                # low, where walls show their inner side over a cut; and the game camera
 FAR = 1e9
 

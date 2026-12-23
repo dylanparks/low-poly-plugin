@@ -1,10 +1,10 @@
 {
  "about": "gold and brass. Measured: hue 43 to 60, saturation .35 to .68, value .46 to .79",
  "ranges": {
-  "contrast": [0.14, 0.415],
+  "contrast": [0.14, 0.628],
   "saturation": [0.414, 0.785],
   "value": [0.401, 0.961],
-  "spread": [0.09, 0.359],
+  "spread": [0.09, 0.584],
   "dark": [0.0, 0.03],
   "px_m": [60, 400]
  },
@@ -20,6 +20,13 @@
    "value": [0.551, 0.884],
    "contrast": [0.14, 0.38],
    "spread": [0.09, 0.28]
+  },
+  "coin_pile": {
+   "hue": [30.8, 47.2],
+   "value": [0.408, 0.602],
+   "contrast": [0.374, 0.628],
+   "spread": [0.343, 0.584],
+   "dark": [0, 0.267]
   }
  }
 }

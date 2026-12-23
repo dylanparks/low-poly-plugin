@@ -60,6 +60,7 @@ TER = {
     'cliff': ({'layer': ('str', None, 'the rock\'s layer (default: the last)'), 'relief_m': ('num', 0.35, 'how far inner columns stand out or back')}, {}, 'the steps between levels'),
     'levels': ('list', [], 'level areas; later ones lie over earlier ones'), 'ramps': ('list', [], 'ways up a cliff'), 'paths': ('list', [], 'painted lines, never sunk'),
     'water': ('list', [], 'streams, ponds and shores'), 'areas': ('list', [], 'areas painted with a layer'), 'mounds': ('list', [], 'low round hills'),
+    'stands': ('list', [], 'places for a building or anything else that needs level, free ground: no rolling under it, no scatter in it'),
     'rolling': ({'height_m': ('num', 0.0, 'highest over lowest; 0.1 to 0.3'), 'size_m': ('num', 14.0, 'from one rise to the next')}, {}, 'gentle unevenness, none at cliffs, water and paths'),
     'edges': (('world', 'tile'), 'world', 'world: what the features make of it, for a patch beside one with the same features; tile: borders level and pure, to meet any level kit edge'),
     'chunk_m': ('int', 16, 'export: a mesh for each square of 16 or 32 m; 0: one'), 'wade_m': ('num', 0.35, 'deepest water one can walk through'),
@@ -76,6 +77,8 @@ WATER = {'id': ('str', None, ''), 'kind': (('stream', 'pond', 'shore'), 'stream'
 DEEP = {'stream': (1.0, 1.5, 0.55), 'pond': (1.2, 2.2, 0.35), 'shore': (0.55, 2.4, 0.25)}
 AREA = {'layer': LAYER, 'points': ('list', None, '[[x, z], ...], a closed area'), 'round': ('bool', True, 'a smooth outline')}
 MOUND = {'at': ('vec2', None, ''), 'radius_m': ('num', 7, ''), 'height_m': ('num', 1.0, '')}
+STAND = {'id': ('str', None, ''), 'at': ('vec2', None, 'its middle, the pivot of what stands there'), 'yaw_deg': ('num', 0, 'as lp scn turns things: 90 brings +Z round to +X'), 'size_m': ('vec2', [6, 6], 'the ground it takes, before the turn'), 'clear_m': ('num', 1.0, 'scatter keeps this far from it'),
+         'layer': ('str', None, 'a layer worn into the ground round it'), 'apron_m': ('num', 0.7, 'how far that reaches'), 'species': ('str', None, 'a file: what stands there, for lp ter render --with yes and the export'), 'seed': ('int', 0, ''), 'base': ('str', None, 'which of its bases'), 'set': ('str', None, 'its texture set'), 'hide': ('strs', [], 'its nodes to leave out'), 'state': ('dict', {}, '{node: degrees, metres or "open"}')}
 RULE = {'on': ('dict', {}, '{layer: least share}: the ground it may stand on, any of these; empty: any'), 'slope_deg': ('num', 25, 'steepest'), 'gap_m': ('num', 2.5, 'at least this far from each other'),
         'path_m': ('num', None, 'at least this far from a path\'s edge'), 'water_m': ('num', None, 'at least this far from the water\'s bank'), 'cliff_m': ('vec2', None, '[nearest, farthest] from a cliff\'s foot or lip'),
         'near_water_m': ('num', None, 'at most this far from it'), 'levels': ('strs', [], 'only on these ("base": no level)'), 'share': ('num', 1, 'of the places found'), 'max': ('int', 400, ''), 'species': ('list', [], '[file or [file, share]]: what lp ter render --with yes puts there')}
@@ -135,12 +138,12 @@ def validate(d):
     if min(r['size_m']) < 4 or max(r['size_m']) > 128: err.append('terrain.size_m: 4 to 128')
     if r['chunk_m'] not in (0, 16, 32): err.append('terrain.chunk_m: 0, 16 or 32')
     seen = set()
-    for key, tab, n in (('levels', LEVEL, 3), ('ramps', RAMP, 0), ('paths', PATH, 2), ('water', WATER, 2), ('areas', AREA, 3), ('mounds', MOUND, 0)):
+    for key, tab, n in (('levels', LEVEL, 3), ('ramps', RAMP, 0), ('paths', PATH, 2), ('water', WATER, 2), ('areas', AREA, 3), ('mounds', MOUND, 0), ('stands', STAND, 0)):
         for i, x in enumerate(r[key]):
             w = 'terrain.%s[%d]' % (key, i); m = len(err); fx._check(tab, x, w, err)
             if len(err) > m: continue
             for k, (_, dflt, _) in tab.items():
-                if dflt is None and x.get(k) is None and k in ('id', 'height_m', 'area', 'at', 'points', 'layer'): err.append('%s: needs %r' % (w, k))
+                if dflt is None and x.get(k) is None and k in ('id', 'height_m', 'area', 'at', 'points', 'layer') and not (key == 'stands' and k == 'layer'): err.append('%s: needs %r' % (w, k))
             if len(err) > m: continue
             if 'id' in tab:
                 if x['id'] in seen: err.append('%s: the id %r is taken' % (w, x['id']))
@@ -151,6 +154,7 @@ def validate(d):
             if key == 'ramps' and (x.get('width_m', 8) < 4 or x.get('width_m', 8) % 4): err.append('%s.width_m: 4, 8, 12 ...' % w)
             if key == 'paths' and not 1 <= x.get('width_m', 3.5) <= 12: err.append('%s.width_m: 1 to 12' % w)
             if key == 'mounds' and (x.get('radius_m', 7) < 2 or abs(x.get('height_m', 1)) > 0.36 * x.get('radius_m', 7)): err.append('%s: radius_m from 2 up, and at most 0.36 of it high (30 degrees)' % w)
+            if key == 'stands' and not 0.2 <= min(x.get('size_m', [6, 6])): err.append('%s.size_m: over 0.2' % w)
             if key == 'water':
                 q = fx._fill(WATER, x); bed, bank, top = _deep(q)
                 if not 0 < top < bed: err.append('%s: water_m between 0 and bed_m' % w)
@@ -176,7 +180,7 @@ def resolve(d, check=True):
         e = validate(d)
         if e: raise TerError(e)
     r = fx._fill(TER, d); r['library'] = d.get('library')
-    for k, t in (('levels', LEVEL), ('ramps', RAMP), ('paths', PATH), ('water', WATER), ('areas', AREA), ('mounds', MOUND)): r[k] = [fx._fill(t, x) for x in r[k]]
+    for k, t in (('levels', LEVEL), ('ramps', RAMP), ('paths', PATH), ('water', WATER), ('areas', AREA), ('mounds', MOUND), ('stands', STAND)): r[k] = [fx._fill(t, x) for x in r[k]]
     r['scatter'] = {n: fx._fill(RULE, x) for n, x in r['scatter'].items()}; r['cliff']['layer'] = r['cliff']['layer'] or r['layers'][-1]
     for w in r['water']: w['bed_m'], w['bank_m'], w['water_m'] = _deep(w)
     return r
@@ -186,7 +190,7 @@ def schema_md():
     from lowpoly import scn_materials
     out = []
     def row(k, t, d, why): out.append('| %s | %s | %s | %s |' % (k, t if isinstance(t, str) else 'object' if isinstance(t, dict) else ' / '.join(t), '' if d is None else json.dumps(d), why))
-    for title, tab in (('Terrain', TER), ('Level', LEVEL), ('Ramp', RAMP), ('Path', PATH), ('Water', WATER), ('Area', AREA), ('Mound', MOUND), ('Scatter rule', RULE), ('Material', scn_materials.MATERIAL)):
+    for title, tab in (('Terrain', TER), ('Level', LEVEL), ('Ramp', RAMP), ('Path', PATH), ('Water', WATER), ('Area', AREA), ('Mound', MOUND), ('Stand', STAND), ('Scatter rule', RULE), ('Material', scn_materials.MATERIAL)):
         out += ['## ' + title, '', '| Key | Type | Default | Meaning |', '|---|---|---|---|']
         for k, (t, d, why) in tab.items():
             row(k, t, d, why)
@@ -652,7 +656,25 @@ class World:
         for a in range(len(self.waters)):
             for b in range(a): 
                 if any(self.has(x, z) and self.waters[b].d(x, z)[0] < 0.5 for l in self.waters[a].lines for x, z in l): F.append('water %r and %r run together: joins are not built yet' % (self.waters[b].w['id'], self.waters[a].w['id']))
+        for s in self.r['stands']:
+            w, d = s['size_m']; P = [self._stand(s, (a * w / 6.0, b * d / 6.0)) for a in range(-3, 4) for b in range(-3, 4)]; In = [self.has(*p) for p in P]
+            if not any(In): continue
+            if not all(In): F.append('stand %r: lies across the patch\'s border' % s['id']); continue
+            L = {self.level(int(x // T), int(z // T)): (x, z) for x, z in P}
+            if None in L: F.append('stand %r: at [%.1f, %.1f] it reaches a cliff or a ramp; the tile at [%g, %g] is one' % ((s['id'],) + L[None] + tuple(v // T * T for v in L[None])))
+            elif len(L) > 1: F.append('stand %r: lies on two levels' % s['id'])
+            elif any(q.d(x, z)[0] < 0 for q in self.waters for x, z in P): F.append('stand %r: stands in water' % s['id'])
         del F[12:]
+
+    @staticmethod
+    def _stand(s, p): a = math.radians(s['yaw_deg']); c, n = math.cos(a), math.sin(a); return s['at'][0] + p[0] * c + p[1] * n, s['at'][1] - p[0] * n + p[1] * c
+
+    def stand_m(self, x, z, each=None):
+        """metres from the nearest stand's edge, negative on it (each: of this one)"""
+        best = 8.0
+        for s in [each] if each else self.r['stands']:
+            a = math.radians(s['yaw_deg']); c, n = math.cos(a), math.sin(a); u, v = x - s['at'][0], z - s['at'][1]; p, q = abs(u * c - v * n) - s['size_m'][0] / 2, abs(u * n + v * c) - s['size_m'][1] / 2; best = min(best, math.hypot(max(p, 0), max(q, 0)) + min(0.0, max(p, q)))
+        return best
 
     def has(self, x, z, by=0.0): return self.x0 - by <= x <= self.x0 + self.X + by and self.z0 - by <= z <= self.z0 + self.Z + by
 
@@ -681,7 +703,7 @@ class World:
         if h: h *= _step(0, 4.5, self.cliff_m(x, z)) * _step(0, 4.0, self.border_m(x, z))
         for w in self.waters:
             if h: h *= _step(0.2, 4.0, w.d(x, z)[0])
-        return h
+        return h * _step(0.4, 4.5, self.stand_m(x, z)) if h and self.r['stands'] else h
 
     def height(self, x, z, lev):
         h = lev + self.rise(x, z)
@@ -706,6 +728,8 @@ class World:
             if d < 4: wet = max(wet, w.wet_d(x, z) - d)
             if w.w['bed'] and d < R: put(w.w['bed'], W(-0.35 * w.w['bank_m'] - d))
         for p, way in self.paths: d, s = way.near(x, z); put(p['layer'], min(W(self._half(p, s) - d), W(-wet - 0.1)))
+        for s in self.r['stands']:
+            if s['layer']: put(s['layer'], W(s['apron_m'] - self.stand_m(x, z, s)))
         out[3] = W(wet)
         b = self.border_m(x, z)
         if b < R: out = [min(w, b / R) for w in out]
@@ -892,12 +916,13 @@ class Patch:
             if best is None or y > best[0]: best = (y, k, (u, v, w))
         if not best: return None
         y, k, bc = best; t = m.T[k]; n = _norm(_cross(_sub(m.P[t[1]], m.P[t[0]]), _sub(m.P[t[2]], m.P[t[0]]))); w = [sum(f * m.C[i][q] for f, i in zip(bc, t)) for q in range(4)]; W = self.world; s = shares(self.d, w, x, y, z)
-        return {'y': y, 'normal': n, 'slope_deg': math.degrees(math.acos(min(1.0, n[1]))), 'weights': w, 'shares': dict(zip(W.L, s)), 'walk': m.walk[k], 'tag': m.tag[k], 'level': m.level[k], 'path_m': W.path_m(x, z), 'water_m': min([q.d(x, z)[0] for q in W.waters] or [8.0]), 'cliff_m': W.cliff_m(x, z)}
+        return {'x': x, 'y': y, 'z': z, 'normal': n, 'slope_deg': math.degrees(math.acos(min(1.0, n[1]))), 'weights': w, 'shares': dict(zip(W.L, s)), 'walk': m.walk[k], 'tag': m.tag[k], 'level': m.level[k], 'path_m': W.path_m(x, z), 'water_m': min([q.d(x, z)[0] for q in W.waters] or [8.0]), 'cliff_m': W.cliff_m(x, z), 'stand_m': W.stand_m(x, z)}
 
     def fits(self, rule, g):
         """may something stand here? rule: resolved; g: what at() says"""
         r = rule
         if not g or g['tag'] != 'ground' and not (g['walk'] and g['tag'] == 'cliff') or g['slope_deg'] > r['slope_deg']: return False
+        if any(self.world.stand_m(g['x'], g['z'], s) < s['clear_m'] for s in self.d['stands']): return False
         if r['on'] and not any(g['shares'].get(k, 0) >= v for k, v in r['on'].items()): return False
         if r['path_m'] is not None and g['path_m'] < r['path_m'] or r['water_m'] is not None and g['water_m'] < r['water_m'] or r['near_water_m'] is not None and g['water_m'] > r['near_water_m']: return False
         if r['cliff_m'] and not r['cliff_m'][0] <= g['cliff_m'] + (0.5 if g['tag'] == 'ground' else 0.0) <= r['cliff_m'][1]: return False

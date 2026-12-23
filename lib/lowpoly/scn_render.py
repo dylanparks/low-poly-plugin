@@ -10,7 +10,7 @@ API
   A species with materials has a list of Tex, one for each of Species.mats; wherever a Tex is taken, such a list is too, for a mesh that says each triangle's material (M)
   Tex(image, cutoff=0.5, surface='mask')      mipmaps that keep the cut-out's coverage (switch the same on in the engine); textures repeat
   fit(meshes, size, yaw, pitch, figure=True, zoom=1) -> fx_render.Camera       frames the meshes (posed) and the figure
-  shot(items, cam, ground=GROUND, figure=(x, 0, z) or None, shadow=True, ss=2) -> Pillow RGB     items: [(posed mesh, Tex, fade 0..255)]
+  shot(items, cam, ground=GROUND, figure=(x, 0, z) or None, shadow=True, ss=2) -> Pillow RGB     items: [(posed mesh, Tex, fade 0..255)]; floor: a picture under them
   beside(meshes)                              where the figure stands: just clear of them, to the camera's right
   mask(mesh, tex, size, yaw, pitch, box=None) -> (L image, box)      the outline alone, flat projection: what scn_metrics reads
   sheet(species, out, seeds, ...)             sheet.png: several seeds from the game camera, then one seed turned round, from above and from eye level; with several bases and materials (a kit)
@@ -142,7 +142,12 @@ def _each(items):
 
 def _shadow(cam, items, size):
     """how dark the ground is: the meshes thrown onto it along the sun, half size"""
-    c = Camera(cam.yaw, cam.pitch, cam.width, cam.look, size, cam.dist); out = Image.new('L', size)
+    return cast(Camera(cam.yaw, cam.pitch, cam.width, cam.look, size, cam.dist), items, size)
+
+
+def cast(c, items, size):
+    """the shadow of things that stand on y = 0, as camera c sees that plane"""
+    out = Image.new('L', size)
     for mesh, tex, _ in items:
         P, UV, T = list(mesh['P']), list(mesh['UV']), []
         for t in mesh['T']:                                      # what is under the ground casts nothing: a sunk piece must not seem to hover over its own shadow
@@ -183,19 +188,21 @@ def fit(meshes, size, yaw=35, pitch=35, figure=None, zoom=1.0, dist=14.0):
     c = Camera(yaw, pitch, 1, (0, 0, 0), size); xs, ys, zs = [[_dot(p, a) for p in P] for a in (c.right, c.up, c.back)]; mid = [(min(v) + max(v)) / 2 for v in (xs, ys, zs)]
     look = _add(_add(_mul(c.right, mid[0]), _mul(c.up, mid[1])), _mul(c.back, mid[2])); w = max(max(xs) - min(xs), (max(ys) - min(ys)) * size[0] / size[1], 0.3) * 1.08 / zoom + 0.0; d = max(dist, 1.6 * (max(zs) - min(zs)), w * 1.4)
     for _ in range(4):                                          # nearer parts look bigger: widen until everything is inside
-        c = Camera(yaw, pitch, w, look, size, d); q = [c.project(p) for p in P]; over = max(max(abs(a[0] / size[0] - .5), abs(a[1] / size[1] - .5)) for a in q) * 2 * zoom / 0.9        # a tenth free: the label's strip
+        c = Camera(yaw, pitch, w, look, size, d); q = [c.project(p) for p in P]; over = max(max(abs(a[0] / size[0] - .5), abs(a[1] / size[1] - .5)) for a in q) * 2 / zoom / 0.9        # a tenth free: the label's strip
         if over <= 1: break
         w *= over * 1.02
     return c
 
 
-def shot(items, cam, ground=GROUND, figure=None, shadow=True, ss=2, flip=False):
+def shot(items, cam, ground=GROUND, figure=None, shadow=True, ss=2, flip=False, floor=None):
+    """floor: (mesh, Tex) lying at y = 0 under everything; shadows fall on it"""
     W, H = cam.size; big = Camera(cam.yaw, cam.pitch, cam.width, cam.look, (W * ss, H * ss), cam.dist); items = _each(items)
     if figure is not None: f, ft = _figure(); items.append((_moved(f, figure), ft, 255))
     im = Image.new('RGB', big.size, ground); hz = big.size[1] / 2 - math.tan(math.radians(big.pitch)) * big.k            # the horizon
     if hz > 0: im.paste(SKY_BACK, (0, 0, big.size[0], int(hz)))
-    if shadow: sh = _shadow(cam, items, (W, H)).resize(big.size, Image.BILINEAR).point([int(i * 0.42) for i in range(256)]); im.paste(tuple(int(c * 0.25) for c in ground), (0, 0), sh)
     v = View(big, im)
+    if floor: v.draw(floor[0], floor[1], 255, False, ss)
+    if shadow: sh = _shadow(cam, items, (W, H)).resize(big.size, Image.BILINEAR).point([int(i * 0.42) for i in range(256)]); im.paste(tuple(int(c * 0.25) for c in ground), (0, 0), sh)
     for solid in (True, False):                                 # glass last
         for m, t, fade in items:
             if (t.surface != 'blend') == solid: v.draw(m, t, fade, flip, ss)

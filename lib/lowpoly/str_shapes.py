@@ -1176,4 +1176,4 @@ def _panel(k, R, job):
     strip = lambda ps, long: m.face(ps, rim, [rim.along(a, b) for a, b in ((0, 0), (long, 0), (long, T), (0, T))])                 # a narrow face: along the trim, from the foot of its band
     strip([(0, H, 0), (L, H, 0), (L, H, -T), (0, H, -T)], L); strip([(L, 0, 0), (L, 0, -T), (L, H, -T), (L, H, 0)][1:] + [(L, 0, 0)], H); strip([(0, H, -T), (0, 0, -T), (0, 0, 0), (0, H, 0)], H)
     if k['bottom']: strip([(0, 0, -T), (L, 0, -T), (L, 0, 0), (0, 0, 0)], L)
-    job.solid(thick_m=T, data={'part': 'panel', 'path': [[0, 0], [L, 0]], 'height_m': H}); job.mark('collide.box', (L / 2, H / 2, -T / 2), size=(L, H, T)); return m
+    job.solid(thick_m=T, data={'part': 'panel', 'path': [list(job.place(p))[::2] for p in ((0, 0, 0), (L, 0, 0))], 'height_m': H}); job.mark('collide.box', (L / 2, H / 2, -T / 2), size=(L, H, T)); return m

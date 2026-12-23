@@ -127,10 +127,10 @@ def _stones(M, S, P, wob, base=.58, gap=1.1, lean=.12, dome=.16, tone=.14, low=.
     return T, G[1], K, D
 
 
-@_ground('soil', 'trodden earth: crumbs, clods, a few small stones; damp 0 to 1: darker', {'stones': .35, 'damp': 0}, {'soil': '#866f50', 'soil_dark': '#3f3324', 'soil_light': '#b19c7b', 'stone': '#948b79', 'warm': '#90663e', 'cool': '#6e6c54'})
+@_ground('soil', 'trodden earth: crumbs, clods, a few small stones; damp 0 to 1: darker', {'stones': .35, 'damp': 0}, {'soil': '#7d6b51', 'soil_dark': '#3f3425', 'soil_light': '#a7967a', 'stone': '#8f8776', 'warm': '#866544', 'cool': '#6e6c56'})
 def _soil(w, h, R, pal, a):
-    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z = S.noise(w / 11, None, 4, .75), S.noise(w / 4, None, 2, .8), S.grit(); T = S.crisp([.62 + .42 * (p - .5) + .46 * (q - .5) + .22 * (r - .5) for p, q, r in zip(f, g, z)], 2, .7); L = M.tones(M._mix(pal['soil'], (20, 14, 8), .3 * a['damp']), pal['soil_dark'], pal['soil_light'], .5); A = M.Art(S, M.coat(T, L), T); dk = M._mix(pal['soil_dark'], pal['soil'], .38)
-    _bits(M, S, A, 420, [L[120], L[150], L[95]], (2.4, 5.5), (2, 4.4), (.5, .8), dk); _bits(M, S, A, 330 * a['stones'], [pal['stone'], M._mix(pal['stone'], pal['soil_light'], .5)], (2.5, 6.5), (2.2, 5), (.7, 1), dk); _strokes(M, S, A, 60, (M.tones(pal['soil_light']),), (.5, .8), (4, 9), (.7, 1.0)); _decor(M, S, A, a['decor'], 'stones', pal); px, H = A.done(45); return _end(M, S, pal, px, H, .4)
+    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z = S.noise(w / 11, None, 4, .75), S.noise(w / 4, None, 2, .8), S.grit(); T = S.crisp([.60 + .40 * (p - .5) + .31 * (q - .5) + .15 * (r - .5) for p, q, r in zip(f, g, z)], 2, .45); L = M.tones(M._mix(pal['soil'], (20, 14, 8), .3 * a['damp']), pal['soil_dark'], pal['soil_light'], .5); A = M.Art(S, M.coat(T, L), T); dk = M._mix(pal['soil_dark'], pal['soil'], .55)
+    _bits(M, S, A, 300, [L[125], L[150], L[108]], (2.4, 5.5), (2, 4.4), (.5, .8), dk); _bits(M, S, A, 330 * a['stones'], [pal['stone'], M._mix(pal['stone'], pal['soil_light'], .5)], (2.5, 6.5), (2.2, 5), (.7, 1), dk); _strokes(M, S, A, 60, (M.tones(pal['soil_light']),), (.5, .8), (4, 9), (.7, 1.0)); _decor(M, S, A, a['decor'], 'stones', pal); px, H = A.done(45); return _end(M, S, pal, px, H, .4)
 
 
 @_ground('gravel', 'round pebbles of many sizes, 6 to 20 cm; sunk 0 to 1: how much earth lies over them', {'sunk': .3}, {'pebble': '#8f877a', 'pebble_dark': '#423d35', 'pebble_light': '#c0b7a6', 'soil': '#77664f', 'warm': '#94704e', 'cool': '#68747c'})
@@ -152,15 +152,15 @@ def _sand(w, h, R, pal, a):
 
 @_ground('snow', 'dry snow with the grain of the wind, soft hollows, a glint here and there; thin 0 to 1: the ground shows', {'thin': 0}, {'snow': '#e4e8eb', 'snow_dark': '#a9b8c6', 'snow_light': '#fbfcfa', 'soil': '#6a604e', 'warm': '#ece2d2', 'cool': '#cfdce8'}, cls='snow')
 def _snow(w, h, R, pal, a):
-    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z, s = S.noise(w / 26, None, 3, .55), S.noise(w / 6, None, 2, .6), S.grit(), S.noise(w / 1.3, None, 1); H = [.5 + .40 * (p - .5) + .26 * (q - .5) for p, q in zip(f, g)]; T = S.crisp(H, 4, 1.2); T = [.60 + .62 * (t - .5) + .20 * (y - .5) + (.30 if u > .93 else 0) for t, y, u in zip(T, z, s)]
+    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z, s = S.noise(w / 26, None, 3, .55), S.noise(w / 6, None, 2, .6), S.grit(), S.noise(w / 1.3, None, 1); H = [.5 + .40 * (p - .5) + .26 * (q - .5) for p, q in zip(f, g)]; T = S.crisp(H, 4, .5); T = [.60 + .62 * (t - .5) + .20 * (y - .5) + (.30 if u > .93 else 0) for t, y, u in zip(T, z, s)]
     px = M.coat(T, M.ramp(M._mix(pal['snow_dark'], (60, 80, 110), .3), pal['snow_dark'], pal['snow'], pal['snow_light'])); v = a['thin']
     if v > 0: e = S.noise(w / 16, None, 4, .72); k = [M._step(1.05 - .62 * v, 1.13 - .62 * v, p + .22 * (.5 - t)) for p, t in zip(e, H)]; px = M.lay(px, k, M.coat([.42 + .7 * (y - .5) + .5 * (q - .5) for y, q in zip(z, g)], M.tones(pal['soil']))); H = [t * (1 - .7 * q) for t, q in zip(H, k)]
     A = M.Art(S, px, H); _decor(M, S, A, a['decor'], 'twigs', pal); px, H = A.done(10); return _end(M, S, pal, px, H, .4, .08)
 
 
-@_ground('mud_wet', 'churned mud, water standing in the hollows; water 0 to 1', {'water': .4}, {'mud': '#69573f', 'mud_dark': '#2b2319', 'mud_light': '#8d7b5f', 'water': '#3f443e', 'sheen': '#7d8580', 'warm': '#76542f', 'cool': '#58604e'})
+@_ground('mud_wet', 'churned mud, water standing in the hollows; water 0 to 1', {'water': .4}, {'mud': '#69573f', 'mud_dark': '#2b2319', 'mud_light': '#8d7b5f', 'water': '#40403a', 'sheen': '#6f736c', 'warm': '#76542f', 'cool': '#58604e'})
 def _mud_wet(w, h, R, pal, a):
-    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z = S.noise(w / 21, None, 4, .55), S.noise(w / 5, None, 2, .7), S.grit(); H = [.5 + 1.0 * (p - .5) + .32 * (q - .5) for p, q in zip(f, g)]; lev = .20 + .40 * a['water']; H = S.smooth(H, 1); W = [M._step(lev + .018, lev - .018, .5 + (v - .5) * .6 + (p - .5) * .5) for v, p in zip(H, f)]; T = S.crisp(H, 3, 1.0); T = [.50 + .62 * (t - .5) + .16 * (y - .5) + .24 * max(0, 1 - abs(v - lev - .05) / .045) - .16 * M._step(.05, 0, abs(v - lev)) for t, y, v in zip(T, z, H)]
+    M, S = _sheet(w, h, R, turns=True, variant=a['variant']); f, g, z = S.noise(w / 36, None, 4, .5), S.noise(w / 5, None, 2, .7), S.grit(); H = [.5 + 1.0 * (p - .5) + .20 * (q - .5) for p, q in zip(f, g)]; lev = .20 + .40 * a['water']; H = S.smooth(H, 1); W = [M._step(lev + .018, lev - .018, .5 + (v - .5) * .6 + (p - .5) * .5) for v, p in zip(H, f)]; T = S.crisp(H, 3, 1.0); T = [.50 + .46 * (t - .5) + .16 * (y - .5) + .22 * (q - .5) - .13 * M._step(.10, 0, v - lev) for t, y, v, q in zip(T, z, H, g)]
     px = M.coat(T, M.tones(pal['mud'], pal['mud_dark'], pal['mud_light'], .5)); m = S.noise(w / 24, None, 3, .6); deep = S.smooth(W, 3); px = M.lay(px, [.94 * k for k in W], [M._mix(M._mix(pal['mud_dark'], pal['water'], .75), pal['sheen'], .34 * M._step(.35, .75, q) * M._step(.4, 1, e) + .07 * (y - .5) + .10) for q, e, y in zip(m, deep, z)]); H = [max(lev, v) for v in H]
     A = M.Art(S, px, H); _bits(M, S, A, 90, [M._mix(pal['mud_light'], pal['mud'], .4), pal['mud']], (2, 5), (2, 4), (.6, .9), pal['mud_dark']); _decor(M, S, A, a['decor'], 'stones', pal); px, H = A.done(20); return _end(M, S, pal, px, H, .4, .16)
 

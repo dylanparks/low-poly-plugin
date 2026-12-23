@@ -79,7 +79,7 @@ def plan(sp):
     V, out = sp.get('vary') or 'auto', {}; auto = V == 'auto' or V.get('auto', True); own = {} if V == 'auto' else {k: e for k, e in V.items() if k != 'auto'}
     for a, (what, d, base) in _where(sp).items():
         E = {}
-        if auto and sp.get('kind') not in ('prop', 'building'):
+        if auto and sp.get('kind') not in ('prop', 'building', 'kit', 'item', 'furniture', 'statue'):
             E.update(AUTO.get(what, {}))
             if what == 'tube': E.update(AUTO['tube on'] if d.get('on') else AUTO['tube base'] if base else {})
             if what == 'spiral' and (d.get('count') or 1) < 3: E.pop('count')

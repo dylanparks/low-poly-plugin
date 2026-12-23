@@ -169,7 +169,7 @@ class Nodes(unittest.TestCase):
 
     def test_finishing_steps(self):
         i = scenery.assemble(HUT, 0); m = i.mesh(); foot = [c[0] for p, c, t in zip(m['P'], m['C'], m['P']) if p[1] < .01]; self.assertLess(min(foot), .7); self.assertEqual(max(c[0] for c in m['C']), 1.0); self.assertEqual(sorted(i.rests_on(next(z for z in i.pieces if z.id == 'lintel'))), ['front_l', 'front_r'])
-        w = next(z for z in i.pieces if z.id == 'left'); self.assertEqual((w.role, w.thick_m, i.rests_on(w)), ('wall', .3, ['ground'])); self.assertEqual(w.data['path'], [[0, 0], [3.6, 0]]); n = len(i.whole()['T']); i.drop(w); i.add('rubble', w.mesh, material='boards', node='roof'); m = i.whole(); self.assertEqual(len(m['T']), n)
+        w = next(z for z in i.pieces if z.id == 'left'); self.assertEqual((w.role, w.thick_m, i.rests_on(w)), ('wall', .3, ['ground'])); [self.assertAlmostEqual(a, b, 9) for p, q in zip(w.data['path'], [[-2.1, 2.0], [-2.1, -1.6]]) for a, b in zip(p, q)]; n = len(i.whole()['T']); i.drop(w); i.add('rubble', w.mesh, material='boards', node='roof'); m = i.whole(); self.assertEqual(len(m['T']), n)
         self.assertEqual({(i.nodes[a].name, i.sp.mats[b]) for a, b, z in zip(m['node'], m['M'], m['piece']) if i.pieces[z].id == 'rubble'}, {('roof', 'boards')})
 
     def test_a_step_can_grow_things(self):

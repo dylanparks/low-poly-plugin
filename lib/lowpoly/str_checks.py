@@ -1,6 +1,8 @@
 """Checks for structures and objects: does it stand, can one enter, walk and sit, is it closed. The interface is scn_registry.py, 3. The work is done in str_support.py (what carries what)
 and scn_faults.py (holes, flicker, seams, walking, sizes); this file says what counts as a fault. The numbers people can argue about are in profiles/structure/*.json.
 Pictures and pixels a metre are the core's own rows: scn.textures, scn.mat_texel, scn.mat_ratio, scn.mat_seam."""
+import math
+
 from lowpoly import scn_faults as F, str_support
 from lowpoly.scn_registry import check
 
@@ -76,6 +78,19 @@ def _wall_thin(q):
     walls = sorted({(p.thick_m, p.id) for i in q.instances for p in i.pieces if p.role == 'wall' and p.thick_m}) if q.species.rich and q.kind in BUILT else []
     if walls and walls[0][0] < 0.18: q.note('%s is a wall %.2f m thick' % (walls[0][1], walls[0][0]))
     return walls[0][0] if walls else None
+
+
+@check('scn.hinge', max=0.08, level='warn', note='metres from the pivot of a turning door, shutter or pane to the side of its opening: over 0.08 it swings out of its frame. The note says where the hinge is')
+def _hinge(q):
+    if not _some(q): return None
+    far = []
+    for i in _some(q):
+        for z in i.pieces:
+            n = i.nodes[z.node if isinstance(z.node, int) else i.node_index(z.node or 'body')]
+            if z.owner != 'base' or n.move != 'turn' or abs(n.axis[1]) < .99 or not z.data.get('hinges'): continue
+            H = [p for pair in z.data['hinges'] for p in pair]; d, p = min((math.hypot(p[0] - n.pivot[0], p[2] - n.pivot[2]), p) for p in H); far.append(d)
+            if d > .08: q.note('%s%s turns about (%.2f, %.2f): its hinge is at %s' % (_where(q, i), z.name, n.pivot[0], n.pivot[2], ' or '.join('(%.2f, %.2f, %.2f)' % tuple(p) for p in H)))
+    return round(max(far), 3) if far else None
 
 
 # ------------------------------------------------------------------ is it closed

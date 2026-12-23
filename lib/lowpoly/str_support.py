@@ -19,7 +19,7 @@ KNOWN LIMITS. A joint is taken as good when it is drawn as touching. Hidden trus
 import fnmatch, json, math, os
 
 from lowpoly import fx, scenery
-from lowpoly.fx import _add, _cross, _dot, _len, _mul, _norm, _sub, qmul, qrot
+from lowpoly.fx import _add, _cross, _dot, _len, _mul, _norm, _sub, qrot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _read(n):
@@ -822,9 +822,7 @@ def solids(inst, skip=()):
         if not T: continue
         use = {}; T = [tuple(use.setdefault(i, len(use)) for i in t) for t in T]; k = z.k; place = None
         if k.get('at') is not None and not k.get('on'):
-            q = (0.0, 0.0, 0.0, 1.0)
-            for ax, a in zip(((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), k['rot_deg']): q = qmul(scenery.axis_q(ax, a), q)
-            def place(p, at=k['at'], q=q, w=z.place): p = _add(at, qrot(q, p)); return _add(w[0], qrot(w[1], (p[0] * w[2] * (-1 if w[3] else 1), p[1] * w[2], p[2] * w[2])))
+            def place(p, w=z.place): return _add(w[0], qrot(w[1], (p[0] * w[2] * (-1 if w[3] else 1), p[1] * w[2], p[2] * w[2])))                        # what a builder leaves in data is in the base's space already
         host = k.get('of') or k.get('under') if z.role in ('trim', 'panel') else None
         if host and any(x.id == host for x in inst.pieces): continue                                       # frames, panes and leaves are nailed to what they belong to
         m = d['materials'].get(z.material) or {}; out.append(solid(z.name, z.role, [z.mesh.P[i] for i in use], T, z.material or k.get('region') or '', m.get('motif') or '', z.thick_m, z.data if isinstance(z.data, dict) else {}, z.shape, [n for n in inst.rests_on(z) if n != 'ground'] if z.rests is not None else None, place, o)); out[-1].hung = z.owner != 'base'

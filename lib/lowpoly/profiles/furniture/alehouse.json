@@ -1,7 +1,7 @@
 {
  "style_version": 1, "name": "alehouse",
  "about": "Rustic: thick boards cut by hand, square posts, trestles, ladder backs. Nothing bends, nothing is quite even; cushions are thin and tied on, if there are any.",
- "woods": {"oak": {"motif": "wood_oak", "tint": {"wood": "#7f6040"}, "params": {"worn": 0.6}}, "pine": {"motif": "wood_pine", "params": {"worn": 0.5}}, "black": {"motif": "wood_dark", "params": {"worn": 0.6}}},
+ "woods": {"oak": {"motif": "wood_oak", "tint": {"wood": "#7a6850"}, "params": {"worn": 0.6}}, "pine": {"motif": "wood_pine", "tint": {"wood": "#937d5e"}, "params": {"worn": 0.5}}, "black": {"motif": "wood_dark", "params": {"worn": 0.6}}},
  "fabrics": {"linen": {"motif": "linen"}, "weave": {"motif": "plain_weave"}, "leather": {"motif": "leather", "params": {"worn": 0.7}}},
  "metals": {"iron": {"motif": "iron"}},
  "colours": {"undyed": "#a3967c", "madder": "#80483a", "woad": "#4a5a6c", "moss": "#5f6746"},

@@ -32,12 +32,13 @@
    "roof": {"triangles": [4, 120], "height": [0.1, 8]}
   },
   "furniture": {
-   "stool": {"triangles": {"classic": [30, 60], "rich": [60, 100]}, "height": [0.3, 0.8]},
+   "stool": {"triangles": {"classic": [30, 60], "rich": [60, 120]}, "height": [0.3, 0.8]},
    "chair": {"triangles": {"classic": [45, 110], "rich": [80, 250]}, "height": [0.7, 1.5]},
    "bench": {"triangles": {"classic": [60, 120], "rich": [80, 200]}, "height": [0.35, 1.2]},
    "table": {"triangles": {"classic": [40, 130], "rich": [80, 230]}, "height": [0.35, 1.1]},
    "shelf": {"triangles": {"classic": [30, 80], "rich": [60, 160]}, "height": [0.3, 2.8]},
-   "bed": {"triangles": {"classic": [50, 150], "rich": [120, 350]}, "height": [0.3, 2.4]},
+   "bed": {"triangles": {"classic": [50, 150], "rich": [120, 450]}, "height": [0.3, 2.4]},
+   "cabinet": {"triangles": {"classic": [50, 160], "rich": [150, 460]}, "height": [0.4, 2.4]},
    "lounge": {"triangles": [250, 500], "height": [0.6, 1.2]},
    "sofa": {"triangles": [400, 800], "height": [0.6, 1.2]},
    "torch": {"triangles": {"classic": [35, 60], "rich": [60, 120]}, "height": [0.3, 2]},

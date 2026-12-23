@@ -4,13 +4,13 @@
       Can it be built? Every fault with its place; exit 1 on any.
   lp ter render <ground.ter.json> [--out dir] [--set name] [--size 960] [--at x,z] [--dist 17] [--with yes] [--fov 60]
       sheet.png: all of it, straight down, the game camera from four sides and two low views round --at (default the middle), with a 1.8 m figure; plan.png: a map with triangles,
-      walkable ground (green), water, path lines and the places of the scatter rules. --set: another biome on the same mesh. --with yes puts the scatter rules' species there.
+      walkable ground (green), water, path lines and the places of the scatter rules. --set: another biome on the same mesh. --with yes puts the species of the stands and the scatter rules there.
       A kit: kit.png, every piece with its triangles.
   lp ter check <ground.ter.json> [--out dir]
       The ter.* checks: joins, cracks, outlines, weights, budget, stretch, paths, levels one can reach; report.json and report.md in --out; exit 1 on a "fail".
   lp ter export <ground.ter.json> <folder> [--set name] [--glb yes] [--plain yes] [--masks 2] [--height yes]
       For an engine: <name>.gltf (a node for each chunk, ground.<column>_<row>, and each water sheet, water.<id>), <name>.collide.gltf (collide, walk), <name>.ground.json (layers, blend
-      constants, levels, lines, water, pieces, places for scenery), <name>.mask.<rule>.png (--masks pixels a metre, 0: none), and in materials/ the layers' pictures, their _height, ter_noise.png
+      constants, levels, lines, water, pieces, stands, places for scenery), <name>.mask.<rule>.png (--masks pixels a metre, 0: none), and in materials/ the layers' pictures, their _height, ter_noise.png
       and ter_drift.png. The shader's formula is in lowpoly/terrain.py. --plain yes also writes <name>.plain.gltf: every triangle with the one picture it shows most, for a
       viewer without that shader (borders follow triangles there). --height yes: <name>.height.r16 (16 bit, little-endian, 2 samples a metre) and <name>.shares.png, for an engine's own terrain.
       A kit: one <piece>.gltf each, its sides' outlines in the extras.
@@ -29,7 +29,7 @@ ARGS = {'validate': 1, 'schema': 0, 'render': 1, 'check': 1, 'export': 2}
 
 
 def usage(cmd):
-    L = __doc__.splitlines(); k = next(i for i, l in enumerate(L) if l.startswith('  lp ter %s' % cmd)); n = next((i for i in range(k + 1, len(L)) if L[i].startswith('  lp ')), len(L)); return '\n'.join(L[k:n])
+    L = __doc__.splitlines(); head = [i for i, l in enumerate(L) if l.lstrip().startswith('lp ter ') and i]; k = next(i for i in head if (L[i].strip() + ' ').startswith('lp ter %s ' % cmd)); n = next((i for i in head if i > k), len(L)); return '\n'.join(L[k:n])
 
 
 def _write(p, text):
@@ -100,6 +100,7 @@ def export(path, folder, set=None, glb=False, plain=False, masks=2, height=False
         side.update(size_m=d['size_m'], origin_m=d['origin_m'], turns=d['turns'], levels=[{'id': 'base', 'height_m': d['base_m']}] + [{k: l[k] for k in ('id', 'height_m', 'area', 'closed')} for l in d['levels']], ramps=[{'id': k['id'], 'low_m': k['low'], 'rise_m': k['h'], 'width_m': k['wide'], 'turns': k['q'], 'at': list(k['at'])} for k in W.ramps if k['here'][0]],
                     paths=[{'id': p['id'], 'layer': p['layer'], 'width_m': p['width_m'], 'line': _round([list(q) for q in way.P], 2)} for p, way in W.paths],
                     water=[{'id': w.w['id'], 'kind': w.w['kind'], 'surface_m': round(w.y, 3), 'speed_m_s': w.w['speed_m_s'] if w.stream else 0, 'line': _round([list(q) for q in w.way.P], 2), 'banks': [_round([list(q) for q in l], 2) for l in w.lines[::2]], 'fords': [round(s, 2) for s, _ in w.fords]} for w in W.waters],
+                    stands=[dict({k: s[k] for k in ('id', 'species', 'yaw_deg', 'size_m', 'seed', 'base', 'set', 'hide', 'state')}, pos=[round(x, 4) for x in (s['at'][0], P.at(*s['at'])['y'], s['at'][1])]) for s in d['stands'] if W.has(*s['at'])],
                     pieces=P.pieces, walk={'steepest_deg': terrain.WALK, 'wade_m': d['wade_m']}, scatter={k: {'species': r['species'], 'places': _round(P.place(k))} for k, r in d['scatter'].items()})
         from PIL import Image
         if masks:

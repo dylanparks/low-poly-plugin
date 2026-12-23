@@ -13,7 +13,7 @@ except ImportError: Image = None
 WANTED = {
     'structures': 'rubble_wall ashlar brick plaster logs shingle slate clay_tile thatch flagstone boards trim_timber trim_stone trim_metal mud_brick sandstone glazed_bands glazed_tile sheet_metal paper_screen lattice',
     'terrain': 'turf turf_dry rough_grass forest_floor soil gravel sand snow mud_wet cobble rock_face path_edge',
-    'objects': 'wood_walnut wood_oak wood_ash wood_pine wood_dark wood_painted plain_weave basket_weave velvet leather boucle stripe check iron brass gold clay glass bone wicker'}
+    'objects': 'wood_walnut wood_oak wood_ash wood_pine wood_dark wood_painted plain_weave basket_weave velvet leather boucle stripe check iron brass gold clay glass bone wicker coin_pile'}
 ALL = [n for v in WANTED.values() for n in v.split()]
 OWN = ALL + ['linen', 'steel']
 TINTED = {'plaster': ('paint',), 'thatch': ('roof',), 'sheet_metal': ('metal',), 'glazed_tile': None, 'glazed_bands': ('glaze', 'glaze2'), 'paper_screen': ('paper', 'wood'), 'velvet': ('fabric',), 'leather': None, 'boucle': ('fabric',),
