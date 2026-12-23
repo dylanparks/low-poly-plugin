@@ -61,6 +61,15 @@ def bin_numbers(d, f):
     return out, str(len(b))
 
 
+def one_way(x, key=None):
+    """turns written one way: a quaternion and its negative are the same turn, and which of them comes out can hang on the last digit"""
+    if isinstance(x, dict): return {k: one_way(v, k) for k, v in x.items()}
+    if not isinstance(x, list): return x
+    if key in ('q', 'rotation') and len(x) == 4 and all(isinstance(v, (int, float)) for v in x):
+        first = next(v for v in x if abs(v) > max(map(abs, x)) - 1e-4); return [0.0 - v for v in x] if first < 0 else x
+    return [one_way(v, key) for v in x]
+
+
 def signs(values, name):
     """sums of all the values with plus and minus drawn from the file's name: a value that moves by d moves every sum by d, and noise in the last digit stays tiny"""
     r = random.Random(name); out = []
@@ -77,7 +86,7 @@ def near(d):
             with Image.open(p) as im: v, rest, kind = im.tobytes(), '%s %s' % (im.mode, im.size), 'pixels'
         elif f.endswith('.bin'): v, rest = bin_numbers(d, f)
         else:
-            with open(p, encoding='utf-8') as x: t = x.read()
+            with open(p, encoding='utf-8') as x: t = json.dumps(one_way(json.load(x)))
             v, rest = [float(n) for n in NUMBER.findall(t)], NUMBER.sub('#', t)
         out[f] = [kind, len(v), hashlib.sha256(rest.encode()).hexdigest()[:16], [round(x, 6) for x in signs(v, f)]]
     return out
@@ -103,6 +112,8 @@ def gold(folder, how=folder_hash):
 
 @unittest.skipUnless(Image, 'needs Pillow')
 class Same(unittest.TestCase):
+    maxDiff = None
+
     def test_a_species_without_materials_exports_as_before(self):
         """every file of every export of the 18 species, against scn_golden.json (written before materials and nodes came). A change here changes what is already in somebody's game: only on purpose, then
         python tests/test_scn_core.py --golden writes it anew"""
@@ -121,6 +132,7 @@ class Same(unittest.TestCase):
                 with open(p, 'wb') as f: f.write(struct.pack('<f', struct.unpack('<f', b[:4])[0] + move) + b[4:])
                 self.assertEqual([x.split(':')[0] for x in apart(near(d), want['zoo-bush'])], ['test-bush_v00.bin'] if seen else [])
             with open(p, 'wb') as f: f.write(b)
+            self.assertEqual(one_way({'q': [.6, -.3, -.6, -.3]}), one_way({'q': [-.6, .3, .6, .3]})); self.assertNotEqual(one_way({'q': [.6, -.3, -.6, -.3]}), one_way({'q': [.6, -.3, -.6, .3]}))
             q = os.path.join(d, 'test-bush.png')
             with Image.open(q) as im: im = im.copy()
             for x in range(8): im.putpixel((x, 0), tuple(255 - c for c in im.getpixel((x, 0))))
