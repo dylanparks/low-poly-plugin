@@ -931,6 +931,7 @@ def once(r, seed, tries=4, kept=(), start=None, heat=3.0):
     if cap and len(items) > cap:                                                                             # the budget: what shows least goes first
         for i in sorted((i for i in items if i['detail'] >= .4 and not i['lock']), key=lambda i: (-i['detail'], i['id']))[:len(items) - cap]: items = [j for j in items if j is not i and j['on'] != i['id']]
         note.append('small things over the budget of %d' % cap)
+    shut = (r['space'].get('site') or {}).get('shut'); old += ['a way to %s: the fallen stone lies before it, and did before anything was set out' % ', '.join(shut)] if shut else []
     note = note + old; short = short + (['no room: %s' % ', '.join(s.gone)] if s.gone else [])
     req = {k: v for k, v in r.items() if not k.startswith('_')}
     return {'layout_version': 1, 'name': r['name'], 'place': r.get('place'), 'setting': r['setting'], 'style': r['style'], 'seed': seed, 'space': {k: v for k, v in R.d.items() if not k.startswith('_')}, 'people': r.get('people') or {}, 'state': r['state'], 'camera': r['camera'], 'limits': r['limits'], 'items': items, 'ways': R.ways, 'gave_up': [],

@@ -174,7 +174,33 @@ def from_scene(d, path):
     """the open ground of a site that lp build set out: its yard, the way in, the doors of its houses, and what stands in it"""
     y = d.get('yard')
     if not y: raise ComposeError('space.from: %s has no "yard"; lp build writes one for a palace or castle, else give size_m, doors and solid' % path)
-    return {'zones': json.loads(json.dumps(y.get('zones') or [])), 'ways': json.loads(json.dumps(y.get('ways') or [])), 'site': _site(d, path), 'size_m': y['rect'][2:], 'height_m': 3.0, 'doors': json.loads(json.dumps(y['doors'])), 'windows': [], 'solid': json.loads(json.dumps(y['solid'])), 'origin': {'at': [y['rect'][0], 0, y['rect'][1]], 'turn': 0}}
+    shut = _shut(y); site = _site(d, path)
+    if shut: site['shut'] = shut
+    return {'zones': json.loads(json.dumps(y.get('zones') or [])), 'ways': json.loads(json.dumps(y.get('ways') or [])), 'site': site, 'size_m': y['rect'][2:], 'height_m': 3.0, 'doors': json.loads(json.dumps([o for o in y['doors'] if o['id'] not in shut])), 'windows': [], 'solid': json.loads(json.dumps(y['solid'])), 'origin': {'at': [y['rect'][0], 0, y['rect'][1]], 'turn': 0}}
+
+
+def _shut(y, lane=1.2, q=.25):
+    """the doors of a ruin's yard that its own heaps cut off from the gate, before anything is set out: nobody is asked to keep a way to them"""
+    from lowpoly import compose_checks as K
+    main = next((o for o in y['doors'] if o.get('main')), None)
+    if not main or main.get('at_m') is None or not any(b['id'].startswith('heap_') for b in y['solid']): return []
+    W, D = y['rect'][2:]; nx, nz = int(W / q), int(D / q); free = [True] * (nx * nz); r = lane / 2 - .6 * q
+    def cells(P):
+        X, Z = [p[0] for p in P], [p[1] for p in P]
+        return [(i, j) for j in range(max(0, int(min(Z) / q)), min(nz, int(max(Z) / q) + 1)) for i in range(max(0, int(min(X) / q)), min(nx, int(max(X) / q) + 1)) if K.inside(((i + .5) * q, (j + .5) * q), P)]
+    for b in y['solid']:
+        x, z, w, d = b['rect']
+        for i, j in cells(K.outline(x + w / 2, z + d / 2, w, d, b.get('turn') or 0, grow=r)): free[j * nx + i] = False
+    def before(o):
+        t = {'N': 0, 'E': 270, 'S': 180, 'W': 90}[o['wall']] if o.get('wall') else o['turn']; at = o['at'] if o.get('at') else {'N': [o['at_m'], 0], 'S': [o['at_m'], D], 'W': [0, o['at_m']], 'E': [W, o['at_m']]}[o['wall']]
+        f = K.head(t); deep = (o.get('landing_m') or 1.6) + .2; return cells(K.outline(at[0] + f[0] * deep / 2, at[1] + f[1] * deep / 2, max(.4, o['width_m']), deep, t))
+    todo = [c for c in before(main) if free[c[1] * nx + c[0]]]; seen = set(todo)
+    if not todo: return []
+    while todo:
+        i, j = todo.pop()
+        for n in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+            if 0 <= n[0] < nx and 0 <= n[1] < nz and free[n[1] * nx + n[0]] and n not in seen: seen.add(n); todo.append(n)
+    return [o['id'] for o in y['doors'] if o is not main and not any(c in seen for c in before(o))]
 
 
 def _site(d, path):

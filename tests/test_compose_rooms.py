@@ -129,6 +129,12 @@ class Asked(unittest.TestCase):
     def test_a_colour_for_nothing_is_refused(self):
         with self.assertRaisesRegex(C.ComposeError, 'it has '): C.request(dict(self.ROOM, pieces=[{'role': 'bed', 'tint': {'nope': '#aabbcc'}}]), '.')
 
+    def test_a_door_behind_fallen_stone_is_nobodys_fault(self):
+        door = lambda i, x, z, t, **k: dict({'id': i, 'wall': None, 'at': [x, z], 'turn': t, 'width_m': 1.3, 'landing_m': 1.5, 'main': False}, **k)
+        y = {'rect': [0, 0, 20, 16], 'doors': [door('gate', 10, 16, 180, main=True, wall='S', at_m=10, width_m=3.0), door('tower_1', 1, 1, 45), door('tower_2', 19, 1, 315)], 'solid': [{'id': 'heap_1', 'rect': [14, 0, .8, 7], 'turn': 0, 'height_m': .8}, {'id': 'heap_2', 'rect': [14, 6, 6, .8], 'turn': 0, 'height_m': .8}]}
+        self.assertEqual(C._shut(y), ['tower_2']); y['solid'][1]['rect'][2] = 3; self.assertEqual(C._shut(y), [])                # a gap of 3 m is a way
+        y['solid'] = [dict(b, id='shed%d' % k, rect=r) for k, (b, r) in enumerate(zip(y['solid'], ([14, 0, .8, 7], [14, 6, 6, .8])))]; self.assertEqual(C._shut(y), [])          # what was built there is still judged
+
     def test_every_style_lp_furnish_has_is_one_here(self):
         for said, means in (('warm_retro', 'larkwood'), ('american_midcentury', 'american_midcentury'), ('courtyard_medina', 'alehouse')):
             self.assertEqual(C.Catalogue((), said).style, means); self.assertEqual(C._known_style(said) == [], said != 'courtyard_medina')

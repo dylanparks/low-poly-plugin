@@ -94,8 +94,8 @@ lp compose draft castle_yard oldyard.place.json --from old/scene.json --style ta
 - Heaps of rubble are solids with their own ground. Made things get the wear and growth of the walls, broken stone the walls' own stone.
 - `lp ruin` on a finished, furnished scene only ages the looks of its things. They all still stand where they stood: right for `--collapse 0`, wrong for a fallen castle.
 - Indoors `state.ruin` does nothing. There use `lp compose disturb` with `--neglect`.
-- Ground that the walls or heaps shut off by themselves is told, not judged. A tower's door behind the ruin's own rubble is still reported as `lane`: look at the plan; when no thing of yours stands in the way, take another
-  ruin seed, a larger castle, or say that the tower is closed.
+- Ground that the walls or heaps shut off by themselves is told, not judged. A tower's door behind the ruin's own rubble gets no way (`gave up: a way to tower_3`): that tower is closed. To open it, take another ruin seed or
+  a larger castle.
 
 ## Known to be weak
 
