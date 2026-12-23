@@ -85,8 +85,8 @@ def _mug(K, f): w, h = K.S['width_m'], K.S['height_m']; m = {'wood': 'timber', '
 def _books(K, f):
     w = K.S['width_m']; cover = lambda i: ('fabric', 'pillow', 'leather')[i % 3]
     for i in range({'one': 1, 'pile': 4, 'row': 7}[f]):
-        t = .045 * K.rnd(.8, 1.35); h = w * K.rnd(.80, 1.0); K.x = getattr(K, 'x', 0.0)
-        if f == 'row': K.add('book_%d' % i, 'crate', cover(i), (K.x + t / 2 - .19, 0, K.rnd(-.01, .01)), rot_deg=None, size_m=[t - .003, h, h * .74], batten_m=0); K.add('pages_%d' % i, 'crate', 'pages', (K.x + t / 2 - .19, .008, .006), size_m=[t * .62, h - .003, h * .74], batten_m=0, role='trim', rests_on=['book_%d' % i])
+        t = .045 * K.rnd(.8, 1.35); h = w * K.rnd(.80, 1.0); K.x = getattr(K, 'x', 0.0); z = K.rnd(-.01, .01)
+        if f == 'row': K.add('book_%d' % i, 'crate', cover(i), (K.x + t / 2 - .19, 0, z), size_m=[t - .003, h, h * .74], batten_m=0); K.add('pages_%d' % i, 'crate', 'pages', (K.x + t / 2 - .19, .004, z), size_m=[t * .62, h, h * .74 + .008], batten_m=0, role='trim', rests_on=['book_%d' % i])
         else: K.add('book_%d' % i, 'crate', 'pages', (0, K.x + .007, .004), rot_deg=[0, round(K.rnd(-24, 24), 1) if f == 'pile' else 0, 0], size_m=[h * .94, t - .014, h * .70], batten_m=0); r = K.pieces[-1]['rot_deg'][1]; a = math.radians(r); [K.add('cover_%d_%s' % (i, s), 'crate', cover(i), (0, K.x + y, 0), rot_deg=[0, r, 0], size_m=[h, .008, h * .76], batten_m=0) for s, y in (('low', 0), ('top', t - .008))]; o = h * .49; K.add('spine_%d' % i, 'crate', cover(i), (-o * math.cos(a), K.x, o * math.sin(a)), rot_deg=[0, r, 0], size_m=[.010, t, h * .76], batten_m=0)
         K.x += t
 
@@ -139,7 +139,7 @@ def _cart(K, f):
 def _sign(K, f):
     w, h = K.S['width_m'], K.S['height_m']; m = K.mat('sign'); K.mats[m].setdefault('params', {}).update(picture=int(K.req.get('picture', 0)), aspect=round(w / h, 2), worn=round(max(.2, .7 * K.wear), 2)); K.mats[m]['tint'] = {'paint': K.colour('colour'), 'mark': '#c8b487'}
     board = lambda y, z: K.add('board', 'plate', 'timber', (0, y, z), size_m=[w, h], thick_m=.045, bevel_m=.008, face=m, back=m, fit=True, role='panel', outline='clipped' if f == 'post' else 'rect', node='board' if f == 'hang' else None)
-    if f == 'post': [K.rod('post_%d' % s, [(s * w * .40, 0, 0), (s * w * .40, 1.0 + h * .9, 0)], (.08, .08), 'timber', section='square', up=(0, 0, 1), role='leg') for s in (1, -1)]; board(1.0, .055); return
+    if f == 'post': [K.rod('post_%d' % s, [(s * w * .40, 0, 0), (s * w * .40, 1.0 + h * .9, 0)], (.08, .08), 'timber', section='square', up=(0, 0, 1), role='leg') for s in (1, -1)]; [K.board('sole_%d' % s, (s * w * .40 - .035, 0, -.26), (s * w * .40 + .035, .075, .26), 'timber', role='foot') for s in (1, -1)]; board(1.0, .055); return
     y = -.13 - h; a = w / 2 + .10; K.has.add('wall'); board(y, 0); K.board('plate', (-a - .02, -.62, -.05), (-a + .012, .14, .05), 'metal', role='trim'); K.rod('arm', [(-a, 0, 0), (a, 0, 0)], (.042, .042), 'metal', section='square'); K.rod('tip', [(a - .01, 0, 0), (a + .06, .02, 0), (a + .05, .09, 0), (a - .01, .07, 0)], (.030, .030), 'metal', section='round', sides=5, bend=.02, rings=1); K.rod('brace', [(-a, -.56, 0), (-a + .12, -.24, 0), (-a + .42, -.01, 0)], (.034, .034), 'metal', section='square', bend=.10, rings=2, up=(0, 0, 1))
     for i, s in enumerate((1, -1)): K.rod('link_%d' % i, [(s * w * .36, .012, 0), (s * w * .36, -.145, 0)], (.028, .028), 'metal', section='round', sides=5, up=(0, 0, 1), cap='none', cap_foot='none', role='trim', node='board')
     K.nodes['board'] = {'move': 'turn', 'pivot': [0, 0, 0], 'axis': [1, 0, 0], 'range': [-14, 14]}
@@ -148,9 +148,9 @@ def _sign(K, f):
 @thing('banner', 'prop', 'banner', 'cloth with a charge: hung flat on a wall from a bar (its pivot the bar\'s middle), or on a standing pole. picture: 0 bars, 1 chevrons, 2 halves, 3 leaf, 4 tower, 5 sun, 6 blades', ('wall', 'pole', 'torn'), width_m=.80, height_m=1.9)
 def _banner(K, f):
     w, h = K.S['width_m'], K.S['height_m']; m = K.mat('banner'); a, b = K.colour('colour'), K.colour('accent'); K.mats[m].setdefault('params', {}).update(charge=int(K.req.get('picture', 5)), aspect=round(w / h, 2)); K.mats[m]['tint'] = {'fabric': a, 'accent': b if b != a else '#b8a67c', 'third': '#a88e58'}
-    y = 0.0 if f != 'pole' else h + .75; K.add('cloth', 'cloth', m, (0, y - .02, .035), form='hang', size_m=[w, h], fit=True, hem={'wall': 'swallow', 'pole': 'point', 'torn': 'torn'}[f], fold_m=.05, cells=[4, 5], role='trim'); K.rod('bar', [(-w * .58, y, 0), (w * .58, y, 0)], (.045, .045), 'timber', section='round', sides=6); [K.add('knob_%d' % s, 'turned', 'metal', (s * w * .58, y - .035, 0), turns=[['ball', 1, 1]], height_m=.07, radius_m=.036, sides=6, role='trim') for s in (1, -1)]
-    if f != 'pole': K.has.add('wall'); [K.rod('hook_%d' % s, [(s * w * .34, y - .01, -.10), (s * w * .34, y - .01, .0), (s * w * .34, y + .05, .035)], (.024, .024), 'metal', section='square', cap='flat', role='trim') for s in (1, -1)]; return
-    K.rod('pole', [(0, .05, -.040), (0, y + .10, -.040)], (.055, .055), 'timber', section='round', sides=6, up=(0, 0, 1), role='leg'); K.add('point', 'blade', 'metal', (0, y + .08, -.040), form='spear', length_m=.24, width_m=.085, role='trim'); K.add('foot', 'statue_base', 'stone', size_m=[.40, .16, .40], steps=0, cap=False)
+    y = 0.0 if f != 'pole' else h + .75; K.add('cloth', 'cloth', m, (0, y - .015, .025), form='hang', size_m=[w, h], fit=True, hem={'wall': 'swallow', 'pole': 'point', 'torn': 'torn'}[f], fold_m=.05, cells=[4, 5], role='trim'); K.rod('bar', [(-w * .58, y, 0), (w * .58, y, 0)], (.045, .045), 'timber', section='round', sides=6); [K.add('knob_%d' % s, 'turned', 'metal', (s * w * .58, y - .035, 0), turns=[['ball', 1, 1]], height_m=.07, radius_m=.036, sides=6, role='trim') for s in (1, -1)]
+    if f != 'pole': K.has |= {'wall', 'hung'}; [K.rod('hook_%d' % s, [(s * w * .34, y - .01, -.10), (s * w * .34, y - .01, .0), (s * w * .34, y + .05, .035)], (.024, .024), 'metal', section='square', cap='flat', role='trim') for s in (1, -1)]; return
+    K.rod('pole', [(0, .05, -.048), (0, y + .10, -.048)], (.068, .068), 'timber', section='round', sides=6, up=(0, 0, 1), role='leg'); K.add('point', 'blade', 'metal', (0, y + .08, -.048), form='spear', length_m=.24, width_m=.085, role='trim'); K.add('foot', 'statue_base', 'stone', size_m=[.40, .16, .40], steps=0, cap=False)
 
 
 @thing('statue', 'statue', 'figure', 'a robed figure on a base: hooded with a sword, bare-headed with a staff, crowned with a bowl, or broken off at the neck', ('sword', 'staff', 'bowl', 'broken'), height_m=2.75, width_m=.95)
@@ -228,7 +228,7 @@ def _hilted(K, blade, L, w, grip, guard, gw=.22, pommel='ball', mark=True, **k):
 @thing('sword', 'item', 'one_hand', 'straight, sabre, or a two-hander', ('straight', 'sabre', 'great'), length_m=None)
 def _sword(K, f):
     if f == 'great': K.klass = 'two_hands'; _hilted(K, 'taper', K.S['length_m'] or 1.25, .115, .34, 'bar', .34); _lay(K, 'collar', 'turned', 'metal', .0, ((K.S['length_m'] or 1.25) - .34) / 2, turns=[['taper', 1, 1, .7]], height_m=.10, radius_m=.040, sides=6, role='trim')
-    else: L = K.S['length_m'] or .82; _hilted(K, f, L, .072 if f == 'straight' else .066, .17, 'down' if f == 'straight' else 'up'); c = (L - .17) / 2; _lay(K, 'collar', 'turned', 'metal', .0, c, turns=[['taper', 1, 1, .7]], height_m=.05, radius_m=.034, sides=6, role='trim')
+    else: L = K.S['length_m'] or .82; _hilted(K, f, L, .072 if f == 'straight' else .066, .17, 'down' if f == 'straight' else 'up'); c = (L - .17) / 2; _lay(K, 'collar', 'turned', 'metal', .004, c, turns=[['taper', 1, 1, .7]], height_m=.05, radius_m=.034, sides=6, role='trim')
     K.S['length_m'] = K.S['length_m'] or 1
 
 
@@ -248,7 +248,7 @@ def _axe(K, f):
 
 
 @thing('mace', 'item', 'one_hand', 'flanged', None, length_m=.66)
-def _mace(K, f): _hafted(K, K.S['length_m'], 'mace', [.17, .15], .045, 2, at=.075)
+def _mace(K, f): _hafted(K, K.S['length_m'], 'mace', [.17, .15], .045, 2, at=.090)
 
 
 @thing('hammer', 'item', 'two_hands', 'a war hammer', None, length_m=1.15)

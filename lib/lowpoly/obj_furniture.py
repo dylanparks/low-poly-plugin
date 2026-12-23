@@ -116,6 +116,7 @@ class Kit:
 
     def add(self, id, shape, mat, at=(0, 0, 0), **k):
         r = lambda v: [r(x) for x in v] if isinstance(v, (list, tuple)) else round(v, 4) if isinstance(v, float) else v
+        if id.startswith('post_rear_'): self.pieces[:] = [p for p in self.pieces if p['id'] != id]                                                    # an arm brings a rear post for the backs that have none; a back's own takes its place
         self.pieces.append(dict({'id': id, 'shape': shape, 'material': self.mat(mat), 'at': r(at)}, **{a: r(b) for a, b in k.items() if b is not None})); return self.pieces[-1]
 
     def rod(self, id, pts, size, mat='wood', bend=0.0, rings=3, up=(0, 1, 0), section=None, cap='flat', cap_foot='flat', sides=None, **k):
@@ -183,7 +184,7 @@ def _boxed(K):
     for i, x in enumerate(F.spots): y, z = F.deck(0); K.pad('cushion_%d' % (i + 1), 'cushion', (x, y, z), (F.pad_w, F.T, F.D), rot_deg=[-K.S['tilt_deg'], 0, 0], corner_back_m=0.03, seat=True, puff_m=0.010, bottom=False)
     h = (0.05 if F.n < 3 else .056) if K.look['section'] == 'soft' else 0.08
     for id, z, b in (('rail_front', .37 * F.D, .026), ('rail_rear', -.5 * F.D - .012, .055)): y, z = F.deck(z, -h / 2 + 0.006); K.rod(id, [(-F.x, y, z), (F.x, y, z)], (b if h < .06 else 0.05, h), section='square', cap='none' if K.names['arm'] == 'swept' else 'flat', cap_foot='none' if K.names['arm'] == 'swept' else 'flat')
-    if K.names['arm'] != 'swept': K.board('deck', (-F.W / 2 + .01, F.y0 - 0.035, -F.D / 2), (F.W / 2 - .01, F.y0 + 0.004, F.D / 2), rot_deg=[-K.S['tilt_deg'], 0, 0])
+    if K.names['arm'] != 'swept': K.board('deck', (-F.W / 2 + .01, F.y0 - max(.035, F.W / 38), -F.D / 2), (F.W / 2 - .01, F.y0 + 0.004, F.D / 2), rot_deg=[-K.S['tilt_deg'], 0, 0])
 
 
 @part('seat', 'pad', 'a thin cushion on a frame')
@@ -271,16 +272,33 @@ def _ladder(K):
 
 
 # ------------------------------------------------------------------ stretchers and tops
+def _leg_at(K, sx, sz, w, d, y):
+    """(x, z) of the corner leg on that side at that height: legs lean out, and a rail that ends where they start hangs in the air"""
+    for p in K.pieces:
+        if p['shape'] == 'leg' and p['at'][0] * sx > 0 and p['at'][2] * sz > 0 and abs(p['at'][0]) > .4 * w:
+            r = (p['height_m'] + p['at'][1] - y) * math.tan(math.radians(p.get('splay_deg') or 0)); a = math.radians(p.get('out_deg') or 0); return p['at'][0] + r * math.cos(a), p['at'][2] + r * math.sin(a)
+        if sz < 0 and p['id'] == 'post_rear_' + ('right' if sx > 0 else 'left'):
+            for a, b in zip(p['points'], p['points'][1:]):
+                if a[1] <= y <= b[1]: k = (y - a[1]) / max(1e-6, b[1] - a[1]); return a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k
+    return sx * w / 2, sz * d / 2
+
+
 @part('stretcher', 'box', 'rails between the legs, near the ground')
 def _box(K, w, d, h):
     if 'ends' in K.has: return _beam(K, w, d, h)
     t = K.look['rail_m']; y = h * .28; r = (t[1] * .8, t[0] * .8); n = {'section': 'square', 'cap': 'none', 'cap_foot': 'none'}
-    for s, side in ((1, 'right'), (-1, 'left')): K.rod('stretcher_' + side, [(s * w / 2, y, -d / 2), (s * w / 2, y, d / 2)], r, **n)
-    K.rod('stretcher_mid', [(-w / 2, y, 0), (w / 2, y, 0)], r, **n)
+    M = []
+    for s, side in SIDES: a, b = _leg_at(K, s, -1, w, d, y), _leg_at(K, s, 1, w, d, y); K.rod('stretcher_' + side, [(a[0], y, a[1]), (b[0], y, b[1])], r, **n); M.append(((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2))
+    K.rod('stretcher_mid', M[::-1], r, **n)
 
 
 @part('stretcher', 'beam', 'one long beam between two ends, wedged outside them')
-def _beam(K, w, d, h): e = w / 2 - min(.12, .15 * w) + (.10 if h > .6 else .05); K.board('beam', (-e, h * .40, -.025), (e, h * .40 + (.11 if h > .6 else .07), .025), role='beam')
+def _beam(K, w, d, h):
+    if 'ends' not in K.has:                                                  # legs at the corners: a rail between each pair carries the beam
+        t = K.look['leg_m'] * .6
+        for s, side in SIDES: a, b = _leg_at(K, s, -1, w, d, h * .27), _leg_at(K, s, 1, w, d, h * .27); K.rod('stretcher_' + side, [(a[0], h * .27, a[1]), (b[0], h * .27, b[1])], (t, t * 1.3), section='square', cap='none', cap_foot='none'); w = max(w, a[0] + b[0])
+        K.board('beam', (-w / 2, h * .27 - t * .4, -t * .55), (w / 2, h * .27 + max(t * .5, w / 36 - t * .4), t * .55), role='beam'); return
+    e = w / 2 - min(.12, .15 * w) + (.10 if h > .6 else .05); K.board('beam', (-e, h * .40, -.025), (e, h * .40 + (.11 if h > .6 else .07), .025), role='beam')
 
 
 @part('top', 'round', 'a round board')
@@ -340,8 +358,8 @@ def _table(K):
     lean = leg in ('raked', 'blade', 'staked'); low = h - T + .004; g = .20 if lean and w > .8 else .05 if leg in FOOTED and leg != 'square' else .09; g = max(g, .16 * w) if K.names['top'] in ('leaf', 'round') else g; iw, idp = w - 2 * g, d - 2 * (min(g, .16) if K.names['top'] not in ('leaf', 'round') else g)
     if leg in ('slab', 'trestle'): K.do('leg', w - .36, d - .16, low); K.do('stretcher', w - .36, d, low); return
     if leg in ('frame', 'staked', 'log'): iw, idp = (w - 2 * g, d - 2 * g) if leg != 'frame' else (w - .16, d - .10); K.do('leg', iw, idp, low, mid=1 if leg == 'frame' and w > 2.2 else 0); K.do('stretcher', iw, idp, low) if h > .3 else None; return
-    if h > .3: f = (.06 if h < .6 else .08) * (1.3 if K.look.get('carved') else 1); e = a * .15; K.board('apron', (-iw / 2 - e, h - T - f, -idp / 2 - e), (iw / 2 + e, low if K.names['top'] in ('plank', 'moulded', 'slab', 'leaf') else h - t * .9, idp / 2 + e), 'trim' if K.look.get('carved') else 'wood', role='beam')
-    K.do('leg', iw, idp, low if leg in FOOTED else h - t - .02); K.do('stretcher', iw, idp, h) if h > .3 else None
+    if h > .3: f = (.06 if h < .6 else .08) * (1.3 if K.look.get('carved') else 1); e = a * .15; f = max(f, iw / (17.0 if w > 1.5 else 9.0)) if leg == 'pier' else f; K.board('apron', (-iw / 2 - e, h - T - f, -idp / 2 - e), (iw / 2 + e, low - .008 if K.names['top'] in ('plank', 'moulded', 'slab', 'leaf', 'tray') else h - t * .9, idp / 2 + e), 'trim' if K.look.get('carved') else 'wood', role='beam')
+    K.do('leg', iw, idp, low if leg in FOOTED else h - t - .02, mid=1 if leg == 'pier' and w > 1.5 else 0); K.do('stretcher', iw, idp, h) if h > .3 else None
 
 
 def _desk(K):
@@ -358,7 +376,7 @@ def _bed(K):
     else:
         for s, side in SIDES: K.board('side_' + side, (s * fw / 2 - b / 2, y - r + .05, -L / 2), (s * fw / 2 + b / 2, y + .05, L / 2), 'wood', role='beam')
         K.board('foot_board', (-fw / 2 - b / 2, y - r + .05 if warm else y - r, L / 2 - .001), (fw / 2 + b / 2, y + .05 if warm else y + .13, L / 2 + b), 'metal' if K.look.get('metal_frame') else 'wood', role='beam')
-    K.pad('mattress', 'cushion', (0, y - .002, 0), (w, T, L - .02), 'linen', crown_m=.014, bulge_m=0, seam='none', corner_m=.07, puff_m=0, panel=[1, 1], bottom=False, buttons=None); K.board('head_rail', (-fw / 2 - b / 2, y - r + .05, -L / 2 - b), (fw / 2 + b / 2, y + .05, -L / 2 + .001), role='beam'); K.do('head', fw, y + .02 if warm or K.names['head'] not in ('boards',) else H - .10, -L / 2 - .004); rows = [x for x in ('front', 'rear') if x not in K.has and not block]
+    K.pad('mattress', 'cushion', (0, y - .002, 0), (w + .010, T, L - .02), 'linen', crown_m=.014, bulge_m=0, seam='none', corner_m=.07, puff_m=0, panel=[1, 1], bottom=False, buttons=None); K.board('head_rail', (-fw / 2 - b / 2, y - r + .05, -L / 2 - b), (fw / 2 + b / 2, y + .05, -L / 2 + .001), role='beam'); K.do('head', fw, y + .02 if warm or K.names['head'] not in ('boards',) else H - .10, -L / 2 - .004); rows = [x for x in ('front', 'rear') if x not in K.has and not block]
     if warm and rows:
         K.do('leg', fw - .16, L - .3, y - r + .09, rows, 0)
         for i, z in enumerate((-1, 1)): K.board('slat_%d' % i, (-fw / 2, y - .055, z * (L - .3) / 2 - .035), (fw / 2, y, z * (L - .3) / 2 + .035), role='beam')
@@ -367,6 +385,8 @@ def _bed(K):
         if K.look.get('metal_frame'): [K.rod('leg_front_' + side, [(s * fw / 2, 0, L / 2), (s * fw / 2, y + .02, L / 2)], (a, a), 'metal', section='square', up=(0, 0, 1), role='leg') for s, side in SIDES]
         else: K.do('leg', fw, L + b, y + .02 + tall, rows, 0)
         if K.look.get('metal_frame') and 'rear' in rows: [K.rod('leg_rear_' + side, [(s * fw / 2, 0, -L / 2 - b / 2), (s * fw / 2, y + .02, -L / 2 - b / 2)], (a, a), 'metal', section='square', up=(0, 0, 1), role='leg') for s, side in SIDES]
+    if not block and not (warm and rows) and b < .055:                                             # between thin sides the mattress needs something under it
+        for i, z in enumerate((-1, 1)): K.board('slat_%d' % i, (-fw / 2, y - .045, z * L * .32 - .035), (fw / 2, y, z * L * .32 + .035), role='beam')
     m = w / n
     for i in range(n): K.pad('pillow_%d' % (i + 1), 'cushion', ((i - (n - 1) / 2.0) * m, H + .012, -L / 2 + .27), (min(.62, m - .1), .10, .38), 'linen', rot_deg=[8, round(K.rnd(-4, 4), 1), 0], crown_m=.045, bulge_m=.02, corner_m=.05, puff_m=-.012, seam='none', panel=[1, 1], buttons=None, used=round(max(.2, K.wear), 2))
     l = L * .60; K.add('blanket', 'cloth', 'fabric', (0, H + .010, L / 2 - l / 2 - .016), size_m=[w + .008, l], drop_m=[.10, T * .9, 0, T * .9], fold_m=.02, fold_every_m=.7)
@@ -375,7 +395,7 @@ def _bed(K):
 def _crown(K, w, d, h):
     """what a tall piece carries on its head"""
     c = K.look.get('crown', 'none'); f = d / 2; b = K.look['board_m']
-    if c in ('cornice', 'crest'): K.add('cornice', 'plate', 'wood', (0, h - .004, 0), size_m=[w + .10, d + .06], thick_m=.055, lie=True, bevel_m=0, role='top'); K.board('moulding', (-w / 2 - .022, h - .040, -f), (w / 2 + .022, h - .002, f + .018), 'trim' if c == 'crest' else 'wood', role='trim')
+    if c in ('cornice', 'crest'): K.add('cornice', 'plate', 'wood', (0, h - .004, 0), size_m=[w + .10, d + .06], thick_m=.055, lie=True, bevel_m=0, role='top'); K.board('moulding', (-w / 2 - .022, h - .040, -f - .010), (w / 2 + .022, h - .002, f + .018), 'trim' if c == 'crest' else 'wood', role='trim')
     if c == 'crest': K.crest('crest', (0, h + .048, f - .02), w * .62, .20, 0)
     if c == 'stepped': K.add('crown', 'plate', 'wood', (0, h - .004, f - .05), outline='points', points=[[x * w, y] for x, y in ((-.5, 0), (.5, 0), (.5, .06), (.34, .06), (.30, .12), (.15, .12), (.12, .17), (-.12, .17), (-.15, .12), (-.30, .12), (-.34, .06), (-.5, .06))], thick_m=.10, bevel_m=.014, role='trim'); K.add('badge', 'plate', 'band', (0, h + .012, f + .002), size_m=[w * .52, .095], thick_m=.014, role='trim', rests_on=['crown'])
     if c == 'leaf': K.add('crown', 'plate', 'wood', (0, h - .004, f - .02), outline='points', points=[[x * w, y] for x, y in ((-.5, 0), (.5, 0), (.44, .035), (.26, .055), (.10, .12), (0, .22), (-.10, .12), (-.26, .055), (-.44, .035))], thick_m=.03, bevel_m=.008, role='trim')
@@ -385,20 +405,20 @@ def _crown(K, w, d, h):
 def _shelf(K):
     w, d, h, n = (K.S[k] for k in ('width_m', 'depth_m', 'height_m', 'shelves')); t = K.look['board_m']; warm = K.look['section'] == 'soft'; f = .16 if warm else 0; b = t if warm else t * .8; form = K.look.get('open', 'boards'); a = K.look['leg_m']; u = K.look['uneven_m']
     if form == 'posts':                                                      # four uprights, boards housed between them: iron, hardwood or crooked poles
-        metal = K.look.get('metal_frame'); log = K.names['leg'] == 'log'; a = a if metal else min(a, .055) if not log else a; x, z = w / 2 - a / 2, d / 2 - a / 2; t = min(t, .055)
+        metal = K.look.get('metal_frame'); log = K.names['leg'] == 'log'; a = a if metal else min(max(a, .042), .055) if not log else a; x, z = w / 2 - a / 2, d / 2 - a / 2; t = min(t, .055)
         for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))): r = lambda k=1.5: K.rnd(-k, k) * u; e = K.rnd(0, .12) if log else 0; K.rod('post_%d' % i, [(sx * x + r(), 0, sz * z + r())] + ([(sx * x + r(), h * .5, sz * z + r())] if log else []) + [(sx * x + r(), h + e, sz * z + r())], (a, a), 'metal' if metal else 'wood', section='round' if log or metal else 'square', bend=.05 if log else 0, rings=2, up=(0, 0, 1), role='leg')
         for i in range(n):
-            y = .10 + (h - .10 - t - (.10 if log else 0)) * i / (n - 1.0); e = K.rnd(-1, 1) * u; K.board('shelf_%d' % (i + 1), (-w / 2 + (.004 if metal else a * .3), y + e, -d / 2 + .006), (w / 2 - (.004 if metal else a * .3), y + t * .8 + e, d / 2 - .006), role='panel', rests_on=['post_0', 'post_1', 'post_2', 'post_3'])
+            y = .10 + (h - .10 - t - (.10 if log else 0)) * i / (n - 1.0); e = K.rnd(-1, 1) * u; K.board('shelf_%d' % (i + 1), (-w / 2 + (a * .5 if metal else a * .3), y + e, -d / 2 + (.012 if metal else .006)), (w / 2 - (a * .5 if metal else a * .3), y + t * .8 + e, d / 2 - (.012 if metal else .006)), role='panel', rests_on=['post_0', 'post_1', 'post_2', 'post_3'])
         if metal: [K.rod('brace_%d' % i, [(-x, .14 if s > 0 else h - .10, -z - .004 - .013 * (s > 0)), (x, h - .10 if s > 0 else .14, -z - .004 - .013 * (s > 0))], (.028, .025), 'metal', section='square', cap='none', cap_foot='none') for i, s in enumerate((1, -1))]
         if log: [K.lash(i, (sx * x, h * .5, z), a * 1.1) for i, sx in enumerate((1, -1))]
         elif not metal: [K.rod('gallery_%s' % side, [(s * x, h * .5 + .06, -z), (s * x, h * .5 + .06, z)], (.026, .03), section='square', cap='none', cap_foot='none') for s, side in SIDES]
-        _crown(K, w, d - .012, h - (.10 if log else 0)) if K.look.get('crown') != 'stepped' else None; return
+        _crown(K, w, d - .040, h - (.10 if log else 0)) if K.look.get('crown') != 'stepped' else None; return
     foot = K.look.get('stand', 'legs' if warm else 'plinth'); g = f if foot == 'legs' else 0; g = .13 if foot == 'legs' and not warm else g; s0 = 0 if foot == 'plinth' else g; k = .08 if s0 == 0 else 0
     for s, side in SIDES: K.board('side_' + side, (s * (w - b) / 2 - b / 2, s0, -d / 2), (s * (w - b) / 2 + b / 2, h, d / 2), role='panel')
     for i in range(n): y = s0 + k + (h - s0 - k - t) * (i / (n - 1.0)) ** (.9 if warm else 1); K.board('shelf_%d' % (i + 1), (-w / 2 + b * .4, y, -d / 2 + .004), (w / 2 - b * .4, y + t * .9, d / 2 - (.004 if i in (0, n - 1) else .02)), role='panel', rests_on=['side_left', 'side_right'])
     K.board('back', (-w / 2 + b * .8, s0 + .01, -d / 2 + .001), (w / 2 - b * .8, h - .01, -d / 2 + .026), role='panel')
     if K.look.get('open') == 'arch':                                          # a cut board under the top: the opening is an arch
-        e = w / 2 - b * .5; q = .20; K.add('arch', 'plate', 'front', (0, h - q - t * .5, d / 2 - .014), outline='points', points=[[e, q], [-e, q]] + [[-x * e, y * q] for x, y in ((1, 0), (.93, .28), (.72, .58), (.40, .78), (0, .97), (-.40, .78), (-.72, .58), (-.93, .28), (-1, 0))], thick_m=.026, role='trim', rests_on=['side_left', 'side_right'])
+        e = w / 2 - b * .5; q = .20; K.add('arch', 'plate', 'front', (0, h - q - t * .5, d / 2 - .022), outline='points', points=[[e - .004, q], [-e + .004, q]] + [[-x * (e - .004), y * q] for x, y in ((1, 0), (.93, .28), (.72, .58), (.40, .78), (0, .97), (-.40, .78), (-.72, .58), (-.93, .28), (-1, 0))], thick_m=.026, role='trim', rests_on=['side_left', 'side_right'])
     if foot == 'legs': K.names['leg'] = 'raked' if K.names['leg'] in ('pedestal', 'slab', 'trestle', 'drum', 'fold', 'frame') else K.names['leg']; K.do('leg', w - (.14 if warm else a), d - (.02 if warm else a), s0 + .004)
     _crown(K, w, d, h)
 
@@ -423,7 +443,7 @@ def _cabinet(K):
 
 def _chest(K):
     """body and lid; the lid turns on its node"""
-    w, d, h = (K.S[k] for k in ('width_m', 'depth_m', 'height_m')); L = K.look; form = L.get('lid', 'flat'); q = {'vault': .20 * d + .08, 'flat': .055, 'gable': .16}[form]; b = min(.05, max(.03, L['board_m'])); legs = L.get('stand') == 'legs' and L.get('chest_legs', True); f = .13 if legs else 0; straps = [.18, .82] if L.get('straps', True) else None; e = .02
+    w, d, h = (K.S[k] for k in ('width_m', 'depth_m', 'height_m')); L = K.look; form = L.get('lid', 'flat'); q = {'vault': .20 * d + .08, 'flat': .055, 'gable': .16}[form]; b = min(.05 if K.names['leg'] != 'pier' else .068, max(.03, L['board_m'])); legs = L.get('stand') == 'legs' and L.get('chest_legs', True); f = .13 if legs else 0; straps = [.18, .82] if L.get('straps', True) else None; e = .02
     K.add('body', 'open_box', 'wood', (0, f, 0), size_m=[w - 2 * e, h - q - f, d - 2 * e], wall_m=b, straps=straps, iron=K.mat('trim') if straps else None, plinth_m=0 if legs else .05); K.add('lid', 'chest_lid', 'wood', (0, h - q, 0), size_m=[w, q, d], form=form, wall_m=min(b, q * .6), straps=straps, strap_m=.06 if straps else None, iron=K.mat('trim') if straps else None, lock=K.mat('trim') if straps else K.mat('metal'), node='lid')
     K.nodes['lid'] = {'move': 'turn', 'pivot': [0, round(h - q, 4), round(-d / 2, 4)], 'axis': [1, 0, 0], 'range': [-105, 0], 'motion': {'open_s': 0.7}}
     if legs: a = L['leg_m']; K.names['leg'] = K.names['leg'] if K.names['leg'] in FOOTED[:-1] + ('raked', 'cabriole') else 'square'; K.do('leg', w - 2 * e - a, d - 2 * e - a, f + .012)
@@ -467,19 +487,19 @@ def _lamp(K):
         if form == 'round': K.add('stem', 'turned', 'top', (0, 0, 0), turns=[['cylinder', .10, 1.0], ['taper', .70, .62, .42], ['taper', .24, .42, .30]], height_m=h - .04, radius_m=r, sides=10, role='leg'); K.add('shade', 'vessel', 'linen', (0, y, 0), form='profile', profile=[[1, 0], [.93, .45], [.66, .82], [.22, 1]], size_m=[w, s], sides=12, wall_m=.02, depth=.02, light=True, role='trim', rests_on=['stem']); return
         K.add('stem', 'turned', m, (0, 0, 0), turns=[['cylinder', .03, 1], ['taper', .03, .9, .20], ['taper', .80, .14, .10], ['cylinder', .14, .09]] if not small else [['cylinder', .06, .9], ['vase', .44, .95], ['ring', .06, .40], ['cylinder', .44, .14]], height_m=h - .02, radius_m=r, sides=8, role='leg'); _shade(K, (0, y, 0), w, s, 'drum', 'linen'); return
     if form == 'pipe':                                                      # iron tube that bends over, a bare bulb in a cup
-        t = .034 if not small else .024; r = .17 if not small else .10; K.add('foot', 'turned', 'metal', turns=[['cylinder', 1, 1], ['cylinder', .8, .5]], height_m=.05 if not small else .03, radius_m=r, sides=8, role='foot'); e = min(.30, .20 * h) if not small else .10; K.rod('stem', [(0, .02, -e * .3), (0, h - .03, -e * .3), (0, h - .03, e), (0, h - .20 * (.6 if small else 1), e)], (t, t), 'metal', bend=.07 if not small else .04, rings=2, up=(0, 0, 1), section='round')
+        t = .034 if not small else .024; r = .17 if not small else .10; e = min(.30, .20 * h) if not small else .10; K.add('foot', 'turned', 'metal', (0, 0, e * .35), turns=[['cylinder', 1, 1], ['cylinder', .8, .5]], height_m=.05 if not small else .03, radius_m=r * 1.12, sides=8, role='foot'); K.rod('stem', [(0, .02, -e * .3), (0, h - .03, -e * .3), (0, h - .03, e), (0, h - .20 * (.6 if small else 1), e)], (t, t), 'metal', bend=.07 if not small else .04, rings=2, up=(0, 0, 1), section='round')
         s = .15 if not small else .10; y = h - .20 * (.6 if small else 1) - s + .02; K.add('shade', 'vessel', 'metal', (0, y, e), form='profile', profile=[[1, 0], [.95, .2], [.45, .72], [.22, 1]], size_m=[w * .82, s], sides=8, wall_m=.010, depth=.02, light=True, role='trim', rests_on=['stem']); K.add('bulb', 'turned', 'flame', (0, y - .020, e), turns=[['ball', 1, 1]], height_m=s * .80, radius_m=.034 if not small else .024, sides=6, role='trim', rests_on=['stem', 'shade']); return
     if form in ('candles', 'brazier'): K.klass = ''                             # no lamp with a shade, which is what the class "lamp" was measured on: only its kind judges it
     if form == 'candles':                                                     # a stand of iron, gold or wood with n candles
         foot = .26 if not small else .11; t = max(.026, a * .55) if not small else .020; y = h - .19 if not small else h - .15
-        for i in range(3): q = math.radians(90 + 120 * i); c, z = math.cos(q), math.sin(q); K.rod('foot_%d' % (i + 1), [(c * foot, t * .4, z * foot, t * 1.1, t * .8), (c * foot * .55, foot * .42, z * foot * .55, t, t), (0, foot * .62, 0, t * 1.2, t * 1.2)], (t, t), m, bend=0, section='round', sides=5, cap_foot='none', cap='none', role='leg')
+        for i in range(3): q = math.radians(90 + 120 * i); c, z = math.cos(q), math.sin(q); K.rod('foot_%d' % (i + 1), [(c * foot, t * .4, z * foot, t * 1.1, t * .8), (c * foot * .55, foot * .42, z * foot * .55, t, t), (0, foot * .62, 0, t * 1.2, t * 1.2)], (t, t), m, bend=0, section='round', sides=5, cap='none', role='leg')
         K.add('stem', 'twist' if K.names['leg'] == 'twist' and not small else 'turned', m, (0, foot * .5, 0), **({'height_m': y - foot * .5, 'thick_m': .055, 'turn_deg': 900, 'rings': 11, 'blocks': [.05, .05], 'foot': False} if K.names['leg'] == 'twist' and not small else {'turns': [['taper', .5, .62, .5], ['taper', .04, .5, 1], ['taper', .04, 1, .5], ['taper', .42, .5, .62]], 'height_m': y - foot * .5, 'radius_m': t * 1.1, 'sides': 6}), role='beam')
         _candles(K, (0, y, 0), min(n, 3) if small else n, r=.019 if not small else .016, long=.15 if not small else .10, spread=w * .5 if not small else w * .42); return
     if form in ('paper', 'pierced'):                                          # four posts and panels a flame shines through
         s = .34 if not small else h * .74; e = w / 2 * (.8 if not small else .85); f = h - s - .05 if not small else 0; t = .028 if not small else .022; g = 'paper' if form == 'paper' else 'pierced'; mt = 'metal' if form == 'pierced' else 'wood'
         if not small:
             K.add('stem', 'turned', m, (0, .03, 0), turns=[['cylinder', .5, .5], ['ring', .03, 1], ['cylinder', .45, .5]], height_m=f - .02, radius_m=.034, sides=6, role='beam')
-            for i, (x, z) in enumerate(((1, 0), (0, 1))): K.board('foot_%d' % i, (-x * .22 - z * .025, 0, -z * .22 - x * .025), (x * .22 + z * .025, .055 + .004 * i, z * .22 + x * .025), role='foot')
+            for i, (x, z) in enumerate(((1, 0), (0, 1))): K.board('foot_%d' % i, (-x * .27 - z * .027, 0, -z * .27 - x * .027), (x * .27 + z * .027, .055 + .004 * i, z * .27 + x * .027), role='foot')
         K.board('tray', (-e - .02, f, -e - .02), (e + .02, f + .028, e + .02), mt, role='panel')
         for i, (x, z) in enumerate(((1, 1), (1, -1), (-1, -1), (-1, 1))): K.rod('post_%d' % i, [(x * e, f + .02, z * e), (x * e, f + s, z * e)], (t, t), mt, section='square', up=(0, 0, 1), cap='none', cap_foot='none')
         K.board('glow', (-e + .004, f + .026, -e + .004), (e - .004, f + s - .01, e - .004), g, role='panel'); K.add('roof', 'turned', mt, (0, f + s - .012, 0), turns=[['taper', .55, 1, .45], ['taper', .25, .30, .14], ['ball', .3, .20]], height_m=.10 if not small else h - f - s + .010, radius_m=(e + .03) * 1.30, sides=8, role='top'); return
@@ -491,7 +511,7 @@ def _lamp(K):
         else: b = max(.10, .30 * w); K.rod('pier', [(0, 0, 0, b * 1.9, b * 1.9), (0, y * .10, 0, b * 1.9, b * 1.9), (0, y * .18, 0, b, b), (0, y * .80, 0, b, b), (0, y * .92, 0, b * 1.5, b * 1.5), (0, y + r * .12, 0, b * 1.5, b * 1.5)], (b, b), section='square', up=(0, 0, 1), role='leg')
         K.add('bowl', 'vessel', 'metal', (0, y, 0), form='bowl', size_m=[2 * r, r * .9], sides=10, wall_m=.022, depth=.42, fill=K.mat('embers'), light=True, role='body', rests_on=['leg_1', 'leg_2', 'leg_3'] if log else ['pier']); return
     if form == 'stem_leaf':                                                  # a stem that grows out of three roots and bows over, a bud of light hanging from its tip
-        t = a * (.9 if not small else .5); r = .24 if not small else .10; o = w * (.62 if not small else .5)
+        t = a * (.9 if not small else .5); r = .30 if not small else .14; o = w * (.62 if not small else .36)
         for i in range(3): q = math.radians(-90 + 120 * i); c, z = math.cos(q), math.sin(q); K.rod('root_%d' % (i + 1), [(c * r, .006, z * r, t * .3, t * .3), (c * r * .5, r * .16, z * r * .5, t * .8, t * .8), (0, r * .75, 0, t, t)], (t, t), section='round', sides=5, bend=0, cap='none', role='leg')
         K.rod('stem', [(0, r * .5, 0, t * 1.3, t * 1.3), (-o * .16, h * .40, 0, t, t), (-o * .12, h * .72, 0, t * .8, t * .8), (o * .16, h * .95, 0, t * .65, t * .65), (o * .55, h, 0, t * .5, t * .5), (o * .82, h * .955, 0, .008, .008)], (t, t), section='round', bend=.10 * h, rings=2, up=(0, 0, 1), cap='none', role='beam')
         L = .20 if not small else .11; y = h * .995 - L; K.add('bud', 'turned', 'paper', (o * .56, y - .012, 0), turns=[['spike', .001, .05]] and [['taper', .30, .10, .80], ['taper', .28, .80, 1.0], ['taper', .42, 1.0, .16]], height_m=L, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); K.add('cap', 'turned', 'metal', (o * .56, y + L * .62, 0), turns=[['taper', 1, 1, .15]], height_m=L * .40, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); return
@@ -520,7 +540,8 @@ def styles():
     return sorted(f[:-5] for f in os.listdir(STYLES) if f.endswith('.json') and f[0] != '_')
 
 
-def presets(): return json.load(open(os.path.join(STYLES, '_presets.json'), encoding='utf-8'))
+def presets():
+    with open(os.path.join(STYLES, '_presets.json'), encoding='utf-8') as f: return json.load(f)
 
 
 def resolve(name):
@@ -541,7 +562,7 @@ def load(style, at='.'):
             p = os.path.join(at, style)
             if not os.path.isfile(p): raise ValueError('style: no file %r' % style)
         else: r, f = resolve(style); p = os.path.join(STYLES, f + '.json')
-        st = json.load(open(p, encoding='utf-8'))
+        with open(p, encoding='utf-8') as f: st = json.load(f)
         if r and r['status'] == 'roughly':                                        # the nearest built one in this one's colours, with the parts it names
             o = r['over']; st['name'] = r['id']; st['status'] = 'roughly'; st['woods'], st['colours'] = o['woods'], o['colours']; st['metals'] = o.get('metals') or st['metals']; st['default'] = dict(st['default'], **o['default']); st['parts'] = dict(st['parts'], **o.get('parts', {})); st['look'] = dict(st['look'], **o.get('look', {})); more = st.get('more') or {}; wood = st['woods'][st['default']['wood']]; tint = [o['colours'][k] for k in sorted(o['colours'])]
             for t in st['types'].values():
@@ -567,7 +588,9 @@ def _guest(st, g, at):
         if x in ('woods', 'fabrics', 'colours', 'metals'): st[x] = dict(other[x], **{a: b for a, b in st[x].items() if a not in other[x]}); k = {'woods': 'wood', 'fabrics': 'fabric', 'colours': 'colour', 'metals': 'metal'}[x]; st['default'][k] = other['default'].get(k, st['default'][k])
         elif x in FITS:
             st['parts'][x] = other['parts'].get(x, ['none'])
-            for t in (st.get('types') or {}).values(): (t.get('parts') or {}).pop(x, None)
+            for n in set(st.get('types') or {}) | set(other.get('types') or {}):                   # as the guest builds that type; a stool of the host stays without a back
+                own = st.setdefault('types', {}).setdefault(n, {}).setdefault('parts', {}); its = ((other.get('types') or {}).get(n, {}).get('parts') or {}).get(x)
+                if own.get(x) != 'none': own.pop(x, None); own.update({x: its} if its else {})
         else: raise ValueError('guest.take: %r is not one of woods, fabrics, colours, metals, %s' % (x, ', '.join(FITS)))
     return st
 
@@ -587,7 +610,8 @@ def faults(req, K=None):
     n = K.S.get('seats', 1)
     if not isinstance(n, int) or not 1 <= n <= 8: err.append('seats: 1 to 8, whole')
     err += ['%s: over 0' % k for k, v in K.S.items() if k.endswith('_m') and v is not None and not v > 0]
-    H = json.load(open(os.path.join(HERE, 'structure', 'human.json'), encoding='utf-8')); G = H['seat'].get(SEATING.get(t)) or {}
+    with open(os.path.join(HERE, 'structure', 'human.json'), encoding='utf-8') as f: H = json.load(f)
+    G = H['seat'].get(SEATING.get(t)) or {}
     for k, g in (('seat_h_m', 'height'), ('seat_d_m', 'depth'), ('arm_m', 'arm'), ('lean_deg', 'lean')):
         if g in G and not (g == 'arm' and K.names['arm'] == 'none' or g == 'lean' and K.names['back'] == 'none') and not G[g]['s'][0] <= K.S[k] <= G[g]['s'][1]: err.append('%s: %s; a person can use %s to %s' % (k, K.S[k], *G[g]['s']))
     if t in SEATING and not .22 <= K.S['seat_w_m'] <= .8: err.append('seat_w_m: %s for one person; 0.22 to 0.8, and "seats" for more of them' % K.S['seat_w_m'])
@@ -633,7 +657,11 @@ def furnish(req, style=None, at='.'):
     c = CLASS.get(req['furnish']) if K.klass is None else K.klass
     if c: out['class'] = c
     if K.nodes: out['nodes'] = K.nodes
-    return _settle(out, K)
+    ids = {p['id'] for p in K.pieces}; held = {'materials': dict(st.get('stuff') or {}), 'parts': {n: {'mass_kg': .15} for n in ('glow', 'shade', 'bud', 'cap', 'bulb') if n in ids}}             # what a picture does not tell the judge of what stands: gilding is oak under gold leaf, a lantern is paper round air
+    out = _settle(out, K); held['materials'] = {k: v for k, v in held['materials'].items() if k in out['materials']}; held = {k: v for k, v in held.items() if v}
+    if K.has & {'lean', 'hung'}: held['on'] = 'wall'
+    if held: out['support'] = held
+    return out
 
 
 def furnish_all(req, style=None, at='.'):

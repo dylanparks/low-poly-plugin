@@ -69,7 +69,7 @@ def _stem(K, w, d, h, rows=('front', 'rear'), mid=0):
     t = K.look['leg_m']
     for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)):
         a, b = (1 if x > 0 else -1) * (0 if abs(x) < .3 * w else 1), (1 if z > 0 else -1); q = math.hypot(a, b); a, b = a / q, b / q; f = min(.16 * h, .10)
-        K.rod('leg_%s_%d' % (s, i), [(x + a * k * f, y * h, z + b * k * f, t * v, t * v) for k, y, v in ((1.30, 0.005, .30), (.62, .055, .75), (-.02, .20, .80), (-.42, .48, .92), (-.28, .76, 1.15), (.05, 1, 1.5))], (t, t), section='round', bend=0, up=(0, 0, 1), cap='none', role='leg')
+        K.rod('leg_%s_%d' % (s, i), [(x + a * k * f, y * h, z + b * k * f, t * v, t * v) for k, y, v in ((1.30, 0.005, .30), (.62, .055, .75), (-.02, .20, .80), (-.42, .48, .92), (-.28, .76, 1.15), (.05, 1, 1.5))], (t, t), section='round', bend=0, up=(0, 0, 1), role='leg')
 
 
 @part('leg', 'log', 'branches with the bark on, none straight')
@@ -193,7 +193,7 @@ def _splat(K):
     for s, side in SIDES: K.rod('post_rear_' + side, [(s * x, 0, z0, t, t), (s * x, F.H + .05, z0, t, t), (s * x, F.H + h * .6, zt(F.H + h * .6) + .012, t * .9, t * .9), (s * x, top - .01, zt(top), t * .85, t * .85)], (t, t), section='round', bend=.08, rings=1, up=(0, 0, 1), cap='none', role='leg')
     e = .085 if F.n < 3 else .06; K.rod('yoke', [(-x - e, top + .020, zt(top) + .022, t * .75, t * .75), (-x * .62, top - .012, zt(top) - .004, t, t), (0, top + .024, zt(top) - .030, t * 1.05, t * 1.5), (x * .62, top - .012, zt(top) - .004, t, t), (x + e, top + .020, zt(top) + .022, t * .75, t * .75)], (t, t), section='round', bend=.07, rings=2, cap='flat', cap_foot='flat')
     for i in range(F.n):
-        u = F.spots[i]; w = .15; K.rod('splat_%d' % i, [(u, F.H - .01, z0 + .004), (u, F.H + h * .30, zt(F.H + h * .30) + .030), (u, F.H + h * .68, zt(F.H + h * .68) - .012), (u, top + (.004 if F.n % 2 else -.004), zt(top) - .012)], (w, .024), section='square', bend=.08, rings=1, up=(0, 0, 1), cap='none', cap_foot='none', role='panel')
+        u = F.spots[i]; w = .15; K.rod('splat_%d' % i, [(u, min(F.H - .01, F.foot[0] - .02), z0 + .004), (u, F.H + h * .30, zt(F.H + h * .30) + .030), (u, F.H + h * .68, zt(F.H + h * .68) - .012), (u, top + (.004 if F.n % 2 else -.004), zt(top) - .012)], (w, .024), section='square', bend=.08, rings=1, up=(0, 0, 1), cap='none', cap_foot='none', role='panel')
 
 
 @part('back', 'leaf', 'two stems that grow out of the rear legs, cross at a pointed tip and hold a leaf between them')
@@ -211,9 +211,11 @@ def _leaf_back(K):
 
 @part('back', 'stepped', 'a slab that stands on the ground, its top cut in steps, a metal rim showing round it')
 def _stepped(K):
-    F = K.F; K.has.add('rear'); arm = K.names['arm'] == 'block'; w = F.W + (.0 if arm else .02); top = F.H + K.S['back_h_m']; T = .085; z = -F.D / 2 - T * .5 + .004; a = 3; y0 = 0.0
+    F = K.F; K.has.add('rear'); arm = K.names['arm'] == 'block'; w = F.W + (.0 if arm else .02); top = F.H + K.S['back_h_m']; T = .060; z = -F.D / 2 - T * .5 + .004; a = 3; y0 = 0.0
     def steps(w, h, e): u = .055 + e; return [(-w / 2, y0), (w / 2, y0), (w / 2, h - .20), (w / 2 - .03, h - .16), (w * .32, h - .16), (w * .32, h - .08), (w * .30 - .03, h - .05), (w * .16, h - .05), (w * .13, h), (-w * .13, h), (-w * .16, h - .05), (-w * .30 + .03, h - .05), (-w * .32, h - .08), (-w * .32, h - .16), (-w / 2 + .03, h - .16), (-w / 2, h - .20)]
     K.add('back', 'plate', 'wood', (0, 0, z), rot_deg=[-a, 0, 0], outline='points', points=[list(p) for p in steps(w, top, 0)], thick_m=T, bevel_m=.014, grain='x', role='panel'); K.add('rim', 'plate', 'trim', (0, .004, z - T * .5 - .006), rot_deg=[-a, 0, 0], outline='points', points=[[p[0] * (1 + .045 / w), p[1] + (.022 if p[1] > .1 else 0)] for p in steps(w, top, 0)], thick_m=.020, role='trim', rests_on=['back'])
+    K.add('rear', 'plate', 'wood', (0, 0, z - T * .5 - .027), rot_deg=[-a, 0, 0], outline='points', points=[list(p) for p in steps(w - .01, top - .01, 0)], thick_m=.026, grain='x', role='panel', rests_on=['rim'])                # its back is stone: the metal is only a line round the edge
+    K.board('back_foot', (-w / 2 - .012, 0, z - T * .5 - .100), (w / 2 + .012, .095, z - T * .5 + .012), role='foot')                                       # and a low step behind, or so much stone goes over backwards
     for i in range(F.n): u = F.spots[i]; y = F.H + K.S['back_h_m'] * .56; K.add('badge_%d' % i, 'plate', 'band', (u, y - .052, z + T * .5 - (y - .0) * math.tan(math.radians(a)) + .002), rot_deg=[-a, 0, 0], size_m=[min(.40, F.W / F.n * .72), .105], thick_m=.014, role='trim', rests_on=['back'])
 
 
@@ -251,9 +253,9 @@ def _wall_cushions(K):
 # ------------------------------------------------------------------ seats
 @part('seat', 'cane', 'a frame of four boards with woven cane in it')
 def _cane(K):
-    F = K.F; t = max(.034, K.look['board_m'] * 1.1); w, d, b = F.W + .02, F.D + .02, .055; y = F.H - t; T = K.S['tilt_deg']
+    F = K.F; t = max(.034, K.look['board_m'] * 1.1, F.W / 33); w, d, b = F.W + .02, F.D + .02, .055; y = F.H - t; T = K.S['tilt_deg']
     for id, lo, hi in (('edge_front', (-w / 2, y, d / 2 - b), (w / 2, F.H, d / 2)), ('edge_rear', (-w / 2, y, -d / 2), (w / 2, F.H, -d / 2 + b)), ('edge_left', (-w / 2, y, -d / 2 + b), (-w / 2 + b, F.H, d / 2 - b)), ('edge_right', (w / 2 - b, y, -d / 2 + b), (w / 2, F.H, d / 2 - b))): K.board(id, lo, hi, role='beam')
-    K.add('seat', 'plate', 'cane', (0, F.H - .034, 0), size_m=[w - 2 * b + .01, d - 2 * b + .01], thick_m=.026, lie=True, seats=F.n, role='cushion', rests_on=['edge_left', 'edge_right']); K.board('apron', (-w / 2 + .03, y - .045, d / 2 - .040), (w / 2 - .03, y + .004, d / 2 - .014), role='beam'); F.under = y + .004
+    K.add('seat', 'plate', 'cane', (0, F.H - .0305, 0), size_m=[w - 2 * b + .01, d - 2 * b + .01], thick_m=.026, lie=True, seats=F.n, role='cushion', rests_on=['edge_left', 'edge_right']); K.board('apron', (-w / 2 + .03, y - max(.045, F.W / 36), d / 2 - .040), (w / 2 - .03, y + .004, d / 2 - .014), role='beam'); F.under = y + .004
 
 
 @part('seat', 'steel', 'pressed sheet, dished, with a rolled edge')
@@ -273,7 +275,7 @@ def _slab_seat(K):
 @part('seat', 'hide', 'a hide stretched over four crooked poles')
 def _hide_seat(K):
     F = K.F; t = K.look['leg_m']; u = K.look['uneven_m']; r = lambda: K.rnd(-1, 1) * u; x, z = F.x, F.D / 2; y = F.H - t * .52
-    for id, a, b in (('pole_front', (-x - .06, y + r(), z), (x + .06, y + r(), z)), ('pole_rear', (-x - .05, y + r(), -z), (x + .05, y + r(), -z)), ('pole_left', (-x, y - .01, -z - .03), (-x, y - .01, z + .05)), ('pole_right', (x, y - .01, -z - .03), (x, y - .01, z + .05))): m = [(p + q) / 2 + r() * .6 for p, q in zip(a, b)]; K.rod(id, [a, m, b], (t * .8, t * .8), section='round', bend=.05, rings=2, sides=5)
+    for id, a, b in (('pole_front', (-x - .06, y + r(), z), (x + .06, y + r(), z)), ('pole_rear', (-x - .05, y + r(), -z), (x + .05, y + r(), -z)), ('pole_left', (-x, y - .01, -z - .03), (-x, y - .01, z + .05)), ('pole_right', (x, y - .01, -z - .03), (x, y - .01, z + .05))): m = [(p + q) / 2 + r() * .6 for p, q in zip(a, b)]; K.rod(id, [a, m, b], (max(t * .8, F.W / 25 if 'rear' in id or 'front' in id else 0),) * 2, section='round', bend=.05, rings=2, sides=5)
     K.add('seat', 'plate', 'wood', (0, F.H - .036, 0), size_m=[2 * x + .02, F.D + .01], thick_m=.034, lie=True, uneven_m=u, seats=F.n, role='cushion', rests_on=['pole_left', 'pole_right', 'pole_front', 'pole_rear']); K.add('pelt', 'cloth', 'fabric', (0, F.H, .02), size_m=[2 * x * .92, F.D * .94], drop_m=[.12, .05, 0, .07], fold_m=.02, fold_every_m=.20, lift_m=.012); F.under = F.H - .05
 
 
@@ -282,7 +284,7 @@ def _platform(K):
     F = K.F; K.has |= {'front', 'rear', 'ends'}; T = F.T; h = F.y0; w, d = F.W, F.D
     K.board('base', (-w / 2, 0, -d / 2), (w / 2, h, d / 2 - .03), role='body'); n = max(2, int(w / .32)); b = w / n; y1 = h - .035
     K.board('ledge', (-w / 2 - .012, h - .036, -d / 2), (w / 2 + .012, h + .004, d / 2 + .012), role='beam')
-    for i in range(n + 1): u = -w / 2 + b * i; e = .022; lo, hi = max(-w / 2, u - e), min(w / 2, u + e); K.board('pier_%d' % i, (lo, 0, d / 2 - .032), (hi, y1, d / 2 - .002), 'front', role='trim')
+    for i in range(n + 1): u = -w / 2 + b * i; e = .022; lo, hi = max(-w / 2, u - e), min(w / 2, u + e); K.board('pier_%d' % i, (lo - (.003 if i == 0 else 0), 0, d / 2 - .032), (hi + (.003 if i == n else 0), y1, d / 2 - .002), 'front', role='trim')
     for i in range(n): u = -w / 2 + b * (i + .5); a = b / 2 - .018; s = min(a * .62, y1 * .5); P = [(-a, y1 - s * .95), (-a * .72, y1 - s * .50), (-a * .35, y1 - s * .24), (0, y1 - s * .10), (a * .35, y1 - s * .24), (a * .72, y1 - s * .50), (a, y1 - s * .95), (a, y1), (-a, y1)]; K.add('arch_%d' % i, 'plate', 'front', (u, 0, d / 2 - .017), outline='points', points=[list(p) for p in P], thick_m=.028, role='trim', rests_on=['pier_%d' % i, 'pier_%d' % (i + 1)])
     for i, x in enumerate(F.spots): K.pad('cushion_%d' % (i + 1), 'cushion', (x, h, 0), (F.pad_w, T, d - .01), seat=True, crown_m=.022, bulge_m=.008, corner_m=.03, puff_m=0, seam=K.look['seam'], bottom=False, panel=[1, 1])
 
@@ -307,9 +309,9 @@ def _foot_bar(K, w, d, h):
     if 'ends' in K.has: return None
     t = K.look['leg_m']; x = w / 2; z = d / 2; n = dict(cap='none', cap_foot='none'); low = h > .6
     if low: [K.rod('rail_%d' % i, [(-x, h - .11, s * z), (-x * .72, h - .055, s * z), (x * .72, h - .055, s * z), (x, h - .11, s * z)], (t * .75, t * .75), bend=.06, rings=2, **n) for i, s in enumerate((1, -1))]; return None
-    K.board('step', (-x, .055, z - .012), (x, .082, z + .034), role='beam'); K.board('step_apron', (-x + .01, .030, z - .004), (x - .01, .057, z + .014), role='trim')
+    K.board('step', (-x, .055, z - .012), (x, .082, z + .034), role='trim'); K.board('step_apron', (-x + .01, .030, z - .004), (x - .01, .057, z + .014), role='trim')
     for s, side in SIDES: K.rod('stretcher_' + side, [(s * x, .13, -z), (s * x, .13, z)], (t * .7, t * .8), **n)
-    K.rod('stretcher_rear', [(-x, .17, -z), (x, .17, -z)], (t * .7, t * .8), **n)
+    K.rod('stretcher_rear', [(-x, .17, -z), (x, .17, -z)], (t * .7, max(t * .8, w / 34)), **n)
 
 
 @part('stretcher', 'brace', 'flat iron laid crosswise between the hoops')
@@ -399,7 +401,7 @@ def _head_leaf(K, w, y, z):
 @part('head', 'stepped', 'a stepped slab of stone with a metal rim')
 def _head_stepped(K, w, y, z):
     K.has.add('rear'); T = .10; h = y + K.S['back_h_m']; q = lambda e: [(-w / 2 - .05 - e, 0), (w / 2 + .05 + e, 0), (w / 2 + .05 + e, h - .22 + e), (w * .34 + e, h - .22 + e), (w * .34 + e, h - .10 + e), (w * .18 + e, h - .10 + e), (w * .15 + e, h + e), (-w * .15 - e, h + e), (-w * .18 - e, h - .10 + e), (-w * .34 - e, h - .10 + e), (-w * .34 - e, h - .22 + e), (-w / 2 - .05 - e, h - .22 + e)]
-    K.add('head', 'plate', 'wood', (0, 0, z - T / 2), outline='points', points=[list(p) for p in q(0)], thick_m=T, bevel_m=.018, role='panel'); K.add('rim', 'plate', 'trim', (0, .002, z - T - .008), outline='points', points=[list(p) for p in q(.022)], thick_m=.022, role='trim', rests_on=['head']); K.add('badge', 'plate', 'band', (0, y + (h - y) * .42, z + .002), size_m=[w * .62, .115], thick_m=.014, role='trim', rests_on=['head'])
+    K.add('head', 'plate', 'wood', (0, 0, z - T / 2), outline='points', points=[list(p) for p in q(0)], thick_m=T, bevel_m=.018, role='panel'); K.add('rim', 'plate', 'trim', (0, .002, z - T - .008), outline='points', points=[list(p) for p in q(.022)], thick_m=.022, role='trim', rests_on=['head']); K.add('rear', 'plate', 'wood', (0, .002, z - T - .024), outline='points', points=[list(p) for p in q(-.006)], thick_m=.020, role='panel', rests_on=['rim']); K.add('badge', 'plate', 'band', (0, y + (h - y) * .42, z + .002), size_m=[w * .62, .115], thick_m=.014, role='trim', rests_on=['head'])
 
 
 @part('head', 'stakes', 'sharpened stakes lashed side by side')

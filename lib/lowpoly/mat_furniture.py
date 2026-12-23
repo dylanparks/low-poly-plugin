@@ -51,6 +51,7 @@ def _rug(w, h, R, pal, a):
                 m = max(2, int(round(1.6 / q)))
                 for i in range(-m, 2 * m):
                     for s in (1, -1): x = i / float(m); d.line([put(x, 0), put(x + s * q, 1)], fill=255, width=max(2, int(.020 * h * 4)))
+                e = .022; [box(*b, 0) for b in ((0, 0, 1, e), (0, 1 - e, 1, 1), (0, 0, X(e), 1), (1 - X(e), 0, 1, 1))]                         # a plain selvage: the lines end before the edge
         else:
             if p in (0, 1, 3):
                 frame(.075, .115, 255) if p != 1 else None
@@ -196,4 +197,4 @@ def _pierced(w, h, R, pal, a):
 
 @motif('flame', 'a painted flame for a candle or a torch seen from far: pale in its middle, orange at foot and tip. Where the game has effects, use the "light" mark instead', {}, size=(32, 64), tile_m=.1, colours={'glow': '#e8862c', 'glow_light': '#fff0b8', 'glow_dark': '#a8441c'})
 def _flame(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); z = S.grit(); T = [M._clip(1 - abs((j // w + .5) / h - .62) * 2.0 - .9 * abs((j % w + .5) / w - .5) + .10 * (z[j] - .5)) for j in range(S.n)]; return {'image': M.image(w, h, M.coat(T, M.ramp(pal['glow_dark'], pal['glow'], pal['glow_light'], pal['glow_light']))), 'height': M.grey(w, h, T)}
+    M, S = _sheet(w, h, R); z = S.grit(); T = [M._clip(1 - abs((j // w + .5) / h - .62) * 2.0 - .9 * abs((j % w + .5) / w - .5) + .10 * (z[j] - .5)) * (1 - (2 * (j % w + .5) / w - 1) ** 6) * (1 - (2 * (j // w + .5) / h - 1) ** 8) for j in range(S.n)]; return {'image': M.image(w, h, M.coat(T, M.ramp(pal['glow_dark'], pal['glow'], pal['glow_light'], pal['glow_light']))), 'height': M.grey(w, h, T)}

@@ -18,7 +18,7 @@ Sag and lean of a finished look are drawn in the mesh: GAP and "rests_on" allow 
 KNOWN LIMITS. A joint is taken as good when it is drawn as touching. Hidden trusses, joists and footings are believed (roof: a truss; a plank floor: joists, strained at most). Nothing here knows wind."""
 import fnmatch, json, math, os
 
-from lowpoly import fx, scenery
+from lowpoly import anchor, fx, scenery
 from lowpoly.fx import _add, _cross, _dot, _len, _mul, _norm, _sub, qrot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -292,6 +292,8 @@ class Site:
         S = self.S; self.lo, self.hi = [min(s.lo[j] for s in S) for j in range(3)], [max(s.hi[j] for s in S) for j in range(3)]; wide = max(self.hi[0] - self.lo[0], self.hi[2] - self.lo[2], .05)
         thin = min([max(.02, s.wide) for s in S if s.role not in ('trim', 'loose')] or [wide]); c = max(wide / 320, min(.1, thin / 2.3)); area = sum(s.size[0] * s.size[2] for s in S); self.c = c = min(.12, max(c, self.least, math.sqrt(area / 3e5))); self.origin = o = (self.lo[0] - .3719 * c, self.lo[2] - .4127 * c)
         for s in S: s.o = o; s.cut(c, o); s.weigh(c)
+        for s in S:
+            if not s.cells and not self.built: s.cells[int(math.floor((s.mid[0] - o[0]) / c)), int(math.floor((s.mid[1] - o[1]) / c))] = [(s.lo[1], s.hi[1])]                  # a wire or a handle between two columns
 
     def xz(self, k): return self.origin[0] + (k[0] + .5) * self.c, self.origin[1] + (k[1] + .5) * self.c
     def cell(self, x, z): return int(math.floor((x - self.origin[0]) / self.c)), int(math.floor((z - self.origin[1]) / self.c))
@@ -323,6 +325,20 @@ class Site:
                 if j is None or (i, j) in U: continue
                 t = self.S[j]; near = {k for k in s.cells if s.cells[k][0][0] - .35 <= t.hi[1] and all(t.lo[a] - .1 <= x <= t.hi[a] + .1 for a, x in zip((0, 2), self.xz(k)))}
                 if near and s.lo[1] >= t.lo[1] - 1e-3: U[i, j] = near
+        if not self.built and self.on == 'ground': self._feel()
+
+    def _feel(self):
+        """furniture is thinner than any grid of columns: pieces whose surfaces meet, though no column shows it (a band nailed on a rail, a bail in its rim, a lid on its box)"""
+        S = self.S; seen = {(min(p), max(p)) for p in list(self.under) + list(self.beside)}; e = .004
+        for i, s in enumerate(S):
+            for j in range(i + 1, len(S)):
+                t = S[j]
+                if (i, j) in seen or any(s.lo[a] > t.hi[a] + e or t.lo[a] > s.hi[a] + e for a in range(3)): continue
+                n = len(s.P); T = [tuple(x) for x in s.T] + [tuple(x + n for x in y) for y in t.T]
+                P = list(s.P) + list(t.P); own = list(range(len(s.T)))
+                if len(anchor.find_floating(P, T, [('s', own)], list(range(len(own), len(T))), e)) >= len(anchor.tri_components(P, T, own)): continue
+                m = [(max(s.lo[a], t.lo[a]) + min(s.hi[a], t.hi[a])) / 2 for a in (0, 2)]
+                for a, b, x in ((i, j, s), (j, i, t)): self.beside[a, b] = {min(x.cells, key=lambda k: math.dist(self.xz(k), m))}
 
     def _merge(self):
         S = self.S; up = list(range(len(S)))
@@ -540,10 +556,12 @@ class Site:
 
     def depth(self, b):
         """how deep a beam or a floor is between its supports, square to its slope; and the slope in degrees"""
+        if not self.built and all(s.shape == 'panel_box' for s in b.solids): return b.hi[1] - b.lo[1], 0.0                       # a cabinet's back and fronts carry it as one deep girder, not its floor board alone
         K = self.held(b); L = [v for k, v in b.cells.items() if k not in K] or list(b.cells.values()); T = sorted(v[0][1] - v[0][0] for v in L)
         if not T: return max(.01, b.hi[1] - b.lo[1]), 0.0
         c = lambda s: next((v for v in (b.cells.get(self.cell(b.mid[0] + b.way[0] * s * b.long * .4, b.mid[1] + b.way[1] * s * b.long * .4)),) if v), None); a, z = c(-1), c(1); a = math.atan2(abs(z[0][0] - a[0][0]), .8 * b.long) if a and z and b.long > 1e-3 else 0.0
-        return max(1e-3, T[len(T) // 2] * math.cos(a)), math.degrees(a)
+        round_ = b.main.data.get('width_m') or 0 if not self.built and len(b.solids) == 1 and b.main.shape == 'bent_rod' else 0              # columns through a round pole are shorter at its sides: it is never less deep than thick
+        return max(1e-3, round_, T[len(T) // 2] * math.cos(a)), math.degrees(a)
 
     def _limit(self, b, table, cls): over = next((s.given[table.rstrip('s')] for s in b.solids if s.given.get(table.rstrip('s'))), None); return RULES[table][over or cls]
 
@@ -573,7 +591,9 @@ class Site:
             if role != 'roof' and role != 'wall' and self.kind not in ('item',):
                 r = (OURS['deck'].get(grp) if role in ('floor', 'top') else None) or OURS['beam'].get(grp) or OURS['beam']['timber']; key = r[1]
                 if key == 'stone': key = 'stone_loaded' if sum(w for _, w in load) > b.kg else 'stone_unloaded'
-                lim = RULES['span_to_depth'][key]; bad = not hit or hit.grade != 'impossible'
+                lim = RULES['span_to_depth'][key]
+                if not self.built and not stone and sum(w for _, w in load) < .2 * b.kg: lim = dict(lim, **{x: 2 * lim[x] for x in 'psx'})                  # a tie or a brace of a table bears itself alone: a rod of oak 3.5 cm deep and 1.7 m long sags under 1 mm by its own weight
+                bad = not hit or hit.grade != 'impossible'
                 if bad and role != 'stair': self.say('depth', b, span / deep, lim, 'its span of %s m is %%s times its depth of %s m' % (_n(span), _n(deep)), 'make it %s m deep, add a post%s' % (_n(max(.01, math.ceil(100 * span / lim['p']) / 100.0)), ', or use an arch' if stone else ', or show the joists under it' if role == 'floor' else ''), most=1 if role == 'floor' and fam == 'timber' and self.built else 2)
                 M = RULES['materials'][b.mat].get('bend_stress')
                 if M and bar and role == 'beam' and bad:
@@ -734,7 +754,7 @@ class Site:
             return a
         for b in self.B:
             for o in list(b.by): up[find(b)] = find(o)
-            for o in b.beside:
+            for o in b.beside if self.built else list(b.beside) + list(b.under):                   # a lamp's stem ends in its foot, a hand over the ground: both count as standing on it
                 if b.rank == 0 == o.rank: up[find(b)] = find(o)
         G = {}
         for b in self.B:

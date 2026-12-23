@@ -161,6 +161,15 @@ class Furniture(unittest.TestCase):
             for t in ('side_table', 'stool'):
                 for top in fur.PARTS['top']: scenery.Species(fur.furnish({'furnish': t, 'style': 'alehouse', 'parts': {'leg': leg, 'top': top}}))
 
+    def test_a_guest_lends_the_part_it_uses_for_that_type(self):
+        g = {'style': 'mission_oak', 'take': ['back', 'woods']}; ids = lambda t: {p['id'] for p in fur.furnish({'furnish': t, 'style': 'larkwood', 'guest': g})['bases']['main']['pieces']}
+        self.assertIn('post_rear_left', ids('dining_chair')); self.assertFalse([i for i in ids('stool') if i.startswith(('back', 'slat', 'post_rear'))])
+
+    def test_rails_reach_legs_that_lean(self):
+        for t in ('stool', 'bench', 'side_table', 'dining_chair'):
+            for s in ('box', 'beam'):
+                with self.subTest((t, s)): self.assertEqual(scenery.floating(scenery.assemble(scenery.Species(fur.furnish({'furnish': t, 'style': 'tavern_1300', 'parts': {'stretcher': s}})), 0)), [])
+
     def test_more_seats_are_more_cushions_never_wider_ones(self):
         size = set()
         for n in (1, 2, 3, 4):

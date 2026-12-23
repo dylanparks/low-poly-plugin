@@ -204,7 +204,7 @@ def _bent_rod(k, R, job):
     for p, s in zip(P, S): t = 1 + (k['taper'] - 1) * s / max(1e-9, S[-1]); path.append((p[:3], *(p[3:] or (w * t, h * t))))
     d = _Draw(R, CREASE[k['section']]); line = _sweep(d, _bent_path(path, k['bend_m'], k['bend_rings'], k['closed']), _section(k['section'], k['sides']), job.skin(), tuple(map(float, k['up'])), k['closed'], (k['cap_foot'], k['cap']))
     T = [min(w, h) for _, w, h in path]; bits = sorted(a + (b - a) * (i + .5) / 8 for a, b, l in zip(T, T[1:], [q - p for p, q in zip(S, S[1:])]) for i in range(8) for _ in range(max(1, round(20 * l / S[-1]))))                 # as thick as four fifths of its length is at least: a stake's point and a toe's tip are not a thin bar
-    job.solid(thick_m=bits[len(bits) // 5] if bits else min(T), data={'length_m': S[-1]}); m = d.mesh(); return (m, line) if line else m
+    job.solid(thick_m=bits[len(bits) // 5] if bits else min(T), data={'length_m': S[-1], 'width_m': bits[len(bits) // 5] if bits else min(T)}); m = d.mesh(); return (m, line) if line else m
 
 
 def leg_path(form, height, top, foot, splay):
@@ -430,7 +430,7 @@ def _rug(k, R, job):
                 for x in ((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3)): d.tri([q[c] for c in x], [uv(q[c]) for c in x], skin)
         O = G[0][:-1] + [r[-1] for r in G][:-1] + G[-1][:0:-1] + [r[0] for r in G][:0:-1]
     else:
-        n = k['sides']; P = [(.5 * math.cos(a * TAU / n), .5 * math.sin(a * TAU / n)) for a in range(n)] if k['form'] == 'round' else [(-.50, .30), (-.36, .24), (-.20, .27), (.0, .24), (.20, .27), (.34, .25), (.46, .40), (.50, .30), (.40, .14), (.43, .0), (.40, -.14), (.50, -.30), (.46, -.40), (.34, -.25), (.20, -.27), (.0, -.24), (-.20, -.27), (-.36, -.24), (-.50, -.30), (-.42, -.38), (-.44, -.20), (-.40, -.06), (-.56, .0), (-.40, .06), (-.44, .20), (-.42, .38)]
+        n = k['sides']; P = [(.5 * math.cos(a * TAU / n), .5 * math.sin(a * TAU / n)) for a in range(n)] if k['form'] == 'round' else [(-.42, .38), (-.36, .24), (-.20, .27), (.0, .24), (.20, .27), (.34, .25), (.46, .40), (.50, .30), (.40, .14), (.43, .0), (.40, -.14), (.50, -.30), (.46, -.40), (.34, -.25), (.20, -.27), (.0, -.24), (-.20, -.27), (-.36, -.24), (-.42, -.38), (-.50, -.30), (-.44, -.20), (-.40, -.06), (-.56, .0), (-.40, .06), (-.44, .20), (-.50, .30)]
         if k['form'] == 'skin': P = [(x * W * (1 + R(-.05, .05)), -y * D * (1 + R(-.06, .06)) * 1.25) for x, y in P]
         else: P = [(x * W, y * D) for x, y in P]
         O = [(x, up(x, -y), -y) for x, y in P]

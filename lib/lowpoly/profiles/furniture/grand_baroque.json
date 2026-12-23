@@ -26,5 +26,6 @@
   "candle_holder": {"height_m": 0.42, "width_m": 0.3}},
  "look": {"section": "square", "leg_m": 0.054, "leg_foot": 0.9, "splay_deg": 2, "rail_m": [0.055, 0.036], "board_m": 0.034, "seam": "none", "crown_m": 0.034, "bulge_m": 0.006, "corner_m": 0.03, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "carved": 1, "crown": "crest", "light": "candles", "candle": "branch", "face": "framed", "pull": "knob", "stand": "feet", "lid": "vault", "straps": true, "rug_m": 0.016, "fringe_m": 0.08},
  "more": {"front": {"motif": "wood_dark", "tint": {"wood": "#4a362a"}}, "rug": {"motif": "rug", "params": {"pattern": 3, "worn": 0.2}, "tint": {"fabric": "#6a2a2a", "accent": "#38445c", "third": "#a88a50"}}, "pillow": {"motif": "velvet"}, "linen": {"motif": "linen", "tint": {"fabric": "#c6bca6"}}},
+ "stuff": {"metal": "oak", "trim": "oak"},
  "fold": [["linen", "fabric"]]
 }

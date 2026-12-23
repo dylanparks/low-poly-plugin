@@ -156,6 +156,25 @@ class RealShapes(unittest.TestCase):
             self.assertGreater(ask('scn.stands', s)[0], 10)
 
 
+class ThinThings(unittest.TestCase):
+    """furniture is thinner than the grid of columns: what touches there is felt, what does not still floats"""
+    @staticmethod
+    def table(gap=0.0, rail=.03, load=False):
+        L = [C.box('leg%d%d' % (x, z), 'oak', (x * .5 - .03, x * .5 + .03), (0, .70), (z * .3 - .03, z * .3 + .03), 'leg') for x in (-1, 1) for z in (-1, 1)]
+        L += [C.box('top', 'oak', (-.6, .6), (.70, .74), (-.4, .4), 'top'), C.box('band', 'oak', (.6 + gap, .604 + gap), (.705, .735), (-.3, .3), 'trim')]
+        L += [C.box('tie', 'oak', (-.47, .47), (.30, .30 + rail), (-.31, -.29), 'beam')] + ([C.box('block', 'oak', (-.4, .4), (.30 + rail, .60 + rail), (-.34, -.26), 'trim')] if load else [])
+        return C.species(L, kind='furniture')
+
+    def refused(self, **k): return [f.name for f in judge(self.table(**k)).refused]
+
+    def test_a_thin_band_that_touches_is_carried(self): self.assertEqual(self.refused(), [])
+
+    def test_a_band_a_finger_away_floats(self): self.assertIn('ground:band', self.refused(gap=.012))
+
+    def test_a_tie_bears_itself_but_not_a_load(self):
+        self.assertEqual(self.refused(rail=.024), []); self.assertTrue([n for n in self.refused(rail=.016, load=True) if n.endswith(':tie')])
+
+
 class Whole(unittest.TestCase):
     def test_nothing_is_broken(self): self.assertEqual({k: v for k, v in R.BROKEN.items() if k in ('str_checks.py', 'support_fields.py')}, {})
 
