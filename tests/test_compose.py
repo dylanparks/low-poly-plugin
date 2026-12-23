@@ -165,6 +165,11 @@ class Yard(unittest.TestCase):
     def test_a_cards_own_zone_is_no_station(self):
         L = solved('travellers_camp', [18.4, 13.6]); self.assertGreater(sum(i['role'] == 'fallen_log' for i in L['items']), 0, L['gave_up']); self.assertFalse([t for t in L['gave_up'] if 'no ground for fire' in t])
 
+    def test_a_camp_of_houses_needs_no_tents(self):
+        H = [('chief', [15, 14, 10, 6]), ('hut1', [3, 10, 6, 5]), ('hut2', [30, 10, 6, 5])]
+        s = {'size_m': [40, 40], 'doors': [{'id': 'gate', 'wall': 'S', 'at_m': 20, 'width_m': 3.0, 'main': True}] + [{'id': n, 'at': [r[0] + r[2] / 2, r[1] + r[3]], 'turn': 0, 'width_m': 1.2} for n, r in H], 'solid': [{'id': n, 'rect': r, 'height_m': 6} for n, r in H], 'zones': [{'id': 'muster', 'use': 'muster', 'rect': [17, 26, 6, 5], 'turn': 0}]}
+        L = V.solve(C.draft('army_camp', space=s), 1, compose_cli.judge); self.assertEqual(L['stats']['faults'], []); self.assertFalse([i for i in L['items'] if 'tent' in i['role']]); self.assertTrue([t for t in L['gave_up'] if t.startswith('the houses')]); self.assertTrue([i for i in L['items'] if i['id'].startswith('fallen_log_cook')]); self.assertTrue([i for i in L['items'] if i['role'] == 'standard'])
+
     def test_the_years(self):
         def yard(v): r = C.draft('castle_yard', space=json.loads(json.dumps(YARD))); r['state']['ruin'] = v; L = V.solve(r, 2, compose_cli.judge); self.assertEqual(L['stats']['faults'], []); return L
         new, old = yard(0), yard(.9); n = lambda L, *R: sum(i['role'] in R for i in L['items']); self.assertGreater(n(new, 'sack', 'cart', 'vegetable_bed'), 2); self.assertEqual(n(old, 'sack', 'cart', 'stable_shed'), 0)
@@ -189,6 +194,10 @@ class Rooms(unittest.TestCase):
 
     def test_what_is_left_behind_stands_for_itself(self):
         L = V.disturb(solved('bedroom', [5.5, 4.5]), 'moved_out', seed=1, judge=compose_cli.judge); ids = {i['id'] for i in L['items']}; self.assertFalse([i['id'] for i in L['items'] if i['group'] not in ids]); self.assertEqual([h['text'] for h in K.check(C.public(L))['hard']], [])
+
+    def test_what_never_fitted_is_not_missed_when_its_kind_is_gone(self):
+        L = solved('library', [11, 8]); r = L['request']['pieces']; r.append(dict(next(p for p in r if p['role'] == 'book_case_bay'), id='book_case_bay99')); L['gave_up'].append('no room: book_case_bay99')
+        M = V.disturb(L, 'open', seed=1, judge=compose_cli.judge); self.assertEqual([h['text'] for h in K.check(C.public(M))['hard']], [])
 
     def test_the_judge_has_a_say_in_what_is_added(self):
         L = V.add(solved('tavern', [7, 5]), 'chest', 1, lambda x: (['never: no chests'], 0)); self.assertEqual(L['stats']['faults'], ['judge: never: no chests'])

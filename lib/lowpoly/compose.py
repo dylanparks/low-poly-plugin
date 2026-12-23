@@ -261,7 +261,10 @@ def draft(place, size=None, style=None, density='normal', name=None, space=None)
     if c.get('ruin') is not None or S.get('site'): r['state']['ruin'] = S['site']['ruin'] if S.get('site') else c['ruin']
     if c.get('stations'):                                                                                # the corners of a yard, each with its job
         from lowpoly import compose_yard as Y
-        zones, _ = Y.set_out(space_(S, out), Y.names(c, A), r['limits'], density); have = {p['role'] for p in P}; r['pieces'] = P + [p for p in Y.pieces(zones) if not (p['role'] in ('well', 'basin', 'campfire') and p['role'] in have)]
+        zones, _ = Y.set_out(space_(S, out), Y.names(c, A), r['limits'], density); have = {p['role'] for p in P}; own = Y.pieces(zones); r['pieces'] = P + [p for p in own if not (p['role'] in ('well', 'basin', 'campfire') and p['role'] in have)]
+        for s in own:                                                                                   # the card's own well or fire stands on the station's ground, what belongs to it finds it there
+            p = next((p for p in P if p['role'] == s['role'] in ('well', 'basin', 'campfire')), None)
+            if p and p.get('zone') not in {z['name'] for z in zones}: p['zone'] = s['zone']
     return r
 
 
@@ -317,7 +320,7 @@ def request(r, folder='.'):
     for f in q['limits']['forbid']:
         if f not in C and f not in small(): err.append('limits.forbid: %r is not a role%s' % (f, _guess(f, C)))
     if err: raise ComposeError(err)
-    q['space'] = space(q['space'], out, folder); q['_notes'] = _fires(q) + (_zones(q) if out else []); q['pieces'] = [dict(p) for p in q['pieces'] if p['role'] not in q['limits']['forbid']]; q['_folder'] = folder
+    q['space'] = space(q['space'], out, folder); q['_notes'] = _fires(q) + (_houses(q) + _zones(q) if out else []); q['pieces'] = [dict(p) for p in q['pieces'] if p['role'] not in q['limits']['forbid']]; q['_folder'] = folder
     for k in ('fill', 'tops', 'hung'): q[k] = [f for f in q.get(k) or [] if f.get('role') not in q['limits']['forbid']]
     for t in q['limits']['lane_to']:
         if t not in seen: raise ComposeError('limits.lane_to: no piece with the id %r' % t)
@@ -345,6 +348,19 @@ def _fires(q):
         for b in p['relations'].values():
             if isinstance(b, dict) and b.get('role') in swap: b['role'] = swap[b['role']]
     return note
+
+
+def _houses(q):
+    """a camp that has houses (solids with a door of their own) needs no tents; what stood by the great tent goes to the muster ground"""
+    own = {d['id'] for d in q['space']['doors']} & {s['id'] for s in q['space']['solid']}; gone = [p for p in q['pieces'] if p['role'] in ('tent', 'command_tent') and 'at' not in p]
+    if len(own) < 2 or not gone or not q['space'].get('zones'): return []
+    q['pieces'] = [p for p in q['pieces'] if not any(p is g for g in gone)]; muster = next((z['name'] for z in q['space']['zones'] if z.get('name') == 'muster'), None)
+    for p in q['pieces']:
+        for k in ('near', 'faces', 'apart'):
+            if (p['relations'].get(k) or {}).get('role') in ('tent', 'command_tent'):
+                p['relations'] = {a: b for a, b in p['relations'].items() if a != k}
+                if k == 'near' and muster: p['zone'] = muster
+    return ['the houses of the site do instead of: %s' % ', '.join('%d %s' % (n, r) for r, n in sorted((r, sum(p['count'] if isinstance(p.get('count'), int) else 1 for p in gone if p['role'] == r)) for r in {p['role'] for p in gone}))]
 
 
 def _zones(q):

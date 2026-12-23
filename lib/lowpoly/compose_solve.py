@@ -1111,7 +1111,7 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
     for n, q in roles0.items():
         if n not in left: lost[q] = lost.get(q, 0) + 1
     if lost: L['gave_up'] = L.get('gave_up', []) + ['%s took away: %s' % (' and '.join(names).replace('_', ' '), ', '.join('%d %s' % (v, k) for k, v in sorted(lost.items())))]
-    L['request']['pieces'] = [p for p in L['request'].get('pieces', []) if p['id'] in left or p['id'] not in roles0]                    # the tidy layout keeps the whole request
+    L['request']['pieces'] = [p for p in L['request'].get('pieces', []) if p['id'] in left or p['id'] not in roles0 and not (p['role'] in lost and not any(i['role'] == p['role'] for i in L['items']))]                    # the tidy layout keeps the whole request
     err = look(); undone = 0
     def back(k): n, old = hist[k]; return [old if i['id'] == n and old else i for i in L['items'] if i['id'] != n or old]
     while err and hist:                                                                                     # the change that does the harm is taken back, or the last one when no single one does it
