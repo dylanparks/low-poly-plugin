@@ -37,5 +37,5 @@
  "event_variants": {"fled": "bowl still full, stool over, door open", "feast": "neighbours' stools, table pulled to the middle"},
  "period": [1000, 1800],
  "hung": [
-  {"role": "herb_bunch", "count": [1, 2, 3], "over": "hearth", "why": "dries in the warm air under the ceiling"},
+  {"role": "herb_bunch", "count": [1, 2, 3], "why": "dries in the warm air under the ceiling"},
   {"role": "wall_shelf", "count": [0, 1, 1], "why": "daily things in reach, no floor lost"}]}

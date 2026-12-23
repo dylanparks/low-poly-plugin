@@ -52,6 +52,9 @@
       them, into ordinary species for lp scn. --parts lists what a request may choose.
   lp ter validate|render|check|export|schema ...
       Ground as data (lowpoly/terrain.py): levels, cliffs, ramps, paths, water and stands for buildings, or the kit of edge pieces. lp ter --help has each command. Needs Pillow.
+  lp compose places|draft|solve|again|lock|unlock|add|disturb|check|shop|sheet|export ...
+      What belongs in a place and where: rooms, yards, gardens, camps from 56 cards, laid out, judged, and handed on as
+      placements. lp compose --help has each command. Needs Pillow for sheet and for making models.
   lp fx validate|render|metrics|check|export|view|schema ...        lp fx-textures <out>
       Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
       grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
@@ -936,10 +939,11 @@ def run(argv):
         from lowpoly import obj_furniture
         if not rest or rest[0] in ('-h', '--help'): print(obj_furniture.__doc__); return 0
         return obj_furniture.main(rest)
+    if cmd == 'compose': return subprocess.run([sys.executable, os.path.join(HERE, 'compose_cli.py')] + rest).returncode
     if cmd == 'ter': return subprocess.run([sys.executable, os.path.join(HERE, 'ter_cli.py')] + rest).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, ter, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, ter, compose, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):

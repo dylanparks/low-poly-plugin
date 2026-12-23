@@ -24,7 +24,8 @@
  "fill": [],
  "surface_sets": [
   {"set": "desk", "on": "desk", "share": 1.0},
-  {"set": "desk", "on": "long_table", "share": 0.5}],
+  {"set": "desk", "on": "long_table", "share": 0.5},
+  {"set": "shelf_books", "on": "book_case_bay", "share": 0.8}],
  "light": {"general": "daylight from both sides", "task": "candles only at desks", "accent": "none"},
  "must_not": ["open fire near books", "barrels", "books on the floor unless neglected", "tall cases along the lane without gaps"],
  "event_variants": {"neglected": "damp corner, fallen case", "fire": "one end burnt, the rest smoked"},

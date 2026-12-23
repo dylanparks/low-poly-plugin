@@ -111,3 +111,5 @@ Tags: `seat`, `flat` (one walks over it), `soft` (one walks through it), `round`
 
 - 1, first commit.
 - 1, second commit: the item key `surface_m` was added (shelves carry things on their boards, not on their top); the class key of that name is only its default.
+- 1, third commit, with the solver. `wish` was added to items without an asset: the size that was asked for, `[w, d, h]`; `size` is the box of the model that can be made for it. `camera.heading_deg` is now said exactly: the camera stands toward (sin h, cos h) from the middle, so 0 is in the south looking north, 90 in the east. A request piece may say `by_solid: true`: its back goes to a solid of the space rather than to the edge.
+- After an event (`lp compose disturb`) `gave_up` says what the event took away, and `request.pieces` holds only what still stands; the tidy layout beside it keeps the whole request.
