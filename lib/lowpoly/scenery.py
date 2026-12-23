@@ -1338,6 +1338,7 @@ class Instance:
 
     def plant(self, group, sockets):
         G = dict(self.sp.groups)[group]; n = len(self.placements); self._grow(self._group(group, G, [(s.pos, s.q, s.scale, s) for s in sockets], 0, None))
+        if self.lod: self.placements[n:] = [p for p in self.placements[n:] if not self._dropped(p, 3 - self.lod)]             # what a group leaves out far away, as on a base
         for p in self.placements[n:]: self._host(p)
         return self.placements[n:]
 

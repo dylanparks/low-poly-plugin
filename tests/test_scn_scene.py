@@ -49,6 +49,18 @@ class Scene(unittest.TestCase):
         p = write(self.d, 's.json', {'scene_version': 1, 'name': 'x', 'ground': {'motif': 'flagstone'}, 'size_m': [3, 3], 'things': [{'species': 'slab.json'}]}); out = os.path.join(self.d, 'o'); r = lp('scn_cli.py', 'scene', p, '--out', out, '--size', '160')
         self.assertEqual(r.returncode, 0, r.stderr); self.assertTrue(os.path.getsize(os.path.join(out, 'scene.png')) > 1000)
         with open(os.path.join(out, 'places.json'), encoding='utf-8') as f: self.assertIn('slab', f.read())
+        for a, b in (('0,0', 'c0.png'), ('1.2,-.5', 'c1.png')): r = lp('scn_cli.py', 'scene', p, '--out', os.path.join(self.d, b), '--at', a, '--wide', '2', '--size', '160'); self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('wrote', r.stdout)
+        f = [os.path.join(q, x) for q, _, X in os.walk(self.d) for x in X if x.endswith('.png') and os.sep + 'c' in os.path.join(q, x)[len(self.d):]]; self.assertEqual(len(f), 2, f); self.assertNotEqual(*(Image.open(x).convert('RGB').tobytes() for x in f))                      # it looks where it is told
+        for bad in ('1', '1,x', '1,2,3'): r = lp('scn_cli.py', 'scene', p, '--at', bad); self.assertEqual(r.returncode, 2); self.assertIn('--at takes x,z', r.stdout + r.stderr)
+
+    def test_a_layout_becomes_a_scene_with_or_without_its_roof(self):
+        lay = {k: os.path.join(self.d, k) for k in ('a.place.json', 'a.layout.json', 'x.json', 'y.json', 'house.json')}
+        write(self.d, 'house.json', Z.building('Shed', 'house', [{'id': 'shell', 'shape': 'wall', 'material': 'stone', 'path': Z.rect(6, 5), 'height_m': 2.8, 'thick_m': .4}, {'id': 'lid', 'shape': 'roof', 'material': 'stone', 'over': 'shell', 'node': 'roof'}], nodes={'roof': {'hide': True}}))
+        for a in (['draft', 'study', lay['a.place.json'], '--size', '3.4x2.6'], ['solve', lay['a.place.json']], ['scene', lay['a.layout.json'], lay['x.json'], '--into', lay['house.json']], ['scene', lay['a.layout.json'], lay['y.json'], '--into', lay['house.json'], '--hide', 'none']): r = lp('cli.py', 'compose', *a); self.assertEqual(r.returncode, 0, (a, r.stdout + r.stderr))
+        hid = []
+        for k in ('x.json', 'y.json'):
+            with open(lay[k], encoding='utf-8') as f: hid.append([h for t in json.load(f)['things'] for h in t.get('hide') or []])
+        self.assertIn('roof', hid[0]); self.assertEqual(hid[1], [])
 
 
 class Stands(unittest.TestCase):
@@ -93,6 +105,13 @@ class Hinge(unittest.TestCase):
 
     def test_a_door_turns_about_its_side(self):
         v, notes = self.ask([0, 0, 0]); self.assertGreater(v, 1); self.assertEqual(len(notes), 1); x, y, z = map(float, notes[0].split(' at (')[1].split(')')[0].split(', ')); self.assertLess(self.ask([x, y, z])[0], .02)
+
+    def test_the_box_of_a_wall_leaves_its_door_open(self):
+        """also where the wall goes on into the ground, and the door's sill with it"""
+        for foot, sill, open_ in ((0, 0, True), (-.4, 0, True), (-.4, -.2, True), (-.4, .9, False)):
+            i = scenery.assemble(Z.building('Shed', 'house', [{'id': 'p', 'shape': 'wall', 'material': 'stone', 'path': [[-3, 0], [3, 0]], 'height_m': 3.4, 'thick_m': .4, 'foot_m': foot, 'openings': [{'id': 'd', 'side': 0, 'at_m': 2.4, 'size_m': [1.2, 2.1], 'sill_m': sill}]}]))
+            B = [m for m in i.sp.bases['house'].marks if m['name'] == 'collide.box']; inside = lambda x, y: any(abs(x - m['at'][0]) < m['size'][0] / 2 and abs(y - m['at'][1]) < m['size'][1] / 2 for m in B)
+            with self.subTest((foot, sill)): self.assertEqual([inside(0, y) for y in (.3, 1.0, 1.7)], [not open_] * 3); self.assertTrue(inside(0, 3.2) and inside(-2, 1) and inside(2, 1))
 
 
 @unittest.skipUnless(Image, 'needs Pillow')

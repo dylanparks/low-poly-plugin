@@ -141,6 +141,16 @@ class Furniture(unittest.TestCase):
     def test_what_opens_is_named(self):
         for t, st in (('cabinet', 'mission_oak'), ('desk', 'ming_scholar'), ('chest', 'fantasy_tavern')): N = fur.furnish({'furnish': t, 'style': st})['nodes']; self.assertTrue(N and all(re.fullmatch(r'(drawer|door|lid)(_\d+)?', n) for n in N), N)
 
+    def test_carved_and_very_small_things_have_classes_of_their_own(self):
+        """an ornate style and a flask are measured by their own rows, and keep to them; a plain style stays in the plain row"""
+        from lowpoly import scn_metrics
+        self.assertEqual(fur.furnish({'furnish': 'stool', 'style': 'larkwood', 'seed': 1})['class'], 'stool'); self.assertEqual(fur.furnish({'furnish': 'potion', 'style': 'larkwood', 'seed': 1})['class'], 'flask')
+        for st in ('grand_baroque', 'elven', 'goblin'):
+            for t in ('lounge_chair', 'sofa', 'dining_chair', 'stool', 'bench', 'side_table', 'dining_table', 'bed', 'shelf', 'cabinet'):
+                d = fur.furnish({'furnish': t, 'style': st, 'seed': 1}); lo, hi = scn_metrics.limits('furniture', d['class'])['triangles']; n = len(scenery.assemble(d).whole()['T'])
+                with self.subTest((st, t)): self.assertTrue(d['class'].startswith('ornate_')); self.assertTrue(lo <= n <= hi, (n, lo, hi))
+        for f in ('round', 'cone', 'pear'): d = fur.furnish({'furnish': 'potion', 'style': 'larkwood', 'seed': 1, 'form': f}); lo, hi = scn_metrics.limits('item', 'flask')['triangles']; n = len(scenery.assemble(d).whole()['T']); self.assertTrue(lo <= n <= hi, (f, n))
+
     def test_every_type_in_every_style(self):
         for st in self.STYLES:
             for t in [t for t in fur.TYPES if t not in fur.KIND]:

@@ -24,7 +24,7 @@
   "shelf": {"height_m": 1.8, "width_m": 0.9},
   "floor_lamp": {"height_m": 1.75},
   "chest": {"height_m": 0.5}},
- "look": {"section": "square", "leg_m": 0.036, "leg_foot": 0.5, "splay_deg": 6, "rail_m": [0.04, 0.028], "board_m": 0.03, "seam": "none", "crown_m": 0.03, "bulge_m": 0.008, "corner_m": 0.06, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "leaf": "wood", "crown": "leaf", "light": "stem_leaf", "candle": "branch", "arm_wood": 1, "open": "arch", "face": "flat", "pull": "none", "stand": "legs", "lid": "vault", "straps": false, "rug": "round", "rug_m": 0.012},
+ "look": {"ornate": true, "section": "square", "leg_m": 0.036, "leg_foot": 0.5, "splay_deg": 6, "rail_m": [0.04, 0.028], "board_m": 0.03, "seam": "none", "crown_m": 0.03, "bulge_m": 0.008, "corner_m": 0.06, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "leaf": "wood", "crown": "leaf", "light": "stem_leaf", "candle": "branch", "arm_wood": 1, "open": "arch", "face": "flat", "pull": "none", "stand": "legs", "lid": "vault", "straps": false, "rug": "round", "rug_m": 0.012},
  "more": {"cane": "wood", "rug": {"motif": "damask", "tile_m": 1.0, "params": {"depth": 0.3}, "tint": {"fabric": "#6f7f66"}}, "linen": {"motif": "linen", "tint": {"fabric": "#c5bfac"}}},
  "fold": [["linen", "fabric"]]
 }

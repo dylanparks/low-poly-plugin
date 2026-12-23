@@ -178,6 +178,7 @@ class Nodes(unittest.TestCase):
             def _g(i, s): i.plant('ledge', [scenery.Socket('ledge', 0, (0, s['at_y'], 2), (0, 1, 0), (0, 0, 1))])
             d = copy.deepcopy(HUT); d['after']['t_grow'] = {'at_y': 1.5}; d['parts']['tuft'] = {'shape': 'disc', 'material': 'cloth', 'radius_m': .2}; d['groups']['ledge'] = {'pool': [{'part': 'tuft'}]}; self.assertEqual(scenery.validate(d), []); a, b = scenery.assemble(d, 1), scenery.assemble(HUT, 1)
             self.assertEqual(len(a.pieces), len(b.pieces) + 1); self.assertEqual([p.pos for p in a.placements][:len(b.placements)], [p.pos for p in b.placements]); self.assertEqual(len({p.label for p in a.placements}), len(a.placements)); self.assertEqual(scenery.floating(a), [])
+            for drop, left in ((0, (1, 1, 1)), (1, (1, 1, 0)), (2, (1, 0, 0))): d['groups']['ledge']['lod_drop'] = drop; self.assertEqual(tuple(sum(p.group == 'ledge' for p in scenery.assemble(d, 1, lod=k).placements) for k in range(3)), left)
         finally: registry.AFTER.pop('t_grow', None)
 
 

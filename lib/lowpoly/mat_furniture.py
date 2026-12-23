@@ -110,17 +110,17 @@ def _dressed(w, h, R, pal, a):
 
 @motif('travertine', 'pale stone in faint beds, long pits filled with shadow', {'pits': 1}, size=(256, 256), tile_m=1.25, colours={'stone': '#bdac90', 'stone_dark': '#6f5f47', 'stone_light': '#ddd0b8', 'warm': '#c49c6c', 'cool': '#aeab9c'}, tint=('stone',))
 def _travertine(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); bed, f, g, z = S.noise(3, h / 13.0, 3, .6), S.noise(w / 14.0, h / 3.4, 3, .66), S.noise(6, None, 3, .6), S.grit(); T = [.62 + .26 * (p - .5) + .12 * (r - .5) + .08 * (y - .5) - .30 * a['pits'] * M._step(.70, .82, q) * M._step(.40, .62, p) for p, q, r, y in zip(bed, f, g, z)]
+    M, S = _sheet(w, h, R); bed, f, g, z = S.noise(2, h / 9.0, 3, .6), S.noise(w / 9.0, h / 2.4, 2, .6), S.noise(6, None, 3, .6), S.grit(); T = [.62 + .17 * (p - .5) + .10 * (r - .5) + .07 * (y - .5) - .15 * a['pits'] * M._step(.70, .82, q) * M._step(.40, .62, p) for p, q, r, y in zip(bed, f, g, z)]
     px = M.coat(T, M.tones(pal['stone'], pal['stone_dark'], pal['stone_light'], .35)); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .16), w / 5.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
 
 
 # ------------------------------------------------------------------ hide, rope, paper
 @motif('hide', 'fur or a hairy hide: short strands all one way, darker and paler patches', {'long': 1, 'patches': .5}, size=(128, 128), tile_m=.6, colours={'fur': '#7a6248', 'fur_dark': '#2e2318', 'fur_light': '#b09a78', 'warm': '#8e6238', 'cool': '#6c6a62'}, tint=('fabric',), grain='v')
 def _hide(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); k = S.noise(3, None, 3, .6); H = [.30 + .4 * (p - .5) for p in S.noise(w / 5, None, 2)]; L = M.ramp(M._mix(pal['fur_dark'], (0, 0, 0), .3), pal['fur_dark'], pal['fur'], pal['fur_light']); A = M.Art(S, M.coat(H, L), H); q = w / 128.0
-    for m, lo, hi in ((700, .28, .46), (800, .40, .60), (520, .52, .80)):
+    M, S = _sheet(w, h, R); k = S.noise(3, None, 3, .6); H = [.30 + .4 * (p - .5) for p in S.noise(w / 5, None, 2)]; L = M.ramp(M._mix(pal['fur_dark'], (0, 0, 0), .3), pal['fur_dark'], pal['fur'], pal['fur_light']); A = M.Art(S, M.coat(H, L), H); q = w / 128.0; lay = S.noise(3, None, 1)
+    for m, lo, hi in ((900, .34, .48), (1000, .42, .58), (620, .50, .70)):
         def hair(R, lo=lo, hi=hi):
-            x, y, n, b = R.random() * w, R.random() * h, R.uniform(5, 9) * q * a['long'], math.pi / 2 + R.uniform(-.45, .45); t = R.uniform(lo, hi) + a['patches'] * .5 * (k[int(y) % h * w + int(x) % w] - .5); P = M.blade(M.ident, b, n, 2.0 * q, R.uniform(-.5, .5)); c = L[int(255 * M._clip(t))]
+            x, y, n, b = R.random() * w, R.random() * h, R.uniform(8, 15) * q * a['long'], math.pi / 2 + .5 * (lay[int(R.random() * S.n)] - .5) + R.uniform(-.14, .14); t = R.uniform(lo, hi) + a['patches'] * .5 * (k[int(y) % h * w + int(x) % w] - .5); P = M.blade(M.ident, b, n, 1.5 * q, R.uniform(-.22, .22)); c = L[int(255 * M._clip(t))]
             return n, x, y, lambda A, at: A.poly([at(*p) for p in P], c, t)
         S.scatter(A, m, hair)
     px, H = A.done(40); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .16), w / 4.0, .7)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}

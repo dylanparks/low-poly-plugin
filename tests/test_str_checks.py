@@ -187,6 +187,12 @@ class SparingRules(unittest.TestCase):
                 elif how == 'warn': self.assertNotEqual(r.verdict, 'plausible')
                 else: self.assertTrue(r.verdict == 'impossible' or tips, r.text())
 
+    def test_an_ornate_seat_is_sat_on_too(self):
+        from lowpoly import obj_furniture
+        d = obj_furniture.furnish({'furnish': 'dining_chair', 'style': 'grand_baroque', 'seed': 1}); self.assertEqual(d['class'], 'ornate_chair'); self.assertFalse(ask('scn.human_fit', d)[0])
+        for p in d['bases']['main']['pieces']: p['at'] = [p['at'][0], p['at'][1] + .4, p['at'][2]]
+        self.assertGreater(ask('scn.human_fit', d)[0], 0)
+
     def test_a_chest_lid_lies_on_its_rim(self):
         from lowpoly import obj_furniture
         for st in ('larkwood', 'dwarven'): self.assertEqual([f.name for f in judge(obj_furniture.furnish({'furnish': 'chest', 'style': st, 'seed': 2})).refused], [])

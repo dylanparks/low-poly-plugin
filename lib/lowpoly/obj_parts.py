@@ -26,8 +26,8 @@ def _staked(K, w, d, h, rows=('front', 'rear'), mid=0): _four(K, w, d, h + .012,
 
 @part('leg', 'twist', 'square bars wrung like barley sugar, on bun feet')
 def _twisted(K, w, d, h, rows=('front', 'rear'), mid=0):
-    t = K.look['leg_m']; tall = h > .55
-    for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)): K.add('leg_%s_%d' % (s, i), 'twist', 'wood', (x, 0, z), height_m=h, thick_m=t, turn_deg=540 if tall else 360, rings=7 if tall else 5, blocks=[.10, .16])
+    t = K.look['leg_m']; tall = h > .65
+    for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)): K.add('leg_%s_%d' % (s, i), 'twist', 'wood', (x, 0, z), height_m=h, thick_m=t, turn_deg=540 if tall else 360 if h > .5 else 270, rings=7 if tall else 5 if h > .5 else 4, blocks=[.10, .16])
 
 
 @part('leg', 'pillar', 'turned like a small column: a bun, a swelling, a ring under the rail')
@@ -69,7 +69,7 @@ def _stem(K, w, d, h, rows=('front', 'rear'), mid=0):
     t = K.look['leg_m']
     for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)):
         a, b = (1 if x > 0 else -1) * (0 if abs(x) < .3 * w else 1), (1 if z > 0 else -1); q = math.hypot(a, b); a, b = a / q, b / q; f = min(.16 * h, .10)
-        K.rod('leg_%s_%d' % (s, i), [(x + a * k * f, y * h, z + b * k * f, t * v, t * v) for k, y, v in ((1.30, 0.005, .30), (.62, .055, .75), (-.02, .20, .80), (-.42, .48, .92), (-.28, .76, 1.15), (.05, 1, 1.5))], (t, t), section='round', bend=0, up=(0, 0, 1), role='leg')
+        K.rod('leg_%s_%d' % (s, i), [(x + a * k * f, y * h, z + b * k * f, t * v, t * v) for k, y, v in ((1.30, 0.005, .30), (.62, .055, .75), (-.02, .20, .80), (-.42, .48, .92), (-.28, .76, 1.15), (.05, 1, 1.5))], (t, t), section='round', sides=5, bend=0, up=(0, 0, 1), role='leg')
 
 
 @part('leg', 'log', 'branches with the bark on, none straight')
@@ -120,8 +120,8 @@ def _flat(K):
 def _scroll(K):
     F = K.F; t = K.look['leg_m'] * .8; z = F.D / 2 - .07; zb = F.back_z(F.arm + .05) + K.S['back_m'] * .5
     for s, side in SIDES:
-        x = s * F.x; o = s * .035; K.rod('arm_' + side, [(x, F.arm + .045, zb, t * .7, t * .8), (x + o * .4, F.arm - .010, zb + (z - zb) * .45, t * .85, t * .75), (x + o, F.arm + .004, z + .03, t * 1.1, t * .95), (x + o * 1.2, F.arm - .040, z + .085, t * 1.15, t * .9), (x + o * 1.1, F.arm - .070, z + .045, t * .8, t * .6)], (t, t), section='round', bend=.03, rings=2)
-        K.rod('post_' + side, [(x, F.H - .06, z - .02, t, t), (x + o * .3, F.H + .06, z - .045, t * .75, t * .75), (x + o, F.arm - .008, z + .02, t * .95, t * .95)], (t, t), section='round', bend=.05, rings=2, up=(0, 0, 1), cap='none')
+        x = s * F.x; o = s * .035; K.rod('arm_' + side, [(x, F.arm + .045, zb, t * .7, t * .8), (x + o * .4, F.arm - .010, zb + (z - zb) * .45, t * .85, t * .75), (x + o, F.arm + .004, z + .03, t * 1.1, t * .95), (x + o * 1.2, F.arm - .040, z + .085, t * 1.15, t * .9), (x + o * 1.1, F.arm - .070, z + .045, t * .8, t * .6)], (t, t), section='round', bend=.03, rings=1)
+        K.rod('post_' + side, [(x, F.H - .06, z - .02, t, t), (x + o * .3, F.H + .06, z - .045, t * .75, t * .75), (x + o, F.arm - .008, z + .02, t * .95, t * .95)], (t, t), section='round', bend=.05, rings=1, up=(0, 0, 1), cap='none')
 
 
 @part('arm', 'round', 'thin round rails that come forward from the back and turn down into the front legs')
@@ -144,16 +144,16 @@ def _block(K):
 def _tusk(K):
     F = K.F; t = K.look['leg_m']; K.has.add('front'); z = F.D / 2; zb = -F.D / 2 - t * .3 - (F.arm - F.H) * math.tan(F.lean); u = K.look['uneven_m']
     for i, (s, side) in enumerate(SIDES):
-        x = s * (F.x + t * .3); r = lambda: K.rnd(-1.4, 1.4) * u; K.rod('post_' + side, [(x + s * .03 + r(), 0, z + .03, t * 1.15, t * 1.15), (x + r(), F.H * .6, z, t, t), (x, F.arm + .03 + r(), z - .01, t * .85, t * .85)], (t, t), section='round', bend=.05, rings=2, up=(0, 0, 1), role='leg')
-        K.rod('arm_' + side, [(x, F.arm - .02, z + .05, t * .75, t * .75), (x + r(), F.arm - .03 + r(), 0, t * .85, t * .85), (x, F.arm + .01, zb, t * .8, t * .8)], (t, t), section='round', bend=.06, rings=2); K.lash('a%d' % i, (x, F.arm - .012, z), t * 1.05)
-        K.rod('tusk_' + side, [(x + s * t * .62, F.arm - .14, z - .02, .050, .050), (x + s * (t * .62 + .055), F.arm - .02, z + .06, .046, .046), (x + s * (t * .62 + .05), F.arm + .13, z + .08, .028, .028), (x + s * (t * .5 + .01), F.arm + .22, z + .05, .004, .004)], (.05, .05), 'bone', section='round', bend=.05, rings=2, up=(0, 0, 1), role='trim', cap='none')
+        x = s * (F.x + t * .3); r = lambda: K.rnd(-1.4, 1.4) * u; K.rod('post_' + side, [(x + s * .03 + r(), 0, z + .03, t * 1.15, t * 1.15), (x + r(), F.H * .6, z, t, t), (x, F.arm + .03 + r(), z - .01, t * .85, t * .85)], (t, t), section='round', sides=5, bend=.05, rings=1, up=(0, 0, 1), role='leg')
+        K.rod('arm_' + side, [(x, F.arm - .02, z + .05, t * .75, t * .75), (x + r(), F.arm - .03 + r(), 0, t * .85, t * .85), (x, F.arm + .01, zb, t * .8, t * .8)], (t, t), section='round', sides=5, bend=.06, rings=1); K.lash('a%d' % i, (x, F.arm - .012, z), t * 1.05)
+        K.rod('tusk_' + side, [(x + s * t * .62, F.arm - .14, z - .02, .050, .050), (x + s * (t * .62 + .055), F.arm - .02, z + .06, .046, .046), (x + s * (t * .62 + .05), F.arm + .13, z + .08, .028, .028), (x + s * (t * .5 + .01), F.arm + .22, z + .05, .004, .004)], (.05, .05), 'bone', section='round', sides=5, bend=.05, rings=1, up=(0, 0, 1), role='trim', cap='none')
 
 
 @part('arm', 'sweep', 'a thin arm that flows out of the back and ends in a raised leaf tip')
 def _sweep_arm(K):
     F = K.F; t = K.look['leg_m']; z = F.D / 2 - .03; ya = F.arm + .04; zb = -F.D / 2 - t * .25 - (ya - F.H) * math.tan(F.lean)
     for s, side in SIDES:
-        x = s * F.x; K.rod('arm_' + side, [(x, ya + .03, zb, t * 1.0, t * 1.0), (x + s * .02, F.arm + .0, zb + .14, t * .95, t * .8), (x + s * .035, F.arm - .012, z - .10, t * 1.1, t * .7), (x + s * .042, F.arm + .012, z + .03, t * .9, t * .55), (x + s * .03, F.arm + .055, z + .08, .008, .008)], (t, t), section='round', cap='none')
+        x = s * F.x; K.rod('arm_' + side, [(x, ya + .03, zb, t * 1.0, t * 1.0), (x + s * .02, F.arm + .0, zb + .14, t * .95, t * .8), (x + s * .035, F.arm - .012, z - .10, t * 1.1, t * .7), (x + s * .042, F.arm + .012, z + .03, t * .9, t * .74), (x + s * .03, F.arm + .055, z + .08, .008, .008)], (t, t), section='round', cap='none')
         K.rod('post_' + side, [(x, F.H - .05, z - .06, t * 1.1, t * 1.1), (x + s * .008, F.H + .05, z - .035, t * .8, t * .8), (x + s * .035, F.arm - .008, z - .085, t * .9, t * .9)], (t, t), section='round', bend=0, up=(0, 0, 1), cap='none')
 
 
@@ -202,11 +202,11 @@ def _leaf_back(K):
     for i in range(n):
         c = -F.x + wide * (i + .5); half = wide / 2
         for s, side in SIDES:
-            legs = i == 0 and s < 0 or i == n - 1 and s > 0; P = [(1.0, .80, F.H + .0, 1.35), (1.02, 1.0, F.H + h * .24, 1.1), (.86, 1.0, F.H + h * .52, 1.0), (.42, 1.0, F.H + h * .82, .85), (.03, 1.0, top + .015, .55)]; Q = [(c + s * half * k, y, zt(y) + (.02 if 0 < j < 3 else 0), t * v, t * v) for j, (k, _, y, v) in enumerate(P)]
+            legs = i == 0 and s < 0 or i == n - 1 and s > 0; P = [(1.0, .80, F.H + .0, 1.35), (1.02, 1.0, F.H + h * .24, 1.1), (.86, 1.0, F.H + h * .52, 1.0), (.42, 1.0, F.H + h * .82, .90), (.03, 1.0, top + .015, .74)]; Q = [(c + s * half * k, y, zt(y) + (.02 if 0 < j < 3 else 0), t * v, t * v) for j, (k, _, y, v) in enumerate(P)]
             if legs: Q = [(c + s * (half + .055), .008, z0 - .10, t * .35, t * .35), (c + s * (half + .025), .03, z0 - .06, t * .8, t * .8), (c + s * half * .985, F.H * .45, z0 + .015, t * .95, t * .95)] + Q
             K.rod('stem_%d_%s' % (i, side), Q, (t, t), section='round', bend=0, up=(0, 0, 1), cap='none', role='leg' if legs else 'beam')
-        a = F.H + h * .10; L = h * .74; lw = half * .92; P = [(0, 0), (.38, .16), (.50, .40), (.36, .70), (0, 1), (-.36, .70), (-.50, .40), (-.38, .16)]; K.add('leaf_%d' % i, 'plate', 'fabric' if K.look.get('leaf') == 'cloth' else 'wood', (c, a, zt(a) + .004), rot_deg=[-K.S['lean_deg'], 0, 0], outline='points', points=[[p * lw * 1.35, q * L / math.cos(F.lean)] for p, q in P], thick_m=.024, bow_m=.018, grain='y', role='panel', rests_on=['stem_%d_left' % i, 'stem_%d_right' % i])
-        K.rod('vein_%d' % i, [(c, F.H - .06, z0 + .012, t * .9, t * .9), (c, F.H + h * .45, zt(F.H + h * .45) + .030, t * .6, t * .6), (c, top - .01, zt(top) + .004, t * .45, t * .45)], (t, t), 'trim', section='round', sides=5, bend=0, up=(0, 0, 1), cap='none')
+        a = F.H + h * .10; L = h * .74; lw = half * .92; P = [(0, 0), (.38, .16), (.50, .40), (.36, .70), (0, 1), (-.36, .70), (-.50, .40), (-.38, .16)]; K.add('leaf_%d' % i, 'plate', 'fabric' if K.look.get('leaf') == 'cloth' else 'wood', (c, a, zt(a) + .004), rot_deg=[-K.S['lean_deg'], 0, 0], outline='points', points=[[p * lw * 1.35, q * L / math.cos(F.lean)] for p, q in P], thick_m=.026, bow_m=.018, grain='y', role='panel', rests_on=['stem_%d_left' % i, 'stem_%d_right' % i])
+        K.rod('vein_%d' % i, [(c, F.H - .06, z0 + .012, t * .9, t * .9), (c, F.H + h * .45, zt(F.H + h * .45) + .030, t * .82, t * .82), (c, top - .01, zt(top) + .004, t * .76, t * .76)], (t, t), 'trim', section='round', sides=5, bend=0, up=(0, 0, 1), cap='none')
 
 
 @part('back', 'stepped', 'a slab that stands on the ground, its top cut in steps, a metal rim showing round it')
@@ -222,9 +222,9 @@ def _stepped(K):
 @part('back', 'stakes', 'sharpened stakes of every height, lashed to two poles')
 def _stakes(K):
     F = K.F; t = K.look['leg_m']; K.has.add('rear'); h = K.S['back_h_m']; x = F.x; z0 = -F.D / 2 - t * .3; g = math.tan(F.lean); zt = lambda y: z0 - max(0.0, y - F.H) * g; u = K.look['uneven_m']; r = lambda k=1.5: K.rnd(-k, k) * u; n = max(3, int(2 * x / .15))
-    for i, (s, side) in enumerate(SIDES): top = F.H + h * K.rnd(.95, 1.15); K.rod('post_rear_' + side, [(s * x + s * .03 + r(), 0, z0 - .05, t * 1.15, t * 1.15), (s * x + r(), F.H, z0, t, t), (s * x + r(2.5), top - .14, zt(top - .14), t * .85, t * .85), (s * x + r(3), top, zt(top), .010, .010)], (t, t), section='round', bend=.04, rings=2, up=(0, 0, 1), role='leg')
-    for id, y in (('pole_low', F.H + .10), ('pole_top', F.H + h * .62)): K.rod(id, [(-x - .07, y + r(), zt(y) + t * .55), (0, y + r(), zt(y) + t * .6), (x + .07, y + r(), zt(y) + t * .55)], (t * .7, t * .7), section='round', bend=.06, rings=2, sides=5)
-    for i in range(n): v = -x + 2 * x * (i + .5) / n * 1.0; q = h * (K.rnd(.70, 1.02) + .22 * (1 - abs(2 * (i + .5) / n - 1))); a = F.H + .02; K.rod('stake_%d' % i, [(v + r(), a, zt(a)), (v + r(2), F.H + q - .11, zt(F.H + q - .11), t * .8, t * .6), (v + r(3), F.H + q, zt(F.H + q), .008, .008)], (t * .85, t * .65), section='round', sides=5, bend=0, up=(0, 0, 1), role='panel', rests_on=['pole_low', 'pole_top'])
+    for i, (s, side) in enumerate(SIDES): top = F.H + h * K.rnd(.95, 1.15); K.rod('post_rear_' + side, [(s * x + s * .03 + r(), 0, z0 - .05, t * 1.15, t * 1.15), (s * x + r(), F.H, z0, t, t), (s * x + r(2.5), top - .14, zt(top - .14), t * .85, t * .85), (s * x + r(3), top, zt(top), .010, .010)], (t, t), section='round', sides=5, bend=0, up=(0, 0, 1), role='leg')
+    for id, y in (('pole_low', F.H + .10), ('pole_top', F.H + h * .62)): K.rod(id, [(-x - .07, y + r(), zt(y) + t * .55), (0, y + r(), zt(y) + t * .6), (x + .07, y + r(), zt(y) + t * .55)], (t * .82, t * .82), section='round', bend=.06, rings=1, sides=5)
+    for i in range(n): v = -x + 2 * x * (i + .5) / n * 1.0; q = h * (K.rnd(.70, 1.02) + .22 * (1 - abs(2 * (i + .5) / n - 1))); a = F.H + .02; K.rod('stake_%d' % i, [(v + r(), a, zt(a)), (v + r(2), F.H + q - .11, zt(F.H + q - .11), t * .8, t * .6), (v + r(3), F.H + q, zt(F.H + q), .008, .008)], (t * .85, t * .65), section='round', sides=4, bend=0, up=(0, 0, 1), role='panel', rests_on=['pole_low', 'pole_top'])
     for i, (s, side) in enumerate(SIDES): K.lash('b%d' % i, (s * x, F.H + h * .62, zt(F.H + h * .62) + t * .2), t * 1.1)
     if F.n < 2 and K.look.get('trophy', True): K.skull((0, F.H + h * .70, zt(F.H + h * .70) + t * .95), .15)
 
@@ -275,8 +275,8 @@ def _slab_seat(K):
 @part('seat', 'hide', 'a hide stretched over four crooked poles')
 def _hide_seat(K):
     F = K.F; t = K.look['leg_m']; u = K.look['uneven_m']; r = lambda: K.rnd(-1, 1) * u; x, z = F.x, F.D / 2; y = F.H - t * .52
-    for id, a, b in (('pole_front', (-x - .06, y + r(), z), (x + .06, y + r(), z)), ('pole_rear', (-x - .05, y + r(), -z), (x + .05, y + r(), -z)), ('pole_left', (-x, y - .01, -z - .03), (-x, y - .01, z + .05)), ('pole_right', (x, y - .01, -z - .03), (x, y - .01, z + .05))): m = [(p + q) / 2 + r() * .6 for p, q in zip(a, b)]; K.rod(id, [a, m, b], (max(t * .8, F.W / 25 if 'rear' in id or 'front' in id else 0),) * 2, section='round', bend=.05, rings=2, sides=5)
-    K.add('seat', 'plate', 'wood', (0, F.H - .036, 0), size_m=[2 * x + .02, F.D + .01], thick_m=.034, lie=True, uneven_m=u, seats=F.n, role='cushion', rests_on=['pole_left', 'pole_right', 'pole_front', 'pole_rear']); K.add('pelt', 'cloth', 'fabric', (0, F.H, .02), size_m=[2 * x * .92, F.D * .94], drop_m=[.12, .05, 0, .07], fold_m=.02, fold_every_m=.20, lift_m=.012); F.under = F.H - .05
+    for id, a, b in (('pole_front', (-x - .06, y + r(), z), (x + .06, y + r(), z)), ('pole_rear', (-x - .05, y + r(), -z), (x + .05, y + r(), -z)), ('pole_left', (-x, y - .01, -z - .03), (-x, y - .01, z + .05)), ('pole_right', (x, y - .01, -z - .03), (x, y - .01, z + .05))): m = [(p + q) / 2 + r() * .6 for p, q in zip(a, b)]; K.rod(id, [a, m, b], (max(t * .8, F.W / 25 if 'rear' in id or 'front' in id else 0),) * 2, section='round', bend=.05, rings=1, sides=5)
+    K.add('seat', 'plate', 'wood', (0, F.H - .036, 0), size_m=[2 * x + .02, F.D + .01], thick_m=.034, lie=True, uneven_m=u, seats=F.n, role='cushion', rests_on=['pole_left', 'pole_right', 'pole_front', 'pole_rear']); K.add('pelt', 'cloth', 'fabric', (0, F.H, .02), size_m=[2 * x * .92, F.D * .94], drop_m=[.12, .05, 0, .07], fold_m=.02, fold_every_m=.30, lift_m=.012); F.under = F.H - .05
 
 
 @part('seat', 'platform', 'a low bench built in: boards to the ground, a row of arches along its front, a firm mattress on it')
@@ -326,8 +326,8 @@ def _brace(K, w, d, h):
 def _pole(K, w, d, h):
     t = K.look['leg_m'] * .7; u = K.look['uneven_m']; r = lambda: K.rnd(-1, 1) * u; y = h * .36
     if 'ends' in K.has: return _beam(K, w, d, h)
-    for s, side in SIDES: K.rod('tie_' + side, [(s * w / 2 * 1.05, y + r(), -d / 2 - .05), (s * w / 2 * 1.06, y + r(), 0), (s * w / 2 * 1.05, y + r(), d / 2 + .05)], (t, t), sides=5, bend=.05, rings=2)
-    K.rod('tie_mid', [(-w / 2 - .06, y + .02, 0), (0, y + .02 + r(), r()), (w / 2 + .06, y + .02, 0)], (t, t), sides=5, bend=.05, rings=2)
+    for s, side in SIDES: K.rod('tie_' + side, [(s * w / 2 * 1.05, y + r(), -d / 2 - .05), (s * w / 2 * 1.06, y + r(), 0), (s * w / 2 * 1.05, y + r(), d / 2 + .05)], (t, t), sides=5, bend=.05, rings=1)
+    K.rod('tie_mid', [(-w / 2 - .06, y + .02, 0), (0, y + .02 + r(), r()), (w / 2 + .06, y + .02, 0)], (t, t), sides=5, bend=.05, rings=1)
 
 
 # ------------------------------------------------------------------ tops
@@ -386,8 +386,8 @@ def _head_slats(K, w, y, z):
 @part('head', 'crest', 'a padded panel under a gilded crest, between twisted posts')
 def _head_crest(K, w, y, z):
     t = K.look['leg_m'] * 1.25; S = K.S; h = y + S['back_h_m']; K.has.add('rear')
-    for s, side in SIDES: K.add('post_head_' + side, 'twist', 'wood', (s * w / 2, 0, z - t / 2), height_m=h + .10, thick_m=t, turn_deg=720, rings=10, blocks=[.30, .08]); K.add('knob_' + side, 'turned', 'trim', (s * w / 2, h + .098, z - t / 2), turns=[['ring', .3, .7], ['ball', 1, 1]], height_m=.10, radius_m=.045, sides=7, role='trim')
-    K.board('head_rail_top', (-w / 2, h - .05, z - t * .8), (w / 2, h + .02, z - t * .2), role='beam'); K.pad('head_1', 'back_cushion', (0, y - .02, z - .012), (w - t * .9, h - y - .02, .05), lean_deg=0, corner_m=.012, corner_low_m=.012, crown_m=.02, bulge_m=0, puff_m=0, panel=[1, 1], buttons=[4, 2], seam='none', rests_on=['head_rail', 'post_head_left']); K.crest('crest', (0, h - .01, z - t * .5), w * .82, .26, 0)
+    for s, side in SIDES: K.add('post_head_' + side, 'twist', 'wood', (s * w / 2, 0, z - t / 2), height_m=h + .10, thick_m=t, turn_deg=540, rings=7, blocks=[.30, .08]); K.add('knob_' + side, 'turned', 'trim', (s * w / 2, h + .098, z - t / 2), turns=[['taper', .3, .7, .55], ['taper', .5, .62, 1], ['taper', .45, 1, .35]], height_m=.10, radius_m=.045, sides=6, role='trim')
+    K.board('head_rail_top', (-w / 2, h - .05, z - t * .8), (w / 2, h + .02, z - t * .2), role='beam'); K.pad('head_1', 'back_cushion', (0, y - .02, z - .012), (w - t * .9, h - y - .02, .05), lean_deg=0, corner_m=.012, corner_low_m=.012, crown_m=.02, bulge_m=0, puff_m=0, panel=[1, 1], buttons=[3, 1], seam='none', rests_on=['head_rail', 'post_head_left']); K.crest('crest', (0, h - .01, z - t * .5), w * .82, .26, 0)
 
 
 @part('head', 'leaf', 'two stems meeting over the sleeper in a pointed arch, a leaf in it')

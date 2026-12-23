@@ -31,6 +31,7 @@ FOOTED = ('square', 'turned', 'twist', 'pillar', 'hoof', 'pier', 'log', 'stem', 
 SIDES = ((1, 'right'), (-1, 'left'))
 POSTS = ('yoke', 'slats', 'ladder', 'panel', 'boards', 'tall', 'splat', 'leaf', 'stakes', 'hoop')                                  # the backs whose posts are the rear legs
 SEATING = {'lounge_chair': 'lounge', 'sofa': 'sofa', 'dining_chair': 'chair', 'stool': 'stool', 'bench': 'bench'}; TABLES = ('side_table', 'coffee_table', 'dining_table')
+ORNATE = tuple('ornate_' + n for n in ('stool', 'chair', 'bench', 'lounge', 'sofa', 'table', 'shelf', 'bed', 'cabinet'))                                    # classes of their own (targets.json) for a style that says look.ornate: carved, twisted, grown or lashed work costs corners
 TYPES = {                                                               # what a type is unless its style or the request says otherwise; [low, high]: the seed picks
     'lounge_chair': {'seats': 1, 'seat_h_m': 0.43, 'seat_d_m': 0.54, 'seat_w_m': 0.58, 'arm_m': 0.17, 'tilt_deg': 5, 'lean_deg': 18, 'back_h_m': 0.51, 'cushion_m': 0.14, 'back_m': 0.115},
     'sofa': {'seats': 2, 'seat_h_m': 0.44, 'seat_d_m': 0.58, 'seat_w_m': 0.64, 'arm_m': 0.17, 'tilt_deg': 4, 'lean_deg': 16, 'back_h_m': 0.50, 'cushion_m': 0.15, 'back_m': 0.125},
@@ -102,7 +103,7 @@ class Kit:
         if not (isinstance(c, str) and len(c) == 7 and c[0] == '#'): raise ValueError('%s: %r is not one of %s, or "#rrggbb"' % (which, c, ', '.join(sorted(st['colours']))))
         return c
 
-    def lash(self, i, at, t): self.add('lash_%s' % i, 'turned', 'rope', (at[0], at[1] - .042, at[2]), turns=[['cylinder', 1, 1]], height_m=.084, radius_m=t * .74, sides=6, role='trim')
+    def lash(self, i, at, t): self.add('lash_%s' % i, 'turned', 'rope', (at[0], at[1] - .042, at[2]), turns=[['cylinder', 1, 1]], height_m=.084, radius_m=t * .74, sides=5, role='trim')
 
     def skull(self, at, size):
         """a horned beast's: a wedge of bone and two horns"""
@@ -150,7 +151,8 @@ def _cabriole(K, w, d, h, rows=('front', 'rear'), mid=0): _four(K, w, d, h, rows
 
 @part('leg', 'turned', 'lathe-turned: a bun foot, a taper, a square block where the rails meet it')
 def _turned(K, w, d, h, rows=('front', 'rear'), mid=0):
-    for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)): K.add('leg_%s_%d' % (s, i), 'turned', 'wood', (x, 0, z), turns=[['bun', .6, .95], ['taper', 2.6, .55, .9], ['block', 1.2, .84]], height_m=h, radius_m=K.look['leg_m'] * .6, sides=6, top=False)
+    low = h < .6                                                              # on a stool or a chair the bun is one cut: from where one plays it is a thick foot either way
+    for i, (x, z, s) in enumerate(_corners(w, d, rows, mid)): K.add('leg_%s_%d' % (s, i), 'turned', 'wood', (x, 0, z), turns=[['taper', .6, .75, .95] if low else ['bun', .6, .95], ['taper', 2.6, .55, .9], ['block', 1.2, .84]], height_m=h, radius_m=K.look['leg_m'] * .6, sides=5 if low else 6, top=False)
 
 
 @part('leg', 'slab', 'a cut board across each end')
@@ -398,7 +400,7 @@ def _crown(K, w, d, h):
     if c in ('cornice', 'crest'): K.add('cornice', 'plate', 'wood', (0, h - .004, 0), size_m=[w + .10, d + .06], thick_m=.055, lie=True, bevel_m=0, role='top'); K.board('moulding', (-w / 2 - .022, h - .040, -f - .010), (w / 2 + .022, h - .002, f + .018), 'trim' if c == 'crest' else 'wood', role='trim')
     if c == 'crest': K.crest('crest', (0, h + .048, f - .02), w * .62, .20, 0)
     if c == 'stepped': K.add('crown', 'plate', 'wood', (0, h - .004, f - .05), outline='points', points=[[x * w, y] for x, y in ((-.5, 0), (.5, 0), (.5, .06), (.34, .06), (.30, .12), (.15, .12), (.12, .17), (-.12, .17), (-.15, .12), (-.30, .12), (-.34, .06), (-.5, .06))], thick_m=.10, bevel_m=.014, role='trim'); K.add('badge', 'plate', 'band', (0, h + .012, f + .002), size_m=[w * .52, .095], thick_m=.014, role='trim', rests_on=['crown'])
-    if c == 'leaf': K.add('crown', 'plate', 'wood', (0, h - .004, f - .02), outline='points', points=[[x * w, y] for x, y in ((-.5, 0), (.5, 0), (.44, .035), (.26, .055), (.10, .12), (0, .22), (-.10, .12), (-.26, .055), (-.44, .035))], thick_m=.03, bevel_m=.008, role='trim')
+    if c == 'leaf': K.add('crown', 'plate', 'wood', (0, h - .004, f - .02), outline='points', points=[[x * w, y] for x, y in ((-.5, 0), (.5, 0), (.5, .055), (.36, .070), (.22, .105), (.11, .165), (.04, .235), (0, .30), (-.04, .235), (-.11, .165), (-.22, .105), (-.36, .070), (-.5, .055))], thick_m=.045, bevel_m=0, role='trim'); K.add('crown_leaf', 'plate', 'trim', (0, h + .028, f + .0035), outline='points', points=[[x * .5, y] for x, y in ((0, 0), (.09, .055), (.10, .11), (0, .215), (-.10, .11), (-.09, .055))], thick_m=.016, role='trim', rests_on=['crown'])
     if c == 'horns': K.skull((0, h - .03, f + .012), .22)
 
 
@@ -433,7 +435,7 @@ def _cabinet(K):
     if top: K.add('top', 'plate', 'top', (0, h - top, .01), size_m=[w + .05, d + .05], thick_m=top, lie=True, bevel_m=min(.01, top * .3), role='top')
     if stand == 'legs': leg = K.names['leg'] = 'raked' if K.names['leg'] in ('pedestal', 'slab', 'trestle', 'drum', 'fold') else K.names['leg']; e = K.look['leg_m']; K.do('leg', w - (.24 if warm else e), d - (.12 if warm else e), f + .004)
     elif stand == 'feet':
-        for i, (x, z, s) in enumerate(_corners(w - .10, d - .10, ('front', 'rear'), 0)): K.add('foot_%s_%d' % (s, i), 'turned', 'wood', (x, 0, z), turns=[['bun', 1, 1]], height_m=f + .004, radius_m=.052, sides=7, role='foot')
+        for i, (x, z, s) in enumerate(_corners(w - .10, d - .10, ('front', 'rear'), 0)): K.add('foot_%s_%d' % (s, i), 'turned', 'wood', (x, 0, z), turns=[['bun', 1, 1]], height_m=f + .004, radius_m=.052, sides=5, role='foot')
     elif stand == 'block':
         K.board('plinth', (-w / 2 - .03, 0, -d / 2), (w / 2 + .03, f + .004, d / 2 + .03))
         for s, side in SIDES: K.board('cap_' + side, (s * w / 2 - .055, h - top - .13, d / 2 - .055), (s * w / 2 + .022 if s > 0 else -w / 2 + .055, h - top - .002, d / 2 + .024), 'trim', role='trim') if s > 0 else K.board('cap_' + side, (-w / 2 - .022, h - top - .13, d / 2 - .055), (-w / 2 + .055, h - top - .002, d / 2 + .024), 'trim', role='trim')
@@ -511,10 +513,11 @@ def _lamp(K):
         else: b = max(.10, .30 * w); K.rod('pier', [(0, 0, 0, b * 1.9, b * 1.9), (0, y * .10, 0, b * 1.9, b * 1.9), (0, y * .18, 0, b, b), (0, y * .80, 0, b, b), (0, y * .92, 0, b * 1.5, b * 1.5), (0, y + r * .12, 0, b * 1.5, b * 1.5)], (b, b), section='square', up=(0, 0, 1), role='leg')
         K.add('bowl', 'vessel', 'metal', (0, y, 0), form='bowl', size_m=[2 * r, r * .9], sides=10, wall_m=.022, depth=.42, fill=K.mat('embers'), light=True, role='body', rests_on=['leg_1', 'leg_2', 'leg_3'] if log else ['pier']); return
     if form == 'stem_leaf':                                                  # a stem that grows out of three roots and bows over, a bud of light hanging from its tip
-        t = a * (.9 if not small else .5); r = .30 if not small else .14; o = w * (.62 if not small else .36)
+        t = a * (1.5 if not small else .6); r = .32 if not small else .14; o = w * (.62 if not small else .36)
         for i in range(3): q = math.radians(-90 + 120 * i); c, z = math.cos(q), math.sin(q); K.rod('root_%d' % (i + 1), [(c * r, .006, z * r, t * .3, t * .3), (c * r * .5, r * .16, z * r * .5, t * .8, t * .8), (0, r * .75, 0, t, t)], (t, t), section='round', sides=5, bend=0, cap='none', role='leg')
         K.rod('stem', [(0, r * .5, 0, t * 1.3, t * 1.3), (-o * .16, h * .40, 0, t, t), (-o * .12, h * .72, 0, t * .8, t * .8), (o * .16, h * .95, 0, t * .65, t * .65), (o * .55, h, 0, t * .5, t * .5), (o * .82, h * .955, 0, .008, .008)], (t, t), section='round', bend=.10 * h, rings=2, up=(0, 0, 1), cap='none', role='beam')
-        L = .20 if not small else .11; y = h * .995 - L; K.add('bud', 'turned', 'paper', (o * .56, y - .012, 0), turns=[['spike', .001, .05]] and [['taper', .30, .10, .80], ['taper', .28, .80, 1.0], ['taper', .42, 1.0, .16]], height_m=L, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); K.add('cap', 'turned', 'metal', (o * .56, y + L * .62, 0), turns=[['taper', 1, 1, .15]], height_m=L * .40, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); return
+        if not small: [K.add('blade_%d' % i, 'plate', 'trim', (x, y * h, 0), rot_deg=[-18, 0, q], outline='points', points=[[p * .30, v * .30] for p, v in ((0, 0), (.20, .30), (.17, .62), (0, 1), (-.17, .62), (-.20, .30))], thick_m=.014, role='trim', rests_on=['stem']) for i, (x, y, q) in enumerate(((-o * .165, .44, 42), (-o * .135, .62, -46)))]
+        L = .31 if not small else .13; y = h * .995 - L; K.add('bud', 'turned', 'paper', (o * .56, y - .012, 0), turns=[['spike', .001, .05]] and [['taper', .30, .10, .80], ['taper', .28, .80, 1.0], ['taper', .42, 1.0, .16]], height_m=L, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); K.add('cap', 'turned', 'metal', (o * .56, y + L * .62, 0), turns=[['taper', 1, 1, .15]], height_m=L * .40, radius_m=L * .36, sides=8, role='trim', rests_on=['stem']); return
     raise ValueError('look.light: %r is not one of tripod, stem, round, pipe, candles, paper, pierced, brazier, stem_leaf' % form)
 
 
@@ -654,7 +657,7 @@ def furnish(req, style=None, at='.'):
     MAKE[req['furnish']](K); keep = dict(req, style=st['name'] if isinstance(named, dict) or style else named)
     if st.get('status'): keep['status'] = st['status']
     out = {'scn_version': 1, 'name': req.get('name') or '%s-%s' % (st['name'], req['furnish'].replace('_', '-')), 'kind': KIND.get(req['furnish'], ('furniture',))[0], 'materials': K.mats, 'bases': {'main': {'pieces': K.pieces}}, 'furnish': keep}
-    c = CLASS.get(req['furnish']) if K.klass is None else K.klass
+    c = CLASS.get(req['furnish']) if K.klass is None else K.klass; c = 'ornate_' + c if K.look.get('ornate') and 'ornate_' + str(c) in ORNATE else c
     if c: out['class'] = c
     if K.nodes: out['nodes'] = K.nodes
     ids = {p['id'] for p in K.pieces}; held = {'materials': dict(st.get('stuff') or {}), 'parts': {n: {'mass_kg': .15} for n in ('glow', 'shade', 'bud', 'cap', 'bulb') if n in ids}}             # what a picture does not tell the judge of what stands: gilding is oak under gold leaf, a lantern is paper round air

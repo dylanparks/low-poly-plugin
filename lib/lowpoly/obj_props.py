@@ -205,16 +205,16 @@ def _gem(K, f): w = K.S['width_m']; K.mat('gem'); K.mats['gem']['tint'] = {'glas
 
 
 @thing('ring', 'item', 'solid', 'a finger ring with a stone, drawn large', None, width_m=.10)
-def _ring(K, f): w = K.S['width_m']; r = w * .40; n = 7; K.rod('band', [(r * math.cos(TAU * i / n), .009, r * math.sin(TAU * i / n)) for i in range(n)], (.018, .016), 'gold', section='square', closed=True, bend=0); K.add('stone', 'turned', 'gem', (0, .001, r + .004), turns=[['taper', .5, .7, 1], ['taper', .5, 1, .5]], height_m=.030, radius_m=.021, sides=5, role='trim')
+def _ring(K, f): w = K.S['width_m']; r = w * .40; n = 7; K.rod('band', [(r * math.cos(TAU * i / n), .009, r * math.sin(TAU * i / n)) for i in range(n)], (.018, .016), 'gold', section='square', closed=True, bend=0); K.add('stone', 'turned', 'gem', (0, .001, r + .004), turns=[['taper', .5, .7, 1], ['taper', .5, 1, .5]], height_m=.030, radius_m=.022, sides=4, role='trim')
 
 
-@thing('potion', 'item', 'solid', 'a stoppered flask; the colour is the liquid\'s', ('round', 'cone', 'pear'), width_m=.13, height_m=.20)
-def _potion(K, f): K.mat('liquid'); K.mats['liquid']['tint'] = {'glass': K.colour('colour')} if K.req.get('colour') else K.mats['liquid']['tint']; K.add('flask', 'bottle', 'glass', form=f, size_m=[K.S['width_m'], K.S['height_m']], sides=6, liquid=K.mat('liquid'), cork=K.mat('cork'), fill=.7)
+@thing('potion', 'item', 'flask', 'a stoppered flask; the colour is the liquid\'s', ('round', 'cone', 'pear'), width_m=.13, height_m=.20)
+def _potion(K, f): K.mat('liquid'); K.mats['liquid']['tint'] = {'glass': K.colour('colour')} if K.req.get('colour') else K.mats['liquid']['tint']; K.add('flask', 'bottle', 'glass', form=f, size_m=[K.S['width_m'], K.S['height_m']], sides=5, liquid=K.mat('liquid'), cork=K.mat('cork'), fill=.7)
 
 
 @thing('key', 'item', 'solid', 'a ring, a shaft, two teeth', None, length_m=.20)
 def _key(K, f):
-    L = K.S['length_m']; r = L * .16; n = 6; m = 'brass'; K.rod('bow', [(L / 2 - r + r * math.cos(TAU * i / n), .009, r * math.sin(TAU * i / n)) for i in range(n)], (.016, .016), m, section='square', closed=True, bend=0); K.rod('shaft', [(L / 2 - 2 * r + .006, .009, 0), (-L / 2, .009, 0)], (.018, .018), m, section='square'); [K.board('tooth_%d' % i, (x, .002, 0), (x + .016, .016, d), m) for i, (x, d) in enumerate(((-L / 2 + .004, .048), (-L / 2 + .034, .036)))]
+    L = K.S['length_m']; r = L * .16; n = 5; m = 'brass'; K.rod('bow', [(L / 2 - r + r * math.cos(TAU * i / n), .009, r * math.sin(TAU * i / n)) for i in range(n)], (.016, .016), m, section='square', closed=True, bend=0); K.rod('shaft', [(L / 2 - 2 * r + .006, .009, 0), (-L / 2, .009, 0)], (.018, .018), m, section='square'); [K.board('tooth_%d' % i, (x, .002, 0), (x + .016, .016, d), m) for i, (x, d) in enumerate(((-L / 2 + .004, .048), (-L / 2 + .034, .036)))]
 
 
 @thing('scroll', 'item', 'solid', 'rolled and tied, a corner loose', None, length_m=.30)
@@ -275,7 +275,7 @@ def _shield(K, f):
     w = K.S['width_m'] = K.S['width_m'] or {'round': .74, 'heater': .58, 'kite': .60}[f]; h = w * {'round': 1, 'heater': 1.22, 'kite': 1.7}[f]; m = K.mat('banner'); a, b = K.colour('colour'), K.colour('accent'); K.mats[m].setdefault('params', {}).update(charge=int(K.req.get('picture', 1)), aspect=round(w / h, 2)); K.mats[m]['tint'] = {'fabric': a, 'accent': b if b != a else '#b8a67c', 'third': '#8a7a5a'}
     K.add('board', 'plate', 'timber', (0, 0, 0), outline={'round': 'round', 'heater': 'shield', 'kite': 'kite'}[f], size_m=[w, h], thick_m=.030, lie=True, bow_m=.055, sides=12, edge=K.mat('metal'), face=m, fit=True, role='body')
     K.add('boss', 'turned', 'metal', (0, .058, 0), turns=[['taper', .25, 1, .92], ['taper', .45, .92, .62], ['taper', .30, .62, .08]], height_m=.085, radius_m=.10 if f == 'round' else .055, sides=9 if f == 'round' else 7, role='trim')
-    if f == 'round': [K.add('rivet_%d' % i, 'turned', 'metal', (w * .40 * math.cos(TAU * (i + .5) / 6), .034, w * .40 * math.sin(TAU * (i + .5) / 6)), turns=[['taper', 1, 1, .5]], height_m=.018, radius_m=.020, sides=5, foot=False, role='trim') for i in range(6)]
+    if f == 'round': [K.add('rivet_%d' % i, 'turned', 'metal', (w * .40 * math.cos(TAU * (i + .5) / 6), .034, w * .40 * math.sin(TAU * (i + .5) / 6)), turns=[['taper', 1, 1, .5]], height_m=.018, radius_m=.022, sides=4, foot=False, role='trim') for i in range(6)]
 
 
 LEND.setdefault('timber', 'wood')

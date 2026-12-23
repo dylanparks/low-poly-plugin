@@ -170,7 +170,7 @@ def _human_fit(q):
     if q.kind != 'furniture' or not _some(q): return None
     worst, T = None, []
     for i in _some(q):
-        d = i.sp.d; c = CLASSES.get(d['bases'][i.base]['class'] or d['class'] or '')
+        d = i.sp.d; c = CLASSES.get((d['bases'][i.base]['class'] or d['class'] or '').replace('ornate_', '', 1))                      # carved or plain, one sits on it
         if not c: continue
         for g, t in F.fit(c, _kept(q, 'sit', i, lambda: F.sit(i, c))): worst = max(worst or 0, g); g and T.append(_where(q, i) + t)
     _tell(q, T); return worst

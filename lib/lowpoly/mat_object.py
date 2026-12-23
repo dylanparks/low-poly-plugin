@@ -105,14 +105,14 @@ def _leather(w, h, R, pal, a):
 
 @tiling('boucle', 'looped wool: small curls thrown over one another', {'loops': 1}, {'cloth': '#c2b8a4', 'cloth_dark': '#6e6453', 'warm': '#c4ac84', 'cool': '#b0b2aa'}, 'cloth', tint=('fabric',), size=(128, 128), tile_m=.5)
 def _boucle(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); L = _cloth_ramp(M, pal); f = S.noise(w / 5, None, 2); H = [.32 + .3 * (p - .5) for p in f]; A = M.Art(S, M.coat(H, L), H); q = w / 128.0
-    for m, lo, hi in ((900, .42, .54), (1000, .50, .64), (760, .56, .72)):
+    M, S = _sheet(w, h, R); L = _cloth_ramp(M, pal); f = S.noise(w / 5, None, 2); H = [.48 + .16 * (p - .5) for p in f]; A = M.Art(S, M.coat(H, L), H); q = w / 128.0                    # one pale mass: the loops differ little from each other, or it reads as wicker or as stone chips
+    for m, lo, hi in ((520, .52, .59), (560, .56, .65), (420, .61, .70)):
         def curl(R, lo=lo, hi=hi):
-            r, a0, e, t, k = R.uniform(1.2, 2.2) * q, R.uniform(0, 6.283), R.uniform(2.6, 4.6), R.uniform(lo, hi), R.uniform(.62, 1); P = [(r * math.cos(a0 + e * i / 9.0), r * k * math.sin(a0 + e * i / 9.0)) for i in range(10)]
-            def draw(A, at): Q = [at(*p) for p in P]; A.line(Q, 2.2 * q, L[int(255 * t * .74)], t * .5); A.line(Q, 1.5 * q, L[int(255 * t)], t); A.line(Q[2:7], .6 * q, L[int(255 * min(1, t + .09))], t)
+            r, a0, e, t, k = R.uniform(2.0, 3.3) * q, R.uniform(0, 6.283), R.uniform(3.4, 5.6), R.uniform(lo, hi), R.uniform(.62, 1); P = [(r * math.cos(a0 + e * i / 9.0), r * k * math.sin(a0 + e * i / 9.0)) for i in range(10)]
+            def draw(A, at): Q = [at(*p) for p in P]; A.line(Q, 3.0 * q, L[int(255 * t * .85)], t * .7); A.line(Q, 2.1 * q, L[int(255 * t)], t); A.line(Q[2:7], 1.0 * q, L[int(255 * min(1, t + .045))], t)
             return r + 2, R.random() * w, R.random() * h, draw
         S.scatter(A, m * a['loops'], curl)
-    px, H = A.done(30); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 5.0, .6)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}
+    px, H = A.done(12); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .04), w / 5.0, .7)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}
 
 
 def _dyed(w, h, R, pal, a, both):
@@ -202,7 +202,7 @@ def _bone(w, h, R, pal, a):
 def _wicker(w, h, R, pal, a):
     M, S = _sheet(w, h, R); n, m = max(1, int(a['rods'])) + int(a['rods']) % 2, max(2, int(a['rows'])) // 2 * 2; W, H = w / float(n), h / float(m); v = a['uneven']; own = [R.uniform(-.14, .14) * v for _ in range(m)]; thick = [1 + R.uniform(-.2, .2) * v for _ in range(m)]; f, g, z, wob = S.noise(w / 10, h / 1.2, 2, .8), S.noise(w / 4, h / 2, 1), S.grit(), S.noise(n, m // 2, 2); T, I = [], []
     for j in range(S.n):
-        x, y = j % w + .5, j // w + .5 + .22 * H * v * 4 * (wob[j] - .5); r = int(math.floor(y / H)) % m; q = (y / H) % 1 * 2 - 1; s = (x / W + .5 + (r % 2)) % 2; over = s < 1; b = math.sin(math.pi * (s % 1)); hi = b if over else -b; ar = 1 - (abs(q) / (.96 * thick[r])) ** 2; t = .34 + .30 * hi + own[r] + .30 * max(-1, ar) - .12
+        x, y = j % w + .5, j // w + .5 + .22 * H * v * 4 * (wob[j] - .5); r = int(math.floor(y / H)) % m; q = (y / H) % 1 * 2 - 1; s = (x / W + .5 + (r % 2)) % 2; over = s < 1; b = math.sin(math.pi * (s % 1)); hi = b if over else -b; ar = 1 - (abs(q) / (.96 * thick[r])) ** 2; t = .42 + .24 * hi + own[r] + .26 * max(-1, ar) - .12
         if not over: rod = 1 - ((s % 1 - .5) * W / (W * .20)) ** 2; t = t if rod < 0 else max(t * .5, .30 + .42 * math.sqrt(rod) - .10)                      # behind the upright
-        T.append(t + .26 * (f[j] - .5) + .10 * (g[j] - .5) + .08 * (z[j] - .5) - .38 * M._step(.75, .30, b) * M._step(.2, .9, abs(q))); I.append(r)
+        T.append(t + .26 * (f[j] - .5) + .10 * (g[j] - .5) + .08 * (z[j] - .5) - .30 * M._step(.62, .22, b) * M._step(.3, .95, abs(q))); I.append(r)
     px = M.coat(T, M.tones(pal['withy'], pal['withy_dark'], pal['withy_light'], .7)); return {'image': M.image(w, h, M.drift(S, px, pal['warm'], pal['cool'], .18)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}

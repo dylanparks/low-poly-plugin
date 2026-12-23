@@ -231,6 +231,7 @@ def samples(out, of=None, set=None, judge_it=False):
         Q = scn_materials.picture(d, n, set, folder); p = os.path.join(out, scenery.slug(n) + '.png'); Q.image.save(p, optimize=True); made.append(p); m, _, _ = scn_materials.material(d, n, set); M = scn_materials.motif_of(m['motif']) if m['motif'] else None; H = m['tile_m'] * m['size'][1] / m['size'][0]
         if judge_it:
             t = scn_textures.measure(Q.image)
+            if t['seam_u'] is None and not (M or {}).get('cut'): t.update({k: v for k, v in scn_textures.measure(Q.image.convert('RGB')).items() if k.startswith('seam')})           # glass one sees through is no cut-out: its border can show too
             for k, (lo, hi) in (dict(M['target']) if M and M['target'] else {'seam_u': (0, 1.3), **({} if m['bands'] else {'seam_v': (0, 1.3)})}).items(): rows.append([n, k, t[k], lo, hi, t[k] is not None and lo <= t[k] <= hi])
         one = Q.image.convert('RGBA'); big = Image.new('RGBA', (one.width * 3, one.height * 3)); [big.paste(one, (a * one.width, b * one.height)) for a in range(3) for b in range(3)]
         for im, what in ((one, '%s: %d x %d px, %g x %g m' % (n[:18], *one.size, m['tile_m'], H)), (big, '3 x 3: %g x %g m' % (3 * m['tile_m'], 3 * H))):

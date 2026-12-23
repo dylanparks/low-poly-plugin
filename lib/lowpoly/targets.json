@@ -42,7 +42,16 @@
    "lounge": {"triangles": [250, 500], "height": [0.6, 1.2]},
    "sofa": {"triangles": [400, 800], "height": [0.6, 1.2]},
    "torch": {"triangles": {"classic": [35, 60], "rich": [60, 120]}, "height": [0.3, 2]},
-   "lamp": {"triangles": {"classic": [50, 150], "rich": [100, 260]}, "height": [0.2, 3]}
+   "lamp": {"triangles": {"classic": [50, 150], "rich": [100, 260]}, "height": [0.2, 3]},
+   "ornate_stool": {"about": "ornate_*: rich pieces of a style whose legs, backs and crests are carved, twisted, grown or lashed (look.ornate). Measured chests fall in two groups, plain and ornate, at about four times the corners; these stay at two to three times the plain ones, a stool at four, since it has a chair's legs.", "triangles": [100, 480], "height": [0.3, 0.8]},
+   "ornate_chair": {"triangles": [200, 580], "height": [0.7, 1.6]},
+   "ornate_bench": {"triangles": [150, 560], "height": [0.35, 1.2]},
+   "ornate_table": {"triangles": [150, 600], "height": [0.35, 1.1]},
+   "ornate_shelf": {"triangles": [120, 460], "height": [0.3, 2.8]},
+   "ornate_bed": {"triangles": [300, 1200], "height": [0.3, 2.4]},
+   "ornate_cabinet": {"triangles": [250, 800], "height": [0.4, 2.4]},
+   "ornate_lounge": {"triangles": [350, 850], "height": [0.6, 1.5]},
+   "ornate_sofa": {"triangles": [500, 1000], "height": [0.6, 1.5]}
   },
   "prop": {
    "crate": {"triangles": {"classic": [10, 28], "rich": [28, 80]}, "height": [0.2, 1.8]},
@@ -58,6 +67,7 @@
   "item": {
    "card": {"triangles": {"classic": [2, 4], "rich": [2, 24]}, "height": [0, 1.5]},
    "solid": {"triangles": {"classic": [12, 46], "rich": [20, 80]}, "height": [0.005, 0.6]},
+   "flask": {"about": "a bottle or potion: round glass, what is in it, a cork. Measured 46; round vessels of the rich style have twice the corners.", "triangles": {"classic": [30, 60], "rich": [60, 110]}, "height": [0.08, 0.6]},
    "one_hand": {"triangles": {"classic": [45, 80], "rich": [110, 240]}, "height": [0.02, 1.6]},
    "two_hands": {"triangles": {"classic": [50, 110], "rich": [150, 280]}, "height": [0.02, 2.6]},
    "shield": {"triangles": {"classic": [40, 70], "rich": [90, 180]}, "height": [0.02, 1.5]},
