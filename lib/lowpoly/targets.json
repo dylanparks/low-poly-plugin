@@ -43,6 +43,8 @@
    "sofa": {"triangles": [400, 800], "height": [0.6, 1.2]},
    "torch": {"triangles": {"classic": [35, 60], "rich": [60, 120]}, "height": [0.3, 2]},
    "lamp": {"triangles": {"classic": [50, 150], "rich": [100, 260]}, "height": [0.2, 3]},
+   "rug": {"triangles": [2, 120], "height": [0.004, 0.08]},
+   "cushion": {"triangles": [60, 180], "height": [0.08, 0.4]},
    "ornate_stool": {"about": "ornate_*: rich pieces of a style whose legs, backs and crests are carved, twisted, grown or lashed (look.ornate). Measured chests fall in two groups, plain and ornate, at about four times the corners; these stay at two to three times the plain ones, a stool at four, since it has a chair's legs.", "triangles": [100, 480], "height": [0.3, 0.8]},
    "ornate_chair": {"triangles": [200, 580], "height": [0.7, 1.6]},
    "ornate_bench": {"triangles": [150, 560], "height": [0.35, 1.2]},

@@ -534,7 +534,7 @@ def _holder(K):
     K.add('stick', 'turned', 'metal', turns=[['bun', .10, 1], ['cove', .10, .55], ['vase', .55, .40], ['ring', .08, .52], ['dish', .17, .62]], height_m=h * .56, radius_m=w * .42, sides=8, role='leg'); K.add('candle', 'candle', 'wax', (0, h * .55, 0), height_m=h * .33, radius_m=.018, flame=f, rests_on=['stick'])
 
 
-MAKE = dict({k: _seat for k in SEATING}, **{k: _table for k in TABLES}, bed=_bed, shelf=_shelf, cabinet=_cabinet, floor_lamp=_lamp, table_lamp=_lamp, desk=_desk, chest=_chest, rug=_rug, cushion=_cushion, candle_holder=_holder); CLASS = dict(SEATING, side_table='table', coffee_table='table', dining_table='table', bed='bed', shelf='shelf', cabinet='cabinet', floor_lamp='lamp', desk='cabinet')
+MAKE = dict({k: _seat for k in SEATING}, **{k: _table for k in TABLES}, bed=_bed, shelf=_shelf, cabinet=_cabinet, floor_lamp=_lamp, table_lamp=_lamp, desk=_desk, chest=_chest, rug=_rug, cushion=_cushion, candle_holder=_holder); CLASS = dict(SEATING, side_table='table', coffee_table='table', dining_table='table', bed='bed', shelf='shelf', cabinet='cabinet', floor_lamp='lamp', desk='cabinet', rug='rug', cushion='cushion')
 
 
 # ------------------------------------------------------------------ the request
@@ -664,7 +664,13 @@ def furnish(req, style=None, at='.'):
     if err: raise ValueError('; '.join(err))
     named = req.get('style') or 'larkwood'; st = load(style or named, at); st = _guest(st, req['guest'], at) if req.get('guest') else st; K = Kit(req, st); err = faults(req, K)
     if err: raise ValueError('; '.join(err))
-    MAKE[req['furnish']](K); keep = dict(req, style=st['name'] if isinstance(named, dict) or style else named)
+    MAKE[req['furnish']](K)
+    if req.get('guest') and set(req['guest']['take']) & set(FITS):                  # a joint that the host's own parts would cover is open to the eye beside a guest's
+        for p in K.pieces:
+            for c in ('cap', 'cap_foot'):
+                if p.get(c) == 'none': p[c] = 'flat'
+            if p.get('bottom') is False: p['bottom'] = True
+    keep = dict(req, style=st['name'] if isinstance(named, dict) or style else named)
     if st.get('status'): keep['status'] = st['status']
     out = {'scn_version': 1, 'name': req.get('name') or '%s-%s' % (st['name'], req['furnish'].replace('_', '-')), 'kind': KIND.get(req['furnish'], ('furniture',))[0], 'materials': K.mats, 'bases': {'main': {'pieces': K.pieces}}, 'furnish': keep}
     c = CLASS.get(req['furnish']) if K.klass is None else K.klass; c = 'ornate_' + c if K.look.get('ornate') and 'ornate_' + str(c) in ORNATE else c

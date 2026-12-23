@@ -54,6 +54,11 @@ class Furnish(unittest.TestCase):
                 c, out = said(F.main, p); self.assertEqual(c, 1, v); self.assertIn(word, out)
             self.assertEqual(said(F.main, os.path.join(d, 'none.json'))[0], 1)
 
+    def test_a_guests_part_leaves_no_hole_and_rugs_have_their_class(self):
+        from lowpoly import scn_metrics
+        for q in ({'furnish': 'dining_chair', 'style': 'fantasy_tavern', 'guest': {'style': 'elven', 'take': ['back']}}, {'furnish': 'lounge_chair', 'style': 'industrial_loft', 'guest': {'style': 'warm_retro', 'take': ['arm']}}): self.assertLessEqual(scn_metrics.gather(F.furnish(q), 1)[0]['scn.backface'], .001, q)
+        for t in ('rug', 'cushion'): M = scn_metrics.gather(F.furnish({'furnish': t}), 1)[0]; self.assertLessEqual(max(M['scn.height_off'], M['scn.triangles_off']), 1.0005, t)
+
     def test_every_piece_of_a_list_is_its_own_file_in_the_folder(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, 'l.json'); o = os.path.join(d, 'a', 'b')
