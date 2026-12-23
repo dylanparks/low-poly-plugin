@@ -29,7 +29,9 @@
   "value": [
    0.15,
    0.75
-  ]
+  ],
+  "mat_texel": [45, 85],
+  "small_texel": [45, 130]
  },
  "rules": [
   "Silhouette first; one thing crooked. A section of a kit 40 to 150 triangles, a small hut 300 to 800, a landmark at most 1500."

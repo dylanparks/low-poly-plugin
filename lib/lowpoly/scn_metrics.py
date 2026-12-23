@@ -13,6 +13,8 @@ WHAT THE NUMBERS ARE
     rough (perimeter / the hull's perimeter: 1 smooth, 2 and up leafy), aspect (height / width), gaps (sky seen inside the outline, share)
   slope: degrees between a card's face and level, median.   solid_texel, stretch: on faces without holes, pixels a metre along the thinner way, and how much denser the other way
     is, medians by area: over 3 the picture is smeared into stripes.   leaves(species, instances): the same for the foliage, picture by picture
+  A mesh of several materials (M per triangle) takes a list of pictures; each triangle is measured with its own. materials: {name: triangles, area, share, texel (the thinner way), stretch},
+  the solid faces of each. texture is then the materials' own numbers weighed by area
   texel: pixels a metre, median by area.   up: corners of flat cards whose normal has y > 0.5.   doubled: faces repeated the other way round
   texture: clear (alpha 0), fringe (partly transparent), of all texels; hue (weighted by saturation), saturation, value: means over alpha >= 128;
     matte_off (distance, 0 to 441, of the clear texels' colour from the visible mean)
@@ -21,11 +23,12 @@ import colorsys, json, math, os, statistics, struct, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw  # noqa: E402
-from lowpoly import fx, gltf_io, scenery, scn_render, scn_textures  # noqa: E402
+from lowpoly import fx, gltf_io, scenery, scn_materials, scn_registry as registry, scn_render, scn_textures  # noqa: E402
 from lowpoly.fx import _sub, _cross, _len  # noqa: E402
 from lowpoly.fx_metrics import _off  # noqa: E402
 
 VEG = ('tree', 'bush', 'grass', 'plant')
+ALONE = ('building', 'kit', 'item', 'furniture', 'statue')          # one of its kind: its seeds need not differ
 SIDES = ((0, 0), (45, 0), (90, 0), (135, 0), (35, 40))
 
 
@@ -143,15 +146,15 @@ def _heavy(L):
 
 
 def mesh(m, im, cutoff=0.5, surface='mask', size=150, tex=None):
-    P, T = m['P'], m['T']; cut = m.get('cut') or (cut_of(m, im, cutoff) if surface == 'mask' else [False] * len(T)); W, H = im.size; X = [_cross(_sub(P[b], P[a]), _sub(P[c], P[a])) for a, b, c in T]; A = [_len(x) / 2 for x in X]; dens = []
-    for (a, b, c), ar in zip(T, A):
+    P, T = m['P'], m['T']; many = isinstance(im, (list, tuple)); cut = m.get('cut') or (cut_of(m, im, cutoff) if surface == 'mask' else [False] * len(T)); sizes = [im[a].size for a in m['M']] if many else [im.size] * len(T); X = [_cross(_sub(P[b], P[a]), _sub(P[c], P[a])) for a, b, c in T]; A = [_len(x) / 2 for x in X]; dens = []
+    for (a, b, c), ar, (W, H) in zip(T, A, sizes):
         (u0, v0), (u1, v1), (u2, v2) = (m['UV'][i][:2] for i in (a, b, c)); ta = abs((u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)) / 2 * W * H
         if ar > 1e-9: dens.append((math.sqrt(ta / ar), ar))
     dens.sort(); half, run, texel = sum(a for _, a in dens) / 2, 0.0, None
     for d, a in dens:
         run += a
         if run >= half: texel = d; break
-    flat = stand = 0; cs, ups, slope = [], [], []; D = [x for x in (_thin([P[i] for i in t], [m['UV'][i] for i in t], (W, H)) for t, c in zip(T, cut) if not c) if x]
+    flat = stand = 0; cs, ups, slope = [], [], []; D = [x for x in (_thin([P[i] for i in t], [m['UV'][i] for i in t], wh) for t, c, wh in zip(T, cut, sizes) if not c) if x]
     for g in _cards(m, cut):
         ar = sum(A[k] for k in g) or 1e-9; ny = sum(abs(X[k][1]) / 2 for k in g) / ar; cs.append(math.sqrt(ar)); slope.append(math.degrees(math.acos(min(1.0, ny)))); flat += ny > 0.707; stand += ny < 0.34
         if ny > 0.707: ups += [m['N'][i][1] > 0.5 for k in g for i in T[k]]
@@ -163,6 +166,25 @@ def mesh(m, im, cutoff=0.5, surface='mask', size=150, tex=None):
          'low': _r(lo[1]), 'texel': _r(texel, 1), 'up': _r(sum(ups) / float(len(ups))) if ups else None, 'doubled': _r(dup / float(len(T))), 'slope': _r(statistics.median(slope), 1) if slope else None, 'solid_texel': _r(_heavy([(b, w) for _, b, w in D]), 1) if D else None, 'stretch': _r(_heavy([(min(99.0, a / max(b, .01)), w) for a, b, w in D]), 2) if D else None}
     for k in ('fill', 'solid', 'rough', 'aspect'): d[k] = _r(statistics.median(o[k] for o in O[:4])) if O else None
     d['gaps'] = _r(O[-1]['gaps']) if O else None; d['solid_top'] = _r(O[-1]['solid']) if O else None; return d
+
+
+def by_material(m, names, pics):
+    """{material: {'triangles', 'area', 'share', 'texel', 'stretch'}} of a mesh that says each triangle's; texel and stretch of its solid faces, medians by area"""
+    out = {}; G = {}; total = 0.0
+    for k, a in enumerate(m['M']): G.setdefault(a, []).append(k)
+    for a, ks in sorted(G.items()):
+        ar = sum(_len(_cross(_sub(m['P'][j], m['P'][i]), _sub(m['P'][k], m['P'][i]))) / 2 for i, j, k in (m['T'][q] for q in ks)); total += ar
+        D = [x for x in (_thin([m['P'][i] for i in m['T'][k]], [m['UV'][i] for i in m['T'][k]], pics[a].size) for k in ks if not (m.get('cut') and m['cut'][k])) if x]
+        out[names[a]] = {'triangles': len(ks), 'area': _r(ar), 'share': ar, 'texel': _r(_heavy([(b, w) for _, b, w in D]), 1) if D else None, 'stretch': _r(_heavy([(min(99.0, p / max(b, .01)), w) for p, b, w in D]), 2) if D else None}
+    for x in out.values(): x['share'] = _r(x['share'] / (total or 1.0))
+    return out
+
+
+def blend(T, share):
+    """the texture() of several pictures as one, by the area each covers"""
+    w = {n: max(1e-6, share.get(n, 0.0)) for n in T}; s = sum(w.values()); L = [(T[n], w[n] / s) for n in T]; out = {'size': sorted({x for t, _ in L for x in t['size']}), 'clear': 0.0, 'fringe': 0.0, 'mean': None}
+    for k in ('saturation', 'value'): out[k] = _r(sum(t[k] * q for t, q in L if t[k] is not None))
+    x, y = (sum(f(math.radians(t['hue'])) * t['saturation'] * q for t, q in L if t['hue'] is not None) for f in (math.cos, math.sin)); out['hue'] = _r(math.degrees(math.atan2(y, x)) % 360, 1); out['matte_off'] = max([t['matte_off'] for t, _ in L if t['matte_off'] is not None] or [0]); return out
 
 
 def seeds(M, tex, size=90):
@@ -178,12 +200,25 @@ def seeds(M, tex, size=90):
 
 def _model(path):
     """a static glTF as (mesh, image, cutoff, surface, extras)"""
-    try: S = gltf_io.read_scene(path); m = gltf_io.scene_flat(S)
+    def seen(S):                                                 # what is there from the start: a node with "shown": false waits for its moment (contract 9 of scenery.py), with all that is on it
+        N = S['nodes']; off = {i for i, n in enumerate(N) if (n.get('extras') or {}).get('shown') is False}
+        while off:
+            more = {i for i, n in enumerate(N) if n.get('parent') in off} - off
+            if not more: return set(range(len(N))) - off
+            off |= more
+    try: S = gltf_io.read_scene(path); m = gltf_io.scene_flat(S, seen(S))
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, struct.error) as e: raise fx.FxError('could not read %s as glTF: %s' % (path, e or type(e).__name__))
     if not m['T']: raise fx.FxError('%s has no triangles' % path)
     mats = S['materials']; k = mats[m['M'][0]] if mats and m['M'] and m['M'][0] is not None else {}; im = Image.open(k['png']).convert('RGBA') if k.get('png') else Image.new('RGBA', (8, 8), (150, 150, 150, 255))
     e = ((S.get('extras') or {}).get('lowpoly') or {}).get('scenery') or {}
-    return m, im, k.get('alphaCutoff', 0.5), {'MASK': 'mask', 'BLEND': 'blend'}.get(k.get('alphaMode'), 'opaque'), e, len(set(m['M']))
+    if len(set(m['M'])) > 1:                                     # each material with its own picture
+        im = [Image.open(x['png']).convert('RGBA') if x.get('png') else Image.new('RGBA', (8, 8), (150, 150, 150, 255)) for x in mats]; how = [{'MASK': 'mask', 'BLEND': 'blend'}.get(x.get('alphaMode'), 'opaque') for x in mats]; m['cut'] = [False] * len(m['T'])
+        for a in set(m['M']):
+            if how[a] != 'mask': continue
+            ks = [i for i, x in enumerate(m['M']) if x == a]
+            for i, c in zip(ks, cut_of({'T': [m['T'][i] for i in ks], 'UV': m['UV']}, im[a], mats[a].get('alphaCutoff', 0.5))): m['cut'][i] = c
+        return m, im, [x.get('alphaCutoff', 0.5) for x in mats], how, e, len(set(m['M'])), [x['name'] or 'material %d' % i for i, x in enumerate(mats)]
+    return m, im, k.get('alphaCutoff', 0.5), {'MASK': 'mask', 'BLEND': 'blend'}.get(k.get('alphaMode'), 'opaque'), e, len(set(m['M'])), None
 
 
 def _middle(L):
@@ -207,13 +242,70 @@ def _pictures(d, set, folder):
 def measure(what, n=12, set=None, folder=None, inst=None):
     """inst: judge these instances, all of one species, instead of seeds 0 to n - 1"""
     if isinstance(what, str) and what.lower().endswith(('.gltf', '.glb')):
-        m, im, cutoff, surface, e, mats = _model(what); one = mesh(m, im, cutoff, surface)
+        m, im, cutoff, surface, e, mats, names = _model(what)
+        if names:
+            used = {names[a]: im[a] for a in sorted({*m['M']})}; B = by_material(m, names, im); one = mesh(m, im, tex=[scn_render.Tex(*x) for x in zip(im, cutoff, surface)]); T = {n: texture(p) for n, p in used.items()}
+            return {'kind': e.get('kind'), 'style': e.get('style'), 'class': e.get('class'), 'materials': mats, 'surface': 'mask' if any(m['cut']) else 'opaque', 'texture': blend(T, {n: x['share'] for n, x in B.items()}), 'regions': {}, 'by_material': B, 'pictures': T, 'seeds': [one], 'median': one, 'spread': {}, 'floating': []}
+        one = mesh(m, im, cutoff, surface)
         return {'kind': e.get('kind'), 'style': e.get('style'), 'materials': mats, 'surface': surface, 'texture': texture(im), 'regions': {}, 'seeds': [one], 'median': one, 'spread': {}, 'floating': []}
     if isinstance(what, str): folder = folder or os.path.dirname(os.path.abspath(what)); what = scenery.load(what)
-    sp = what if isinstance(what, scenery.Species) else scenery.Species(what); tx = sp.d['textures']; im, whole, parts = _pictures(sp.d, set, folder); tex = scn_render.Tex(im, tx['cutoff'], tx['surface']); I = inst or [scenery.assemble(sp, s) for s in range(max(1, n))]; M = [i.mesh() for i in I]
+    sp = what if isinstance(what, scenery.Species) else scenery.Species(what)
+    if sp.rich: return _measure_rich(sp, n, set, folder, inst)
+    tx = sp.d['textures']; im, whole, parts = _pictures(sp.d, set, folder); tex = scn_render.Tex(im, tx['cutoff'], tx['surface']); I = inst or [scenery.assemble(sp, s) for s in range(max(1, n))]; M = [i.mesh() for i in I]
     L = [dict(mesh(m, im, tx['cutoff'], tx['surface'], tex=tex), seed=i.seed, base=i.base) for i, m in zip(I, M)]
     fl = [[i.seed] + list(f) for i in I + ([] if inst else [scenery.assemble(sp, s) for s in range(len(I), 40)]) for f in scenery.floating(i)]
     return {'kind': sp.d['kind'], 'style': sp.d['style'], 'materials': 1, 'surface': tx['surface'], 'texture': whole, 'regions': parts, 'seeds': L, 'median': _middle([{k: v for k, v in d.items() if k not in ('seed', 'base')} for d in L]), 'spread': seeds(M[:6], tex), 'floating': fl}
+
+
+def sample(sp, n):
+    """the instances that show all of a species with materials: every base of one that has several, as many seeds as asked where chance has a say, else one"""
+    if not sp.d['groups'] and not sp.d['after']: return [scenery.assemble(sp, 0, base=b) for b in sp.bases]
+    return [scenery.assemble(sp, s) for s in range(max(1, n))]
+
+
+def _rich_pictures(sp, set, folder):
+    """(the images by index, what texture() says of each, the step at the border of those that repeat)"""
+    d = sp.d; key = json.dumps([d['materials'], d['textures'], d['library'], set], sort_keys=True); keep = not d['textures']['file'] and not any(m['file'] for m in d['materials'].values()) and not any(s.get('file') for s in d['textures']['sets'].values())
+    if keep and key in _ATLAS: return _ATLAS[key]
+    im = [scn_materials.picture(d, n, set, folder).image if n else scn_textures.atlas(d, set if set in d['textures']['sets'] else None, folder) for n in sp.mats]; seam = {}
+    for n, p in zip(sp.mats, im):
+        if n and d['materials'][n]['alpha'] == 'opaque': t = scn_textures.measure(p); seam[n] = max(t['seam_u'] or 0, 0 if d['materials'][n]['bands'] else t['seam_v'] or 0)
+    out = (im, {n or 'atlas': texture(p) for n, p in zip(sp.mats, im)}, seam)
+    if keep: _ATLAS.clear(); _ATLAS[key] = out
+    return out
+
+
+def _measure_rich(sp, n, set, folder, inst):
+    d = sp.d; ims, T, seam = _rich_pictures(sp, set, folder); names = [x or 'atlas' for x in sp.mats]; tex = [scn_render.Tex(p, *((d['materials'][x]['cutoff'], d['materials'][x]['alpha']) if x else (d['textures']['cutoff'], d['textures']['surface']))) for x, p in zip(sp.mats, ims)]; I = inst or sample(sp, n); M = [i.mesh() for i in I]
+    empty = [i for i, m in zip(I, M) if not m['T']]
+    if empty: raise fx.FxError('base %s, seed %d: nothing to see' % (empty[0].base, empty[0].seed))
+    L = [dict(mesh(m, ims, tex=tex), seed=i.seed, base=i.base, materials=len({*m['M']})) for i, m in zip(I, M)]; B = {}
+    for m in M:
+        for a, x in by_material(m, names, ims).items(): B.setdefault(a, []).append(x)
+    whole = sum(x['area'] for v in B.values() for x in v) or 1.0; mid = lambda v, k: (lambda q: _r(statistics.median(q), 2) if q else None)([x[k] for x in v if x[k] is not None])
+    B = {a: {'triangles': max(x['triangles'] for x in v), 'area': _r(max(x['area'] for x in v)), 'share': _r(sum(x['area'] for x in v) / whole), 'texel': mid(v, 'texel'), 'stretch': mid(v, 'stretch'), 'seam': seam.get(a)} for a, v in B.items()}
+    more = [scenery.assemble(sp, s) for s in range(len(I), 40)] if not inst and (d['groups'] or d['after']) else []; fl = [[i.seed] + list(f) for i in I + more for f in scenery.floating(i)]; regs = {k: texture(ims[0], r['rect']) for k, r in d['textures']['regions'].items()}
+    return {'kind': d['kind'], 'style': d['style'], 'class': d['class'], 'materials': max(x['materials'] for x in L), 'surface': 'mask' if any(c for m in M for c in m['cut']) else 'opaque', 'texture': blend({a: T[a] for a in B}, {a: x['share'] for a, x in B.items()}), 'regions': regs, 'by_material': B, 'pictures': T, 'unused': [a for a in names if a not in B and a not in ((d['library'] or {}).get('materials') or ())], 'seeds': L,
+            'median': _middle([{k: v for k, v in x.items() if k not in ('seed', 'base')} for x in L]), 'spread': seeds(M[:6], tex) if d['groups'] else {}, 'floating': fl, '_inst': I, '_images': ims}
+
+
+def limits(kind, cls, style='rich'):
+    """the ranges of a class of its kind (targets.json, scn_classes); {} without one. A range may differ by style: {"classic": [..], "rich": [..]}"""
+    C = fx.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'targets.json'))['scn_classes'].get(kind) or {}
+    if cls and cls not in C: raise fx.FxError('class: no class %r of %s%s' % (cls, kind, scenery._near(cls, C)))
+    return {k: v.get(style, v['rich']) if isinstance(v, dict) else v for k, v in (C.get(cls) or {}).items() if k != 'about'}
+
+
+class Question:
+    """what a registered check is given: scn_registry.py, 3"""
+    def __init__(self, sp, inst, images, ranges, notes): self.species, self.kind, self.instances, self.materials, self.pictures, self.ranges, self._notes, self._kept = sp, sp.d['kind'], inst, sp.mats, images, ranges, notes, {}
+
+    def note(self, text): self._notes.append(text)
+
+    def mesh(self, i, hide=None, state=None):
+        k = (i, tuple(hide or ()), tuple(sorted((state or {}).items())))
+        if k not in self._kept: self._kept[k] = self.instances[i].mesh(hide, state)
+        return self._kept[k]
 
 
 def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
@@ -232,22 +324,31 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
         if rg.get('solid'): rg = dict(rg, solid=[0.13, rg['solid'][1]])
     own = (d or spec or {}).get('fill')
     if own: rg = dict(rg, solid=[max(.3, own[0]), min(.92, own[1])])                         # what this species is, not one density for all
+    B = F.get('by_material')
+    if (spec or {}).get('class'): F['class'] = spec['class']
+    if F.get('class') and not (d and B): rg = dict(rg, **limits(kind, F['class'], style))
+    if not B and kind in ALONE and kind != 'building': rg = dict(rg, **{k: [rg['mat_texel'][0], rg['small_texel'][1]] for k in ('texel', 'solid_texel')})      # a finished file of one of the kinds that come with materials
     F['kind'], F['style'], F['ranges'] = kind, style, rg; m, t, S = F['median'], F['texture'], F['seeds']; notes, M = [], {'scn.errors': 0, 'scn.materials': F['materials'], 'scn.floating': len(F['floating'])}
+    if B and F['floating']: notes.append('a piece that stands on another with nothing but its open edge says so with "rests_on"')
     for s, name, c, k in F['floating'][:8]: notes.append('seed %d: %s floats, or lies wholly inside another piece: %d triangle%s round (%.2f, %.2f, %.2f)' % ((s, name, k, '' if k == 1 else 's') + tuple(c)))
     def off(key, vals, name, what_, tip=''):
         v = sorted(x for x in vals if x is not None)
         if not v or not rg.get(name): return
         f = _off([v[0], v[-1]], rg[name]); M[key] = round(f, 3)
         if f > 1.0005: notes.append('%s %s; a %s %s has %s%s' % (what_, v[0] if v[0] == v[-1] else '%s to %s' % (v[0], v[-1]), style, kind, rg[name], tip))
-    count = [s['triangles'] for s in S]
-    if d:                                                                                # adding up is cheap, so over many seeds: the rare full one is over the budget first
-        sp = inst[0].sp if inst else scenery.Species(d_src(what)); count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (inst or (scenery.assemble(sp, s) for s in range(120)))]
-    off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)'); off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
+    count = [s['triangles'] for s in S]; I_, ims = F.pop('_inst', None), F.pop('_images', None)
+    if d: sp = inst[0].sp if inst else I_[0].sp if I_ else scenery.Species(d_src(what))
+    if B: _judge_materials(F, M, notes, rg, kind)
+    if d and not B:                                                                                # adding up is cheap, so over many seeds: the rare full one is over the budget first
+        count += [len(sp.bases[i.base].mesh.T) + sum(len(sp.parts[p.part].mesh.T) for p in i.placements if p.group is not None) for i in (inst or (scenery.assemble(sp, s) for s in range(120)))]
+    if d and B: _judge_classes(d, F, M, notes, rg, kind)
+    else: off('scn.triangles_off', count, 'triangles', 'triangles'); off('scn.height_off', [m['height']], 'height', 'height (m)')
+    if not B: off('scn.texel_off', [m['texel']], 'texel', 'texels a metre', ': a bigger or smaller region, not a bigger image')
     dead = 'dead' in flags
     if not dead: off('scn.solid_off', [m['solid']], 'solid', 'outline: its area over its hull\'s', ': under is bare (more leaves in the picture first, then bigger and more folded cards), over is a blob'); off('scn.top_off', [m['solid_top']], 'solid_top', 'outline seen from the game\'s camera: its area over its hull\'s', ': over is a closed cushion; fewer cards further apart, airier leaves')
-    off('scn.solid_texel_off', [m['solid_texel']], 'solid_texel', 'pixels a metre on solid faces, the thinner way', ': leave out tile_m, or give the bark a wider region')
-    if m['stretch'] and F['surface'] != 'blend': M['scn.stretch'] = m['stretch']
-    if d and kind in VEG and F['surface'] == 'mask':
+    if not B: off('scn.solid_texel_off', [m['solid_texel']], 'solid_texel', 'pixels a metre on solid faces, the thinner way', ': leave out tile_m, or give the bark a wider region')
+    if m['stretch'] and F['surface'] != 'blend' and not B: M['scn.stretch'] = m['stretch']
+    if d and kind in VEG and F['surface'] == 'mask' and not B:
         Q = leaves(sp, inst or [scenery.assemble(sp, s) for s in range(24)]); F['leaves'] = Q
         if Q: M['scn.leaf_stretch'] = max(v[0] for v in Q.values()); M['scn.leaf_size'] = max(v[1] for v in Q.values())
         for r, (s, v, w) in sorted(Q.items()):
@@ -269,16 +370,74 @@ def gather(what, n=12, set=None, spec=None, folder=None, inst=None):
             h, (lo, hi) = t['hue'], rg['hue']; h = h - 360 if h > (hi + lo + 360) / 2.0 else h; M['scn.hue_off'] = round(max(0.0, lo - h, h - hi), 1)
             if M['scn.hue_off']: notes.append('hue %.0f; here %s (a flag, "autumn" or "dead", says it is meant)' % (h, rg['hue']))
     M['scn.low'] = min(s['low'] for s in S); M['scn.high_foot'] = max(s['low'] for s in S); M['scn.doubled'] = m['doubled']
-    if F['spread'] and kind != 'building': M['scn.differ'] = F['spread']['differ']                 # a hut is one of its kind
+    if F['spread'] and kind not in ALONE: M['scn.differ'] = F['spread']['differ']                 # a hut is one of its kind
     if d:
-        want = {'tree': 1, 'bush': 1, 'building': 1}.get(kind, 0); c = d['camera']; M['scn.fade_wrong'] = int(bool(c['blocks_camera']) != bool(want) or bool(want) != (c['fade_alpha'] < 255))
+        M['scn.fade_wrong'] = _fades(d, F, kind, notes)
         if kind in ('grass', 'plant'): off('scn.detail_off', [d['detail_min']], 'detail_min', 'detail_min')
         if d['sway']: M['scn.sway_s'] = d['sway']['period_s']
         if any(g['lod_drop'] for g in d['groups'].values()):
             sp = scenery.Species(d_src(what)); a, b = (sum(len(scenery.assemble(sp, s, l).mesh()['T']) for s in range(6)) for l in (0, 2)); M['scn.lod'] = round(b / float(a), 3)
         fixed = [g for g, G in d['groups'].items() if all(scenery.span(G[k])[0] == scenery.span(G[k])[1] for k in ('fill', 'size', 'pitch_deg', 'swing_deg', 'roll_deg')) and len(G['pool']) == 1]
         if fixed: notes.append('nothing varies in the group%s %s' % ('' if len(fixed) == 1 else 's', ', '.join(fixed)))
+    if B and d: _registered(sp, I_, ims, rg, M, notes)
     return M, notes, F
+
+
+def _judge_materials(F, M, notes, rg, kind):
+    """each material by itself: a wall at the right scale must not hide a door at the wrong one"""
+    B = F['by_material']; M['scn.kind'] = kind; big = {a: x for a, x in B.items() if x['texel'] and x['share'] >= .03} or {a: x for a, x in B.items() if x['texel']}; worst = 1.0
+    if rg.get('mat_texel'):
+        for a, x in B.items():
+            if not x['texel']: continue
+            lo, hi = rg['mat_texel']; hi = max(hi, (rg.get('small_texel') or [0, 0])[1]) if x['area'] < 1 else hi; f = _off([x['texel']] * 2, [lo, hi]); worst = max(worst, f)
+            if f > 1.0005: notes.append('material %s: %s pixels a metre; %s here has %s: another "tile_m" or "size"' % (a, x['texel'], kind, [lo, hi]))
+        M['scn.mat_texel_off'] = round(worst, 3)
+    if len(big) > 1:
+        a, b = (f(big, key=lambda n: big[n]['texel']) for f in (max, min)); M['scn.mat_ratio'] = round(big[a]['texel'] / max(.01, big[b]['texel']), 2)
+        if M['scn.mat_ratio'] > 2: notes.append('material %s has %s pixels a metre and %s %s: side by side one looks sharp and the other smeared' % (a, big[a]['texel'], b, big[b]['texel']))
+    S = {a: x['stretch'] for a, x in big.items() if x['stretch']}
+    if S: a = max(S, key=S.get); M['scn.stretch'] = S[a]; S[a] > 1.5 and notes.append('material %s is stretched %s to 1' % (a, S[a]))
+    seams = {a: x['seam'] for a, x in B.items() if x.get('seam')}
+    if seams: a = max(seams, key=seams.get); M['scn.mat_seam'] = seams[a]; seams[a] > 1.3 and notes.append('material %s: its border shows when it repeats (%s)' % (a, seams[a]))
+    for a, x in B.items():
+        if x['share'] < .01: notes.append('material %s covers %.1f%% of the surface: could it be a band of another one?' % (a, 100 * x['share']))
+    if F.get('unused'): notes.append('no piece uses the material%s %s' % ('' if len(F['unused']) == 1 else 's', ', '.join(F['unused'])))
+
+
+def _judge_classes(d, F, M, notes, rg, kind):
+    """triangles and height, each base by its own class"""
+    for key, k, name in (('scn.triangles_off', 'triangles', 'triangles'), ('scn.height_off', 'height', 'm high')):
+        worst, seen = None, {}
+        for s in F['seeds']:
+            c = d['bases'][s['base']]['class'] or d['class']; r = dict(rg, **limits(kind, c, d['style'])).get(k)
+            if not r: continue
+            f = _off([s[k]] * 2, r); worst = max(worst or 0, f)
+            if f > 1.0005 and f > seen.get(s['base'], (0,))[0]: seen[s['base']] = (f, 'base %s: %s %s; a %s has %s%s' % (s['base'], s[k], name, ' '.join(x for x in (kind, c) if x), r, '' if c or k != 'triangles' else ' (say its "class")'))
+        notes += [x for _, x in seen.values()]
+        if worst is not None: M[key] = round(worst, 3)
+
+
+def _fades(d, F, kind, notes):
+    """1 when what hides the player stays solid, or what never does gives way. Trees and bushes fade, whole. A building or a kit piece fades or has a node that hides, unless it is low; furniture and
+    statues only where they are tall; nothing else does"""
+    c = d['camera']; does = bool(c['blocks_camera']) and c['fade_alpha'] < 255; half = bool(c['blocks_camera']) != (c['fade_alpha'] < 255); hides = any(x['hide'] for x in d['nodes'].values()); tall = max(s['height'] for s in F['seeds'])
+    if half: return 1
+    if kind in ('tree', 'bush'): return int(not does)
+    if kind not in ALONE or kind == 'item': return int(does)
+    if kind in ('building', 'kit'): bad = tall > 1.2 and not (does or hides)
+    else: bad = does and tall < 1.2 or tall > 3 and not (does or hides)
+    if bad: notes.append('%.1f m tall and %s' % (tall, 'it never gives way to the player: camera.blocks_camera with a fade_alpha, or a node with "hide"' if not does else 'it fades: too low to hide anybody'))
+    return int(bad)
+
+
+def _registered(sp, inst, images, rg, M, notes):
+    """the checks of the *_checks.py files"""
+    registry.load('checks'); q = Question(sp, inst, images, rg, notes); lost = ['%s was left out: %s' % x for x in registry.BROKEN.items()]
+    for n, c in registry.CHECKS.items():
+        try: v = c['run'](q)
+        except Exception as e: lost.append('the check %s stopped: %s: %s' % (n, type(e).__name__, e)); continue
+        if v is not None: M[n] = round(float(v), 4)
+    M['scn.checks_lost'] = len(lost); notes += lost
 
 
 def d_src(what): return scenery.load(what) if isinstance(what, str) else what.src if isinstance(what, scenery.Species) else what

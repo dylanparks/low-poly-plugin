@@ -1,6 +1,74 @@
 {
  "about": "The measured ranges that `lp check` judges a model against. Each check names its stage, the measurement it reads, the range, the level (fail stops a stage; warn is reported but does not), what it applies to (keys of the model's spec.json: body_plan, skin, feet, tier) or, under \"excludes\", the values it does not apply to, and the reference that explains it. Edit the ranges here, not in the prose: SKILL.md and the references cite this file.",
  "version": 1,
+ "scn_materials": {
+  "about": "the most materials one species of a kind may use (scn.textures). Every other kind: 1, one object, one picture. A building's and a kit piece's follow from measured ones; the others are our choice, provisional.",
+  "limits": {
+   "building": 8,
+   "kit": 4,
+   "furniture": 3,
+   "prop": 3,
+   "item": 3,
+   "statue": 3
+  }
+ },
+ "scn_classes": {
+  "about": "what a species or a base says as \"class\": its triangles, and its height in metres, over its kind's. One range, or one a style. Made round measured pieces and widened; heights are working judgement. Provisional until our own pieces fill them.",
+  "building": {
+   "hut": {"triangles": [200, 800], "height": [2.5, 7]},
+   "house": {"triangles": [600, 2000], "height": [4, 12]},
+   "hall": {"triangles": [2000, 6000], "height": [5, 18]},
+   "tower": {"triangles": [450, 1600], "height": [5, 30]},
+   "bridge": {"triangles": [150, 1100], "height": [0.3, 14]},
+   "ruin": {"triangles": [150, 1100], "height": [0.8, 18]}
+  },
+  "kit": {
+   "wall": {"triangles": [8, 80], "height": [1, 8]},
+   "corner": {"triangles": [20, 110], "height": [1, 8]},
+   "arch": {"triangles": [60, 240], "height": [2, 8]},
+   "floor": {"triangles": [2, 24], "height": [0, 1]},
+   "stairs": {"triangles": [30, 130], "height": [0.4, 8]},
+   "pillar": {"triangles": [40, 170], "height": [1, 10]},
+   "roof": {"triangles": [4, 120], "height": [0.1, 8]}
+  },
+  "furniture": {
+   "stool": {"triangles": {"classic": [30, 60], "rich": [60, 100]}, "height": [0.3, 0.8]},
+   "chair": {"triangles": {"classic": [45, 110], "rich": [80, 250]}, "height": [0.7, 1.5]},
+   "bench": {"triangles": {"classic": [60, 120], "rich": [80, 200]}, "height": [0.35, 1.2]},
+   "table": {"triangles": {"classic": [40, 130], "rich": [80, 230]}, "height": [0.35, 1.1]},
+   "shelf": {"triangles": {"classic": [30, 80], "rich": [60, 160]}, "height": [0.3, 2.8]},
+   "bed": {"triangles": {"classic": [50, 150], "rich": [120, 350]}, "height": [0.3, 2.4]},
+   "lounge": {"triangles": [250, 500], "height": [0.6, 1.2]},
+   "sofa": {"triangles": [400, 800], "height": [0.6, 1.2]},
+   "torch": {"triangles": {"classic": [35, 60], "rich": [60, 120]}, "height": [0.3, 2]},
+   "lamp": {"triangles": {"classic": [50, 150], "rich": [100, 260]}, "height": [0.2, 3]}
+  },
+  "prop": {
+   "crate": {"triangles": {"classic": [10, 28], "rich": [28, 80]}, "height": [0.2, 1.8]},
+   "barrel": {"triangles": {"classic": [40, 110], "rich": [100, 220]}, "height": [0.4, 1.6]},
+   "vessel": {"triangles": {"classic": [40, 110], "rich": [100, 220]}, "height": [0.1, 1.6]},
+   "chest": {"triangles": {"classic": [50, 80], "rich": [150, 350]}, "height": [0.3, 1.4]},
+   "banner": {"triangles": {"classic": [30, 110], "rich": [80, 260]}, "height": [0.5, 8]},
+   "cart": {"triangles": {"classic": [120, 230], "rich": [250, 600]}, "height": [0.8, 3]},
+   "wagon": {"triangles": {"classic": [300, 500], "rich": [500, 1000]}, "height": [1.2, 4]},
+   "machine": {"triangles": {"classic": [300, 800], "rich": [500, 1500]}, "height": [0.8, 8]},
+   "tent": {"triangles": [50, 350], "height": [1, 5]}
+  },
+  "item": {
+   "card": {"triangles": {"classic": [2, 4], "rich": [2, 24]}, "height": [0, 1.5]},
+   "solid": {"triangles": {"classic": [12, 46], "rich": [20, 80]}, "height": [0.005, 0.6]},
+   "one_hand": {"triangles": {"classic": [45, 80], "rich": [110, 240]}, "height": [0.02, 1.6]},
+   "two_hands": {"triangles": {"classic": [50, 110], "rich": [150, 280]}, "height": [0.02, 2.6]},
+   "shield": {"triangles": {"classic": [40, 70], "rich": [90, 180]}, "height": [0.02, 1.5]},
+   "apparel": {"triangles": [100, 410], "height": [0.03, 1.4]}
+  },
+  "statue": {
+   "figure": {"triangles": {"classic": [180, 320], "rich": [500, 900]}, "height": [0.8, 4]},
+   "monument": {"triangles": {"classic": [300, 500], "rich": [900, 2500]}, "height": [2, 20]},
+   "broken": {"triangles": [290, 900], "height": [0.3, 6]},
+   "stone": {"triangles": [12, 210], "height": [0.3, 3]}
+  }
+ },
  "tiers": {
   "large": {
    "vertices": [
@@ -1871,6 +1939,42 @@
    "max": 1.0005,
    "level": "warn",
    "note": "small plants are left out at low detail: detail_min, as a factor outside the range in profiles/scn (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.mat_texel",
+   "stage": "scn",
+   "measure": "scn.mat_texel_off",
+   "max": 1.0005,
+   "level": "warn",
+   "note": "with materials: pixels a metre of each by itself, as a factor outside its kind's mat_texel (1 = inside)",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.mat_ratio",
+   "stage": "scn",
+   "measure": "scn.mat_ratio",
+   "max": 2,
+   "level": "warn",
+   "note": "with materials: the sharpest against the coarsest, side by side in one thing",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.mat_seam",
+   "stage": "scn",
+   "measure": "scn.mat_seam",
+   "max": 1.3,
+   "level": "warn",
+   "note": "with materials: the step across a picture's border against the largest inside it: over this it shows when it repeats",
+   "ref": "lowpoly-scenery/references/families.md"
+  },
+  {
+   "id": "scn.checks_lost",
+   "stage": "scn",
+   "measure": "scn.checks_lost",
+   "max": 0,
+   "level": "fail",
+   "note": "an added check, shape or picture file could not be loaded or stopped; the notes name it",
    "ref": "lowpoly-scenery/references/families.md"
   }
  ]

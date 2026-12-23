@@ -1,0 +1,54 @@
+{
+ "about": "What lies on the ground and is picked up: loot, tools, arms, food. Provisional ranges.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    1,
+    1
+   ],
+   "width": [
+    1,
+    1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0,
+   2.6
+  ],
+  "triangles": [
+   2,
+   410
+  ],
+  "texture_px": [
+   16,
+   256
+  ],
+  "mat_texel": [
+   60,
+   740
+  ],
+  "small_texel": [
+   60,
+   740
+  ],
+  "saturation": [
+   0.03,
+   0.8
+  ],
+  "value": [
+   0.12,
+   0.85
+  ]
+ },
+ "rules": [
+  "Its outline from above is what is seen: lay it flat or lean it, and draw it larger than life."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

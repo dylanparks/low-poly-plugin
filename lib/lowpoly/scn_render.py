@@ -7,12 +7,14 @@ Drawn at twice the size and reduced. Normals are used as stored on both sides (c
 engine material would, darker, and is worth a look before blaming a texture.
 
 API
+  A species with materials has a list of Tex, one for each of Species.mats; wherever a Tex is taken, such a list is too, for a mesh that says each triangle's material (M)
   Tex(image, cutoff=0.5, surface='mask')      mipmaps that keep the cut-out's coverage (switch the same on in the engine); textures repeat
   fit(meshes, size, yaw, pitch, figure=True, zoom=1) -> fx_render.Camera       frames the meshes (posed) and the figure
   shot(items, cam, ground=GROUND, figure=(x, 0, z) or None, shadow=True, ss=2) -> Pillow RGB     items: [(posed mesh, Tex, fade 0..255)]
   beside(meshes)                              where the figure stands: just clear of them, to the camera's right
   mask(mesh, tex, size, yaw, pitch, box=None) -> (L image, box)      the outline alone, flat projection: what scn_metrics reads
-  sheet(species, out, seeds, ...)             sheet.png: several seeds from the game camera, then one seed turned round, from above and from eye level
+  sheet(species, out, seeds, ...)             sheet.png: several seeds from the game camera, then one seed turned round, from above and from eye level; with several bases and materials (a kit)
+                                              each base once; with nodes also without what hides, and with what moves at the far end. hide, state, tints, base: contract 9, scn_materials
                                               (without the figure when it is under 0.9 m, so that it can be seen)
   grove(list, out, ...)                       grove.png: many copies with their rolled yaw, scale and lean on plain ground
   fade_sheet(species, out, seed)              fade.png: solid, half way and at fade_alpha, dithered, the figure behind it
@@ -21,7 +23,7 @@ import functools, math, os, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageMath  # noqa: E402
-from lowpoly import fx, fx_render, scenery, scn_textures  # noqa: E402
+from lowpoly import fx, fx_render, scenery, scn_materials, scn_textures  # noqa: E402
 from lowpoly.fx import _add, _sub, _mul, _dot, _cross, _norm, _lerp  # noqa: E402
 from lowpoly.fx_render import Camera  # noqa: E402
 
@@ -127,6 +129,17 @@ class View:
             if tex.surface != 'blend': self.D.paste(z, bx, mk)
 
 
+def _each(items):
+    """meshes of several materials taken apart, one item a material"""
+    out = []
+    for m, t, f in items:
+        if not isinstance(t, (list, tuple)): out.append((m, t, f)); continue
+        G = {}
+        for k, a in enumerate(m['M']): G.setdefault(a, []).append(m['T'][k])
+        out += [(dict(m, T=T), t[a], f) for a, T in sorted(G.items())]
+    return out
+
+
 def _shadow(cam, items, size):
     """how dark the ground is: the meshes thrown onto it along the sun, half size"""
     c = Camera(cam.yaw, cam.pitch, cam.width, cam.look, size, cam.dist); out = Image.new('L', size)
@@ -177,7 +190,7 @@ def fit(meshes, size, yaw=35, pitch=35, figure=None, zoom=1.0, dist=14.0):
 
 
 def shot(items, cam, ground=GROUND, figure=None, shadow=True, ss=2, flip=False):
-    W, H = cam.size; big = Camera(cam.yaw, cam.pitch, cam.width, cam.look, (W * ss, H * ss), cam.dist); items = list(items)
+    W, H = cam.size; big = Camera(cam.yaw, cam.pitch, cam.width, cam.look, (W * ss, H * ss), cam.dist); items = _each(items)
     if figure is not None: f, ft = _figure(); items.append((_moved(f, figure), ft, 255))
     im = Image.new('RGB', big.size, ground); hz = big.size[1] / 2 - math.tan(math.radians(big.pitch)) * big.k            # the horizon
     if hz > 0: im.paste(SKY_BACK, (0, 0, big.size[0], int(hz)))
@@ -193,21 +206,26 @@ def mask(mesh, tex, size=200, yaw=0, pitch=0, box=None):
     """the outline alone, no perspective: (L image, (x0, y0, x1, y1) in metres on the picture plane). box: draw into this frame instead of its own"""
     c = Camera(yaw, pitch, 1, (0, 0, 0)); S = [(_dot(p, c.right), -_dot(p, c.up)) for p in mesh['P']]
     b = box or (min(p[0] for p in S), min(p[1] for p in S), max(p[0] for p in S), max(p[1] for p in S)); k = size / max(1e-6, b[2] - b[0], b[3] - b[1]); W, H = max(2, int((b[2] - b[0]) * k + 1)), max(2, int((b[3] - b[1]) * k + 1)); im = Image.new('L', (W, H))
-    for t in mesh['T']:
+    many = isinstance(tex, (list, tuple))
+    for n, t in enumerate(mesh['T']):
+        if many: tex_ = tex[mesh['M'][n]]
+        else: tex_ = tex
         s = [((S[i][0] - b[0]) * k, (S[i][1] - b[1]) * k) for i in t]; x0, y0, x1, y1 = max(0, int(min(p[0] for p in s))), max(0, int(min(p[1] for p in s))), min(W, int(max(p[0] for p in s)) + 2), min(H, int(max(p[1] for p in s)) + 2)
         if x1 <= x0 or y1 <= y0: continue
         pts = [(p[0] - x0, p[1] - y0) for p in s]; mk = Image.new('L', (x1 - x0, y1 - y0)); ImageDraw.Draw(mk).polygon(pts, fill=255)
-        if tex.surface == 'mask':
-            I = _warp(tex, pts, [1.0, 1.0, 1.0], [mesh['UV'][i] for i in t], mk.size)
+        if tex_.surface == 'mask':
+            I = _warp(tex_, pts, [1.0, 1.0, 1.0], [mesh['UV'][i] for i in t], mk.size)
             if I is None: continue
-            mk = ImageChops.darker(mk, I.getchannel('A').point([255 if a >= tex.cut else 0 for a in range(256)]))
+            mk = ImageChops.darker(mk, I.getchannel('A').point([255 if a >= tex_.cut else 0 for a in range(256)]))
         im.paste(255, (x0, y0, x1, y1), mk)
     return im, b
 
 
 # ------------------------------------------------------------------ sheets
-def texture(sp, set=None, folder=None):
-    tx = sp.d['textures']; return Tex(scn_textures.atlas(sp.d, set, folder), tx['cutoff'], tx['surface'])
+def texture(sp, set=None, folder=None, tints=None):
+    tx = sp.d['textures']
+    if sp.rich: return [Tex(scn_materials.picture(sp.d, n, set, folder, tints).image, sp.d['materials'][n]['cutoff'], sp.d['materials'][n]['alpha']) if n else Tex(scn_textures.atlas(sp.d, set if set in tx['sets'] else None, folder), tx['cutoff'], tx['surface']) for n in sp.mats]
+    return Tex(scn_textures.atlas(sp.d, set, folder), tx['cutoff'], tx['surface'])
 
 
 def _label(im, text):
@@ -223,13 +241,17 @@ def _grid(cells, cols):
 ANGLES = (('turned 90', 125, 35), ('turned 180', 215, 35), ('turned 270', 305, 35), ('from above', 35, 80), ('eye level', 35, 4), ('eye level 90', 125, 4))
 
 
-def sheet(species, out, seeds=(0, 1, 2, 3, 4, 5), size=300, set=None, folder=None, yaw=35, pitch=40, posed=False, flip=False, ground=GROUND, angles=ANGLES, tex=None):
+def sheet(species, out, seeds=(0, 1, 2, 3, 4, 5), size=300, set=None, folder=None, yaw=35, pitch=40, posed=False, flip=False, ground=GROUND, angles=ANGLES, tex=None, hide=None, state=None, tints=None, base=None):
     """one scale for every seed; posed: with each one's own scale, yaw and lean. Returns {'sheet', 'seeds': {seed: triangles}}"""
-    sp = species if isinstance(species, scenery.Species) else scenery.Species(species); tex = tex or texture(sp, set, folder); I = [scenery.assemble(sp, s) for s in seeds]; M = [i.posed() if posed else i.mesh() for i in I]; fig = beside(M, yaw)
+    sp = species if isinstance(species, scenery.Species) else scenery.Species(species); tex = tex or texture(sp, set, folder, tints); kit = sp.rich and len(sp.bases) > 1 and base is None; I = [scenery.assemble(sp, seeds[0], base=b) for b in sp.bases] if kit else [scenery.assemble(sp, s, base=base) for s in seeds]; at = lambda i, h=None, st=None: i.mesh(list(hide or ()) + list(h or ()), dict(st or {}, **(state or {}))) if sp.rich else i.mesh(hide, state); M = [i.posed(mesh=at(i)) if posed else at(i) for i in I]; fig = beside(M, yaw)
     cam = fit(M, (size, size), yaw, pitch, fig); cells = [_label(shot([(m, tex, 255)], cam, ground, fig, flip=flip), 'seed %d %s: %d tris' % (i.seed, i.base, len(m['T']))) for i, m in zip(I, M)]
     big = max(max(abs(c) for c in q) for q in M[0]['P']) > 0.9                                            # beside a small piece the figure would only shrink it
     for name, y, p in angles: f = beside(M[:1], y) if big else None; cells.append(_label(shot([(M[0], tex, 255)], fit(M[:1], (size, size), y, p, f), ground, f, flip=flip), 'seed %d %s' % (seeds[0], name)))
-    im = _grid(cells, min(6, max(3, len(seeds)))); os.makedirs(out, exist_ok=True); p = os.path.join(out, 'sheet.png'); im.save(p); return {'sheet': p, 'seeds': {i.seed: len(m['T']) for i, m in zip(I, M)}}
+    if sp.rich:                                                  # the hiding and the moving, each once
+        i = I[0]; off, far = [n.name for n in i.nodes if n.hide], {n.name: 'open' for n in i.nodes if n.move}
+        for name, h, st in ((('without ' + ', '.join(off))[:44], off, None), (('moved: ' + ', '.join(far))[:44], None, far)):
+            if h or st: m = at(i, h, st); f = beside([m], yaw) if big else None; cells += [_label(shot([(m, tex, 255)], fit([m], (size, size), yaw, p, f), ground, f, flip=flip), name) for p in (pitch, 70)]
+    im = _grid(cells, min(6, max(3, len(I)))); os.makedirs(out, exist_ok=True); p = os.path.join(out, 'sheet.png'); im.save(p); return {'sheet': p, 'seeds': {i.base if kit else i.seed: len(m['T']) for i, m in zip(I, M)}}
 
 
 def spots(n, gap, seed=0):
@@ -257,7 +279,7 @@ def grove(species, out, count=24, seed=0, size=(1400, 900), yaw=35, pitch=38, ga
     im = shot(items, cam, ground, fig, flip=flip, ss=2); os.makedirs(out, exist_ok=True); p = os.path.join(out, name); _label(im, '%d copies, %d triangles' % (count, sum(len(m['T']) for m, _, _ in items))).save(p); return {'grove': p, 'copies': count, 'triangles': sum(len(m['T']) for m, _, _ in items)}
 
 
-def fade_sheet(species, out, seed=0, size=420, set=None, folder=None, yaw=35, pitch=40, alpha=None):
-    sp = species if isinstance(species, scenery.Species) else scenery.Species(species); tex = texture(sp, set, folder); m = scenery.assemble(sp, seed).mesh(); end = sp.d['camera']['fade_alpha'] if alpha is None else alpha
-    y = math.radians(yaw); fig = _mul((math.sin(y), 0.0, math.cos(y)), -0.9 - sp.bases[scenery.assemble(sp, seed).base].foot); cam = fit([m], (size, size), yaw, pitch, fig); cells = [_label(shot([(m, tex, a)], cam, figure=fig), 'alpha %d' % a) for a in (255, (255 + end) // 2, end)]
+def fade_sheet(species, out, seed=0, size=420, set=None, folder=None, yaw=35, pitch=40, alpha=None, base=None, tints=None):
+    sp = species if isinstance(species, scenery.Species) else scenery.Species(species); tex = texture(sp, set, folder, tints); m = scenery.assemble(sp, seed, base=base).mesh(); end = sp.d['camera']['fade_alpha'] if alpha is None else alpha
+    y = math.radians(yaw); fig = _mul((math.sin(y), 0.0, math.cos(y)), -0.9 - sp.bases[scenery.assemble(sp, seed, base=base).base].foot); cam = fit([m], (size, size), yaw, pitch, fig); cells = [_label(shot([(m, tex, a)], cam, figure=fig), 'alpha %d' % a) for a in (255, (255 + end) // 2, end)]
     os.makedirs(out, exist_ok=True); p = os.path.join(out, 'fade.png'); _grid(cells, 3).save(p); return {'fade': p, 'fade_alpha': end}

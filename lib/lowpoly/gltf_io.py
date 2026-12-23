@@ -26,7 +26,8 @@ STATIC MODELS (scenery, props) have no skin. Two ways to them:
       more than 65,535 corners. This is what the scenery tools use. S = {'name', 'extras',
         'nodes': [{'name', 'parent': index or None, 't': [x, y, z], 'r': [x, y, z, w], 's': [x, y, z], 'mesh': index or None, 'extras'}],
         'meshes': [{'name', 'extras', 'prims': [{'P', 'N', 'UV': per corner, 'C': rgb or rgba per corner or None, 'T': [(a, b, c)], 'material'}]}],
-        'materials': [{'name', 'png': file or None, and any glTF material field: 'alphaMode', 'alphaCutoff', 'doubleSided'...}]}
+        'materials': [{'name', 'png': file or None, and any glTF material field: 'alphaMode', 'alphaCutoff', 'doubleSided'...; 'uri': the picture's address
+                      from the .gltf, when it is already in its place (a shared folder): referred to, never copied}]}
   read_gltf(path)   the layout above with everything flattened to world space on one bone, 'static': True and 'sockets': [{'name', 't', 'r', 's'}
       in world space], so that the measuring tools open a prop. write_gltf() of such a model writes an unskinned mesh again.
 A pass that builds a new model from A with dict(A) / dict(clip, k=...) keeps them; one that builds the dict from scratch drops
@@ -492,10 +493,10 @@ def write_scene(S, out_path):
     for k, m in enumerate(S['materials']):
         materials.append({'name': m.get('name') or 'untextured', 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0}}); src = m.get('png')
         if src and os.path.exists(src):
-            name = os.path.basename(src) if os.path.dirname(os.path.abspath(src)) == here else os.path.basename(base) + ('' if k == 0 else '_%d' % k) + '.png'
-            if not glb and os.path.abspath(src) != os.path.join(here, name): _copy(src, os.path.join(here, name))
+            name = m['uri'] if m.get('uri') else os.path.basename(src) if os.path.dirname(os.path.abspath(src)) == here else os.path.basename(base) + ('' if k == 0 else '_%d' % k) + '.png'
+            if not glb and not m.get('uri') and os.path.abspath(src) != os.path.join(here, name): _copy(src, os.path.join(here, name))
             images.append({'uri': name, '_src': src}); textures.append({'source': len(images) - 1, 'sampler': 0}); materials[-1]['pbrMetallicRoughness']['baseColorTexture'] = {'index': len(textures) - 1}
-        kept.append({q: v for q, v in m.items() if q not in ('name', 'png')})
+        kept.append({q: v for q, v in m.items() if q not in ('name', 'png', 'uri')})
     _apply_keep(materials, kept, images, textures, base, out_path)
     for im in images:
         src = im.pop('_src', None)
