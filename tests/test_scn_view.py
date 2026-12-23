@@ -1,7 +1,7 @@
 """The JavaScript assembler (tools/scn_asm.js) against scenery.py on the very data a page holds, its mipmaps, and the page lp scn view writes.
 python3 -m unittest discover -s tests. The comparison needs node, all of it Pillow; run this file with --report [species.json ...] for the largest
 difference of each field over 200 seeds."""
-import json, math, os, re, shutil, subprocess, sys, tempfile, unittest
+import json, math, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'lib'), HERE]
 from lowpoly import fx, scenery  # noqa: E402
@@ -118,6 +118,52 @@ class Page(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             r = run(EXAMPLE, t); self.assertEqual(r.returncode, 0, r.stderr); self.assertTrue(os.path.isfile(os.path.join(t, 'scenery.html')))
             self.assertEqual(run(EXAMPLE).returncode, 2); self.assertEqual(run(os.path.join(t, 'no.json'), t).returncode, 2); self.assertIn('lp scn view', run('--help').stdout)
+
+
+SETS = """const vm = require('vm'), fs = require('fs'), I = JSON.parse(fs.readFileSync(0, 'utf8')), stub = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub(), apply: () => stub(), set: () => true });
+const box = { document: { getElementById: () => stub(), querySelector: () => stub(), createElement: () => stub() }, Math, JSON, console, atob, Uint8Array, Float32Array, Uint32Array, Uint16Array, Map, Set, Object, Array, String, devicePixelRatio: 1, requestAnimationFrame: () => 0, location: { hash: '' }, history: { replaceState() {} }, addEventListener() {}, decodeURIComponent, ResizeObserver: class { observe() {} } };
+vm.createContext(box); for (const s of I.scripts) vm.runInContext(s, box); process.stdout.write(JSON.stringify(vm.runInContext(`(${I.ask})()`, box)));"""
+
+
+@unittest.skipUnless(Image, 'needs Pillow')
+class Sets(unittest.TestCase):
+    """the page of things made of several materials, moving parts, scenes and ground (tools/scn_set.py)"""
+    @classmethod
+    def setUpClass(cls):
+        import str_cases
+        from lowpoly import kit
+        cls.t = tempfile.TemporaryDirectory(); t = cls.t.name; put = lambda n, d: (pathlib.Path(t, n).write_text(json.dumps(d), encoding='utf-8'), os.path.join(t, n))[1]
+        cls.house = json.loads(json.dumps(kit.make('timber-house'))); cls.house['kit']['layouts'] = {'inn': cls.house['kit']['layouts']['inn']}; a = put('house.json', cls.house)
+        b = put('two.json', {'scene_version': 1, 'name': 'Two walls', 'ground': {'motif': 'turf'}, 'things': [{'id': 'one', 'species': 'house.json', 'base': 'wall-door', 'state': {'door': 'open'}, 'yaw_deg': 90, 'at': [1, 2]}, {'id': 'other', 'species': 'house.json', 'base': 'roof', 'hide': ['roof'], 'tint': {'roof': '#405060'}}]})
+        c = put('g.ter.json', {'ter_version': 1, 'name': 'Bank', 'size_m': [16, 16], 'materials': {'turf': {'motif': 'turf'}, 'soil': {'motif': 'soil'}}, 'layers': ['turf', 'soil'], 'paths': [{'id': 'p', 'layer': 'soil', 'points': [[0, 8], [16, 8]]}]})
+        cls.path = scn_view.build([a, b, c], os.path.join(t, 'o'), 'A < B'); cls.html = pathlib.Path(cls.path).read_text(encoding='utf-8'); cls.D = json.loads(re.search(r'const DATA = (.*);\n', cls.html).group(1))
+
+    @classmethod
+    def tearDownClass(cls): cls.t.cleanup()
+
+    def test_one_file(self):
+        self.assertEqual(os.path.basename(self.path), 'sets.html'); self.assertIn('<title>A &lt; B</title>', self.html); self.assertNotRegex(self.html, r'__(DATA|SIM|STYLE|TITLE|FX:\w+)__|https?://|src="'); self.assertNotIn(self.t.name.replace('\\', '/'), self.html.replace('\\\\', '/'))
+        self.assertEqual([x['group'] for x in self.D['items']], ['Kits', 'Kits', 'Scenes', 'Ground']); self.assertEqual(len(self.D['items'][0]['variants']), len(self.house['bases'])); self.assertEqual(len(self.D['materials']), len({json.dumps(m) for m in self.D['materials']}))
+
+    def test_plants_keep_their_page(self):
+        with tempfile.TemporaryDirectory() as t: self.assertEqual(os.path.basename(scn_view.build([EXAMPLE], t)), 'scenery.html'); self.assertEqual(os.listdir(t), ['scenery.html'])
+
+    @unittest.skipUnless(NODE, 'needs node')
+    def test_nodes_stand_where_python_puts_them(self):
+        """every corner of a door ajar, a turned thing and a hidden roof, through the page's own frames()"""
+        from lowpoly import scn_scene
+        ask = """() => { const it = DATA.items.find(d => d.group === 'Scenes'), out = it.things.map(t => { const F2 = frames(t), P = []; for (const p of DATA.models[t.model].prims) if (F2[p.node]) { const V = new Float32Array(bytes(p.v)); for (let i = 0; i < V.length; i += 12) P.push(point(F2[p.node], [V[i], V[i + 1], V[i + 2]])); } return P; });
+          st.things = it.things; st.over = {}; const x = DATA.models[it.things[0].model].nodes.find(n => n.move); say('state', x.key, 12); const all = stateOf(it.things[0], x); st.scope = 'one'; say('state', x.key, 40); const own = stateOf(it.things[0], x); st.scope = ''; say('state', x.key, 5); return { out, say: [all, own, stateOf(it.things[0], x)] }; }"""
+        r = subprocess.run([NODE, '-e', SETS], input=json.dumps({'scripts': re.findall(r'<script>\n(.*?)</script>', self.html, re.S), 'ask': ask}), capture_output=True, text=True, encoding='utf-8'); self.assertEqual(r.returncode, 0, r.stderr[-900:]); got = json.loads(r.stdout); self.assertEqual(got['say'], [12, 40, 5])
+        S = scn_scene.Scene(scn_scene.load(os.path.join(self.t.name, 'two.json')), self.t.name); key = lambda P: sorted({tuple(round(c, 3) + 0.0 for c in p) for p in P})
+        for z, P in zip(S.things, got['out']):
+            a, b = key(z.mesh['P']), key(P); self.assertEqual(len(a), len(b)); self.assertLess(max([max(abs(u - v) for u, v in zip(p, q)) for p, q in zip(a, b)] or [0]), 2.5e-3)
+
+    def test_ground_formula_is_the_contract(self):
+        """the shader says what terrain.py's docstring says; its picture was compared with terrain.shares by hand (mean difference 0.1%)"""
+        from lowpoly import terrain
+        G = self.D['items'][-1]['ground']; c = terrain.constants(terrain.resolve(terrain.load(os.path.join(self.t.name, 'g.ter.json')))); [self.assertAlmostEqual(G[k], c[k], 5) for k in 'skm']
+        for x in ('smoothstep(0.5 - blend.x, 0.5 + blend.x, w + blend.y * (n - 0.5) + blend.z * (L.a - 0.5))', 'vec2(q.x + 0.924 * q.y, q.z + 0.383 * q.y) / 16.0', 'mix(1.0, 0.68, smoothstep(0.4, 0.6, k.a + blend.y * (N.r - 0.5)))'): self.assertIn(x, self.html)
 
 
 if __name__ == '__main__':

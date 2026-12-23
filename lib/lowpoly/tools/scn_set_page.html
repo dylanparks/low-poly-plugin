@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__STYLE__
+  .field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; } .field select { display: block; width: 100%; color: var(--text); margin-top: 3px; }
+  .slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-bottom: 8px; font-size: 13px; } .slide input { grid-column: 1 / 3; width: 100%; } .slide output { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .tint { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; } .tint input { width: 40px; height: 26px; padding: 1px; } .tint button { margin-left: auto; padding: 2px 8px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; } .note { margin: -2px 0 8px; font-size: 12px; color: var(--muted); } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<nav aria-label="Items"><h1>__TITLE__</h1><div id="list"></div></nav>
+<main>
+  <canvas id="c" tabindex="0" role="img" aria-label="The item. Drag to orbit, shift-drag to move, wheel to zoom; or arrow keys, plus and minus"></canvas>
+  <div class="chip" id="title"><b></b> <span></span></div>
+  <div class="chip" id="scale"></div><div class="chip" id="count"></div><div id="err" role="alert" hidden></div>
+</main>
+<div class="bar" id="bar" role="group" aria-label="Piece"><div class="row"><label id="varbox">Piece <select id="variant"></select></label><label id="storeybox">Storeys shown <input id="storey" type="range" min="0" step="1"><output id="storeyout"></output></label></div></div>
+<aside aria-label="Parts, colours and view">
+  <section id="scopebox"><label class="field">Change <select id="scope"></select></label></section>
+  <section id="hidebox"><h2>Shown</h2><div id="hides"></div></section>
+  <section id="movebox"><h2>Open and close</h2><div id="moves"></div></section>
+  <section id="tintbox"><h2>Colours</h2><div id="tints"></div></section>
+  <section><h2>View</h2>
+    <label class="opt"><input type="checkbox" id="figure" checked> Figure, 1.8 m tall</label>
+    <label class="opt" id="shadowopt"><input type="checkbox" id="shadow" checked> Shadow on flat ground</label>
+    <label class="opt"><input type="checkbox" id="cull" checked> Leave out back faces, as an engine does</label>
+    <label class="opt"><input type="checkbox" id="wire"> Wireframe</label>
+    <label class="opt"><input type="checkbox" id="collide"> Colliders</label>
+    <label class="opt"><input type="checkbox" id="walk"> Walk surfaces</label>
+    <label class="opt"><input type="checkbox" id="snaps"> Snaps and sockets</label>
+    <p class="note"><span class="dot" style="background:#ff7a5a;margin-left:0"></span>collider<span class="dot" style="background:#7adf6a"></span>walk<span class="dot" style="background:#ffd35a"></span>snap or socket</p>
+    <button id="view" type="button">Reset view</button>
+  </section>
+  <section id="aboutbox"><h2>About</h2><p class="muted" id="about"></p></section>
+</aside>
+<script>
+__SIM__
+</script>
+<script>
+'use strict';
+const DATA = __DATA__;
+__FX:util__
+const { qrot, qmul } = F, UP = [0, 1, 0], SUN = DATA.light.sun, IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+const point = (M, p) => [0, 1, 2].map(k => M[k] * p[0] + M[4 + k] * p[1] + M[8 + k] * p[2] + M[12 + k]);
+const times = (A, B) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[4 * c + r] = A[r] * B[4 * c] + A[4 + r] * B[4 * c + 1] + A[8 + r] * B[4 * c + 2] + A[12 + r] * B[4 * c + 3]; return o; };
+const corners = ([lo, hi]) => [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n & 1 ? hi[0] : lo[0], n & 2 ? hi[1] : lo[1], n & 4 ? hi[2] : lo[2]]);
+
+// ------------------------------------------------------------------ state. over: what the panel changed, for all ('') or for one thing; one thing's own word wins
+const st = { i: -1, item: null, things: [], over: {}, scope: '', storey: 0, cam: null, dirty: true };
+const said = (t, what, n) => { for (const k of [t.id, '']) { const o = st.over[k]; if (o && n in o[what]) return o[what][n]; } };
+function say(what, n, v) { if (st.scope === '') for (const k in st.over) delete st.over[k][what][n]; (st.over[st.scope] = st.over[st.scope] || { hide: {}, state: {}, tint: {} })[what][n] = v; st.dirty = true; }
+const hiddenOf = (t, x) => { const v = said(t, 'hide', x.key); return v === undefined ? !x.shown || t.hide.includes(x.name) : v; };
+const stateOf = (t, x) => { const v = said(t, 'state', x.key); return v === undefined ? x.name in t.state ? t.state[x.name] : x.state : v; };
+const tintOf = (t, s) => { const v = said(t, 'tint', s.slot); return v === undefined ? t.tint[s.slot] || s.color : v || s.color; };
+/** scenery.Instance.frames as matrices: a node turns or slides about its pivot, and goes along with the one it hangs on; null: hidden */
+function frames(t) {
+  const N = DATA.models[t.model].nodes, out = [];
+  N.forEach((x, i) => {
+    if (hiddenOf(t, x) || x.parent !== null && !out[x.parent]) { out[i] = null; return; }
+    let q = [0, 0, 0, 1], s = [0, 0, 0]; const v = x.move ? stateOf(t, x) : 0;
+    if (x.move === 'slide') s = mul(x.axis, v); else if (x.move) { const a = v * Math.PI / 360; q = [...mul(norm(x.axis), Math.sin(a)), Math.cos(a)]; }
+    s = add(s, sub(x.pivot, qrot(q, x.pivot))); const X = qrot(q, [1, 0, 0]), Y = qrot(q, UP), Z = qrot(q, [0, 0, 1]), M = [...X, 0, ...Y, 0, ...Z, 0, ...s, 1];
+    out[i] = times(x.parent === null ? t.M : out[x.parent], M);
+  });
+  return out;
+}
+const storeyOf = t => { const m = /^s(\d+)\./.exec(t.id); return m ? +m[1] : null; };
+const seen = t => { const s = storeyOf(t); return st.top === 0 && s === null || s === null || st.storey > st.top || s <= st.storey && !(/\.roof/.test(t.id)); };
+
+function pick(i) {
+  const d = DATA.items[i]; if (!d) return; st.i = i; st.item = d; st.over = {}; st.scope = '';
+  $('varbox').hidden = !d.variants || d.variants.length < 2; $('variant').textContent = ''; if (d.variants) d.variants.forEach((v, k) => $('variant').append(el('option', { value: k, textContent: v.label || 'as drawn' })));
+  const S = (d.things || []).map(storeyOf).filter(s => s !== null), roofs = (d.things || []).some(t => /^s\d+\.roof/.test(t.id)); st.top = S.length ? Math.max(...S) : 0; const most = st.top + (roofs ? 1 : 0); $('storeybox').hidden = !S.length || !most; $('storey').max = most; $('storey').value = st.storey = S.length ? most : 1e9; if (!roofs && S.length) st.storey = st.top;
+  $('bar').hidden = $('varbox').hidden && $('storeybox').hidden;
+  $('title').children[0].textContent = d.name; $('title').children[1].textContent = d.group.toLowerCase(); $('about').textContent = d.about; $('aboutbox').hidden = !d.about;
+  $('list').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i)); const b = $('list').querySelector('[aria-current=true]'); if (b) b.scrollIntoView({ block: 'nearest' });
+  $('shadowopt').hidden = !!d.ground; variant(0); try { history.replaceState(null, '', '#' + d.slug); } catch (e) { /* a sandboxed page has no history */ }
+}
+function variant(k) { const d = st.item; st.things = d.variants ? [d.variants[k].thing] : d.things; st.stand = d.variants ? d.variants[k].stand : d.stand; scopes(); panel(); readout(); resetView(); }
+function readout() {
+  const L = st.things.filter(seen); let n = st.item.ground ? st.item.ground.n : 0; for (const t of L) n += DATA.models[t.model].n;
+  $('count').textContent = (L.length > 1 || st.item.ground ? L.length + (L.length === 1 ? ' thing, ' : ' things, ') : '') + n.toLocaleString('en') + ' triangles'; $('storeyout').textContent = st.storey > st.top ? 'all' : st.storey === st.top && +$('storey').max === st.top ? 'all' : String(st.storey + 1); st.dirty = true;
+}
+
+// ------------------------------------------------------------------ panel: what the things in reach have
+const inScope = () => st.scope === '' ? st.things : st.things.filter(t => t.id === st.scope);
+function has(L) {
+  const hide = new Map(), move = new Map(), tint = new Map();
+  for (const t of L) { const m = DATA.models[t.model]; for (const x of m.nodes) { if (x.hide || !x.shown) hide.set(x.key, [t, x]); if (x.move) { const r = move.get(x.key); if (r) r[2]++; else move.set(x.key, [t, x, 1]); } } for (const p of m.prims) for (const s of DATA.materials[p.mat].tints) if (!tint.has(s.slot)) tint.set(s.slot, [t, s]); }
+  return { hide, move, tint };
+}
+function scopes() {
+  const box = $('scope'), L = st.things.filter(t => { const h = has([t]); return h.hide.size + h.move.size + h.tint.size; }); box.textContent = ''; box.append(el('option', { value: '', textContent: 'everything' })); if (L.length > 1) for (const t of L) box.append(el('option', { value: t.id, textContent: t.id })); $('scopebox').hidden = L.length < 2; box.value = st.scope;
+}
+function panel() {
+  const { hide, move, tint } = has(inScope()); for (const [id, m] of [['hide', hide], ['move', move], ['tint', tint]]) { $(id + 'box').hidden = !m.size; $(id + 's').textContent = ''; }
+  for (const [n, [t, x]] of hide) { const c = el('input', { type: 'checkbox', checked: !hiddenOf(t, x), id: 'h-' + n, onchange: () => say('hide', n, !c.checked) }); $('hides').append(el('label', { className: 'opt' }, c, ' ' + n)); }
+  for (const [n, [t, x, k]] of move) {
+    const [a, b] = x.range, m = x.move === 'slide', o = el('output'), show = v => { o.textContent = m ? (+v).toFixed(2) + ' m' : Math.round(v) + '\u00b0'; }, s = el('input', { type: 'range', min: Math.min(a, b), max: Math.max(a, b), step: m ? 0.01 : 1, id: 'm-' + n, oninput: () => { say('state', n, +s.value); show(s.value); } }); s.value = stateOf(t, x); show(stateOf(t, x)); $('moves').append(el('label', { className: 'slide' }, n + (k > 1 ? ' (' + k + ')' : ''), o, s));
+  }
+  for (const [n, [t, s]] of tint) { const c = el('input', { type: 'color', value: tintOf(t, s), id: 't-' + n, oninput: () => say('tint', n, c.value) }), b = el('button', { type: 'button', textContent: 'Default', onclick: () => { say('tint', n, null); c.value = s.color; } }); $('tints').append(el('div', { className: 'tint' }, c, el('label', { htmlFor: 't-' + n, textContent: n }), b)); }
+}
+
+// ------------------------------------------------------------------ camera: as scn_page.html
+const cv = $('c'); let gl;
+function lens(c, W, H) {
+  const y = c.yaw * Math.PI / 180, p = c.pitch * Math.PI / 180, back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], right = norm(cross(UP, back), [1, 0, 0]), up = cross(back, right), dist = Math.max(14, c.width * 1.4);
+  const k = Math.min(W, H) / c.width * dist, near = Math.max(0.5, dist - 90), far = dist + 160, eye = add(c.look, mul(back, dist)), a = -(far + near) / (far - near), b = -2 * far * near / (far - near), row = (v, s) => [v[0] * s, v[1] * s, v[2] * s, -dot(v, eye) * s];
+  const X = row(right, 2 * k / W), Y = row(up, 2 * k / H), Z = row(back, 1), vp = new Float32Array(16); for (let i = 0; i < 4; i++) { vp[4 * i] = X[i]; vp[4 * i + 1] = Y[i]; vp[4 * i + 2] = a * Z[i] + (i === 3 ? b : 0); vp[4 * i + 3] = -Z[i]; }
+  return { eye, back, right, up, vp, dist };
+}
+const camera = () => lens(st.cam, cv.width, cv.height);
+function fit(P, W, H, yaw, pitch) {
+  const c = { yaw, pitch, width: 1, look: [0, 0, 0] }, l = lens(c, W, H), mid = [l.right, l.up, l.back].map(a => { const v = P.map(p => dot(p, a)); return (Math.min(...v) + Math.max(...v)) / 2; });
+  c.look = add(add(mul(l.right, mid[0]), mul(l.up, mid[1])), mul(l.back, mid[2])); c.width = Math.max(0.3, ...P.map(p => 2 * len(sub(p, c.look))));
+  for (let k = 0; k < 8; k++) {
+    const m = lens(c, W, H).vp, lo = [1e9, 1e9], hi = [-1e9, -1e9], per = c.width / 2 / Math.min(W, H);
+    for (const p of P) { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; for (const r of [0, 1]) { const v = (m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]) / w; lo[r] = Math.min(lo[r], v); hi[r] = Math.max(hi[r], v); } }
+    c.look = add(c.look, add(mul(l.right, (lo[0] + hi[0]) / 2 * W * per), mul(l.up, (lo[1] + hi[1]) / 2 * H * per))); c.width = Math.max(0.1, c.width * Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2 / 0.92);
+  }
+  return c;
+}
+function resetView() {
+  size(); let P = st.things.flatMap(t => corners(DATA.models[t.model].box).map(p => point(t.M, p))); if (st.item.ground) P = P.concat(corners(st.item.ground.box)); if (st.stand && $('figure').checked && !st.item.ground) P = P.concat([0, 1.85].map(h => add(st.stand, [0, h, 0])));
+  st.cam = fit(P, cv.width, cv.height, 35, 40); st.dirty = true;
+}
+
+// ------------------------------------------------------------------ WebGL
+let prog, land, dyn, uint, sharp; const texs = new Map(), meshes = new Map();
+__FX:gl__
+__FX:figure__
+__FX:attribs__
+const LIT = `uniform vec3 sunDir; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 earthC; vec3 lit(vec3 n) { return mix(earthC, skyC, 0.5 + 0.5 * n.y) + sunC * max(0.0, dot(n, sunDir)); }`;
+const VERTEX = `attribute vec3 p; attribute vec3 n; attribute vec2 uv; attribute vec4 c; uniform mat4 vp; uniform mat4 m; uniform mat3 nm; uniform vec4 sun; uniform float dot; varying vec2 u; varying vec4 k; varying vec3 e; varying vec3 q; varying float high;
+  void main() { u = uv; k = c; e = nm * n; vec4 w = m * vec4(p, 1.0); high = 0.0; if (sun.w > 0.5) { high = w.y; w.xyz -= sun.xyz * (w.y / sun.y); w.y = 0.0; } q = w.xyz; gl_Position = vp * w; gl_PointSize = dot; }`;
+function init() {
+  // how: 0 a picture, lit; 1 one colour, lit; 2 one colour as it is; 4 shadow. slot k: its colour over the default's brightness (rgb) and on or off (a); pick k: the mask's channel (all 0: everywhere)
+  prog = program(VERTEX, `precision highp float; uniform sampler2D t; uniform sampler2D mask; uniform float how; uniform float cut; uniform vec4 base; uniform vec4 slot[3]; uniform vec4 pick[3]; varying vec2 u; varying vec4 k; varying vec3 e; varying float high; ${LIT}
+    vec3 tint(vec3 a, vec4 s, vec4 c, vec3 K) { return s.a < 0.5 ? a : mix(a, min(vec3(1.0), dot(a, vec3(0.299, 0.587, 0.114)) * s.rgb), c.a > 0.5 ? 1.0 : dot(K, c.rgb)); }
+    void main() {
+      vec4 T = how < 0.5 || how > 3.5 ? texture2D(t, u) : vec4(base.rgb, 1.0); if (T.a < cut) discard; if (how > 3.5) { if (high < 0.0) discard; gl_FragColor = base; return; } if (how > 1.5) { gl_FragColor = base; return; }
+      if (how < 0.5) { vec3 K = texture2D(mask, u).rgb; for (int i = 0; i < 3; i++) T.rgb = tint(T.rgb, slot[i], pick[i], K); }
+      gl_FragColor = vec4(T.rgb * lit(normalize(e)) * k.rgb, how > 0.5 ? base.a : cut < -1.5 ? T.a : 1.0); }`);
+  // BLEND of terrain.py, line for line: k = weights of layers 2 to 4 and wetness; a layer's height is in its picture's alpha
+  land = program(VERTEX, `precision highp float; uniform sampler2D l0; uniform sampler2D l1; uniform sampler2D l2; uniform sampler2D l3; uniform sampler2D noise; uniform sampler2D drift; uniform vec4 tile; uniform vec4 blend; uniform float layers; varying vec2 u; varying vec4 k; varying vec3 e; varying vec3 q; ${LIT}
+    vec3 over(vec3 c, vec4 L, float w, float n, float i) { if (i >= layers) return c; float a = smoothstep(0.5 - blend.x, 0.5 + blend.x, w + blend.y * (n - 0.5) + blend.z * (L.a - 0.5)); return mix(c, L.rgb, a); }
+    void main() {
+      vec2 m = u * 4.0; vec3 N = texture2D(noise, vec2(q.x + 0.924 * q.y, q.z + 0.383 * q.y) / 16.0).rgb; vec3 c = texture2D(l0, m / tile.x).rgb;
+      c = over(c, texture2D(l1, m / tile.y), k.r, N.r, 1.0); c = over(c, texture2D(l2, m / tile.z), k.g, N.g, 2.0); c = over(c, texture2D(l3, m / tile.w), k.b, N.b, 3.0);
+      c *= 1.0 + blend.w * (2.0 * texture2D(drift, q.xz / 64.0).r - 1.0); c *= mix(1.0, 0.68, smoothstep(0.4, 0.6, k.a + blend.y * (N.r - 0.5)));
+      gl_FragColor = vec4(c * lit(normalize(e)), 1.0); }`);
+  dyn = gl.createBuffer(); uint = gl.getExtension('OES_element_index_uint'); sharp = gl.getExtension('EXT_texture_filter_anisotropic'); texs.clear(); meshes.clear();
+}
+function texture(key) {
+  const have = texs.get(key); if (have) return have.ready ? have.t : null; const g = { t: gl.createTexture(), ready: false }, src = DATA.pictures[key]; texs.set(key, g); let left = src.length;
+  const images = src.map(s => { const im = new Image(); im.onload = () => { if (--left || texs.get(key) !== g) return;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); images.forEach((m, k) => gl.texImage2D(gl.TEXTURE_2D, k, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m)); if (images.length === 1) gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8); g.ready = st.dirty = true; }; im.onerror = () => fail('A picture of this page could not be read.'); im.src = s; return im; });
+  return null;
+}
+function mesh(m) {
+  let g = meshes.get(m); if (g) return g; const V = new Float32Array(bytes(m.v)), T = new Uint32Array(bytes(m.t)), wide = V.length / 12 > 65535; g = { V, T, n: T.length, type: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }; const I = wide ? Uint32Array : Uint16Array, L = [], had = new Set();
+  for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) { const a = Math.min(T[i + k], T[i + (k + 1) % 3]), b = Math.max(T[i + k], T[i + (k + 1) % 3]), h = a * 4194304 + b; if (!had.has(h)) { had.add(h); L.push(a, b); } }
+  const make = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; }; g.vb = make(gl.ARRAY_BUFFER, V); g.ib = make(gl.ELEMENT_ARRAY_BUFFER, new I(T)); g.lb = make(gl.ELEMENT_ARRAY_BUFFER, new I(L)); g.lines = L.length; meshes.set(m, g); return g;
+}
+const LAYOUT = [['p', 3, 0], ['n', 3, 12], ['uv', 2, 24], ['c', 4, 32]];
+function place(P, M) { gl.uniformMatrix4fv(P.u.m, false, M); const n = []; for (let c = 0; c < 3; c++) { const v = [M[4 * c], M[4 * c + 1], M[4 * c + 2]], l = dot(v, v); n.push(v[0] / l, v[1] / l, v[2] / l); } gl.uniformMatrix3fv(P.u.nm, false, n); }
+function run(P, m, lines) { const g = mesh(m); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); attribs(P, LAYOUT, 48); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lines ? g.lb : g.ib); gl.drawElements(lines ? gl.LINES : gl.TRIANGLES, lines ? g.lines : g.n, g.type, 0); }
+function loose(data, how, colour, mode, px) {
+  if (!data.length) return; gl.bindBuffer(gl.ARRAY_BUFFER, dyn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW); attribs(prog, [['p', 3, 0], ['n', 3, 12]], 24); if (prog.a.c !== undefined) gl.vertexAttrib4f(prog.a.c, 1, 1, 1, 1); if (prog.a.uv !== undefined) gl.vertexAttrib2f(prog.a.uv, 0, 0);
+  gl.uniform1f(prog.u.how, how); gl.uniform4f(prog.u.base, ...colour, 1); gl.uniform1f(prog.u.dot, px || 1); gl.drawArrays(mode, 0, data.length / 6);
+}
+const bind = (n, t) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+/** a material as a thing wears it: false while its pictures load */
+function wear(mat, t) {
+  const T = texture(mat.picture), K = mat.mask ? texture(mat.mask) : T, u = prog.u; if (!T || !K) return false; bind(1, K); bind(0, T);
+  gl.uniform1f(u.how, 0); gl.uniform1f(u.cut, mat.alpha === 'mask' ? mat.cut : mat.alpha === 'blend' ? -2 : -1); const S = [], C = [];
+  for (let i = 0; i < 3; i++) { const s = mat.tints[i], want = s && tintOf(t, s), on = s && want.toLowerCase() !== s.color.toLowerCase(), k = on ? 1 / Math.max(1 / 255, lum(rgb(s.color))) : 0; S.push(...(on ? rgb(want).map(c => c * k) : [0, 0, 0]), on ? 1 : 0); C.push(...(!s || s.channel === 'all' ? [0, 0, 0, 1] : [+(s.channel === 'r'), +(s.channel === 'g'), +(s.channel === 'b'), 0])); }
+  gl.uniform4fv(u.slot, S); gl.uniform4fv(u.pick, C); return true;
+}
+function common(P, l) { const u = P.u, L = DATA.light; gl.useProgram(P.p); gl.uniformMatrix4fv(u.vp, false, l.vp); gl.uniform4f(u.sun, 0, 1, 0, 0); gl.uniform3fv(u.sunDir, SUN); gl.uniform3fv(u.sunC, L.sun_c); gl.uniform3fv(u.skyC, L.sky_c); gl.uniform3fv(u.earthC, L.earth_c); if (u.dot) gl.uniform1f(u.dot, 1); }
+const facing = two => { if (two || !$('cull').checked) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); };
+function draw() {
+  size(); const l = camera(), W = cv.width, H = cv.height, d = st.item, wire = $('wire').checked, pushed = wire ? [1, 1] : [0, 0]; $('scale').textContent = 'frame ' + st.cam.width.toFixed(1) + ' m';
+  gl.viewport(0, 0, W, H); gl.clearColor(...(st.cam.pitch < 25 ? DATA.back : d.ground ? [0.2, 0.21, 0.2] : DATA.plain), 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.frontFace(gl.CCW); gl.cullFace(gl.BACK); gl.disable(gl.CULL_FACE);
+  const list = st.things.filter(seen).map(t => ({ t, m: DATA.models[t.model], F: frames(t) })); let whole = true; if (wire) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(...pushed); }
+  if (d.ground) {
+    const G = d.ground, u = land.u, L = G.layers.map(x => texture(x.picture)), N = texture(G.noise), D = texture(G.drift_picture);
+    if (L.every(Boolean) && N && D) { common(land, l); for (let i = 0; i < 4; i++) { bind(i, L[Math.min(i, L.length - 1)]); gl.uniform1i(u['l' + i], i); } bind(4, N); bind(5, D); gl.uniform1i(u.noise, 4); gl.uniform1i(u.drift, 5); gl.uniform1f(u.layers, L.length); gl.uniform4f(u.tile, ...[0, 1, 2, 3].map(i => (G.layers[i] || { tile_m: 4 }).tile_m)); gl.uniform4f(u.blend, G.s, G.k, G.m, G.drift); place(land, IDENTITY); facing(false); run(land, G.mesh); } else whole = false;
+  }
+  common(prog, l); const u = prog.u; gl.uniform1i(u.t, 0); gl.uniform1i(u.mask, 1); gl.uniform1f(u.cut, -1); place(prog, IDENTITY); const flat = !d.ground, R = 60 + 3 * st.cam.width, [x, , z] = st.cam.look;
+  if (flat) {
+    gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(3, 24); loose([[-R, -R], [R, R], [R, -R], [-R, -R], [-R, R], [R, R]].flatMap(([a, b]) => [x + a, 0, z + b, 0, 1, 0]), 2, DATA.plain, gl.TRIANGLES); gl.polygonOffset(2, 16);
+    if (d.floor) { const T = texture(d.floor.picture); if (T) { bind(1, T); bind(0, T); gl.uniform1f(u.how, 0); gl.uniform4fv(u.slot, new Array(12).fill(0)); run(prog, d.floor); } else whole = false; }
+    gl.polygonOffset(...pushed); if (!wire) gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+  const each = f => { for (const o of list) for (const p of o.m.prims) if (o.F[p.node]) f(o, p, DATA.materials[p.mat], o.F[p.node]); };
+  let body = null; if ($('figure').checked && st.stand) { S = []; const c = Math.cos(st.cam.yaw * Math.PI / 180), s = Math.sin(st.cam.yaw * Math.PI / 180), at = p => add(st.stand, [c * p[0] + s * p[2], p[1], c * p[2] - s * p[0]]); for (const [a, b, r] of DATA.figure) capsule(at(a), at(b), r); body = S; }
+  if (flat && $('shadow').checked) {
+    gl.disable(gl.CULL_FACE); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.depthMask(false); gl.uniform4f(u.sun, ...SUN, 1); if (body) loose(body, 2, [0.685, 0.685, 0.685], gl.TRIANGLES);
+    each((o, p, a, M) => { const T = texture(a.picture); if (!T) return; bind(0, T); gl.uniform1f(u.how, 4); gl.uniform4f(u.base, 0.685, 0.685, 0.685, 1); gl.uniform1f(u.cut, a.alpha === 'mask' ? a.cut : -1); place(prog, M); run(prog, p); });
+    gl.uniform4f(u.sun, 0, 1, 0, 0); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+  }
+  gl.uniform1f(u.cut, -1); place(prog, IDENTITY); if (body) loose(body, 1, [0.588, 0.573, 0.557], gl.TRIANGLES);
+  each((o, p, a, M) => { if (a.alpha === 'blend') return; if (!wear(a, o.t)) { whole = false; return; } facing(a.two); place(prog, M); run(prog, p); });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  if (d.ground) for (const w of d.ground.water) { gl.disable(gl.CULL_FACE); place(prog, IDENTITY); gl.uniform1f(u.how, 1); gl.uniform1f(u.cut, -1); gl.uniform4f(u.base, ...w.colour); run(prog, w); }
+  each((o, p, a, M) => { if (a.alpha !== 'blend') return; if (!wear(a, o.t)) { whole = false; return; } facing(a.two); place(prog, M); run(prog, p); }); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.uniform1f(u.cut, -1); if (wire) { gl.uniform1f(u.how, 2); gl.uniform4f(u.base, 0.04, 0.05, 0.07, 1); if (d.ground) { place(prog, IDENTITY); run(prog, d.ground.mesh, true); } each((o, p, a, M) => { place(prog, M); run(prog, p, true); }); }
+  marks(list, d); return whole;
+}
+/** colliders, walk surfaces, snaps and sockets, as the export's empty nodes say them */
+function marks(list, d) {
+  const box = [], walk = [], snap = [], line = (o, a, b) => o.push(...a, 0, 1, 0, ...b, 0, 1, 0), ring = (o, M, k, P) => P.forEach((p, i) => { const q = P[(i + 1) % P.length]; line(o, point(M, p), point(M, q)); });
+  for (const o of list) for (const k of o.m.marks) {
+    const M = o.F[k.node]; if (!M) continue; const at = p => add(k.at, qrot(k.q, p)), h = k.size.map(v => v / 2), kind = k.name.split('.')[0];
+    if (kind === 'collide' && $('collide').checked) { const C = corners([mul(h, -1), h]).map(at).map(p => point(M, p)); for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) line(box, C[a], C[b]); }
+    if (kind === 'walk' && $('walk').checked) { if (k.polygon) for (const P of [k.polygon, ...(k.holes || [])]) ring(walk, M, k, P.map(p => at([p[0], 0.02, p[1]]))); else ring(walk, M, k, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at([a * h[0], 0.02, b * h[2]]))); }
+    if (kind === 'snap' || kind === 'socket') if ($('snaps').checked) { line(snap, point(M, k.at), point(M, at([0, 0, 0.3]))); line(snap, point(M, k.at), point(M, at([0, 0.3, 0]))); }
+  }
+  place(prog, IDENTITY); gl.disable(gl.DEPTH_TEST); loose(walk, 2, [0.48, 0.87, 0.42], gl.LINES); loose(box, 2, [1, 0.48, 0.35], gl.LINES); loose(snap, 2, [1, 0.83, 0.35], gl.LINES);
+  if (d.ground) for (const [k, c] of [['walk', [0.48, 0.87, 0.42]], ['collide', [1, 0.48, 0.35]]]) if ($(k).checked) { gl.enable(gl.DEPTH_TEST); gl.uniform1f(prog.u.how, 2); gl.uniform4f(prog.u.base, ...c, 1); run(prog, d.ground[k], true); }
+  gl.enable(gl.DEPTH_TEST);
+}
+function size() { const r = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } }
+function tick() { if (st.dirty && !gl.isContextLost()) { st.dirty = false; try { draw(); } catch (e) { fail('This item could not be drawn: ' + e.message); throw e; } } requestAnimationFrame(tick); }
+
+// ------------------------------------------------------------------ controls
+__FX:controls__
+$('variant').onchange = e => variant(+e.target.value); $('scope').onchange = e => { st.scope = e.target.value; panel(); }; $('storey').oninput = e => { st.storey = +e.target.value; readout(); }; $('view').onclick = resetView;
+for (const id of ['figure', 'shadow', 'cull', 'wire', 'collide', 'walk', 'snaps']) $(id).onchange = () => { st.dirty = true; };
+{ let last = null; DATA.items.map((d, i) => [d, i]).sort((a, b) => a[0].group < b[0].group ? -1 : a[0].group > b[0].group ? 1 : a[1] - b[1]).forEach(([d, i]) => { if (d.group !== last) $('list').append(el('h3', { textContent: last = d.group })); const b = el('button', { type: 'button', textContent: d.name, onclick: () => pick(i) }); b.dataset.i = i; $('list').append(b); }); }
+try { gl = cv.getContext('webgl', { alpha: false, antialias: true, stencil: true, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
+if (!gl) fail('This page needs WebGL, which this browser has turned off or lacks. Try another browser, or turn on hardware acceleration.');
+else {
+  init(); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { init(); st.dirty = true; });
+  const go = () => { const i = DATA.items.findIndex(d => d.slug === decodeURIComponent(location.hash.slice(1))); if (i >= 0 && i !== st.i) pick(i); return i >= 0; };
+  if (!go()) pick(0); new ResizeObserver(() => { st.dirty = true; }).observe(cv); addEventListener('hashchange', go); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

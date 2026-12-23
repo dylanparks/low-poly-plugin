@@ -7,6 +7,8 @@ it. Writes <out dir>/scenery.html, one self-contained file (data, pictures and c
 On the page: a list by kind, the seed, a strip of variants, one piece or a grove, LODs, texture sets, each part on, off or alone, triangle counts,
 wireframe, sockets, the pose a seed rolls, sway, back faces as a plain engine material shades them, grounds by biome, the 1.8 m figure, and the
 figure walking behind the piece while it fades. Opens on #<name-in-dashes>.
+Species with materials or moving nodes, kits, scenes (lp scn scene) and patches of ground (lp ter) go on a page of their own, <out dir>/sets.html:
+scn_set.py. With both sorts, both are written.
 How it is built: scn_asm.js is the assembler in JavaScript (tests/test_scn_view.py holds it to scenery.py), fed with the sidecar and meshes lp scn
 export writes; scn_page.html draws with scn_render's camera and light and takes its look, its GL helpers and its camera controls from fx_page.html.
 Mipmaps are made here: a browser's own keep no promise about how much of a cut-out is left, and a canvas would lose the colour under clear texels."""
@@ -27,7 +29,8 @@ def _kind(p):
     try: d = fx.load(p)
     except fx.FxError: return None
     if not isinstance(d, dict): return None
-    return 'export' if d.get('format') == 'lowpoly-scenery' else 'species' if 'bases' in d and d.get('kind') in scenery.KINDS else None
+    if d.get('scene_version') or d.get('ter_version') and d.get('kind', 'patch') == 'patch': return 'set'
+    return 'export' if d.get('format') == 'lowpoly-scenery' and d.get('version', 1) < 2 else 'species' if 'bases' in d and d.get('kind') in scenery.KINDS else None
 
 
 def find(args):
@@ -116,8 +119,14 @@ def _shared(name):
 
 
 def build(paths, out, title='Scenery', numbers=None):
-    """writes <out>/scenery.html; returns its path. numbers: a piece for each of these varieties of the species"""
-    data = gather(find(paths), numbers); fill = {'TITLE': title.replace('&', '&amp;').replace('<', '&lt;'), 'SIM': _read('fx_sim.js'), 'ASM': _read('scn_asm.js'), 'DATA': json.dumps(data, separators=(',', ':')).replace('</', '<\\/')}
+    """writes <out>/scenery.html; returns its path. numbers: a piece for each of these varieties of the species. What scn_set.py shows goes to <out>/sets.html, whose path is returned when there is nothing else"""
+    from lowpoly.tools import scn_set
+    paths = find(paths); sets = [p for p in paths if scn_set.read(p)]
+    if sets:
+        q = scn_set.build(sets, out, title); paths = [p for p in paths if p not in sets]
+        if not paths: return q
+        print('wrote', q)
+    data = gather(paths, numbers); fill = {'TITLE': title.replace('&', '&amp;').replace('<', '&lt;'), 'SIM': _read('fx_sim.js'), 'ASM': _read('scn_asm.js'), 'DATA': json.dumps(data, separators=(',', ':')).replace('</', '<\\/')}
     html = re.sub(r'__(TITLE|SIM|ASM|DATA|STYLE|FX:(\w+))__', lambda m: _shared(m.group(2) or 'STYLE') if m.group(2) or m.group(1) == 'STYLE' else fill[m.group(1)], _read('scn_page.html')); os.makedirs(out, exist_ok=True); p = os.path.join(out, 'scenery.html')
     with open(p, 'w', encoding='utf-8', newline='\n') as fh: fh.write(html)
     return p
@@ -126,4 +135,7 @@ def build(paths, out, title='Scenery', numbers=None):
 if __name__ == '__main__':
     from lowpoly import scn_cli
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'): print(__doc__); sys.exit(0 if sys.argv[1:2] in (['-h'], ['--help']) else 2)
-    sys.exit(scn_cli.main(['view'] + sys.argv[1:]))
+    a = sys.argv[1:]; t = a.index('--title') if '--title' in a[:-1] else None; title = a[t + 1] if t is not None else 'Scenery'; a = a[:t] + a[t + 2:] if t is not None else a
+    if len(a) < 2 or any(x.startswith('--') for x in a): sys.exit(scn_cli.main(['view'] + sys.argv[1:]))
+    try: print('wrote', build(a[:-1], a[-1], title))
+    except (fx.FxError, OSError) as e: [sys.stderr.write('scn_view: %s\n' % x) for x in getattr(e, 'errors', [str(e)])]; sys.exit(2)
