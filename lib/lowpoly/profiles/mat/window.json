@@ -1,0 +1,33 @@
+{
+ "about": "windows from outside: dark glass with a few pale panes, bars between. Not measured on old pictures: the ranges are what ten seeds give, so that it stays darker than any wall",
+ "ranges": {
+  "contrast": [
+   0,
+   1
+  ],
+  "saturation": [
+   0,
+   0.4
+  ],
+  "value": [
+   0.1,
+   0.42
+  ],
+  "spread": [
+   0.2,
+   0.9
+  ],
+  "px_m": [
+   45,
+   260
+  ]
+ },
+ "motifs": {
+  "window_glass": {
+   "hue": [
+    0,
+    360
+   ]
+  }
+ }
+}

@@ -116,27 +116,27 @@ def _rubble(R, w, h, n, lo, hi):
         two = R.randrange(len(c) - 1) if j + 1 < n and j % 3 == 1 else -1
         for i, (a, b) in enumerate(zip(c, c[1:])):
             if i == two and b - a < 3.2 * H: out.append((a, y0, b, ys[j + 2])); gone = (a, b)
-            elif H > 22 and b - a < H * 1.1 and R.random() < .35: m = y0 + H * R.uniform(.4, .6); out += [(a, y0, b, m), (a, m, b, y1)]                     # two thin ones make up the height
+            elif H > 22 and b - a < H * 1.1 and R.random() < .16: m = y0 + H * R.uniform(.4, .6); out += [(a, y0, b, m), (a, m, b, y1)]                     # two thin ones make up the height
             else: out.append((a, y0, b, y1))
     return out
 
 
 @tiling('rubble_wall', 'rough stones in uneven courses, one or two through two courses; moss 0 to 1', {'courses': 10, 'moss': .12, 'rough': 1}, dict(STONE, mortar='#4a443a'), 'masonry')
 def _rubble_wall(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); k = a['rough']; B = _rubble(R, w, h, max(2, int(a['courses'])), .8, 2.5); K = _own(R, len(B), .13, .15); G = S.pieces([(_chipped(R, *b, .45, 1.5 * k, .34 * k), 3.0) for b in B], 1.0 * k, 10); D, I, X, Y = G
-    f, g, c, z = S.noise(w / 14, h / 9, 3, .7), S.noise(w / 3.5, h / 3.0, 2), S.cracks(9 * k, w * .10), S.grit(); T = _face(S, G, K, 16, .60, 2.2, .11, 2.2)
-    T = [t + (.42 * (p - .5) + .30 * (q - .5) - .26 * r) * M._step(0, 3, d) + .13 * (s - .5) for t, p, q, r, s, d in zip(T, f, g, c, z, D)]; T = S.crisp(T, 2, .35); L = M.tones(pal['stone'], pal['stone_dark'], pal['stone_light']); px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .32))
-    px = M.lay(px, [.8 * M._step(.6, -.9, d) * M._step(.40, .62, q) for d, q in zip(D, f)], M.coat([.30 + .5 * v for v in z], M.tones(pal['mortar']))); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .16), w / 8.0, .55)), 'height': M.grey(w, h, T)}
+    M, S = _sheet(w, h, R); k = a['rough']; B = _rubble(R, w, h, max(2, int(a['courses'])), .8, 2.5); K = _own(R, len(B), .075, .07); G = S.pieces([(_chipped(R, *b, .30, 1.3 * k, .30 * k), 2.6) for b in B], .9 * k, 10); D, I, X, Y = G
+    f, g, c, z = S.noise(w / 14, h / 9, 3, .7), S.noise(w / 3.5, h / 3.0, 2), S.cracks(9 * k, w * .10), S.grit(); T = _face(S, G, K, 16, .60, 1.7, .08, 2.0, .13)
+    T = [t + (.15 * (p - .5) + .20 * (q - .5) - .16 * r) * M._step(0, 3, d) + .19 * (s - .5) for t, p, q, r, s, d in zip(T, f, g, c, z, D)]; T = S.crisp(T, 2, .52); L = M.tones(pal['stone'], pal['stone_dark'], pal['stone_light']); px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .20))
+    px = M.lay(px, [.8 * M._step(.6, -.9, d) * M._step(.40, .62, q) for d, q in zip(D, f)], M.coat([.30 + .5 * v for v in z], M.tones(pal['mortar']))); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 8.0, .35)), 'height': M.grey(w, h, T)}
 
 
 @tiling('ashlar', 'squared blocks with tight joints, courses of uneven height; worn 0 to 1: chipped corners and cracks', {'courses': 7, 'worn': .4, 'moss': 0}, STONE, 'masonry')
 def _ashlar(w, h, R, pal, a):
     M, S = _sheet(w, h, R); n = max(2, int(a['courses'])); ys = _parts(R, h, n, .22); B = []; o = R.uniform(0, w); m = w / float(n)
     for j in range(n): o += m * R.uniform(.55, 1.05); c = _lengths(R, o, o + w, m * 1.15, m * 2.15); B += [(p, ys[j], q, ys[j + 1]) for p, q in zip(c, c[1:])]
-    v = a['worn']; K = _own(R, len(B), .10, .07); G = S.pieces([(_chipped(R, *b, .55, .5, .30 * v if R.random() < .4 else 0), 1.4) for b in B], .55 * v + .15, 8); D, I, X, Y = G
+    v = a['worn']; K = _own(R, len(B), .065, .045); G = S.pieces([(_chipped(R, *b, .55, .5, .30 * v if R.random() < .4 else 0), 1.4) for b in B], .55 * v + .15, 8); D, I, X, Y = G
     f, g, c, z = S.noise(w / 24, h / 18, 4, .7), S.noise(w / 2.6, h / 2.6, 2), S.cracks(14 * v, w * .13), S.grit(); pit = S.noise(w / 3.0, h / 3.0, 1)
-    T = [t + (.36 * (p - .5) + .20 * (q - .5) - .40 * r - .24 * M._step(.80, .92, u)) * M._step(.3, 2.5, d) + .12 * (s - .5) for t, p, q, r, s, d, u in zip(_face(S, G, K, 20, .60, 1.4, .17, 1.5), f, g, c, z, D, pit)]; T = S.crisp(T, 2, .30); L = M.tones(pal['stone'], pal['stone_dark'], pal['stone_light'])
-    px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .34)); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .14), w / 8.0, .55)), 'height': M.grey(w, h, T)}
+    T = [t + (.14 * (p - .5) + .18 * (q - .5) - .30 * r - .17 * M._step(.82, .94, u)) * M._step(.3, 2.5, d) + .11 * (s - .5) for t, p, q, r, s, d, u in zip(_face(S, G, K, 20, .60, 1.4, .13, 1.5, .10), f, g, c, z, D, pit)]; T = S.crisp(T, 2, .30); L = M.tones(pal['stone'], pal['stone_dark'], pal['stone_light'])
+    px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .20)); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .09), w / 8.0, .4)), 'height': M.grey(w, h, T)}
 
 
 @tiling('sandstone', 'big smooth blocks, soft joints, faint beds across them; worn 0 to 1: rounded and hollowed', {'courses': 4, 'worn': .4}, {'sand_stone': '#c0ac84', 'sand_stone_dark': '#7d6545', 'sand_stone_light': '#dccda6', 'warm': '#b98454', 'cool': '#a8a288'}, 'sandstone')
@@ -168,11 +168,20 @@ def _mud_brick(w, h, R, pal, a):
     S.scatter(A, 170 * a['straw'] * w * h / 65536.0, straw); px, T = A.done(40); return {'image': M.image(w, h, px), 'height': M.grey(w, h, T)}
 
 
+def _trowel(M, S, long):
+    """a wall smoothed by hand: short flat strokes that lie every way, each a little lighter or darker than the last, 0..1 round .5. Noise drawn out along the courses would streak the whole wall one way"""
+    w, h = S.w, S.h; A = M.Art(S, [(0, 0, 0)] * S.n, [.5] * S.n)
+    def stroke(R):
+        a, l, b, t, k = R.uniform(0, 6.283), long * R.uniform(.6, 1.3), R.gauss(0, .5), R.uniform(.12, .88), R.uniform(2.2, 4.6) * w / 256.0; P = [(math.cos(a + b * (i / 4.0 - .5)) * l * (i / 4.0 - .5), math.sin(a + b * (i / 4.0 - .5)) * l * (i / 4.0 - .5)) for i in range(5)]
+        return l, R.random() * w, R.random() * h, lambda A, at: A.line([at(*p) for p in P], k, (0, 0, 0), t)
+    S.scatter(A, 1500, stroke); return S.smooth(A.done(0)[1], 1.4)
+
+
 @tiling('plaster', 'lime wash or render: blotches, trowel marks, fine cracks; bare 0 to 1: patches fallen off, the wall behind showing', {'cracks': .35, 'bare': 0, 'stain': .5}, {'plaster': '#bdb094', 'plaster_dark': '#7f7159', 'plaster_light': '#d8cfb8', 'brick': '#8c5a41', 'mortar': '#8f8370', 'warm': '#b8935c', 'cool': '#9aa090'}, 'plaster', tint=('paint',))
 def _plaster(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); big, f, t, z = S.noise(3, None, 4, .62), S.noise(w / 14, h / 14, 3, .7), S.noise(w / 18, h / 5, 2), S.grit(); c1, c2 = S.cracks(9 * a['cracks'], w * .34, .9, .5, .6), S.cracks(26 * a['cracks'], w * .07, .5); pit = S.noise(w / 3.2, h / 3.2, 1)
-    T = [.63 + .26 * (p - .5) + .22 * (q - .5) + .20 * (r - .5) + .12 * (s - .5) - .36 * max(u, .7 * v) - .22 * M._step(.84, .95, o) for p, q, r, s, u, v, o in zip(big, f, t, z, c1, c2, pit)]; T = S.crisp(T, 2, .4); px = M.coat(T, M.ramp(M._mix(pal['plaster_dark'], (30, 22, 14), .5), pal['plaster_dark'], pal['plaster'], pal['plaster_light']))
-    st = S.noise(4, None, 4, .7); px = M.lay(px, [.55 * a['stain'] * M._step(.56, .80, v) for v in st], M._mix(pal['plaster_dark'], pal['warm'], .4)); px = M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .14), w / 8.0, .5); mask = [1.0] * S.n
+    M, S = _sheet(w, h, R); big, f, t, z = S.noise(3, None, 4, .62), S.noise(w / 14, h / 14, 3, .7), _trowel(M, S, w / 9.0), S.grit(); c1, c2 = S.cracks(9 * a['cracks'], w * .34, .9, .5, .6), S.cracks(26 * a['cracks'], w * .07, .5); pit = S.noise(w / 3.2, h / 3.2, 1)
+    T = [.63 + .20 * (p - .5) + .17 * (q - .5) + .30 * (r - .5) + .12 * (s - .5) - .36 * max(u, .7 * v) - .22 * M._step(.84, .95, o) for p, q, r, s, u, v, o in zip(big, f, t, z, c1, c2, pit)]; T = S.crisp(T, 2, .4); px = M.coat(T, M.ramp(M._mix(pal['plaster_dark'], (30, 22, 14), .5), pal['plaster_dark'], pal['plaster'], pal['plaster_light']))
+    st = S.noise(4, None, 4, .7); px = M.lay(px, [.55 * a['stain'] * M._step(.56, .80, v) for v in st], M._mix(pal['plaster_dark'], pal['warm'], .4)); px = M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 8.0, .4); mask = [1.0] * S.n
     if a['bare'] > 0:
         n, m = 14, 8; bw, bh = w / float(m), h / float(n); B = [((i + .5 * (j % 2)) * bw, j * bh, (i + 1 + .5 * (j % 2)) * bw, (j + 1) * bh) for j in range(n) for i in range(m)]; K = _own(R, len(B), .12, .06); G = S.pieces([(_chipped(R, *b, .6, .6, .2), 1.5) for b in B], .7, 6); b = .30 + .45 * a['bare']; e = S.noise(4, None, 5, .62); g = S.noise(w / 3, h / 3, 1)
         cut = [M._step(b + .010, b - .010, .5 + (p - .5) * 1.25 + .06 * (q - .5)) for p, q in zip(e, f)]; far = S.smooth(cut, 4); L = M.tones(pal['brick']); U = _face(S, G, K, 14, .52, 1.4, .08, 1.5, .34); under = M.lay(M.coat([u + .3 * (q - .5) for u, q in zip(U, g)], L, G[1], _hues(K, L, pal['warm'], pal['cool'], .5)), [.75 * M._step(.7, -.3, d) for d in G[0]], pal['mortar'])
@@ -298,26 +307,27 @@ def _clay_tile(w, h, R, pal, a):
 
 @tiling('thatch', 'straw laid down the roof in thick courses, tied with cords; worn 0 to 1: grey, ragged, holes', {'courses': 4, 'cords': 1, 'worn': .4}, {'thatch': '#8b7648', 'thatch_dark': '#2f2716', 'thatch_light': '#bda970', 'cord': '#4d4028', 'warm': '#8a6430', 'cool': '#76766a'}, 'thatch', tint=('roof',), grain='v')
 def _thatch(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); n = max(1, int(a['courses'])); H = h / float(n); v = a['worn']; e = S.noise(7, 2, 3, .7); lump = S.noise(10, 6, 3, .6); L = M.tones(pal['thatch'], pal['thatch_dark'], pal['thatch_light'], .5); G = M.shifted(L, pal['cool'], .8); px, T0 = [], []
+    M, S = _sheet(w, h, R); n = max(1, int(a['courses'])); H = h / float(n); v = a['worn']; e = S.noise(7, 2, 3, .7); lump = S.noise(16, 12, 2, .6); at = [i * H + (H * R.uniform(-.13, .13) if n > 1 else 0) for i in range(n)]; at.append(at[0] + h); L = M.tones(pal['thatch'], pal['thatch_dark'], pal['thatch_light'], .5); G = M.shifted(L, pal['cool'], .8); px, T0 = [], []
+    def share(y): y = at[0] + (y - at[0]) % h; i = next(i for i in range(n) if y < at[i + 1]); return (y - at[i]) / (at[i + 1] - at[i])
     for y in range(h):
-        for x in range(w): j = y * w + x; p = ((y + 9 * (e[j] - .5)) % H) / H; t = .34 + .16 * p + .20 * (lump[j] - .5); T0.append(t); px.append(L[int(255 * M._clip(t))])
+        for x in range(w): j = y * w + x; p = share(y + 13 * (e[j] - .5)); t = .38 + .05 * p + .10 * (lump[j] - .5); T0.append(t); px.append(L[int(255 * M._clip(t))])
     A = M.Art(S, px, T0); many = w * h / 65536.0
     def straw(k, lo, hi):
         def make(R):
-            x, y, l = R.random() * w, R.random() * h, R.uniform(8, 24); j = int(y) * w + int(x); p = ((y + l + 9 * (e[j] - .5)) % H) / H; t = R.uniform(lo, hi) + .20 * (p - .45) + .24 * (lump[j] - .5) - (.20 if p < .08 else 0); c = (G if R.random() < .25 + .4 * v else L)[int(255 * M._clip(t))]; q = R.gauss(0, .10 + .06 * v); b = R.gauss(0, 1.2); return l + 2, x, y, lambda A, at: A.line([at(0, 0), at(math.sin(q) * l * .5 + b * .5, l * .5), at(math.sin(q) * l + b, l)], k, c, t)
+            x, y, l = R.random() * w, R.random() * h, R.uniform(8, 24); j = int(y) * w + int(x); p = share(y + l + 13 * (e[j] - .5)); t = R.uniform(lo, hi) + .07 * (p - .45) + .10 * (lump[j] - .5) - (.12 if p < .07 else 0); c = (G if R.random() < .15 + .3 * v else L)[int(255 * M._clip(t))]; q = R.gauss(0, .10 + .06 * v); b = R.gauss(0, 1.2); return l + 2, x, y, lambda A, at: A.line([at(0, 0), at(math.sin(q) * l * .5 + b * .5, l * .5), at(math.sin(q) * l + b, l)], k, c, t)
         return make
-    for k, lo, hi, m in ((1.8, .18, .48, 1600), (1.4, .30, .66, 2200), (1.0, .42, .84, 1700)): S.scatter(A, m * many, straw(k, lo, hi))
+    for k, lo, hi, m in ((1.8, .24, .50, 1600), (1.4, .34, .66, 2300), (1.0, .46, .80, 1700)): S.scatter(A, m * many, straw(k, lo, hi))
     if a['cords']:
         for i in range(n):
-            y0 = (i + .30) * H + 9 * .5
+            y0 = at[i] + .30 * (at[i + 1] - at[i]); f, q = R.choice((1, 2, 3)), R.uniform(0, 6.283)
             def cord(R, y0=y0):
-                P = [(x, y0 + 1.6 * math.sin(6.283 * x / w * 2 + i) + 1.0 * math.sin(6.283 * x / w * 5 + 2 * i)) for x in range(-6, w + 7, 3)]
+                P = [(x, y0 + 2.2 * math.sin(6.283 * x / w * f + q) + 1.0 * math.sin(6.283 * x / w * 5 + 2 * i)) for x in range(-6, w + 7, 3)]
                 def draw(A, at):
-                    A.line([at(x, y - y0 + 1.3) for x, y in P], 1.6, L[8], .2); A.line([at(x, y - y0) for x, y in P], 1.7, pal['cord'], .8)
+                    A.line([at(x, y - y0 + 1.2) for x, y in P], 1.2, L[46], .2); A.line([at(x, y - y0) for x, y in P], 1.5, M._mix(pal['cord'], pal['thatch'], .30), .8)
                     for x, y in P[::3]: A.dot(at(x, y - y0 - .2), .75, M._mix(pal['cord'], pal['thatch_light'], .5), .85)
                 return 3, 0, y0 % h, draw
             x0 = S.scatter(_Once(A, w), 1, cord)
-    px, T = A.done(40); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .20), w / 8.0, .5)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
+    px, T = A.done(40); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 12.0, .25)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
 
 
 class _Once:
@@ -394,8 +404,8 @@ def _flagstone(w, h, R, pal, a):
             e, f = ((0, sy * z), (sx * z, 0)) if i % 2 == 0 else ((sx * z, 0), (0, sy * z)); out += [(p[0] + e[0], p[1] + e[1]), (p[0] + f[0], p[1] + f[1])]
         P.append((out, 3.0)); K.append((r.uniform(-.10, .10), r.uniform(0, 6.283) + t * math.pi / 2, r.uniform(.02, .10), r.random(), r.random()))
     G = S.pieces(P, .5 + .8 * v, 11); D, I, X, Y = G; f, g, c, z, pit = S.noise(w / 24, None, 4, .7), S.noise(w / 3, None, 2), S.cracks(18 * v, w * .14), S.grit(), S.noise(w / 3.2, None, 1)
-    T = [t + (.36 * (p - .5) + .22 * (r - .5) - .34 * u - .22 * M._step(.82, .94, o)) * M._step(.3, 3, d) + .13 * (s - .5) for t, p, r, u, s, d, o in zip(_face(S, G, K, 26, .58, 1.8, .12, 2.0), f, g, c, z, D, pit)]; T = S.crisp(T, 2, .3); L = M.tones(pal['flag'], pal['flag_dark'], pal['flag_light'])
-    px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .42)); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .14), w / 8.0, .55)), 'height': M.grey(w, h, T)}
+    T = [t + (.16 * (p - .5) + .18 * (r - .5) - .28 * u - .16 * M._step(.84, .95, o)) * M._step(.3, 3, d) + .13 * (s - .5) for t, p, r, u, s, d, o in zip(_face(S, G, K, 26, .58, 1.8, .12, 2.0), f, g, c, z, D, pit)]; T = S.crisp(T, 2, .3); L = M.tones(pal['flag'], pal['flag_dark'], pal['flag_light'])
+    px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .28)); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.even(S, M.drift(S, px, pal['warm'], pal['cool'], .10), w / 8.0, .45)), 'height': M.grey(w, h, T)}
 
 
 # ------------------------------------------------------------------ trim: strips that repeat along u
@@ -436,7 +446,7 @@ def _trim_stone(w, h, R, pal, a):
     y0, y1 = y3['carved']; m = int(round(w / ((y1 - y0) * 1.0))); W = w / float(m); A = M.Art(S, [(0, 0, 0)] * S.n, [0.0] * S.n); u = (y1 - y0) / 10.0; path = [(0, 8), (0, 2), (8, 2), (8, 6.4), (4.6, 6.4), (4.6, 4.4)]
     for i in range(-1, m + 1): k = W / 10.0; A.line([(i * W + (x + .8) * k, y0 + (y + .2) * u) for x, y in path], u * 1.15, (0, 0, 0), 1.0); A.line([(i * W - 9.2 * k + 10 * k, y0 + 8.2 * u), ((i + 1) * W + .8 * k, y0 + 8.2 * u)], u * 1.15, (0, 0, 0), 1.0)
     fret = A.done(0)[1]; soft = S.smooth(fret, 2)
-    for j in range(S.n): y = j // w; T[j] += (Q.get(y, 0.0) - .36 * fret[j] + .22 * max(0, soft[j] - fret[j]) + .30 * (f[j] - .5) + .20 * (g[j] - .5) - .34 * c[j] - .22 * M._step(.84, .94, pit[j])) * M._step(0, 2, D[j]) + .11 * (z[j] - .5)
+    for j in range(S.n): y = j // w; T[j] += (Q.get(y, 0.0) - .36 * fret[j] + .22 * max(0, soft[j] - fret[j]) + .15 * (f[j] - .5) + .18 * (g[j] - .5) - .28 * c[j] - .16 * M._step(.85, .95, pit[j])) * M._step(0, 2, D[j]) + .11 * (z[j] - .5)
     T = S.crisp(T, 2, .3); L = M.tones(pal['stone'], pal['stone_dark'], pal['stone_light']); px = M.coat(T, L, I, _hues(K, L, pal['warm'], pal['cool'], .28)); px = _moss(M, S, px, T, D, a['moss'], pal['moss']); return {'image': M.image(w, h, M.drift(S, px, pal['warm'], pal['cool'], .14)), 'height': M.grey(w, h, T)}
 
 
@@ -531,6 +541,18 @@ def _lattice(w, h, R, pal, a):
                 P = _star(x + W / 2, y + W / 2, W * .50, W * .3825); [bar(p, r) for p, r in zip(P, P[1:] + P[:1])]
             else: bar((x, y), (x + W, y + W)); bar((x + W, y), (x, y + W))
     _, H = A.done(0); B = S.smooth(H, 1); T = [.30 + .34 * k + .36 * (p - .5) + .22 * (r - .5) + .10 * (s - .5) for k, p, r, s in zip(B, f, g, z)]; im = M.image(w, h, M.drift(S, M.coat(T, L), pal['warm'], pal['cool'], .2)); im.putalpha(M.grey(w, h, [M._step(.22, .70, v) for v in H])); return {'image': im, 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, H)}
+
+
+@tiling('window_glass', 'glass from outside by day: dark, each pane set a little askew, here and there one that has the sky in it; bars of lead (wide .1: of wood). cols, rows: panes in the picture, which a leaf with "panes" fits to its opening; lit 0 to 1: how many have a lamp behind them',
+        {'cols': 4, 'rows': 4, 'bar': .07, 'sky': .22, 'lit': 0}, {'glass': '#2c383c', 'glass_dark': '#141a1d', 'sheen': '#83959a', 'lamp': '#d29a4a', 'came': '#6e6c64', 'came_dark': '#2b2a27', 'warm': '#5a5440', 'cool': '#3c5058'}, 'window', tint=('glass', 'frame'), size=(128, 128), tile_m=1.6)
+def _window_glass(w, h, R, pal, a):
+    M, S = _sheet(w, h, R); c, n = max(1, int(a['cols'])), max(1, int(a['rows'])); W, H = w / float(c), h / float(n); f, g, z = S.noise(c * 2, n * 2, 2, .5), S.noise(w / 6, h / 6, 2), S.grit(); order = list(range(c * n)); R.shuffle(order); sky = set(order[:int(round(a['sky'] * c * n))]); lit = set(order[::-1][:int(round(a['lit'] * c * n))]); own = _own(R, c * n, .10, .5); half = max(.9, a['bar'] * W / 2)
+    G_, B, L = M.ramp(M._mix(pal['glass_dark'], (0, 0, 0), .3), pal['glass_dark'], pal['glass'], pal['sheen'], M._mix(pal['sheen'], (240, 246, 246), .3)), M.tones(pal['came'], pal['came_dark']), M.ramp(M._mix(pal['lamp'], (40, 16, 4), .75), pal['lamp'], M._mix(pal['lamp'], (255, 240, 200), .6)); px, T, glass = [], [], []
+    for j in range(S.n):
+        x, y = j % w + .5, j // w + .5; i, k = int(x / W), int(y / H); u, v = x - i * W, y - k * H; e = min(u, W - u, v, H - v); q = k * c + i; t, an, l, _, _ = own[q]; bar = M._step(half + .45, half - .45, e)
+        lean = ((u - W / 2) * math.cos(an) + (v - H / 2) * math.sin(an)) / W * l; tone = .32 + t + .5 * lean + .20 * (f[j] - .5) + .07 * (g[j] - .5) + (.32 + .3 * lean if q in sky else 0) - .14 * M._step(half + 2.6, half, e)
+        p = L[int(255 * M._clip(.58 + 1.2 * t + .4 * (f[j] - .5) - .22 * M._step(half + 3, half, e)))] if q in lit else G_[int(255 * M._clip(tone))]; b = .56 + .20 * M._step(half, 0, e) + .2 * (z[j] - .5); px.append(M._mix(p, B[int(255 * M._clip(b))], bar)); glass.append((1 - bar) * (q not in lit)); T.append(.3 + .4 * bar)
+    return {'image': M.image(w, h, px), 'tint': M.masks(w, h, glass, [M._step(half + .45, half - .45, min(j % w + .5 - int((j % w + .5) / W) * W, W - (j % w + .5) + int((j % w + .5) / W) * W, j // w + .5 - int((j // w + .5) / H) * H, H - (j // w + .5) + int((j // w + .5) / H) * H)) for j in range(S.n)]), 'height': M.grey(w, h, T)}
 
 
 # ------------------------------------------------------------------ cloth (the others are in mat_object.py)

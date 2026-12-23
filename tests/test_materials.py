@@ -15,7 +15,7 @@ WANTED = {
     'terrain': 'turf turf_dry rough_grass forest_floor soil gravel sand snow mud_wet cobble rock_face path_edge',
     'objects': 'wood_walnut wood_oak wood_ash wood_pine wood_dark wood_painted plain_weave basket_weave velvet leather boucle stripe check iron brass gold clay glass bone wicker coin_pile'}
 ALL = [n for v in WANTED.values() for n in v.split()]
-OWN = ALL + ['linen', 'steel']
+OWN = ALL + ['linen', 'steel', 'window_glass']
 TINTED = {'plaster': ('paint',), 'thatch': ('roof',), 'sheet_metal': ('metal',), 'glazed_tile': None, 'glazed_bands': ('glaze', 'glaze2'), 'paper_screen': ('paper', 'wood'), 'velvet': ('fabric',), 'leather': None, 'boucle': ('fabric',),
           'stripe': ('fabric', 'accent'), 'check': ('fabric', 'accent'), 'basket_weave': ('fabric',), 'iron': ('metal',), 'brass': ('metal',), 'gold': ('metal',), 'wood_oak': ('wood',), 'wood_painted': ('wood',), 'plain_weave': None}
 GROUND = [n for n in mat_ground.GROUNDS] if Image else []
@@ -90,6 +90,19 @@ class Materials(unittest.TestCase):
                 if not r or v is None or (k == 'hue' and d['saturation'] < .12): continue
                 if not r[0] <= v <= r[1]: bad.append('%s/%d %s %.3f not in %s' % (n, s, k, v, r))
         self.assertEqual(bad, [])
+
+    def test_calm_over_a_whole_building(self):
+        """what stood out on large roofs, towers, floors and chairs: bands, blotches, streaks. Half or less of what the first pictures had; ten seeds stay a fifth under these"""
+        for n, repeat, mark, spread in (('rubble_wall', .07, .18, .35), ('ashlar', .07, .17, .30), ('thatch', .05, .16, .39), ('plaster', .034, .1, .1), ('mud_wet', .055, .17, .25), ('linen', None, None, .1)):
+            for (m, s, _), d in R['look'].items():
+                if m != n: continue
+                self.assertLess(d['spread'], spread, (n, s))
+                if repeat: self.assertLess(d['repeat'], repeat, (n, s)); self.assertLess(d['mark'], mark, (n, s))
+
+    def test_plaster_has_no_direction(self):
+        """steps along x and along y, a few pixels apart, are as large"""
+        im = paint('plaster').image.convert('L'); w, h = im.size; g = im.load(); step = lambda dx, dy: sum(abs(g[x, y] - g[(x + dx) % w, (y + dy) % h]) for x in range(0, w, 2) for y in range(0, h, 2))
+        for k in (3, 8): self.assertLess(max(step(k, 0), step(0, k)) / float(min(step(k, 0), step(0, k))), 1.15, k)
 
     def test_a_check_can_fail(self):
         """a picture whose right half is light has a border and a chequer, and is told so"""

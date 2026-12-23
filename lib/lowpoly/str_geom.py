@@ -8,6 +8,7 @@ Cutting the whole outline at once uses exactly the corners it was given, so face
   head(kind, w, rise, n, foils) -> [(x, y)]          the top of an opening w wide, from its right springing to its left, x from the middle, y from the springing line
   crease(mesh, deg)                                  normals averaged over neighbours that turn by less than deg; corners that then agree are merged
   mend(mesh)                                         where a corner lies inside another triangle's edge, that triangle is cut there: for the few places where parts meet unevenly
+  eave_hides(eave, pitch)                            metres of wall under its top that an eave hides from the game camera; eave_for(...) the other way round
   audit(mesh) -> {'open', 'tee', 'thin', 'turned', 'area', 'volume'}      edges with one face, points inside another edge, triangles without area, edges whose two faces look opposite ways"""
 import math
 
@@ -15,6 +16,17 @@ from lowpoly.fx import _cross, _dot, _len, _norm, _sub
 
 HEADS = ('flat', 'round', 'pointed', 'horseshoe', 'multifoil', 'ogee', 'four_centred', 'triangle', 'corbelled', 'circle')
 RISE = {'flat': 0.0, 'round': .5, 'pointed': .866, 'multifoil': .5, 'ogee': .72, 'four_centred': .42, 'triangle': .5, 'corbelled': .9}           # shares of the width
+
+
+def eave_hides(eave, pitch, camera=40.0, turn=35.0):
+    """how far down from the wall's top the eave hides it, for a camera that looks down by `camera` degrees and stands `turn` degrees off square to that wall: the eave hangs below the top, and the
+    line of sight over its edge falls further on the way to the wall. 0.5 m at 48 degrees hides 1.07 m; 0.06 m hides 0.13"""
+    return eave * (math.tan(math.radians(pitch)) + math.tan(math.radians(camera)) / math.cos(math.radians(turn)))
+
+
+def eave_for(room, pitch, camera=40.0, turn=35.0):
+    """the widest eave that leaves a door's head in sight, room: metres between that head and the wall's top"""
+    return max(0.0, room) / eave_hides(1.0, pitch, camera, turn)
 
 
 def area(Q): return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(Q, Q[1:] + Q[:1])) / 2

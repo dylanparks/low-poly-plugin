@@ -1,10 +1,10 @@
 {
- "about": "woven cloth. Measured: coarse weave of 1 to 2 px, value .25 to .63",
+ "about": "woven cloth. Measured: coarse weave of 1 to 2 px, value .25 to .63. Linen is not measured; its first picture (.13) glittered on a whole chair, ten seeds now give .083 to .087",
  "ranges": {
   "contrast": [0.152, 0.674],
   "saturation": [0.142, 0.439],
   "value": [0.365, 0.794],
-  "spread": [0.098, 0.585],
+  "spread": [0.07, 0.585],
   "dark": [0.0, 0.235],
   "px_m": [60, 400]
  },
@@ -24,8 +24,8 @@
   "linen": {
    "hue": [35.0, 51.3],
    "value": [0.524, 0.73],
-   "contrast": [0.152, 0.249],
-   "spread": [0.098, 0.163]
+   "contrast": [0.1, 0.17],
+   "spread": [0.07, 0.12]
   },
   "boucle": {
    "hue": [31.1, 47.2],

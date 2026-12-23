@@ -3,7 +3,7 @@ the six small buildings of str_zoo.py. Standard library only (no picture is draw
 import copy, math, os, random, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'lib'), HERE]
-from lowpoly import scenery, str_geom as G, str_shapes as X  # noqa: E402
+from lowpoly import look_checks, scenery, str_geom as G, str_shapes as X  # noqa: E402
 import str_zoo  # noqa: E402
 from str_zoo import ZOO, building, rect  # noqa: E402
 
@@ -163,6 +163,43 @@ class Buildings(Case):
 
     def test_the_roof_hides_whole(self):
         for n in ('cottage', 'ell', 'framed'): i = scenery.assemble(ZOO[n]); m = i.mesh(hide=['roof']); self.assertLess(len(m['T']), len(i.mesh()['T'])); self.assertTrue(all(z.role != 'roof' or z.node for z in i.pieces))
+
+
+class SeenFromAbove(Case):
+    """doors and windows under an eave, and openings that read as holes"""
+    def house(self, *more, after=None, **roof):
+        d = copy.deepcopy(ZOO['cottage']); L = d['bases']['house']['pieces']; next(p for p in L if p['shape'] == 'roof').update(roof); L += [dict({'material': 'oak/post'}, **p) for p in more]
+        if after: d['after'] = after
+        self.assertEqual(scenery.validate(d), []); i = scenery.assemble(d); [self.sound(z.id, z, G.audit(z.mesh)) for z in i.pieces if (z.data or {}).get('part') != 'gloom']; return i
+
+    def least(self, i): S = look_checks.seen(i); return min(s for _, _, door, s, _ in S if door), min(s for _, _, door, s, _ in S if not door)
+
+    def test_the_rule(self):
+        self.assertAlmostEqual(G.eave_hides(.5, 48), 1.067, 3); self.assertAlmostEqual(G.eave_hides(G.eave_for(.8, 48), 48), .8, 9); self.assertEqual(G.eave_for(-1, 48), 0)
+
+    def test_a_cut_in_the_eave_shows_the_door(self):
+        was = self.house(); d, w = self.least(was); self.assertLess(d, look_checks.DOOR); self.assertLess(w, look_checks.WINDOW)
+        for t in ('gable', 'hip'):
+            i = self.house(clear=['door', 'win'], type=t); d, w = self.least(i); self.assertGreater(d, .95, t); t == 'hip' or self.assertGreater(w, .9, t)
+        i = self.house(clear=['door', 'win']); self.assertLess(sum(len(z.mesh.T) for z in i.pieces) - sum(len(z.mesh.T) for z in was.pieces), 60 * 4)
+        a, b = (next(z for z in j.pieces if z.id == 'thatch').box() for j in (was, i)); self.assertEqual([round(x, 6) for x in a[0] + a[1]], [round(x, 6) for x in b[0] + b[1]])
+
+    def test_a_small_eave_needs_nothing(self): self.assertGreater(self.least(self.house(eave_m=.1))[0], .95)
+
+    def test_porch_and_shutters(self):
+        p = dict(shape='porch', of='shell', opening='door', side_m=.36); i = self.house(dict(p, id='posts', part='frame'), dict(p, id='cap', node='roof', material='thatch', gable='lime'), dict(id='sh', shape='shutters', of='shell', opening='win', material='boards'))
+        z = {z.id: z for z in i.pieces}; self.assertEqual((z['posts'].role, z['cap'].role), ('post', 'roof')); self.assertAlmostEqual(z['posts'].box()[1][2], 3.8, 5); self.assertGreater(z['cap'].box()[1][2], 3.8); self.assertGreater(self.least(i)[0], look_checks.DOOR)
+        self.assertEqual(len(z['sh'].mesh.T), 4 * 2 * 12); self.assertFalse(scenery.floating(i)); self.assertIn('open_deg', faults(WALL, dict(id='s', shape='shutters', of='w', open_deg=20)))
+
+    def test_whole_panes_fill_the_opening(self):
+        d = make(dict(WALL, openings=[{'id': 'win', 'side': 0, 'sill_m': 1, 'size_m': [.9, 1.2]}]), dict(id='g', shape='leaf', of='w', opening='win', material='glass', panes=[2, 3], edges=False, back_m=.08)); d['materials']['glass'] = {'motif': 'window_glass'}; self.assertEqual(scenery.validate(d), []); z = scenery.assemble(d).pieces[-1]
+        for k, n in ((0, 2), (1, 3)): V = [p[k] * 4 for p in z.mesh.UV]; self.assertAlmostEqual(max(V) - min(V), n, 5); self.assertAlmostEqual(min(V), round(min(V)), 5)
+
+    def test_gloom(self):
+        i = self.house(after={'gloom': {}}); D = [z for z in i.pieces if (z.data or {}).get('part') == 'gloom']; self.assertEqual(len(D), 1); self.assertTrue(all(max(c) < .15 for z in D for c in z.C)); self.assertFalse(any('dark' in z.name and i.nodes[i.node_index(z.node)].hide is False for z in D))
+        w = next(z for z in i.pieces if z.id == 'shell'); self.assertLess(min(min(c) for c in w.C), .5); self.assertEqual(max(max(c) for c in w.C), 1.0)
+        out = next(o for o in w.data['openings'] if o['id'] == 'door')['out']; z = D[0]; P = z.mesh.P; a, b, c = z.mesh.T[0]; n = G._cross(G._sub(P[b], P[a]), G._sub(P[c], P[a])); self.assertGreater(G._dot(n, out), 0)
+        d = copy.deepcopy(ZOO['cottage']); d['after'] = {'gloom': {}}; d['bases']['house']['pieces'] = [p for p in d['bases']['house']['pieces'] if p['shape'] != 'roof']; self.assertFalse([z for z in scenery.assemble(d).pieces if (z.data or {}).get('part') == 'gloom'])
 
 
 if __name__ == '__main__': unittest.main()

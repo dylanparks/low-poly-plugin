@@ -85,7 +85,7 @@ def _basket(w, h, R, pal, a):
 
 @tiling('linen', 'fine cloth: threads too thin to count, slubs both ways', {'slubs': .6}, dict(CLOTH, cloth='#b0a78f', cloth_dark='#6e6550'), 'cloth', tint=('fabric',), size=(128, 128), tile_m=.5)
 def _linen(w, h, R, pal, a):
-    M, S = _sheet(w, h, R); p, q, z, s, u, v = S.noise(w / 1.05, h / 12.0, 2, .8), S.noise(w / 12.0, h / 1.05, 2, .8), S.grit(), S.noise(3, None, 3, .6), S.noise(w / 14.0, h / 1.05, 1), S.noise(w / 1.05, h / 14.0, 1); k = a['slubs']; T = [.60 + .34 * (a1 - .5) + .34 * (b - .5) + .16 * (c - .5) + .14 * (d - .5) + .20 * k * (M._step(.82, .95, e) + M._step(.82, .95, f)) + .07 * ((i % w + i // w) % 2 - .5) for i, (a1, b, c, d, e, f) in enumerate(zip(p, q, z, s, u, v))]
+    M, S = _sheet(w, h, R); p, q, z, s, u, v = S.noise(w / 1.05, h / 12.0, 2, .8), S.noise(w / 12.0, h / 1.05, 2, .8), S.grit(), S.noise(3, None, 3, .6), S.noise(w / 14.0, h / 1.05, 1), S.noise(w / 1.05, h / 14.0, 1); k = a['slubs']; T = [.60 + .19 * (a1 - .5) + .19 * (b - .5) + .13 * (c - .5) + .08 * (d - .5) + .10 * k * (M._step(.82, .95, e) + M._step(.82, .95, f)) + .07 * ((i % w + i // w) % 2 - .5) for i, (a1, b, c, d, e, f) in enumerate(zip(p, q, z, s, u, v))]
     return {'image': M.image(w, h, M.drift(S, M.coat(T, _cloth_ramp(M, pal)), pal['warm'], pal['cool'], .12)), 'tint': M.masks(w, h, 1.0), 'height': M.grey(w, h, T)}
 
 

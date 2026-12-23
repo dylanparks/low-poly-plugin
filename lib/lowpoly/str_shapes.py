@@ -7,6 +7,14 @@ and at_m counts from the side's first point. Angles round a tower: 0 = +X, 90 = 
 NOTHING IS LEFT TO CROSS. Every flat face is cut with its openings in one go (str_geom.py), so faces that share an edge share its corners. What is open on purpose is in data["open"].
 WHAT A LATER STEP READS, in Piece.data: "part" (wall, roof, dome, arch, vault, slab, stair, beam, post, buttress, brace, corbel, plinth, trim, panel), sizes in metres, "open" (the edges
 without a neighbour), and for walls "W", the plan they were built from. rebuild(inst, piece, change) builds a wall again from a changed plan: that is how a ruin takes courses off the top.
+SEEN FROM ABOVE. The game camera looks down by about 40 degrees, so an eave hides more of the wall than it covers: eave * (tan(pitch) + tan(40) / cos(turn)) metres from the wall's top down,
+str_geom.eave_hides(). An eave of 0.5 m at 48 degrees hides 1.07 m; that is the upper half of a door. In order of what it costs:
+  a higher wall       the head of a door that much under the wall's top. Eave 0.25 m at 48 degrees: 0.55 m
+  a cut in the eave   roof "clear": ["door", "win"]: over these openings the eave is drawn back to clear_m and hides 0.13 m. 40 to 50 triangles an opening
+  a porch             shape 'porch': its gable stands across the eave and says from every side where the door is. Its own roof hides depth_m * tan(40) of what is behind it: keep it under 0.9 m deep
+  a gable front       door and windows on the gable side: no eave there, only the verge
+An opening itself: glass or shutters near the face (back_m 0.06 to 0.1: at 40 degrees the reveal's head hides 0.84 of the depth), a dark room behind an open one ("after": {"gloom": {}}, look_hooks.py).
+scn.front_seen (look_checks.py) measures it all: the share of each door and window that a game camera in front of it sees; 0.67 of a door was not enough, 0.75 is asked.
 Thickness is real everywhere: job.solid(thick_m). Places in data (path, points, from, to, top_m ...) are in the base's space, "at" and "rot_deg" already in them; "W" is in the piece's own,
 and so is the path of the small "panel"."""
 import math
@@ -548,6 +556,7 @@ _ROOF = {
     'cut_m': ('num', None, 'ends this far in: a skirt roof round an upper storey, a drum\'s ring'), 'rib_m': ('num', 0, 'dome, onion: each side bulges out by this: melon ribs'), 'drum_m': ('num', 0, 'dome, onion: an upright ring first'),
     'under': (('soffit', 'full', 'none'), 'soffit', 'soffit: closed under the eaves; full: the whole underside; none: open below'), 'caps': (('all', 'ridge'), 'all', 'ridge_m on the hips too, or only along the ridge'), 'ridge_m': ('num', 0, 'a cap of tiles or a pole this wide over ridge and hips'), 'gable_openings': ('list', [], '[Opening] in the gables, at_m from their left; side 0 or 1. The gable then has thickness'), 'gable_thick_m': ('num', 0.2, ''),
     'parapet_m': ('num', 0, 'flat: a low wall round it'), 'parapet_thick_m': ('num', 0.3, ''), 'crest': ('dict', None, 'flat: battlements on the parapet'), 'gable': ('material', None, 'the gable walls (default: the wall\'s)'), 'gable_pane': ('material', None, 'fills the gable openings'), 'edge': ('material', None, 'eave and verge'), 'soffit': ('material', None, 'the underside'),
+    'clear': ('strs', [], 'over: ids of openings under the eave: over each the eave is cut back, so that the game camera sees the door. Along the ridge only: the ends of a hip roof keep theirs'), 'clear_m': ('num', 0.06, 'what is left of the eave there'), 'clear_side_m': ('num', 0.25, 'the cut goes this far beyond the opening on each side, then slants out to the full eave'),
     'ridge_material': ('material', None, ''), 'parapet_material': ('material', None, ''), 'smooth_deg': _SMOOTH}
 
 
@@ -561,6 +570,7 @@ def _roof_faults(k):
     if k['break_at'] and not (0 < k['break_at'][0] < 1 and 0 < k['break_at'][1] < 85): out.append('break_at: [share between 0 and 1, degrees]')
     if min(k['eave_m'], k['verge_m'], k['roll_m'], k['drum_m'], k['parapet_m'], k['rib_m'], k['ridge_m']) < 0 or k['thick_m'] <= 0 or not 1 <= (k['columns'] or 1) <= 24 or not 2 <= k['bands'] <= 12 or not 0 <= k['rolls'] <= 10 or not 3 <= k['sides'] <= 32 or not .1 <= k['end_at'] <= .9: out.append('sizes 0 or more, thick_m over 0, columns 1 to 24, bands 2 to 12, rolls 0 to 10, sides 3 to 32, end_at 0.1 to 0.9')
     if k['crest'] is not None: scenery._check(CREST, k['crest'], 'crest', out)
+    if k['clear'] and (not k['over'] or t not in RECT or not 0 <= k['clear_m'] < k['eave_m'] or k['clear_side_m'] < .05): out.append('clear: on a gable, hip or lean-to roof with "over"; clear_m from 0 to under eave_m, clear_side_m 0.05 or more')
     return out + _opening_faults(k['gable_openings'], 'gable_openings')
 
 
@@ -588,7 +598,7 @@ def _rect_roof(k, R, job, m, P, y0, host):
     c, ax, hl, hw = _box_of(k, P); bz = (-ax[1], ax[0]); lean = k['type'] == 'lean_to'; e, tv = k['eave_m'], k['thick_m'] / math.cos(math.radians(min(70.0, k['pitch_deg']))); far = 2 * hw if lean else hw
     ends = k['ends'] or [{'gable': 'gable', 'lean_to': 'gable'}.get(k['type'], k['type'])] * 2; vg = [0.0 if q == 'buried' else k['verge_m'] for q in ends]; d1 = far * k['end_at']; cut = min(k['cut_m'] or 1e9, far); half = [q == 'half_hip' for q in ends]
     if min(hl * 2, far) < .2: raise _bad('%s: nothing to cover' % job.p['id'])
-    prof = _slope(k, far, e, tv); prof = _with(prof, *([d1] if {'half_hip', 'gablet'} & set(ends) else [])); prof = _upto(prof, cut); run = _runs(prof); H = lambda d: _at(prof, d); top = prof[-1][0]
+    prof = _slope(k, far, e, tv); prof = _with(prof, *([d1] if {'half_hip', 'gablet'} & set(ends) else [])); prof = _upto(prof, cut); prof = _with(prof, .6) if k['clear'] and not any(.4 <= p[0] <= 1.0 for p in prof[:-1]) else prof; run = _runs(prof); H = lambda d: _at(prof, d); top = prof[-1][0]
     def into(i, d): q = ends[i]; return -vg[i] if q in ('gable', 'open', 'buried') or half[i] and d <= d1 else d - d1 - vg[i] if half[i] else min(d, d1) if q == 'gablet' else d
     if 2 * hl - into(0, top) - into(1, top) < -1e-6: raise _bad('%s: its hips are longer than the roof: turn the ridge the other way' % job.p['id'])
     kick = [k['lift_m'] if q in ('gable', 'open', 'half_hip') else 0.0 for q in ends]; n = k['columns'] or (6 if k['curl_m'] else 4 if k['sag_m'] or any(kick) else 1)
@@ -603,12 +613,23 @@ def _rect_roof(k, R, job, m, P, y0, host):
         a, b = x0(d), x1(d); X = [a + (b - a) * f for f in F]
         if extra: X += [max(a, min(b, plane[i])) for i in walls if vg[i] > 0]
         return sorted(X)
+    dc = next((d for d in ds[1:-1] if d >= .4), None); fall = (H(dc) - H(-e)) / (dc + e) if dc else 0.0; lost = _clears(job, k, host, c, ax, bz, hl, lean) if k['clear'] else {1: [], -1: []}
+    if k['clear'] and dc is None: raise _bad('%s.clear: the roof is too small for a cut in its eave' % job.p['id'])
+    def put(s, d, x):                                            # (d, height, metres it moved up the slope): over a cleared opening the lowest rows are pushed back up the slope
+        q = max([min(1.0, max(0.0, 1 - max(a - x, x - b) / .4)) for a, b in lost[s]] or [0.0])
+        if not q or d >= dc: return d, Y(d, x), 0.0
+        g = (dc - d) * q * (e - k['clear_m']) / (dc + e); return d + g, Y(d, x) + g * fall, g * math.hypot(1, fall)
+    def more(X, *S):                                             # its columns; a column of the roof's own right beside one gives way
+        E = sorted({round(v, 5) for s in S for a, b in lost[s] for v in (a - .4, a, b, b + .4)}); return sorted([x for i, x in enumerate(X) if i in (0, len(X) - 1) or 'hip' in ends or 'gablet' in ends or not any(abs(x - v) < .12 for v in E) or any(abs(x - v) < 1e-9 for v in plane)] + E)
     bd = sorted(set([p for p in ds] + [x for x in ([din] if e or under == 'full' else []) + [d1 + vg[i] + .06 for i in (0, 1) if half[i]] if ds[0] < x < top])); slopes = [(1, A3)] if lean else [(1, A3), (-1, A3)]
     for s, _ in slopes:
-        up = [[pt(x, Y(d, x), s * zf(d)) for x in cols(d, False)] for d in ds]; uv = [[skin.uv(_lv(skin, p, A3), run[j]) for p in r] for j, r in enumerate(up)]; _sheet(m, skin, up, uv, s < 0); XL = [cols(d, True) for d in bd]; lo = [[pt(x, Y(d, x) - tv, s * zf(d)) for x in X] for d, X in zip(bd, XL)]; rb = [_run_at(prof, run, d) for d in bd]
+        XU = [more(cols(d, False), s) if lost[s] and d <= dc + 1e-9 else cols(d, False) for d in ds]; at = [[put(s, d, x) for x in X] for d, X in zip(ds, XU)]; up = [[pt(x, h, s * zf(d)) for x, (d, h, _) in zip(X, r)] for X, r in zip(XU, at)]; uv = [[skin.uv(_lv(skin, p, A3), run[j] + g[2]) for p, g in zip(r, at[j])] for j, r in enumerate(up)]
+        if lost[s]: j = ds.index(dc); _sheet(m, skin, up[:j + 1], uv[:j + 1], s < 0); _join(m, skin, (XU[j], up[j], uv[j]), (XU[j + 1], up[j + 1], uv[j + 1]), s < 0); _sheet(m, skin, up[j + 1:], uv[j + 1:], s < 0)
+        else: _sheet(m, skin, up, uv, s < 0)
+        XL = [more(cols(d, True), *((1, -1) if under == 'full' else (s,))) if k['clear'] else cols(d, True) for d in bd]; low = [[put(s, d, x) for x in X] for d, X in zip(bd, XL)]; lo = [[pt(x, h - tv, s * zf(d)) for x, (d, h, _) in zip(X, r)] for X, r in zip(XL, low)]; rb = [_run_at(prof, run, d) for d in bd]
         if under != 'none':
             keep = (lambda j, i: True) if under == 'full' else (lambda j, i: (e > 0 and bd[j + 1] <= din + 1e-6) or any((XL[j][i + 1] <= plane[0] + 1e-6 and XL[j + 1][i + 1] <= plane[0] + 1e-6) if q == 0 else (XL[j][i] >= plane[1] - 1e-6 and XL[j + 1][i] >= plane[1] - 1e-6) for q in walls if vg[q] > 0))
-            _sheet(m, sof, lo, [[sof.uv(_lv(sof, p, A3), rb[j]) for p in r] for j, r in enumerate(lo)], s > 0, keep)
+            _sheet(m, sof, lo, [[sof.uv(_lv(sof, p, A3), rb[j] + g[2]) for p, g in zip(r, low[j])] for j, r in enumerate(lo)], s > 0, keep)
         order = lambda C: C if s > 0 else C[::-1]; xs = lambda C: [s * _lv(edge, p, A3) for p in C]
         a, b = order(lo[0]), order(up[0]); _zip(m, edge, a, b, R, xs(a), xs(b), th)
         for i in (0, 1):                                         # the slanting edge at a gable, seen from that end
@@ -652,6 +673,36 @@ def _rect_roof(k, R, job, m, P, y0, host):
     hi = max(p[1] for p in m.P); opened = [] if under == 'full' and k['cut_m'] is None else ['under']
     job.solid(thick_m=th, data=dict(part='roof', type=k['type'], covering=job.p['material'], pitch_deg=k['pitch_deg'], span_m=2 * hw, length_m=2 * hl, eave_m=e, verge_m=k['verge_m'], ridge_m=job.place((0, hi, 0))[1], foot_m=job.place((0, y0, 0))[1], top_m=job.place((0, hi, 0))[1], ends=ends, open=opened + ['gable foot and back'] * any(q in ('gable', 'half_hip', 'gablet') for q in ends),
               path=[list(job.place(pt(a * hl, y0, b * hw)))[::2] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], closed=True))
+
+
+def _clears(job, k, host, c, ax, bz, hl, lean):
+    """{1: [(from, to)], -1: [...]}: along the ridge, where the eaves of the front and the back slope give way to the openings named in "clear" """
+    out = {1: [], -1: []}; ids = [o['id'] for o in host.data['openings']]
+    for n in k['clear']:
+        if n not in ids: raise _bad('%s.clear: %s has no opening %r (have: %s)' % (job.p['id'], host.id, n, ', '.join(dict.fromkeys(ids)) or 'none'))
+    for o in host.data['openings']:
+        if o['id'] not in k['clear']: continue
+        p = job.local(o['at']); q = _sub(job.local(_add(o['at'], o['out'])), p); s = q[0] * bz[0] + q[2] * bz[1]; x = (p[0] - c[0]) * ax[0] + (p[2] - c[1]) * ax[1]; r = o['width_m'] / 2 + k['clear_side_m']
+        if abs(s) < .7 or lean and s < 0: continue               # under a gable: nothing hides it
+        x0, x1 = max(-hl + .45, x - r), min(hl - .45, x + r)
+        if x1 - x0 < o['width_m'] / 2: raise _bad('%s.clear: opening %r is too near to the corner' % (job.p['id'], o['id']))
+        out[1 if s > 0 else -1].append((x0, x1))
+    for s in out:                                                # neighbours whose slants would meet share one cut
+        L = sorted(out[s]); out[s] = []
+        for a, b in L:
+            if out[s] and a - out[s][-1][1] < .95: out[s][-1] = (out[s][-1][0], max(b, out[s][-1][1]))
+            else: out[s].append((a, b))
+    return out
+
+
+def _join(m, skin, A, B, flip):
+    """a strip between two rows whose corners don't stand over each other; a row: (places along it, points, picture coordinates)"""
+    i = j = 0; (a, P, U), (b, Q, V) = A, B; was = m._pen; m._pen = (skin.name, was[1]); I, J = [m.v(p, UP, u) for p, u in zip(P, U)], [m.v(p, UP, u) for p, u in zip(Q, V)]
+    while i < len(a) - 1 or j < len(b) - 1:
+        if j == len(b) - 1 or i < len(a) - 1 and a[i + 1] + a[i] <= b[j + 1] + b[j] + 1e-9: t = (I[i], I[i + 1], J[j]); i += 1
+        else: t = (I[i], J[j + 1], J[j]); j += 1
+        if _len(_cross(_sub(m.P[t[1]], m.P[t[0]]), _sub(m.P[t[2]], m.P[t[0]]))) > 1e-9: m.tri(*((t[0], t[2], t[1]) if flip else t), skin.cut)
+    m._pen = was
 
 
 def _run_at(P, S, d):
@@ -1025,8 +1076,9 @@ def _frame(k, R, job):
 
 
 @shape('leaf', 'what fills an opening of an earlier wall: a door leaf (or two), a shutter, a pane, a grate; cut to the opening\'s own outline. Put it on a node to let it turn: data["hinges"] says where the pivots are', dict(_WHICH, **{
-    'thick_m': ('num', 0.06, ''), 'back_m': ('num', 0.1, 'its face this far behind the wall\'s'), 'gap_m': ('num', 0.01, 'smaller than the opening all round (under 0: into the frame)'), 'halves': ('int', 1, 'or 2'), 'node2': ('node', None, 'halves 2: the node of the right one'), 'edge': ('material', None, ''), 'edges': ('bool', True, 'false: two faces only, for a pane or a grate')}), role='panel',
-    faults=lambda k: ([] if k['of'] else ['of: the wall']) + ([] if k['thick_m'] > 0 and k['halves'] in (1, 2) else ['thick_m over 0, halves 1 or 2']))
+    'thick_m': ('num', 0.06, ''), 'back_m': ('num', 0.1, 'its face this far behind the wall\'s'), 'gap_m': ('num', 0.01, 'smaller than the opening all round (under 0: into the frame)'), 'halves': ('int', 1, 'or 2'), 'node2': ('node', None, 'halves 2: the node of the right one'), 'edge': ('material', None, ''), 'edges': ('bool', True, 'false: two faces only, for a pane or a grate'),
+    'panes': ('vec2', None, '[across, up]: so many whole panes of the picture (its params cols and rows) fill the opening, so that bars meet the frame; other panes for each window. For window_glass')}), role='panel',
+    faults=lambda k: ([] if k['of'] else ['of: the wall']) + ([] if k['thick_m'] > 0 and k['halves'] in (1, 2) else ['thick_m over 0, halves 1 or 2']) + ([] if k['panes'] is None or min(k['panes']) >= 1 else ['panes: 1 or more each way']))
 def _leaf(k, R, job):
     z, os = _openings_of(job); m = scenery.Mesh(); skin = job.skin(); edge = job.skin('edge') or skin; H = []; got = []
     for o, at, W, f in os:
@@ -1041,9 +1093,43 @@ def _leaf(k, R, job):
             parts = [cut(-1), cut(1)]
         for i, q in enumerate(parts):
             m._pen = (None, k['node2'] if i else None); g = (lambda a, b, c, at=at: at(-a, b, c)) if f else at; q = [(-a, b) for a, b in q][::-1] if f else q
-            _prism(m, q, g, -k['back_m'], -k['back_m'] - k['thick_m'], skin, edge, R, skip=() if k['edges'] else set(range(len(q))))
+            _prism(m, q, g, -k['back_m'], -k['back_m'] - k['thick_m'], skin, edge, R, skip=() if k['edges'] else set(range(len(q))), ends=(not k['panes'],) * 2)
+            if k['panes']:
+                cx, cy = (max(1, int((skin.m['params'] or {}).get(x) or 1)) for x in ('cols', 'rows')); a0, b0, a1, b1 = min(p[0] for p in q), min(p[1] for p in q), max(p[0] for p in q), max(p[1] for p in q); u0, v0 = int(R(0, cx)), int(R(0, cy)); T = G.triangulate(q, list(range(len(q))))
+                for z_, flip in ((-k['back_m'], False), (-k['back_m'] - k['thick_m'], True)): _poly(m, skin, [g(a, b, z_) for a, b in q], T, lambda p, i: ((u0 + (q[i][0] - a0) / (a1 - a0) * k['panes'][0]) / cx, -(v0 + (q[i][1] - b0) / (b1 - b0) * k['panes'][1]) / cy), flip)
         m._pen = (None, None); y = o['sill']; H.append([list(job.place(at(x, y, -k['back_m'] - k['thick_m'] / 2))) for x in (o['x'], o['x'] + o['w'])]); got.append(o['id'])
     job.solid(thick_m=k['thick_m'], rests_on=[k['of']], data=dict(part='infill', fills=got, hinges=H, open=[] if k['edges'] else ['edges'])); return G.crease(m, 20.0)
+
+
+@shape('shutters', 'a pair of open shutters beside the windows of an earlier wall, swung back against it. They say "window" from far above, where the glass is hardly seen; paint or tint them', dict(_WHICH, **{
+    'open_deg': ('num', 165, '180: flat on the wall, 90: straight out'), 'thick_m': ('num', 0.045, ''), 'off_m': ('num', 0.14, 'hinges this far beside the opening: outside its frame'), 'out_m': ('num', 0.06, 'and this far proud of the wall'), 'one': ('bool', False, 'only the left one'), 'edge': ('material', None, '')}), role='trim',
+    faults=lambda k: ([] if k['of'] else ['of: the wall']) + ([] if 60 <= k['open_deg'] <= 180 and k['thick_m'] > 0 and k['off_m'] >= 0 and k['out_m'] > 0 else ['open_deg 60 to 180, thick_m and out_m over 0, off_m 0 or more']))
+def _shutters(k, R, job):
+    z, os = _openings_of(job); m = scenery.Mesh(); skin = job.skin(); edge = job.skin('edge') or skin; a = math.radians(k['open_deg']); c, s = math.cos(a), math.sin(a); t = k['thick_m']; got = []
+    for o, at, W, f in os:
+        y0, y1, w = o['sill'], max(q[1] for q in o['Q']), o['w'] / 2 * (1 if not k['one'] else 1.6)
+        for side in ((-1, 1) if not k['one'] else (-1,)):        # Q is seen from outside: x to the right along the leaf, z out of its face
+            h = o['x'] - k['off_m'] if side < 0 else o['x'] + o['w'] + k['off_m']; Q = [(-w, y0), (0, y0), (0, y1), (-w, y1)] if side < 0 else [(0, y0), (w, y0), (w, y1), (0, y1)]
+            g = lambda x, y, z_, h=h, side=side, at=at: at(h - x * c - side * z_ * s, y, k['out_m'] + side * x * s - z_ * c); g2 = (lambda x, y, z_, g=g: g(-x, y, z_)) if f else g; Q = [(-x, y) for x, y in Q][::-1] if f else Q; _prism(m, Q, g2, t, 0.0, skin, edge, R)
+        got.append(o['id'])
+    job.solid(thick_m=t, rests_on=[k['of']], data=dict(part='ornament', beside=got, open=[])); return G.crease(m, 20.0)
+
+
+@shape('porch', 'a small gabled roof on two posts before a door of an earlier wall, in two pieces of the same measures (part). It stands across the eave, so that one sees from above where the door is. Its back runs into the main roof', dict(_WHICH, **{
+    'depth_m': ('num', 0.8, 'out from the wall; its roof hides 0.84 of it from the door behind'), 'side_m': ('num', 0.3, 'wider than the opening by this on each side'), 'height_m': ('num', None, 'its eave over the wall\'s foot line (default: 0.15 over the opening)'), 'pitch_deg': ('num', 48, ''), 'back_m': ('num', 0.9, 'the roof goes on this far behind the wall\'s face, into the main roof; 0: stops at the wall'),
+    'eave_m': ('num', 0.18, ''), 'verge_m': ('num', 0.18, ''), 'thick_m': ('num', 0.12, 'of the roof'), 'post_m': ('num', 0.16, ''), 'foot_m': ('num', 0, 'the foot of the posts'), 'posts': ('material', None, 'posts and plates'), 'gable': ('material', None, ''), 'edge': ('material', None, ''), 'soffit': ('material', None, ''), 'part': (('frame', 'roof'), 'roof', 'two pieces, as the roof hides and the posts stay: the frame of posts and plates (role post), and the roof over it on the main roof\'s node, with "rests_on": [the frame]')}), role='roof',
+    faults=lambda k: ([] if k['of'] else ['of: the wall']) + ([] if min(k['depth_m'], k['side_m'], k['post_m'], k['thick_m']) > 0 and k['back_m'] >= 0 and 15 <= k['pitch_deg'] <= 70 and min(k['eave_m'], k['verge_m']) >= 0 else ['sizes over 0, pitch_deg 15 to 70']))
+def _porch(k, R, job):
+    z, os = _openings_of(job); m = scenery.Mesh(); ps = job.skin('posts') or job.skin(); d, b = k['depth_m'], k['post_m']; got = []; hi = 0.0
+    for o, at, W, f in os:
+        x0, x1 = o['x'] - k['side_m'], o['x'] + o['w'] + k['side_m']; H = k['height_m'] or max(q[1] for q in o['Q']) + .15; P3 = [at(x, 0.0, y) for x, y in ((x0, -k['back_m']), (x1, -k['back_m']), (x1, d), (x0, d))]; P = [(p[0], p[2]) for p in P3]; y0 = at(x0, H, 0.0)[1]; n = G._dir(P[1], P[2])
+        r = scenery._fill(_ROOF, dict(type='gable', size_m=[1, 1], pitch_deg=k['pitch_deg'], eave_m=k['eave_m'], verge_m=k['verge_m'], thick_m=k['thick_m'])); r['ridge'] = 'long' if d + k['back_m'] >= x1 - x0 else 'short'; ax = _box_of(r, P)[1]; r['ends'] = ['buried', 'gable'] if ax[0] * n[0] + ax[1] * n[1] > 0 else ['gable', 'buried']; r['material'] = k['material']; got.append(o['id'])
+        if k['part'] == 'roof': _rect_roof(r, R, job, m, P, y0, None); hi = max(hi, max(p[1] for p in m.P)); continue
+        g = (lambda x, y, z_, at=at: at(-x, y, z_)) if f else at
+        def bar(a0, a1, y, y2, z1, z0): Q = [(a0, y), (a1, y), (a1, y2), (a0, y2)]; Q = [(-x, y) for x, y in Q][::-1] if f else Q; _prism(m, Q, g, z1, z0, ps, ps, R)
+        for x in (x0, x1 - b): bar(x, x + b, k['foot_m'], H - b, d, d - b); bar(x, x + b, H - b, H, d - b, .005)
+        bar(x0, x1, H - b, H, d, d - b); hi = max(hi, max(p[1] for p in m.P))
+    job.solid(role='post' if k['part'] == 'frame' else 'roof', thick_m=b if k['part'] == 'frame' else k['thick_m'], rests_on=['ground', k['of']] if k['part'] == 'frame' else [k['of']], data=dict(part='porch', shelters=got, depth_m=d, top_m=job.place((0, hi, 0))[1], open=['under'])); return G.crease(m, 35.0)
 
 
 def _sweep(m, W, S, skin, R, jitter=None, columns=1, wave=0.0, gaps=None):
