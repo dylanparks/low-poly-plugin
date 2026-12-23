@@ -48,10 +48,10 @@
 - **The goblin crowd (2026-12-22):** two of the goblins by the hundred in an engine test. Their run skated at a crowd's speed, copies looked
   alike and stood inside each other, and thin grass sparkled. It drove `skills/lowpoly-core/references/crowds.md`, `lp foot-slide` and the
   `centroid` rule in `skills/lowpoly-scenery/references/formats.md`.
-- **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
-  chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
-  reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.
 - **Clothes that read as cloth (2026-12-23):** the first character's outfit looked "quite flat like body paint". A linen shirt, wool
   trousers, leather belt and boots and the bare neck, arms and hands were painted again, after the chart under them was mended
   (shoulders stretched 23 to 1, a thumb folded to a line, hips over the belt). It drove `lib/lowpoly/cloth.py` and
   `skills/lowpoly-characters/references/clothing-and-skin.md`.
+- **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
+  chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
+  reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.

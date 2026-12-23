@@ -14,6 +14,9 @@ review). The reference game's layered outfits were measured for the era's constr
 
 - **The base is bare:** skin, face, hands and feet, and one plain underlayer (a hip wrap or plain smallclothes) that
   shows when every slot is empty. No outfit paint or mesh is in the base build.
+- **A character who is dressed with no armour equipped** (a player character) has a base outfit in place of the plain underlayer: shirt,
+  trousers, belt and boots painted on the body mesh, never geometry (`references/clothing-and-skin.md`). Its slots start empty, and every
+  equipped piece of armour is a separate layer over that paint, fitted to the body as below.
 - **Slots:** head, torso, arms, hands, waist, legs, feet, back, weapon_r, weapon_l. A set wears at most one layer per
   slot; the viewer shows one style option per slot plus an Outfit option whose choice moves every slot (and Muscle,
   Height and the class's idle clip: a choice's `sets` and `clip`, `character_view.py --help`). Every default is None,

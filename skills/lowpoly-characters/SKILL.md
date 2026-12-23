@@ -84,7 +84,8 @@ triangles and 42 bones.
   (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). The hair is a separate piece too: one surface
   whose open edge lies on the skin, that edge declared as the spec's `"cards"` (`references/hair.md`). With several hairstyles
   the hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
-- **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer),
+- **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer,
+  or the painted outfit a character wears with no armour equipped, which is never geometry),
   thin clothing is paint over its UVs, and only what leaves the silhouette is a mesh, fitted to the skin and seated where
   it attaches (`references/outfits-and-layers.md`). A hero outfit stays at or under about 2.2x the bare base's
   triangles.

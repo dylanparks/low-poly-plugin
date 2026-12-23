@@ -2,7 +2,8 @@
 
 How to paint clothes on a low-poly body so they read as cloth, and bare skin so it matches the face. Read it before painting any
 garment, wrap, strap or bare limb. The functions are in `lib/lowpoly/cloth.py`; `python lib/lowpoly/cloth.py --swatches out.png`
-draws every material. Whether a piece is paint or mesh at all is `outfits-and-layers.md`.
+draws every material. The outfit a character wears with no armour equipped is always paint (below); for everything else, whether a
+piece is paint or mesh is `outfits-and-layers.md`.
 
 It comes from repainting one built character (a linen shirt, wool trousers, leather belt and boots, bare neck, arms and hands)
 whose first outfit the reviewer called "quite flat like body paint". Numbers without another source were measured on that
@@ -127,17 +128,18 @@ def shadow(p, n, region):
 - The shadow goes in the layer too, as dark texels with a low alpha, so it falls on any skin tone and on the layer below.
 - A script that paints a whole chart passes arrays to the same functions (a 512 x 512 half at 4 x 4 samples takes about half a minute).
 
-## When paint isn't enough
+## The base outfit stays paint
 
-Paint can't change an outline. Seen edge-on, a sleeve still ends flush with the arm. Two rings at a garment's end fix that: one
-8 to 9 mm off the skin at the edge, one on the skin 5 to 6 cm in, and a second strip that turns back in. Cuffs cost 24 triangles
-an arm and boot tops 45 a leg on the first character, 7% of the whole model. Take weights, morphs and coordinates from the mesh's
-own edges where the ring crosses them, so it moves with the skin. Show both to the reviewer: at a game camera it is a pixel or two.
+What a character wears with no armour equipped is its base outfit, and it is **paint on the body mesh, with no geometry of its own**.
+Equipped armour is laid over it as separate pieces (`outfits-and-layers.md`), so a raised cuff, boot top or hem would stand between
+the armour and the skin it is fitted to. A sleeve that ends flush with the arm, seen edge-on, is right here: its depth comes from the
+lip, the shadow and the folds. If something has to leave the body's outline, it is a piece of armour or gear, not the base outfit.
 
 ## Checks
 
 - [ ] Old and new, same views, same light: front, back, side, each edge close up, and at the game camera's size. Look at them.
 - [ ] The slimmest and the heaviest body, every skin tone, every clip at its widest reach.
+- [ ] The base outfit adds no triangles: the body's count is the same with it and without it.
 - [ ] Every garment's end has a lip and drops a shadow. Every fold starts where cloth is held.
 - [ ] No part burns out: under 5% of the cloth above 0.98 in the viewer's light.
 - [ ] `lp check`: `texture.limb_detail`, `texture.stretch`, `texture.seam_median`. Contrast alone proves nothing: blotches pass it.
