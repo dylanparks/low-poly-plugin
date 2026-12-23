@@ -1093,10 +1093,10 @@ def main(a):
         if k not in KEYS: print('no setting %r%s' % (k, scenery._near(k, KEYS))); return 2
         s[k] = v if KEYS[k][0] == 'str' or isinstance(KEYS[k][0], tuple) else v.split(',') if KEYS[k][0] == 'strs' else int(v) if KEYS[k][0] == 'int' else float(v)
     try:
-        with open(a[0], encoding='utf-8') as f: src = f.read()
+        with open(a[0], encoding='utf-8', newline='') as f: src = f.read()
         d = json.loads(src); r = dress(d, **s); err = scenery.validate(r)
         if err: raise scenery.ScnError(err)
-        with open(a[1], 'w', encoding='utf-8', newline='\n') as f: f.write(src if r is d else json.dumps(r, indent=1) + '\n')
+        with open(a[1], 'w', encoding='utf-8', newline='') as f: f.write(src if r is d else json.dumps(r, indent=1) + '\n')
     except (scenery.ScnError, fx.FxError) as e: print('ruin: %s' % e); return 1
     print('%s  %s' % (a[1], '  '.join('%s %.2f' % x for x in parts(s).items()))); return 0
 

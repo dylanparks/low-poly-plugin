@@ -31,6 +31,14 @@ class Dressing(unittest.TestCase):
             self.assertIs(ruin.dress(d, 0), d)
             self.assertIs(ruin.dress(d, collapse=0, wear=0, growth=0), d)
 
+    def test_the_file_is_the_same_bytes_at_zero(self):
+        with tempfile.TemporaryDirectory() as t:
+            for i, end in enumerate((b'\n', b'\r\n')):
+                a, b = os.path.join(t, 'a%d.json' % i), os.path.join(t, 'b%d.json' % i); src = json.dumps(HOUSE, indent=2).encode().replace(b'\n', end) + end
+                with open(a, 'wb') as f: f.write(src)
+                self.assertEqual(ruin.main([a, b, '--amount', '0']), 0)
+                with open(b, 'rb') as f: self.assertEqual(f.read(), src)
+
     def test_the_sound_species_is_left_alone(self):
         d = copy.deepcopy(HOUSE); ruin.dress(d, 0.7); self.assertEqual(d, HOUSE)
 
