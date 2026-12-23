@@ -301,17 +301,20 @@ def sit(inst, what):
     if not seats: return {}
     score = lambda q: sum(len(seats.get(q + d, ())) for d in (0, 1)) * (1.0 if q * .05 < .85 or what == 'table' else .2); q = max(seats, key=lambda q: (score(q), q)); L = [x for d in (0, 1) for x in seats.get(q + d, ())]; Y = sorted(y for _, y in L); height = Y[int(len(Y) * .6)]; K = {k for k, _ in L}
     X, Z = sorted(k[0] for k in K), sorted(k[1] for k in K); ex = lambda V, n: (V[-1 - len(V) // 60] - V[len(V) // 60] + 1) * c; out = {'height': height, 'width': ex(X, 0), 'depth': ex(Z, 1), 'area': len(K) * c * c}
-    mid = sum(X) / len(X), sum(Z) / len(Z); back = [(k, t) for k, t in top.items() if t > height + .26]; side = {'x': [0, 0], 'z': [0, 0]}
-    for (i, j), t in back:
-        a, b = (i - mid[0]) * c / max(out['width'], .05), (j - mid[1]) * c / max(out['depth'], .05); side['x' if abs(a) > abs(b) else 'z'][int((a if abs(a) > abs(b) else b) > 0)] += 1
+    mid = sum(X) / len(X), sum(Z) / len(Z)
+    for over in (.26, .13):                                    # a low back that wraps shows only its two ends at the first height: then the lower one says where the front is
+        back = [(k, t) for k, t in top.items() if t > height + over]; side = {'x': [0, 0], 'z': [0, 0]}
+        for (i, j), t in back:
+            a, b = (i - mid[0]) * c / max(out['width'], .05), (j - mid[1]) * c / max(out['depth'], .05); side['x' if abs(a) > abs(b) else 'z'][int((a if abs(a) > abs(b) else b) > 0)] += 1
+        if not back or any(v[0] != v[1] for v in side.values()): break
     if back and what not in ('table', 'bed', 'stool'):
-        ax, n = max(((a, v) for a, v in side.items()), key=lambda x: max(x[1])); s = 1 if n[1] > n[0] else -1
+        ax, n = max(((a, v) for a, v in side.items()), key=lambda x: (abs(x[1][0] - x[1][1]), max(x[1]))); s = 1 if n[1] > n[0] else -1       # a back that wraps has as much on its left as on its right: the front is where it is missing
         if ax == 'x': out['width'], out['depth'] = out['depth'], out['width']
-        i = 0 if ax == 'x' else 1; P = []                          # the front of the back, from the seat up: its lean
+        i = 0 if ax == 'x' else 1; P = []                          # the front of the back over its middle (its ends may come forward), from the seat up: its lean
         for y in [height + .1 + .05 * n for n in range(9)]:
             R = {}
             for k, u in A.items():
-                if k[i] * s > mid[i] * s and any(a <= y <= b for a, b in u): R[k[1 - i]] = min(R.get(k[1 - i], FAR), k[i] * s)
+                if k[i] * s > mid[i] * s and abs(k[1 - i] - mid[1 - i]) * c < .3 * max(out['width'], .1) and any(a <= y <= b for a, b in u): R[k[1 - i]] = min(R.get(k[1 - i], FAR), k[i] * s)
             R = sorted(R.values())
             if len(R) > 3: P.append((y, R[len(R) // 2] * c))
         if len(P) > 3: ym, xm = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P); out['lean'] = math.degrees(math.atan(sum((p[0] - ym) * (p[1] - xm) for p in P) / sum((p[0] - ym) ** 2 for p in P)))

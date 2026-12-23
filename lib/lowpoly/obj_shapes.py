@@ -5,12 +5,12 @@ WHAT THEY SHARE. Triangles go to the OUTLINE (a cushion's edge, the bend of an a
 can look. A builder only says where its faces are (_Draw); normals are found at the end, soft over an edge that is flatter than the shape's crease and hard over a sharper one, so a bent
 rod shades round along its length and a board keeps its arris. Pictures are laid on in metres, the grain along the part.
 
-  wood and metal rods   bent_rod  leg  turned             a rail that bends; a raked, sabre or cabriole leg; a lathe form from named turns
+  wood and metal rods   bent_rod  leg  turned  twist      a rail that bends; a raked, sabre or cabriole leg; a lathe form from named turns; a square bar wrung round itself
   cloth and stuffing    cushion  back_cushion  sack  cloth     boxed upholstery with a crown, seam, piping, buttons; the same upright, leaned and curved; a tied bag; a cloth over a table or on a bar
   boxes                 plate  crate  open_box  chest_lid  panel_box     a cut-out board; battens; a box one looks into; its lid; a cabinet whose drawers and doors are nodes
   round vessels         disc  stave_round  vessel  bottle
   arms                  blade  hilt  weapon_head
-  small and odd         book  coin_heap  chain  wheel  statue_base
+  small and odd         book  coin_heap  chain  wheel  statue_base  robed_figure  rug  candle
 A piece that sits on a rod or a leg can say "on": both give their middle line."""
 import math
 
@@ -203,7 +203,8 @@ def _bent_rod(k, R, job):
     path = []
     for p, s in zip(P, S): t = 1 + (k['taper'] - 1) * s / max(1e-9, S[-1]); path.append((p[:3], *(p[3:] or (w * t, h * t))))
     d = _Draw(R, CREASE[k['section']]); line = _sweep(d, _bent_path(path, k['bend_m'], k['bend_rings'], k['closed']), _section(k['section'], k['sides']), job.skin(), tuple(map(float, k['up'])), k['closed'], (k['cap_foot'], k['cap']))
-    job.solid(thick_m=min(min(w, h) for _, w, h in path), data={'length_m': S[-1]}); m = d.mesh(); return (m, line) if line else m
+    T = [min(w, h) for _, w, h in path]; bits = sorted(a + (b - a) * (i + .5) / 8 for a, b, l in zip(T, T[1:], [q - p for p, q in zip(S, S[1:])]) for i in range(8) for _ in range(max(1, round(20 * l / S[-1]))))                 # as thick as four fifths of its length is at least: a stake's point and a toe's tip are not a thin bar
+    job.solid(thick_m=bits[len(bits) // 5] if bits else min(T), data={'length_m': S[-1]}); m = d.mesh(); return (m, line) if line else m
 
 
 def leg_path(form, height, top, foot, splay):
@@ -247,6 +248,20 @@ def _turned(k, R, job):
     job.solid(thick_m=min(thin)); return d.mesh(), scenery.Line([(0.0, 0.0, 0.0), (0.0, H, 0.0)], [r1 * 0.6] * 2)
 
 
+@shape('twist', 'a square bar wrung round itself, with a square block at each end where rails join: barley-sugar legs and posts', {
+    'height_m': ('num', 0.42, ''), 'thick_m': ('num', 0.05, 'of the blocks; the twist is as thick over its corners'), 'turn_deg': ('num', 420, 'how far it is wrung: 270 to 450, more to the metre is noise'), 'rings': ('int', 6, 'lengths of the twisted part'), 'blocks': ('vec2', [0.12, 0.16], 'the block at the foot and at the top, shares of the height'),
+    'foot': ('bool', True, 'a bun under the lower block')}, role='leg', faults=_all(_over('height_m', 'thick_m'), _between('rings', 3, 16), _unless(lambda k: min(k['blocks']) >= 0 and sum(k['blocks']) < .7, 'blocks: 0 to 0.7 together')))
+def _twist(k, R, job):
+    H, t, n = k['height_m'], k['thick_m'] / 2, k['rings']; skin = job.skin(); d = _Draw(R, 62); y0 = t * 1.1 if k['foot'] else 0.0; a, b = y0 + k['blocks'][0] * H, H - k['blocks'][1] * H; L = b - a; w = t * 1.24
+    if k['foot']: _revolve(d, [(t * .6, 0), (t * 1.05, y0 * .5), (t * .6, y0)], 5, skin, top=False)
+    if a > y0: d.box((-t, y0, -t), (t, a, t), skin)
+    if H > b: d.box((-t, b, -t), (t, H, t), skin)
+    G = [[(w * math.cos(q), a + L * i / n, -w * math.sin(q)) for j in range(4) for q in (math.radians(45 + k['turn_deg'] * i / float(n)) + j * TAU / 4,)] for i in range(n + 1)]; B = _around(skin, R, [w * math.sqrt(2)] * 4); s = R(0, skin.tile[0 if skin.grain == 'u' else 1])
+    d.edge = math.cos(math.radians(38))
+    for i in range(n): d.loft(G[i], G[i + 1], skin, lambda r, j, e: skin.along(s + (i + r) * L / n, B[j][e]))
+    d.poly(G[0][::-1], skin); d.poly(G[-1], skin); job.solid(thick_m=2 * t * .9); return d.mesh(), scenery.Line([(0.0, 0.0, 0.0), (0.0, H, 0.0)], [t, t])
+
+
 # ------------------------------------------------------------------ upholstery and cloth
 def _rounded(w, d, r_front, r_back, n, inset=0.0, cols=1, puff=0.0):
     """a cushion's outline from above, counter-clockwise from the front's right corner: n points a corner, the front and the back cut in cols; the last `cols` sides are the front"""
@@ -285,7 +300,7 @@ def _pad(k, R, job, w, t, dp, r_front, r_back, put, bent):
         else: out = [put(p) for p in ring(-0.007, y1 + h * 0.55)]; c = _Draw(R, 80); lay = lambda i, j, e: pipe.along(S[j + e], 0.002 + 0.008 * i); c.loft(M[-1], out, pipe, lay); c.loft(out, up, pipe, lay); extra.append(c.mesh())
     def panel(A, y0, high, sign, top):
         """the big face: a grid inside the seam, raised to the crown, joined to the seam's loop"""
-        e = min(0.09, 0.2 * min(w, dp)); X, Z = w / 2 - e, dp / 2 - e; g = []; uv = flat(sign); hump = lambda s, n: 1 - abs(2.0 * s / n - 1)
+        r = max(r_front, r_back); e = max(min(0.09, 0.2 * min(w, dp)), .62 * r if r > .165 else 0); X, Z = w / 2 - e, dp / 2 - e; g = []; uv = flat(sign); hump = lambda s, n: 1 - abs(2.0 * s / n - 1)
         for i in range(cols + 1):
             for j in range(rows + 1):
                 a, b = hump(i, cols), hump(j, rows); y = y0 + sign * high * (0.72 + 0.28 * a * (2 - a) * b * (2 - b))
@@ -319,11 +334,11 @@ _pad_faults = _all(_over('size_m'), _between('corner_points', 2, 6), _between('u
 
 
 @shape('cushion', 'a boxed seat cushion, mattress or pad: soft corners, swelling sides, a crowned top, a seam. Its pivot the middle of its underside, its front to +Z. A wider sofa gets more of them, never a stretched one', dict({
-    'size_m': ('vec3', [0.58, 0.15, 0.56], 'width, thickness, depth'), 'corner_m': ('num', 0.06, 'corner radius seen from above'), 'corner_back_m': ('num', None, 'and at the back (default: the same)'), 'seat': ('bool', False, 'somebody sits here: gives a "seat" socket on its top, looking to the front')}, **_PAD),
+    'size_m': ('vec3', [0.58, 0.15, 0.56], 'width, thickness, depth'), 'corner_m': ('num', 0.06, 'corner radius seen from above'), 'corner_back_m': ('num', None, 'and at the back (default: the same)'), 'seat': ('bool', False, 'somebody sits here: gives a "seat" socket on its top, looking to the front'), 'seats': ('int', 1, 'one cushion for so many: that many sockets side by side')}, **_PAD),
     role='cushion', faults=_pad_faults, sockets=lambda k: ['seat'] if k.get('seat') else [])
 def _cushion(k, R, job):
     w, t, dp = k['size_m']; m = _pad(k, R, job, w, t, dp, k['corner_m'], k['corner_back_m'] if k['corner_back_m'] is not None else k['corner_m'], lambda p: p, False)
-    if k['seat']: job.socket('seat', (0, t, 0), width_m=round(w, 3), depth_m=round(dp, 3))
+    for i in range(k['seats'] if k['seat'] else 0): b = w / k['seats']; job.socket('seat', ((i + .5) * b - w / 2, t, 0) if k['seats'] > 1 else (0, t, 0), width_m=round(b, 3), depth_m=round(dp, 3))
     job.solid(thick_m=t, data={'top_m': t}); return m
 
 
@@ -398,6 +413,37 @@ def _cloth(k, R, job):
     m = d.mesh(); m.add(under.mesh()); job.solid(thick_m=0.005); return m
 
 
+@shape('rug', 'a rug, a mat or a skin lying flat: its picture once over the whole, its edge a finger thick, a ripple or a turned corner. Its pivot the middle of the ground it lies on', {
+    'form': (('rect', 'round', 'skin'), 'rect', 'skin: the outline of a hide, legs and neck'), 'size_m': ('vec2', [2.0, 1.35], 'width, depth'), 'thick_m': ('num', 0.014, ''), 'cells': ('vec2', [4, 3], 'rect: only a rug that ripples needs them'), 'ripple_m': ('num', 0.0, 'it lies in low waves this high'), 'curl_m': ('num', 0.0, 'one corner turned up this high'),
+    'edge': ('material', None, 'of the rim (default: the same)'), 'fringe_m': ('num', 0.0, 'threads on the two short ends, this long'), 'sides': ('int', 14, 'round'), 'fit': ('bool', True, 'the picture once over it; false: in metres')}, role='trim',
+    faults=_all(_over('size_m', 'thick_m'), _between('ripple_m', 0, .2), _between('curl_m', 0, .3), _between('fringe_m', 0, .3), _between('sides', 6, 28), _unless(lambda k: all(1 <= x <= 12 for x in k['cells']), 'cells: 1 to 12')))
+def _rug(k, R, job):
+    W, D = k['size_m']; t = k['thick_m']; skin = job.skin(); rim = job.skin('edge') or skin; d = _Draw(R, 60); ph = R(0, TAU); o = R(0, skin.tile[0]), R(0, skin.tile[1])
+    def up(x, z):
+        c = max(0.0, (x / W + z / D - .62) / .38); return t + (k['ripple_m'] * (.5 + .5 * math.sin(ph + x * 7.0 / max(.8, W) * 1.6 + .8 * math.sin(z * 2.2))) if k['ripple_m'] else 0) * (1 if abs(x) < .49 * W else .3) + k['curl_m'] * c * c
+    uv = lambda p: skin.fit(p[0] / W + .5, p[2] / D + .5) if k['fit'] else skin.uv(o[0] + p[0], o[1] - p[2])
+    if k['form'] == 'rect':
+        n, m = [int(x) for x in k['cells']] if k['ripple_m'] or k['curl_m'] else (1, 1); G = [[(x, up(x, z), z) for i in range(n + 1) for x in (W * (i / float(n) - .5),)] for j in range(m + 1) for z in (D * (.5 - j / float(m)),)]
+        for j in range(m):
+            for i in range(n):
+                q = (G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i])
+                for x in ((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3)): d.tri([q[c] for c in x], [uv(q[c]) for c in x], skin)
+        O = G[0][:-1] + [r[-1] for r in G][:-1] + G[-1][:0:-1] + [r[0] for r in G][:0:-1]
+    else:
+        n = k['sides']; P = [(.5 * math.cos(a * TAU / n), .5 * math.sin(a * TAU / n)) for a in range(n)] if k['form'] == 'round' else [(-.50, .30), (-.36, .24), (-.20, .27), (.0, .24), (.20, .27), (.34, .25), (.46, .40), (.50, .30), (.40, .14), (.43, .0), (.40, -.14), (.50, -.30), (.46, -.40), (.34, -.25), (.20, -.27), (.0, -.24), (-.20, -.27), (-.36, -.24), (-.50, -.30), (-.42, -.38), (-.44, -.20), (-.40, -.06), (-.56, .0), (-.40, .06), (-.44, .20), (-.42, .38)]
+        if k['form'] == 'skin': P = [(x * W * (1 + R(-.05, .05)), -y * D * (1 + R(-.06, .06)) * 1.25) for x, y in P]
+        else: P = [(x * W, y * D) for x, y in P]
+        O = [(x, up(x, -y), -y) for x, y in P]
+        for i, j, l in _ears(P): d.tri([O[i], O[j], O[l]], [uv(O[c]) for c in (i, j, l)], skin)
+    L = [(p[0] * 1.004, 0.0, p[2] * 1.004) for p in O]; s = 0.0
+    for i in range(len(O)): j = (i + 1) % len(O); w = math.dist(O[i], O[j]); q = [L[i], L[j], O[j], O[i]]; e = [uv(p) for p in (O[i], O[j], O[j], O[i])] if k['fit'] and rim is skin else [rim.along(s, 0), rim.along(s + w, 0), rim.along(s + w, t), rim.along(s, t)]; d.poly(q, rim, e); s += w
+    if k['fringe_m'] and k['form'] == 'rect':
+        f = k['fringe_m']; n = max(4, int(D / .11))
+        for sx in (1, -1):
+            for i in range(n): z = D * ((i + .5) / n - .5); h = D / n * .36; y = t * .7; q = [(sx * W / 2, y, z + h), (sx * (W / 2 + f * R(.75, 1.1)), .003, z + h * R(-.4, .4)), (sx * W / 2, y, z - h)]; d.poly(q if sx > 0 else q[::-1], rim)
+    job.solid(thick_m=t); return d.mesh()
+
+
 # ------------------------------------------------------------------ boards and boxes
 OUTLINES = {'rect': [(-.5, 0), (.5, 0), (.5, 1), (-.5, 1)], 'shield': [(0, 0), (.24, .16), (.42, .40), (.5, .70), (.5, 1.0), (0, .95), (-.5, 1.0), (-.5, .70), (-.42, .40), (-.24, .16)],
             'arch': [(-.5, 0), (.5, 0), (.5, .68), (.44, .82), (.27, .95), (0, 1), (-.27, .95), (-.44, .82), (-.5, .68)], 'kite': [(0, 0), (.36, .45), (.5, .76), (.3, .95), (0, 1), (-.3, .95), (-.5, .76), (-.36, .45)],
@@ -431,7 +477,8 @@ def _inward(P, e):
 @shape('plate', 'a board cut to an outline: a sign, table top, trestle end, chair back, shield, tombstone, hinge, key, splinter. Upright with its face to +Z on its lower edge, or lying on its back', {
     'outline': (tuple(OUTLINES) + ('round', 'jagged', 'points'), 'rect', 'a named one, fitted to size_m, or your own points'), 'points': ('list', None, '[[x, y], ...] in metres, counter-clockwise from the front (with outline "points")'), 'size_m': ('vec2', [0.6, 0.4], 'width, height'), 'thick_m': ('num', 0.04, ''),
     'bevel_m': ('num', 0, 'a chamfer round the front face'), 'bow_m': ('num', 0, 'the middle of the face stands out by this: a shield (outlines without deep notches)'), 'uneven_m': ('num', 0, 'each corner off by up to this: hand-cut'), 'sides': ('int', 12, 'round, jagged'), 'soft': ('bool', False, 'worn edges: shaded round over the chamfer'),
-    'lie': ('bool', False, 'flat on its back, its face up, its pivot the middle of the underside'), 'grain': (('x', 'y'), 'x', 'boards run across, or up'), 'edge': ('material', None, 'the rim (default: the same)'), 'back': ('material', None, 'the other face (default: the same)'), 'boss_m': ('num', 0, 'a round knob in the middle of the face, this wide'), 'seats': ('int', 0, 'lying: a plank for this many to sit on: "seat" sockets side by side')},
+    'lie': ('bool', False, 'flat on its back, its face up, its pivot the middle of the underside'), 'grain': (('x', 'y'), 'x', 'boards run across, or up'), 'edge': ('material', None, 'the rim (default: the same)'), 'back': ('material', None, 'the other face (default: the same)'), 'boss_m': ('num', 0, 'a round knob in the middle of the face, this wide'), 'seats': ('int', 0, 'lying: a plank for this many to sit on: "seat" sockets side by side'),
+    'fit': ('bool', False, 'the picture once over the whole face: a painted sign, an emblem on a shield'), 'face': ('material', None, 'of the front face (default: the same)')},
     role='panel', sockets=lambda k: ['seat'] if k.get('seats') else [], faults=_all(_over('size_m', 'thick_m'), _between('sides', 5, 24), lambda k: _points('points', (2,), 3)(k) if k['outline'] == 'points' else [], _unless(lambda k: 0 <= k['bevel_m'] < min(k['thick_m'], min(k['size_m']) / 4 if k['outline'] != 'points' else 9), 'bevel_m: under the thickness and a quarter of the size')))
 def _plate(k, R, job):
     W, H = k['size_m']; T, B, o, n, u, hub = k['thick_m'], k['bevel_m'], k['outline'], k['sides'], k['uneven_m'], k['bow_m']; skin = job.skin(); rim, rear = job.skin('edge') or skin, job.skin('back') or skin; d = _Draw(R, 62 if k['soft'] else 32)
@@ -444,9 +491,16 @@ def _plate(k, R, job):
     def face(pts, tris, sk):
         uv = d.flat(pts, sk, al if sk.grain else None)
         for t in tris: d.tri([pts[i] for i in t], [uv[i] for i in t], sk)
-    if hub: d.edge = math.cos(math.radians(42)); inner = [put(c[0] + (x - c[0]) * .5, c[1] + (y - c[1]) * .5, T / 2 + hub * .75) for x, y in Q]; face(f + inner + [put(*c, T / 2 + hub)], [t for i in range(m) for j in ((i + 1) % m,) for t in ((i, j, m + j), (i, m + j, m + i), (m + i, m + j, 2 * m))], skin)
-    else: face(f, _ears(Q), skin)
-    face(b, [t[::-1] for t in _ears(P)], rear)
+    front = job.skin('face') or skin; plain = face
+    if k['fit']:
+        lo, hi = [min(p[i] for p in Q) for i in (0, 1)], [max(p[i] for p in Q) for i in (0, 1)]; un = (lambda p: (p[0], mid - p[2])) if k['lie'] else (lambda p: (p[0], p[1]))
+        def face(pts, tris, sk):
+            if sk is not front: return plain(pts, tris, sk)
+            uv = [sk.fit((x - lo[0]) / (hi[0] - lo[0]), 1 - (y - lo[1]) / (hi[1] - lo[1])) for x, y in map(un, pts)]
+            for t in tris: d.tri([pts[i] for i in t], [uv[i] for i in t], sk)
+    if hub: d.edge = math.cos(math.radians(42)); inner = [put(c[0] + (x - c[0]) * .5, c[1] + (y - c[1]) * .5, T / 2 + hub * .75) for x, y in Q]; face(f + inner + [put(*c, T / 2 + hub)], [t for i in range(m) for j in ((i + 1) % m,) for t in ((i, j, m + j), (i, m + j, m + i), (m + i, m + j, 2 * m))], front)
+    else: face(f, _ears(Q), front)
+    plain(b, [t[::-1] for t in _ears(P)], rear)
     if B: d.ring(e, f, rim)
     d.ring(b, e, rim)
     if k['boss_m']:
@@ -491,7 +545,7 @@ def _open_box(k, R, job):
     if k['fill']: d.poly(ring(y0 + (H - y0) * k['fill_at'], t), job.skin('fill'))
     for x in k['straps'] or ():
         for s in (1, -1):
-            at = lambda q, y, o: ((x - .5) * W * g(y) + q, y, s * (D / 2 * g(y) + o)); a, b, T = -h * s, h * s, H + .003; d.poly([at(a, p, e), at(b, p, e), at(b, T, e), at(a, T, e)], iron, along=UP); d.poly([at(a, T, e), at(b, T, e), at(b, T, -t * .6), at(a, T, -t * .6)], iron, along=X_AXIS)
+            at = lambda q, y, o: ((x - .5) * W * g(y) + q, y, s * (D / 2 * g(y) + o)); a, b, T = -h * s, h * s, H + .003; d.poly([at(a, p, e), at(b, p, e), at(b, T, e), at(a, T, e)], iron, along=UP); d.poly([at(a, T, e), at(b, T, e), at(b, T, 0), at(a, T, 0)], iron, along=X_AXIS); d.poly([at(a, T, 0), at(b, T, 0), at(b, T, -t * .6), at(a, T, -t * .6)], iron, along=X_AXIS)
             d.poly([at(a, p, 0), at(a, p, e), at(a, T, e), at(a, T, 0)], iron, along=UP); d.poly([at(b, p, e), at(b, p, 0), at(b, T, 0), at(b, T, e)], iron, along=UP)
     job.solid(thick_m=t, data={'inside_m': [W - 2 * t, H - y0, D - 2 * t], 'floor_m': y0}); job.mark('collide.box', (0, H / 2, 0), size=(W * max(1, k['flare']), H, D * max(1, k['flare']))); return d.mesh()
 
@@ -595,21 +649,22 @@ def _disc(k, R, job):
 
 @shape('stave_round', 'staves held by hoops: a barrel, keg, tub or bucket. The staves\' ends stand over the heads, the hoops stand out', {
     'height_m': ('num', 0.95, ''), 'radius_m': ('num', 0.36, 'at the belly, or at the rim of a tub'), 'foot': ('num', 0.8, 'the foot\'s radius, share'), 'top': ('num', None, 'the top\'s, share (default: the foot\'s)'), 'belly': ('num', 0.5, 'where it is widest, share of the height: 0.5 a barrel, 1 a bucket or tub'),
-    'sides': ('int', 10, '8 to 10; 12 for a wide tub'), 'hoops': ('nums', [0.2, 0.8], 'where, shares of the height'), 'hoop_m': ('num', 0.055, 'how high'), 'proud_m': ('num', 0.009, 'how far they stand out'), 'hoop': ('material', None, '(default: the same)'),
+    'sides': ('int', None, '8 to 10; 12 for a wide tub (default: 10, with more than two hoops 9)'), 'hoops': ('nums', [0.2, 0.8], 'where, shares of the height'), 'hoop_m': ('num', 0.055, 'how high'), 'proud_m': ('num', 0.009, 'how far they stand out'), 'hoop': ('material', None, '(default: the same)'),
     'open': ('bool', False, 'no upper head: one looks in'), 'wall_m': ('num', 0.03, ''), 'head': ('material', None, 'the boards of the heads (default: the same)'), 'fill': ('material', None, 'open: what is in it'), 'fill_at': ('num', 0.8, 'how full'), 'bottom': ('bool', True, 'closed below')},
-    role='body', faults=_all(_over('height_m', 'radius_m', 'foot', 'hoop_m', 'wall_m'), _between('sides', 6, 20), _between('belly', 0.3, 1), _unless(lambda k: all(0 <= h <= 1 for h in k['hoops']) and all(b - a > 1.05 * k['hoop_m'] / k['height_m'] for a, b in zip(sorted(k['hoops']), sorted(k['hoops'])[1:])), 'hoops: shares from 0 to 1, further apart than hoop_m')))
+    role='body', faults=_all(_over('height_m', 'radius_m', 'foot', 'hoop_m', 'wall_m'), _unless(lambda k: k['sides'] is None or 6 <= k['sides'] <= 20, 'sides: 6 to 20'), _between('belly', 0.3, 1), _unless(lambda k: all(0 <= h <= 1 for h in k['hoops']) and all(b - a > 1.05 * k['hoop_m'] / k['height_m'] for a, b in zip(sorted(k['hoops']), sorted(k['hoops'])[1:])), 'hoops: shares from 0 to 1, further apart than hoop_m')))
 def _stave_round(k, R, job):
-    H, r, n, b, w, p, h = k['height_m'], k['radius_m'], k['sides'], k['belly'], k['wall_m'], k['proud_m'], k['hoop_m']; lo, hi = k['foot'], k['top'] if k['top'] is not None else k['foot']; skin = job.skin(); hoop, head = job.skin('hoop') or skin, job.skin('head') or skin; d = _Draw(R, _round(n))
+    many = len(k['hoops']) > 2; H, r, n, b, w, p, h = k['height_m'], k['radius_m'], k['sides'] or (9 if many else 10), k['belly'], k['wall_m'], k['proud_m'], k['hoop_m']; lo, hi = k['foot'], k['top'] if k['top'] is not None else k['foot']; skin = job.skin(); hoop, head = job.skin('hoop') or skin, job.skin('head') or skin; d = _Draw(R, _round(n))
     rad = lambda y: r * (lo + (1 - lo) * y / H if b >= 1 else 1 - (1 - lo) * (1 - y / H / b) ** 2 if y / H < b else 1 - (1 - hi) * ((y / H - b) / (1 - b)) ** 2); P, skins, lay = [(rad(0), 0.0)], {}, {}
     def step(y, out, band):
         if band: skins[len(P) - 1], lay[len(P) - 1] = hoop, 'round'
         P.append((rad(y) + out, y))
     cuts = [(a, a + h) for y in k['hoops'] for a in (max(0.004, min(H - h - 0.004, y * H - h / 2)),)]
-    if b < 1 and not any(a - .02 * H < b * H < c + .02 * H for a, c in cuts): cuts.append((b * H, None))
+    if b < 1 and len(cuts) < 4 and not any(a - .02 * H < b * H < c + .02 * H for a, c in cuts): cuts.append((b * H, None))
     for a, c in sorted(cuts, key=lambda x: x[0]):
         step(a, 0, False)
         if c is None: continue
         over = rad(c) < rad(a) - 1e-4                                                               # above the belly a hoop's upper edge stands out, below it the lower one: the other lies on the staves and needs no face
+        if many: step(c, p * .6, True); continue                                                    # three hoops or more: each only leans out of the staves; a lip on every one costs a third of the barrel and is a hair wide
         if not over: step(a + .001, p, True)
         step(c, p if over or b >= 1 else 0, True)
         if over or b >= 1: step(c + .001, 0, True)
@@ -617,6 +672,19 @@ def _stave_round(k, R, job):
     if k['open'] and b < 1 and y1 < b * H: step(b * H, -w, False)
     step(y1, -w, False); skins.update(top=job.skin('fill') if k['open'] and k['fill'] else head, foot=head); _revolve(d, P, n, skin, skins, lay, foot=k['bottom'])
     job.solid(thick_m=w); job.mark('collide.cylinder', (0, H / 2, 0), size=(2 * r, H, 2 * r)); return d.mesh(), scenery.Line([(0.0, 0.0, 0.0), (0.0, H, 0.0)], [r, rad(H)])
+
+
+@shape('candle', 'a candle: wax with a run down one side, a wick, and a flame if it has a material for one. Marks "light" at the wick, where an effect goes', {
+    'height_m': ('num', 0.12, 'of the wax'), 'radius_m': ('num', 0.018, 'drawn thicker than real, or it is lost'), 'sides': ('int', 6, ''), 'flame': ('material', None, 'two crossed leaves of it, for a picture without effects'), 'wick': ('material', None, '(default: the same)')}, role='body', faults=_all(_over('height_m', 'radius_m'), _between('sides', 4, 10)))
+def _candle(k, R, job):
+    H, r, n = k['height_m'], k['radius_m'], k['sides']; skin = job.skin(); d = _Draw(R, _round(n)); low = [R(.72, 1.0) for _ in range(n)]; _revolve(d, [(r * 1.12, 0), (r, H), (r * .5, H - r * .4)], n, skin, wob=lambda i, j: 1 + .10 * (low[j] < .80) if i == 0 else 1, foot=False); f = job.skin('flame')
+    if f:
+        h = min(.085, r * 4.2); y = H - r * .4; o = _Draw(R, 20)
+        for a in (0, TAU / 4):
+            c, s = math.cos(a) * h * .20, math.sin(a) * h * .20; q = [(0, y, 0), (c, y + h * .30, s), (0, y + h, 0), (-c, y + h * .30, -s)]; e = [f.fit(.5, 1), f.fit(.85, .7), f.fit(.5, 0), f.fit(.15, .7)]; o.poly(q, f, e); o.poly(q[::-1], f, e[::-1])
+        m = d.mesh(); m.add(o.mesh())
+    else: m = d.mesh()
+    job.mark('light', (0, H + r * 1.6, 0)); return m
 
 
 VESSELS = {'jar': [(.66, 0), (.92, .18), (1, .38), (.9, .66), (.55, .84), (.5, .9), (.66, 1)], 'urn': [(.42, 0), (.5, .07), (.86, .42), (1, .66), (.86, .84), (.5, .9), (.62, 1)], 'pot': [(.7, 0), (.96, .3), (1, .55), (.8, .88), (.9, 1)], 'bowl': [(.42, 0), (.46, .1), (.82, .5), (1, 1)],
@@ -681,6 +749,45 @@ def _statue_base(k, R, job):
     if k['bottom']: d.poly(G[0][::-1], skin)
     if k['plaque'] and sq: x, y0, y1, z = b * W * .30, low + .2 * H, H - c * 1.7 - .1 * H, b * D / 2; plaque = job.skin('plaque'); q = [[(-x - e, y0 - e, v), (x + e, y0 - e, v), (x + e, y1 + e, v), (-x - e, y1 + e, v)] for e, v in ((.015, z - .012), (0, z + .012))]; d.ring(*q, plaque); d.poly(q[1], plaque)
     job.solid(thick_m=b * min(W, D), data={'top_m': H}); job.socket('stand', (0, H, 0), width_m=round(b * W, 3)); job.mark('collide.box', (0, H / 2, 0), size=(W, H, D)); return d.mesh()
+
+
+@shape('robed_figure', 'a standing figure in a long robe, cut from one stone: hooded or bare-headed, its hands on a sword, a staff or a bowl, or folded. Its pivot between its feet, its face to +Z. Not a body for clips: a statue', {
+    'height_m': ('num', 1.9, 'to the crown; larger than life reads as a monument'), 'holds': (('sword', 'staff', 'bowl', 'none'), 'sword', 'sword: point down before it'), 'head': (('hood', 'bare', 'crown', 'none'), 'hood', 'none: broken off at the neck'), 'sides': ('int', 14, 'of the robe: every second one a fold'),
+    'fold': ('num', .15, 'how deep the folds are, share of the width'), 'arm': (('both', 'one'), 'both', 'one: the other has broken off'), 'metal': ('material', None, 'of what it holds (default: the same)')}, role='body', faults=_all(_over('height_m'), _between('sides', 8, 24), _between('fold', 0, .3)))
+def _robed_figure(k, R, job):
+    H = k['height_m'] / 1.9; n = k['sides']; skin = job.skin(); held = job.skin('metal') or skin; d = _Draw(R, 66); f = k['fold']
+    #        height, half width, half depth, forward, how much of the folds
+    rows = [(0, .31, .25, .0, 1.0), (.10, .285, .225, .0, 1.0), (.55, .225, .175, .0, .9), (.98, .185, .14, .0, .55), (1.13, .19, .145, .0, .25), (1.36, .235, .15, .0, .08), (1.49, .215, .125, -.005, 0), (1.56, .10, .085, .0, 0), (1.60, .072, .072, .005, 0)]
+    off = [R(-.35, .35) for _ in range(n)]
+    def ring(y, w, dp, z, q, m=n): return [((w * c * r) * H, (y + (.012 * q * (j % 2) if y == 0 else 0)) * H, (z - dp * s * r) * H) for j in range(m) for a in ((j + .5 + off[j % n] * .5 * q) * TAU / m,) for c, s in ((math.cos(a), math.sin(a)),) for r in (1 - f * q * 1.6 * (j % 2),)]
+    G = [ring(*r) for r in rows]
+    for p in G[0]: pass
+    lay = lambda A, B, sk=skin: d.loft(A, B, sk, lambda i, j, e: (lambda p: sk.box(p, _norm((p[0], 0.0, p[2]), Z_AXIS)))((B if i else A)[(j + e) % len(A)]))
+    G[0] = [(p[0], 0.0, p[2]) for p in G[0]]; d.poly(G[0][::-1], skin)
+    for A, B in zip(G, G[1:]): lay(A, B)
+    if k['head'] == 'none': d.poly(G[-1], skin)
+    else:
+        c = _Draw(R, 70); m = 8; rg = lambda y, w, b, z: [((w * math.cos((j + .5) * TAU / m)) * H, y * H, (z - b * math.sin((j + .5) * TAU / m)) * H) for j in range(m)]
+        if k['head'] == 'hood': P = [(1.50, .125, .115, -.01), (1.60, .115, .125, .0), (1.74, .118, .135, .005), (1.85, .085, .105, -.02), (1.90, .02, .03, -.055)]
+        else: P = [(1.58, .062, .068, .008), (1.64, .078, .092, .014), (1.74, .086, .102, .008), (1.84, .066, .080, -.004), (1.875, .022, .028, -.008)]
+        Q = [rg(*p) for p in P]; low = d; d = c
+        for A, B in zip(Q, Q[1:]): lay(A, B)
+        d.poly(Q[-1], skin)
+        if k['head'] == 'hood':                                            # the face lies back in the hood: a wedge of nose and brow in a dark hollow
+            rim = [(-.074, 1.60, .125), (.074, 1.60, .125), (.092, 1.73, .150), (.055, 1.85, .150), (0, 1.885, .138), (-.055, 1.85, .150), (-.092, 1.73, .150)]; O, F, I = ([(x * a * H, (1.73 + (y - 1.73) * a) * H, (z if b is None else b) * H) for x, y, z in rim] for a, b in ((1.16, .045), (1, None), (.86, .055)))
+            d.edge = math.cos(math.radians(34)); d.ring(O, F, skin); d.ring(F, I, skin); d.poly(I, skin); f3 = [(x * H, y * H, z * H) for x, y, z in ((-.045, 1.63, .056), (.045, 1.63, .056), (.05, 1.78, .056), (-.05, 1.78, .056), (0, 1.70, .108), (0, 1.625, .092))]; [d.poly([f3[a] for a in t], skin) for t in ((5, 1, 4), (0, 5, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4))]
+        else:
+            nose = [(x * H, y * H, z * H) for x, y, z in ((-.020, 1.655, .096), (.020, 1.655, .096), (.0, 1.745, .102), (.0, 1.668, .140))]; d.edge = math.cos(math.radians(30)); [d.poly([nose[a] for a in t], skin) for t in ((0, 1, 3), (1, 2, 3), (2, 0, 3))]
+            if k['head'] == 'crown': A, B = ([(x * 1.16, y, z * 1.12) for x, _, z in Q[2] for y in (q * H,)] for q in (1.775, 1.845)); d.ring(A, B, held); [d.poly([B[i], B[(i + 1) % m], (lambda p: (p[0], p[1] + .07 * H, p[2]))(_mul(_add(B[i], B[(i + 1) % m]), .5))], held) for i in range(0, m)]; [d.poly([B[(i + 1) % m], B[i], (lambda p: (p[0], p[1] + .07 * H, p[2]))(_mul(_add(B[i], B[(i + 1) % m]), .5))], held) for i in range(0, m)]
+        low.F += d.F; m_head = d; d = low
+    hand = {'sword': (.035, 1.04, .235), 'staff': (.10, 1.10, .22), 'bowl': (.075, 1.10, .25), 'none': (.05, 1.08, .19)}[k['holds']]; sleeves = _Draw(R, 60)
+    for s in (1, -1) if k['arm'] == 'both' else (1,):
+        path = [((s * .185 * H, 1.44 * H, -.01 * H), .125 * H, .13 * H), ((s * .275 * H, 1.17 * H, .02 * H), .135 * H, .135 * H), ((s * (hand[0] + .06) * H, (hand[1] + .025) * H, (hand[2] - .06) * H), .15 * H, .17 * H)]
+        _sweep(sleeves, path, _section('round', 7), skin, Z_AXIS, caps=('flat', 'flat')); _sweep(sleeves, [((s * (hand[0] + .075) * H, (hand[1] + .02) * H, (hand[2] - .05) * H), .06 * H, .06 * H), ((s * hand[0] * .6 * H, hand[1] * H, hand[2] * H), .075 * H, .08 * H)], SECTION['soft'][::2], skin, UP)
+    if k['holds'] == 'sword': z = .235 * H; _sweep(sleeves, [((0.0, .02 * H, z), .02 * H, .012 * H), ((0.0, .16 * H, z), .075 * H, .026 * H), ((0.0, .93 * H, z), .085 * H, .030 * H)], [(1, 0), (0, 1), (-1, 0), (0, -1)], held, Z_AXIS); _sweep(sleeves, [((-.15 * H, .95 * H, z), .045 * H, .045 * H), ((.15 * H, .95 * H, z), .045 * H, .045 * H)], SECTION['square'], held); _sweep(sleeves, [((0.0, .97 * H, z), .038 * H, .038 * H), ((0.0, 1.17 * H, z), .038 * H, .038 * H)], _section('round', 5), held, Z_AXIS); _sweep(sleeves, [((0.0, 1.16 * H, z), .05 * H, .05 * H), ((0.0, 1.22 * H, z), .05 * H, .05 * H)], _section('round', 6), held, Z_AXIS)
+    elif k['holds'] == 'staff': _sweep(sleeves, [((.10 * H, .0, .24 * H), .045 * H, .045 * H), ((.10 * H, 1.98 * H, .22 * H), .04 * H, .04 * H)], _section('round', 6), held, Z_AXIS); _sweep(sleeves, [((.10 * H, 1.96 * H, .22 * H), .04 * H, .04 * H), ((.10 * H, 2.05 * H, .22 * H), .12 * H, .12 * H), ((.10 * H, 2.17 * H, .22 * H), .01 * H, .01 * H)], _section('round', 6), held, Z_AXIS)
+    elif k['holds'] == 'bowl': _sweep(sleeves, [((0.0, 1.08 * H, .26 * H), .10 * H, .10 * H), ((0.0, 1.13 * H, .26 * H), .26 * H, .26 * H), ((0.0, 1.17 * H, .26 * H), .30 * H, .30 * H)], _section('round', 8), held, Z_AXIS)
+    m = d.mesh(); m.add(sleeves.mesh()); job.solid(thick_m=.3 * H); job.mark('collide.cylinder', (0, .95 * H, 0), size=(.6 * H, 1.9 * H, .6 * H)); return m
 
 
 # ------------------------------------------------------------------ arms

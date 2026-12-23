@@ -1,0 +1,28 @@
+{
+ "style_version": 1,
+ "name": "organic_modern",
+ "about": "Fat, legless, pale: seats like worn pebbles in looped cream cloth, stone drums for tables, everything rounded, one brown.",
+ "sits": "chair",
+ "woods": {"oak": {"motif": "wood_oak", "tint": {"wood": "#a88b62"}}, "walnut": {"motif": "wood_walnut", "tint": {"wood": "#7a5a40"}}, "black": {"motif": "wood_dark", "tint": {"wood": "#4c443c"}}},
+ "fabrics": {"boucle": {"motif": "boucle", "palette": {"cloth_dark": "#95897a"}}, "linen": {"motif": "linen"}, "velvet": {"motif": "velvet"}, "leather": {"motif": "leather"}},
+ "metals": {"bronze": {"motif": "brass", "tint": {"metal": "#5c4e3e"}}, "black": {"motif": "iron", "tint": {"metal": "#4c443c"}}},
+ "colours": {"cream": "#c9bfac", "sand": "#b3a288", "caramel": "#8e6c4e", "terracotta": "#94664e", "moss": "#7a7a62"},
+ "default": {"wood": "oak", "fabric": "boucle", "colour": "cream", "metal": "bronze", "accent": "terracotta"},
+ "parts": {"leg": ["drum"], "arm": ["none"], "back": ["shell"], "seat": ["pebble"], "stretcher": ["none"], "top": ["drum"], "head": ["pads"]},
+ "types": {
+  "lounge_chair": {"seat_w_m": 0.7, "seat_d_m": 0.66, "seat_h_m": 0.41, "back_h_m": 0.36, "back_m": 0.16, "lean_deg": 8, "arm_m": 0.24},
+  "sofa": {"seat_w_m": 0.72, "seat_d_m": 0.7, "seats": 3, "seat_h_m": 0.42, "back_h_m": 0.36, "back_m": 0.2, "lean_deg": 8, "arm_m": 0.24},
+  "dining_chair": {"seat_w_m": 0.52, "seat_d_m": 0.44, "seat_h_m": 0.46, "back_h_m": 0.32, "back_m": 0.09, "lean_deg": 6},
+  "stool": {"parts": {"back": "none"}, "seat_w_m": 0.46, "seat_d_m": 0.44, "seat_h_m": 0.42},
+  "bench": {"parts": {"back": "none"}, "seat_w_m": 0.62, "seat_d_m": 0.44},
+  "side_table": {"width_m": 0.44, "depth_m": 0.44, "height_m": 0.48},
+  "coffee_table": {"width_m": 1.0, "depth_m": 1.0, "height_m": 0.34},
+  "dining_table": {"width_m": 1.35, "depth_m": 1.35, "height_m": 0.75},
+  "desk": {"parts": {"leg": "square", "top": "soft"}},
+  "bed": {"height_m": 0.52, "back_m": 0.12},
+  "shelf": {"width_m": 0.9, "depth_m": 0.38, "shelves": 4, "height_m": 1.5},
+  "cabinet": {"width_m": 1.7, "height_m": 0.72},
+  "rug": {"width_m": 2.3, "depth_m": 1.7}},
+ "look": {"section": "square", "leg_m": 0.055, "leg_foot": 0.9, "splay_deg": 2, "rail_m": [0.05, 0.036], "board_m": 0.045, "seam": "none", "crown_m": 0.05, "bulge_m": 0.02, "corner_m": 0.12, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "light": "round", "candle": "cup", "pull": "none", "face": "flat", "stand": "platform", "open": "boards", "lid": "flat", "straps": false, "cushion": "round", "rug": "round", "top_board": false, "rug_m": 0.024},
+ "more": {"top": {"motif": "travertine"}, "front": {"motif": "wood_oak", "tint": {"wood": "#a88b62"}}, "linen": {"motif": "linen", "tint": {"fabric": "#cfc5b2"}}, "rug": {"motif": "boucle", "tint": {"fabric": "#b7ab95"}}}
+}

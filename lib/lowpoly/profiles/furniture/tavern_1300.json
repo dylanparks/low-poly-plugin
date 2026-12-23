@@ -1,0 +1,26 @@
+{
+ "style_version": 1,
+ "name": "tavern_1300",
+ "about": "An alehouse of about 1300: loose boards on trestles, benches and stools on rough splayed sticks, one boarded chair for the host, wooden hoops, no upholstery, no counter. Everything has been scrubbed or smoked.",
+ "sits": "chair",
+ "woods": {"oak": {"motif": "wood_oak", "params": {"worn": 0.7}, "tint": {"wood": "#7e6a4e"}}, "smoked": {"motif": "wood_dark", "params": {"worn": 0.6}, "tint": {"wood": "#5b4330"}}, "ash": {"motif": "wood_ash", "params": {"worn": 0.6}, "tint": {"wood": "#97835f"}}},
+ "fabrics": {"linen": {"motif": "linen"}, "weave": {"motif": "plain_weave", "tile_m": 0.4}},
+ "metals": {"iron": {"motif": "iron", "tint": {"metal": "#5a544e"}}},
+ "colours": {"undyed": "#a3967c", "walnut": "#6e5a44", "madder": "#7a4a3c", "weld": "#9a8a58"},
+ "default": {"wood": "oak", "fabric": "weave", "colour": "undyed", "metal": "iron", "accent": "walnut"},
+ "parts": {"leg": ["staked"], "arm": ["none"], "back": ["boards"], "seat": ["plank"], "stretcher": ["none"], "top": ["plank"], "head": ["boards"]},
+ "types": {
+  "lounge_chair": {"parts": {"leg": "square", "arm": "post", "back": "boards"}, "seat_h_m": 0.44, "seat_d_m": 0.44, "seat_w_m": 0.56, "lean_deg": 4, "back_h_m": 0.62, "tilt_deg": 0, "arm_m": 0.22},
+  "sofa": {"parts": {"leg": "square", "arm": "post", "back": "boards"}, "seat_h_m": 0.44, "seat_d_m": 0.42, "seat_w_m": 0.56, "lean_deg": 4, "back_h_m": 0.62, "tilt_deg": 0, "arm_m": 0.22},
+  "dining_chair": {"parts": {"leg": "square", "back": "boards"}, "seat_w_m": 0.46, "back_h_m": 0.46, "lean_deg": 6},
+  "stool": {"parts": {"back": "none"}, "seat_w_m": 0.42, "seat_d_m": 0.34},
+  "bench": {"parts": {"back": "none"}, "seat_w_m": 0.75},
+  "side_table": {"parts": {"leg": "staked"}},
+  "coffee_table": {"parts": {"leg": "staked"}},
+  "dining_table": {"parts": {"leg": "trestle", "stretcher": "beam"}, "width_m": 2.2, "depth_m": 0.75, "height_m": 0.76},
+  "desk": {"parts": {"leg": "square"}},
+  "candle_holder": {"height_m": 0.17},
+  "rug": {"look": {"rug": "rect"}}},
+ "look": {"section": "square", "leg_m": 0.058, "leg_foot": 0.82, "splay_deg": 11, "rail_m": [0.055, 0.042], "board_m": 0.05, "seam": "none", "crown_m": 0.02, "bulge_m": 0.012, "corner_m": 0.04, "uneven_m": 0.012, "under": false, "wrap_deg": 0, "arch_m": 0, "lid": "flat", "straps": true, "light": "candles", "candles": 3, "candle": "dish", "face": "flat", "pull": "none", "rug_m": 0.02},
+ "more": {"rug": {"motif": "wicker", "tint": {"wicker": "#94845a"}}, "linen": {"motif": "linen", "tint": {"fabric": "#b0a288"}}}
+}

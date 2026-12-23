@@ -400,7 +400,18 @@ class Site:
         for o, k in b.by.items(): K |= k
         for o, k in b.beside.items():                        # two rafters that lean on each other: each has a foot of its own
             if o.rank and o.role == b.role == 'beam' and b.family != 'masonry' and any(x is not b and x in o.under for x in o.by): K |= k
+            elif o not in b.by and b.family == 'timber' == o.family and o.rank is not None and o.hi[1] - o.lo[1] > 3 * (b.hi[1] - b.lo[1]) and self._apart(o, b): K |= k         # a shelf housed in its sides, which were found by way of another shelf
         return K
+
+    def _apart(self, o, b):
+        """would o still stand without b? A railing on the end of a balcony would not, so it carries nothing"""
+        seen, todo = {o, b}, [o]
+        while todo:
+            x = todo.pop()
+            if x.rank == 0: return True
+            for y in list(x.by) + [z for z in x.beside if z.rank is not None and self._joins(x, z)]:
+                if y not in seen: seen.add(y); todo.append(y)
+        return False
 
     def _weigh_down(self):
         self.on_top = {b: [] for b in self.B}
@@ -500,8 +511,14 @@ class Site:
                 elif d < far * c:
                     out = -inside(H, at(i, j))
                     if out < .5 * c: span = max(span, 1.41 * d)                                    # carried in neither way: a floor on four posts
-                    elif min(d, out) > over: over = min(d, out); back = max(c, (max(X, key=lambda x: x[2])[2] if X else b.long) - over)
+                    elif min(d, out) > over: over = min(d, out); back = max(c, (max(X, key=lambda x: x[2])[2] if X else b.long) - over, self._behind(b, H, at(i, j)))
         return span, over, back, free / float(max(1, sum(1 for r in R for x in r if x)))
+
+    def _behind(self, b, H, p):
+        """how far b goes on behind the support, straight in from the side of it that p lies off: the corner of a plank is held down by the plank's length, not by its breadth"""
+        if len(H) < 3: return 0.0
+        E = [((q[1] - a[1]) / l, (a[0] - q[0]) / l, a) for a, q in zip(H, H[1:] + H[:1]) for l in (max(1e-9, math.dist(a, q)),)]; x, z, a = max(E, key=lambda e: e[0] * (p[0] - e[2][0]) + e[1] * (p[1] - e[2][1]))
+        w = b.way; reach = abs(x * w[0] + z * w[1]) * b.long / 2 + abs(z * w[0] - x * w[1]) * b.wide / 2; return x * a[0] + z * a[1] - (x * b.mid[0] + z * b.mid[1] - reach)
 
     def _exact(self, b, step=.01):
         """a beam's middle line, to a centimetre: (clear spans, bearing of each end or None where it is joined, overhangs)"""

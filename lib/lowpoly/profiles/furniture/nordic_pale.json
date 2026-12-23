@@ -1,0 +1,26 @@
+{
+ "style_version": 1,
+ "name": "nordic_pale",
+ "about": "Today's northern living room: birch and white paint, slim, quiet, light grey cloth, one soft colour, a pale rug, nothing carved.",
+ "sits": "chair",
+ "woods": {"birch": {"motif": "wood_ash", "tint": {"wood": "#c4ab80"}}, "oak": {"motif": "wood_oak", "tint": {"wood": "#b89c70"}}, "white": {"motif": "wood_painted", "params": {"knots": 0, "worn": 0.08}, "tint": {"wood": "#d2cdc1"}}, "charcoal": {"motif": "wood_dark", "tint": {"wood": "#54524f"}}},
+ "fabrics": {"weave": {"motif": "plain_weave", "tile_m": 0.45, "params": {"threads": 30, "uneven": 0.25}}, "boucle": {"motif": "boucle"}, "linen": {"motif": "linen"}, "velvet": {"motif": "velvet"}},
+ "metals": {"black": {"motif": "iron", "tint": {"metal": "#4a4a49"}}, "brass": {"motif": "brass"}},
+ "colours": {"grey": "#a3a29b", "charcoal": "#5e5d5b", "dusty_blue": "#7f8e96", "sheep": "#c4baa6", "sage": "#8b9480"},
+ "default": {"wood": "birch", "fabric": "weave", "colour": "grey", "metal": "black", "accent": "dusty_blue"},
+ "parts": {"leg": ["raked"], "arm": ["track"], "back": ["loose"], "seat": ["boxed"], "stretcher": ["none"], "top": ["round", "soft"], "head": ["pads"]},
+ "types": {
+  "lounge_chair": {"parts": {"arm": "loop", "back": "loose"}, "cushion_m": 0.12, "back_m": 0.1, "back_h_m": 0.56, "lean_deg": 22, "tilt_deg": 8, "seat_h_m": 0.41},
+  "sofa": {"parts": {"arm": "track", "back": "loose"}, "seats": 3, "seat_w_m": 0.62, "cushion_m": 0.16, "back_h_m": 0.42, "back_m": 0.14, "arm_m": 0.17, "seat_h_m": 0.45},
+  "dining_chair": {"parts": {"arm": "none", "back": "yoke", "seat": "plank"}, "back_h_m": 0.33},
+  "stool": {"parts": {"arm": "none", "back": "none", "seat": "plank"}},
+  "bench": {"parts": {"arm": "none", "back": "none", "seat": "plank"}},
+  "side_table": {"parts": {"top": "tray"}},
+  "coffee_table": {"parts": {"top": "round"}, "width_m": 0.85, "depth_m": 0.85, "height_m": 0.42},
+  "dining_table": {"parts": {"top": "soft"}},
+  "desk": {"parts": {"leg": "raked", "top": "soft"}},
+  "cabinet": {"width_m": 1.5},
+  "shelf": {"height_m": 1.85}},
+ "look": {"section": "soft", "leg_m": 0.04, "leg_foot": 0.6, "splay_deg": 11, "rail_m": [0.05, 0.026], "board_m": 0.026, "seam": "line", "crown_m": 0.034, "bulge_m": 0.014, "corner_m": 0.06, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "light": "tripod", "candle": "cup", "pull": "none", "stand": "legs", "straps": false, "lid": "flat", "rug_m": 0.022, "fringe_m": 0.0},
+ "more": {"top": {"motif": "wood_painted", "params": {"knots": 0, "worn": 0.05}, "tint": {"wood": "#d2cdc1"}}, "front": {"motif": "wood_painted", "params": {"knots": 0, "worn": 0.05}, "tint": {"wood": "#d2cdc1"}}, "linen": {"motif": "linen", "tint": {"fabric": "#cfc9bb"}}, "rug": {"motif": "rug", "params": {"pattern": 4, "worn": 0.1}, "tint": {"fabric": "#c2b9a4", "accent": "#6a655c", "third": "#9c927e"}}}
+}
