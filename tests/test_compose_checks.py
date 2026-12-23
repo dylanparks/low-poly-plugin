@@ -257,6 +257,39 @@ class Geometry(unittest.TestCase):
         for k, v in val(A).items(): self.assertAlmostEqual(v, val(B)[k], places=2, msg=k)
 
 
+class Words(unittest.TestCase):
+    """the skill and the agent say what the data and the judge say"""
+    def text(self, *p):
+        with open(os.path.join(HERE, '..', *p), encoding='utf-8') as f: return f.read()
+
+    def head(self, t): return dict(line.split(': ', 1) for line in t.split('---')[1].strip().splitlines())
+
+    def test_limits(self):
+        t = self.text('skills', 'lowpoly-compose', 'SKILL.md'); self.assertLess(len(t), 10000); self.assertLess(len(self.head(t)['description']), 450)
+
+    def test_the_agent(self):
+        h = self.head(self.text('agents', 'place-composer.md')); self.assertEqual(h['name'], 'place-composer'); self.assertTrue(os.path.exists(os.path.join(HERE, '..', 'skills', h['skills'], 'SKILL.md'))); self.assertLess(len(h['description']), 450)
+        self.assertLessEqual(set(h['tools'].split(', ')), {'Read', 'Grep', 'Glob', 'Bash', 'Write', 'Edit', 'Skill'}); self.assertTrue(h['maxTurns'].isdigit())
+
+    def test_the_example_request(self):
+        """its roles, relations and sets exist"""
+        r = json.loads(self.text('skills', 'lowpoly-compose', 'SKILL.md').split('```json')[1].split('```')[0]); words = K.data('rules')['relation_words']; self.assertIsNotNone(K.card_of(r['place']))
+        for p in r['pieces'] + r['fill'] + [w for p in r['pieces'] for w in p.get('with', [])]: self.assertIn(p['role'], CL); self.assertLessEqual(set(p.get('relations', {})), set(words)); self.assertIn(p.get('relation', 'near'), words)
+        for p in r['pieces']: self.assertTrue(p['why'])
+        self.assertLessEqual({t['set'] for t in r['tops']}, set(K.data('sets')['sets']))
+
+    def test_every_card_and_only_cards(self):
+        t = self.text('skills', 'lowpoly-compose', 'references', 'places.md'); rows = {l.split('`')[1]: l for l in t.splitlines() if l.startswith('| `')}; ids = {f[:-5] for f in os.listdir(os.path.join(K.DATA, 'cards'))}; self.assertEqual(set(rows), ids)
+        for i, l in rows.items():
+            c = K.card_of(i); self.assertIn(' / '.join('%g' % v for v in c['size_m2']), l)
+            for p in c['pieces']:
+                if p['strength'] == 'must': self.assertIn(p['role'], l, i)
+
+    def test_every_rule_is_explained(self):
+        t = self.text('skills', 'lowpoly-compose', 'references', 'judging.md')
+        for k in list(K.RULES) + list(K.MEASURES): self.assertIn('| `%s` |' % k, t)
+
+
 class Speed(unittest.TestCase):
     def test_it_is_quick(self): t = time.time(); [f() and K.check(f()) for f in GOOD.values()]; self.assertLess(time.time() - t, 15)
 

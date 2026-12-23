@@ -54,14 +54,14 @@ MEASURES = {
  'window_covered': 'windows with something standing before the glass',
  'backs_to_camera': 'share of pieces with a front whose front the camera never sees',
  'focus': 'how much the strongest piece outweighs the next of another kind, seen from the main door',
- 'calm': 'things in the quietest quarter against the average quarter',
+ 'calm': 'things in the quietest quarter against the average quarter (no limit where the order is an axis, rows or a grid)',
  'repetition': 'equal loose pieces: same role, model, variant, size and state',
  'pattern': 'share of things out of the grid, row, pair or heading that was asked for',
  'even_plants': 'share of wild plants that share one heading',
  'askew': 'large pieces that stand neither along nor across the walls, for no reason',
  'off_wall': 'wall pieces standing 0.06 to 0.8 m off the wall: looks like a mistake',
  'narrow_gaps': 'gaps of 0.12 to 0.5 m between groups, a trap for a walking figure, per 10 pieces',
- 'ownerless': 'small floor things over 0.6 m from any wall or larger thing: litter',
+ 'ownerless': 'one or two small floor things over 0.6 m from any wall or larger thing: litter',
  'seat_view': 'seats that look at nothing: no table, fire, seat, opening or thing within 5 m',
  'seat_gap': 'seats more than 0.45 m from their own table',
  'seat_room': 'chairs and stools with less than 0.3 m behind them, so nobody can pull them out',
@@ -172,11 +172,38 @@ def _num(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and 
 def _nums(v, n): return isinstance(v, (list, tuple)) and len(v) == n and all(map(_num, v))
 
 
+# what kind of value each key holds: {} a table with these keys, [x] a list of x, else a type name. Other keys are left alone
+_REL = {'id': 'word', 'role': 'word', 'why': 'text', 'strength': 'word', 'relation': 'word', 'relations': {}}
+_OPEN = {'id': 'word', 'width_m': 'number', 'landing_m': 'number', 'sill_m': 'number', 'head_m': 'number', 'swing': 'word', 'hinge': 'word'}
+_SHAPE = {'place': 'word', 'setting': 'word', 'limits': {'lane_m': 'number', 'pieces': 'number', 'year': 'number', 'forbid': ['word'], 'lane_to': ['word'], 'loop': {'width_m': 'number', 'island_m2': 'number'}},
+          'state': {'use': 'number', 'event': 'word'}, 'camera': {'pitch_deg': 'number', 'heading_deg': 'number'}, 'people': {'number': 'number'}, 'gave_up': ['text'], 'ways': [{'id': 'word', 'to': 'word', 'width_m': 'number', 'points': ['any']}],
+          'space': {'height_m': 'number', 'doors': [_OPEN], 'windows': [_OPEN], 'solid': [{'id': 'word', 'turn': 'number', 'height_m': 'number'}], 'keep_clear': ['any'], 'ground': {'cell_m': 'number', 'height_m': [['number']], 'no_walk': [['number']]}},
+          'items': [{'id': 'word', 'role': 'word', 'asset': 'word', 'variant': 'number', 'state': 'word', 'group': 'word', 'on': 'word', 'mount': 'word', 'tip': 'word', 'why': 'text'}]}
+_REQ = {'pieces': [dict(_REL, **{'with': [_REL]})]}
+
+
+def _fit(v, shape, name, say):
+    """v, with what is of the wrong kind left out and told"""
+    if v is None: return None
+    if isinstance(shape, dict):
+        if not isinstance(v, dict): say(name, 'should be a table'); return None
+        v = dict(v)
+        for k in shape:
+            if k in v: v[k] = _fit(v[k], shape[k], name + '.' + k if name else k, say)
+        return v
+    if isinstance(shape, list):
+        if not isinstance(v, (list, tuple)): say(name, 'should be a list'); return None
+        return [w for w in (_fit(w, shape[0], '%s[%d]' % (name, i), say) for i, w in enumerate(v)) if w is not None]
+    if shape == 'number' and not _num(v): say(name, 'should be a number'); return None
+    if shape in ('word', 'text') and not isinstance(v, str): say(name, 'should be a text'); return None
+    return v
+
+
 class Judge:
     def __init__(self, L, request=None, before=None):
-        if not isinstance(L, dict): L = {}
-        self.L, self.hard, self.soft, self.look, self.info = L, [], [], [], {}; self.before = before
-        self.req = request if request is not None else L.get('request') or {}; self.C = data('classes'); self.small = data('sets')['small']
+        self.hard, self.soft, self.look, self.info, self.before = [], [], [], {}, before if isinstance(before, dict) else None
+        say = lambda name, what: self.fault('format', '%s %s' % (name or 'the layout', what)); L = self.L = _fit(L, _SHAPE, '', say) or {}
+        self.req = _fit(request if request is not None else L.get('request'), _REQ, 'request', say) or {}; self.C = data('classes'); self.small = data('sets')['small']
 
     def fault(self, check, text, items=(), value=None, limit=None, at=None):
         self.hard.append({'check': check, 'items': list(items), 'value': round(value, 3) if isinstance(value, float) else value, 'limit': limit, 'at': [round(v, 2) for v in at] if at else None, 'text': text})
@@ -213,7 +240,7 @@ class Judge:
             i = p.get('id') if isinstance(p, dict) else None; name = str(i or 'item %d' % n)
             if not i or not isinstance(i, str): bad('item %d has no id' % n, name); continue
             if i in seen: bad('the id is used twice', name); continue
-            seen.add(i)
+            seen.add(i); p = dict(p, role=p.get('role') or 'nothing')
             if not _nums(p.get('at'), 3) or not _nums(p.get('size'), 3) or not _num(p.get('turn')) or min(p['size']) <= 0: bad('needs at [x, y, z], size [w, d, h] over 0 and turn, all numbers', name); continue
             c = self.C.get(p.get('role')) if not p.get('on') or p.get('role') in self.C else self.small.get(p.get('role')) and {'tags': [], 'size_m': self.small[p['role']]['size_m'], 'small': True}
             if not isinstance(c, dict): bad('unknown role "%s"' % p.get('role'), name); c = {'tags': [], 'size_m': p['size']}
@@ -266,7 +293,7 @@ class Judge:
             while q and q.on and q.id not in seen: seen.add(q.id); q = self.by.get(q.on)
             if not h or (q and q.on): self.fault('support', '%s stands on "%s", which %s' % (t.id, t.on, 'stands on it in turn' if h else 'is not there'), [t.id]); continue
             if h.state in ('fallen', 'burnt') and t.state != 'fallen': self.fault('support', '%s stands on %s, which is %s' % (t.id, h.id, h.state), [t.id, h.id])
-            F = h.p.get('surface_m'); F = [F] if _num(F) else sorted(f for f in F if _num(f)) if F else []; levels = [h.y + f for f in F] or [h.top]; at = min(levels, key=lambda y: abs(y - t.y))
+            F = h.p.get('surface_m'); F = [F] if _num(F) else sorted(f for f in F if _num(f)) if isinstance(F, (list, tuple)) else []; levels = [h.y + f for f in F] or [h.top]; at = min(levels, key=lambda y: abs(y - t.y))
             if abs(t.y - at) > .01: self.fault('support', '%s %s %s by %.2f m' % (t.id, 'floats over' if t.y > at else 'sinks into', h.id, abs(t.y - at)), [t.id, h.id], t.y - at, .01, (t.x, t.z))
             over = 0.0                                         # how far its outline passes the host's
             for x, z in t.out:
@@ -629,7 +656,7 @@ class Judge:
             twins = [t.id for t in A if t.role == a.role and t is not a]
             self.measure('focus', min(k, 9.0), ('min', 1.15), [a.id] + ([b.id] if b else []), '%s: %s%s%s' % (MEASURES['focus'], a.id, ', hidden from the door by ' + block[0] if block else ', seen from the door', ', and %d more of its kind' % len(twins) if twins else ''))
         Q = Counter((t.x > self.W / 2, t.z > self.D / 2) for t in self.T); n = len(self.T)
-        if n >= 12: self.measure('calm', 4 * min(Q[(a, b)] for a in (0, 1) for b in (0, 1)) / n, ('max', .65))
+        if n >= 12: self.measure('calm', 4 * min(Q[(a, b)] for a in (0, 1) for b in (0, 1)) / n, None if self.card and any(k in self.card['order'] for k in ('axis', 'axes', 'mirror', 'grid', 'rows', 'bay')) else ('max', .65))
         rule = {p.get('role') for p in self.wants + (self.card or {}).get('pieces', []) if {'grid', 'rows', 'bays', 'one_heading', 'mirror'} & set(p.get('relations') or {})}
         same = Counter((t.role, t.p.get('asset'), t.p.get('variant') or 0, tuple(round(v, 1) for v in t.p['size']), t.state) for t in self.sol if t.anchor and t.owner != 'scenery' and t.role not in rule); top = max(same.values() or [0]); self.measure('repetition', top, ('max', 6), sorted({k[0] for k, v in same.items() if v > 6}))
         wild = [t for t in self.floor if t.owner == 'scenery' and t.role not in rule and not t.role.endswith(('bed', 'run', 'pond', 'tree', 'cone', 'planter')) and t.role != 'pond']
@@ -644,7 +671,14 @@ class Judge:
         if self.indoor:
             odd = [t.id for t in self.sol if t.anchor and not t.round and t.owner != 'scenery' and t.state is None and not t.seat and max(t.w, t.d) > .7 and 4 < t.turn % 90 < 86]; self.measure('askew', len(odd), ('max', 0), odd)
         small = [t for t in self.sol if t.anchor and max(t.w, t.d) <= .8 and t.owner == 'objects' and t.c.get('home') in ('corner', 'any', 'wall', 'edge') and not t.tags & {'seat', 'light', 'fire'}]
-        lone = [t.id for t in small if wall(t) > .6 and not any(o is not t and o.w * o.d > 1.5 * t.w * t.d and gap(t.out, o.out) <= .6 for o in self.sol)]; self.measure('ownerless', len(lone), ('max', 0), lone)
+        rim = lambda t: wall(t) if self.indoor or t.c.get('home') not in ('edge', 'corner') else min(wall(t), t.x, t.z, self.W - t.x, self.D - t.z); own = {t.id: rim(t) <= .6 or any(o not in small and o.w * o.d > 1.5 * t.w * t.d and gap(t.out, o.out) <= .6 for o in self.sol) for t in small}
+        lone, left = [], list(small)                           # things that touch are one heap: it needs one owner between them, and three or more own themselves (a stack of goods)
+        while left:
+            heap = [left.pop()]
+            for t in heap:
+                more = [o for o in left if gap(t.out, o.out) <= .6]; heap += more; left = [o for o in left if o not in more]
+            if len(heap) < 3 and not any(own[t.id] for t in heap): lone += [t.id for t in heap]
+        self.measure('ownerless', len(lone), ('max', 0), lone)
         G, S = [], self.sol
         for i, a in enumerate(S):
             for b in S[i + 1:]:
@@ -653,7 +687,12 @@ class Judge:
         if S: self.measure('narrow_gaps', 10 * len(G) / len(S), ('max', 2), G)
         tables = [t for t in self.sol if FIXED_OF(t.role) and t.state not in WAIVED and t.role != 'table_tomb']; used = (self.L.get('state') or {}).get('use')
         if len(tables) > 2: full = [t for t in tables if any(o.on == t.id for o in self.tops)]; self.measure('dressed', len(full) / len(tables), ('max', .75) if not _num(used) or used > 0 else None, [t.id for t in full])
-        size = [t.id for t in self.T if t.state != 'fallen' and t.owner != 'scenery' and not t.c.get('small') and any(not 1 / 1.6 <= a / b <= 1.6 for a, b in zip((max(t.w, t.d), t.h), (max(t.c['size_m'][:2]), t.c['size_m'][2])) if max(a, b) > .1)]; self.measure('odd_size', len(size), ('max', 0), size)
+        def odd(t):
+            w, h = max(t.c['size_m'][:2]), t.c['size_m'][2]; a = self.by.get(t.group); F = t.p.get('surface_m'); F = F[0] if isinstance(F, (list, tuple)) and len(F) == 1 else F; k = [(max(t.w, t.d), w)]
+            if t.seat and a and a is not t and w < t.w <= a.w: k = []                       # a bench as long as its table
+            if t.mount != 'ceiling': k.append((F, t.c['surface_m']) if _num(F) and _num(t.c.get('surface_m')) else (t.h, h))              # a lamp's height is mostly chain; a bed's is where one lies, not its head board
+            return any(not b / 1.6 <= v <= b * 1.6 for v, b in k if max(v, b) > .1)
+        size = [t.id for t in self.T if t.state != 'fallen' and t.owner != 'scenery' and not t.c.get('small') and odd(t)]; self.measure('odd_size', len(size), ('max', 0), size)
         if self.G:
             fall = lambda t: (lambda H: max(H) - min(H))([self.height(*p) for p in t.out]); tilt = [t.id for t in S if t.owner != 'scenery' and fall(t) > .15]; self.measure('slope', len(tilt), ('max', 0), tilt)
 
@@ -695,6 +734,9 @@ class Judge:
         if self.read():
             self.asked(); self.places(); self.support(); self.hanging(); self.openings(); self.walk(); self.usable(); self.seats(); self.fires(); self.locks(); self.camera(); self.picture(); self.tidy(); self.wishes()
             self.info.update(things=len(self.T), to_make=sorted({t.role for t in self.T if not t.p.get('asset')}), cell_m=self.q, gave_up=self.L.get('gave_up') or [])
+        return self.report()
+
+    def report(self):
         order = {k: i for i, k in enumerate(RULES)}; self.hard.sort(key=lambda h: order[h['check']])
         return {'ok': not self.hard, 'hard': self.hard, 'soft': self.soft, 'look': self.look, 'info': self.info}
 
@@ -704,7 +746,13 @@ class _Spot:
     def __init__(self, at): self.x, self.z = at[0], at[1]; self.out = [(at[0], at[1])] * 2
 
 
-def check(layout, request=None, before=None): return Judge(layout, request, before).run()
+def check(layout, request=None, before=None):
+    J = Judge(layout, request, before)
+    try: return J.run()
+    except (TypeError, ValueError, KeyError, IndexError, AttributeError, ZeroDivisionError) as e:           # a file so broken that the judge stumbles is refused, not a crash of whoever asked
+        t = e.__traceback__
+        while t.tb_next: t = t.tb_next
+        J.fault('format', 'the judge stumbled over this file (%s: %s, in %s)' % (type(e).__name__, e, t.tb_frame.f_code.co_name)); return J.report()
 
 
 def text(report):
