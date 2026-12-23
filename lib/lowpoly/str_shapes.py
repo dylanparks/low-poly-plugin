@@ -441,8 +441,13 @@ def _wall_plan(k, job):
         r, t = k['round_m'], k['thick_m']
         if t >= r * .8: raise _bad('%s: thick_m %.2f leaves no room in a radius of %.2f' % (job.p['id'], t, r))
         fl = [(d, min(1.9 * r, w * r / (r - t))) for d, w in fl]
-    P, closed, rd, y = _get_path(k, job, fl); T, H = k['thick_m'], k['height_m']; less = (T - (k['top_thick_m'] or T)) / H; P = _inset(P, k.get('inset_m') or 0.0, closed)
-    W = _walls(P, closed, T, H, less if k['batter'] == 'outer' else less / 2 if k['batter'] == 'both' else 0.0, less if k['batter'] == 'inner' else less / 2 if k['batter'] == 'both' else 0.0, min(0.0, k['foot_m']), y, rd)
+    need = [w * (1 - k['thick_m'] / k['round_m']) - .21 for _, w in fl] if k.get('round_m') else []
+    for again in range(4):
+        P, closed, rd, y = _get_path(k, job, fl); T, H = k['thick_m'], k['height_m']; less = (T - (k['top_thick_m'] or T)) / H; P = _inset(P, k.get('inset_m') or 0.0, closed)
+        W = _walls(P, closed, T, H, less if k['batter'] == 'outer' else less / 2 if k['batter'] == 'both' else 0.0, less if k['batter'] == 'inner' else less / 2 if k['batter'] == 'both' else 0.0, min(0.0, k['foot_m']), y, rd)
+        tight = [n for n, o in enumerate([o for o in k['openings'] if o.get('at_deg') is not None]) for s in (max(W['sides'], key=lambda s: s['n'][0] * math.cos(math.radians(o['at_deg'])) + s['n'][1] * math.sin(math.radians(o['at_deg']))),) if s['L'] - 2 * max(0.0, s['ka'], s['kb']) * T < need[n]] if rd and k.get('round_m') and not k.get('over') else []
+        if not tight: break                                      # beside wider sides the mitre goes deeper: a side that came out too narrow for its opening is made wider
+        fl = [(d, min(1.9 * k['round_m'], w * 1.08)) if n in tight else (d, w) for n, (d, w) in enumerate(fl)]
     for what in ('top', 'low'):
         for s, l in zip(W['sides'], k.get(what) or []):
             if l: s[what] = [[0.0, l[0][1]]] * (l[0][0] > 1e-6) + [[float(a), float(b)] for a, b in l if a < s['L'] - 1e-6] + [[s['L'], _cutline(l, l[0][0], s['L'])[-1][1] if l[-1][0] >= s['L'] - 1e-6 else l[-1][1]]]

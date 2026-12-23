@@ -533,8 +533,8 @@ def weather(style, climate):
 
 
 def plan(K, use):
-    """the use's own words over the recipe's, then the request's size and storeys"""
-    U = K.main('uses', {'house': {}}); u = U.get(use, {}); w = u.get('plan') or K.main('plan', [8, 6]); z = K.req.get('size', 'm'); k = SIZES.get(z) if isinstance(z, str) else None; z_ = w[0] * w[1]; w = [x * k * K.R.uniform(.96, 1.05) for x in w] if k else [float(x) for x in z]
+    """the use's own words over the recipe's, then the request's size and storeys. most: [width, depth] that size l may reach where a wider roof would lie on nothing"""
+    U = K.main('uses', {'house': {}}); u = U.get(use, {}); w = u.get('plan') or K.main('plan', [8, 6]); z = K.req.get('size', 'm'); k = SIZES.get(z) if isinstance(z, str) else None; z_ = w[0] * w[1]; w = [min(m, x * k * K.R.uniform(.96, 1.05)) for x, m in zip(w, u.get('most') or K.main('most', [60, 60]))] if k else [float(x) for x in z]
     lo, hi = K.main('storeys', [1, 1]) if 'storeys' not in u else (u['storeys'] if isinstance(u['storeys'], list) else [u['storeys']] * 2); n = K.req.get('storeys'); d = u.get('usual') or K.main('usual') or lo
     if not k and w[0] * w[1] > 10 * z_ and w[0] * w[1] > 400: raise BuildError('size: %g x %g m is over ten times the usual %s of %s (%g m2)' % (w[0], w[1], use.replace('_', ' '), K.lead.id, z_))
     if n is not None and not lo <= n <= hi: raise BuildError('storeys: %s %s has %s' % (K.lead.id, use, lo if lo == hi else '%d to %d' % (lo, hi)))

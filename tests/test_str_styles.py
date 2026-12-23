@@ -30,12 +30,17 @@ class Builds(unittest.TestCase):
                   {'style': 'mediterranean_farm'}, {'style': 'shoin_teahouse', 'build': 'teahouse'}, {'style': 'pueblo'}, {'style': 'mid_century'}, {'style': 'dwarven', 'build': 'forge'}, {'style': 'orc_goblin'}, {'style': 'mughal', 'build': 'pavilion'}, {'style': 'nordic_turf'}):
             with self.subTest(**q): d = B.build(q); self.assertEqual(scenery.validate(d), []); self.assertLessEqual(len(d['materials']), 8); self.assertNotEqual(judged(d), 'impossible')
 
+    def test_other_seeds_and_sizes_stand_too(self):
+        for style, use, seed, size in (('jettied_town_house', 'house', 2, 's'), ('jettied_town_house', 'house', 6, 'l'), ('inn_1300', 'inn', 5, 's'), ('courtyard_medina', 'palace', 2, 's'), ('newar', 'tower', 7, 'm'), ('elven', 'library', 3, 'm'),
+                                       ('frontier_town', 'shop', 2, 's'), ('huizhou', 'house', 4, 'l'), ('roman_monumental', 'hall', 4, 'l'), ('lighthouse', 'tower', 4, 'l')):
+            with self.subTest(style=style, seed=seed, size=size): self.assertNotEqual(judged(B.build({'style': style, 'build': use, 'seed': seed, 'size': size})), 'impossible')
+
     def test_the_same_request_gives_the_same_building(self):
         q = {'style': 'fantasy_village', 'seed': 5, 'wealth': 4}; a, b, c = B.build(q), B.build(q), B.build(dict(q, seed=6)); self.assertEqual(json.dumps(a), json.dumps(b)); self.assertNotEqual(a['bases'], c['bases'])
 
     def test_parts_are_really_there(self):
         ids = lambda **q: {p['id'].rstrip('0123456789') for p in B.build(q)['bases']['house']['pieces']}
-        self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'hand_posts', 'storey'}, ids(style='tibetan'))
+        self.assertLessEqual({'posts', 'brace', 'joists', 'infill', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'hand_posts', 'storey'}, ids(style='tibetan'))
 
     def test_a_yard_says_what_its_ground_is_for(self):
         for q, must in (({'site': 'castle', 'style': 'stone_castle', 'seed': 1}, ('well', 'stable', 'smith', 'store', 'garden')), ({'site': 'palace', 'style': 'japanese_castle', 'seed': 1}, ('garden', 'stable')), ({'site': 'camp', 'style': 'orc_goblin', 'seed': 3}, ('fire', 'well', 'store'))):

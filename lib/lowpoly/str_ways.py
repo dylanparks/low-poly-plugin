@@ -314,6 +314,8 @@ def joists(K, x0, x1, z0, z1, y, m, node, on, wells=(), size=(.16, .2), over=.24
     for h in H:                                               # one on each side of the well: the flight above lies on it, or the trimmers do
         for x in (h[0] - .1, h[2] + .1):
             if x0 + .1 < x < x1 - .1: X = sorted([v for v in X if abs(v - x) > .3 or v in (x0, x1)] + [x])
+        for e, x in ((x0, h[0] - .1), (x1, h[2] + .1)):       # a well in the corner: the outermost lies on the side wall, whole, not cut by the well
+            if over and e in X and h[0] - .02 < e < h[2] + .02 and abs(x - e) < .13: X = sorted([v for v in X if v != e] + [x])
     for x in X:
         c = [(max(z0, h[1]), min(z1, h[3])) for h in H if h[0] - .02 < x < h[2] + .02]; at = z0; parts = []
         for a, b in sorted(c): parts.append((at, a - .03)); at = b + .03
@@ -325,6 +327,9 @@ def joists(K, x0, x1, z0, z1, y, m, node, on, wells=(), size=(.16, .2), over=.24
         L = max([x for x in X if x <= h[0] - .02], default=x0 - .1); R = min([x for x in X if x >= h[2] + .02], default=x1 + .1)
         for z in (h[1] - .1, h[3] + .1):
             if z0 + over + .3 < z < z1 - over - .3: stops.append((L, R, z))
+        if over:                                              # the wall above stands on the jutting edge: where no joist reaches it, a beam from joist to joist does
+            for gap, z in ((h[1] - .03 - z0, z0 + size[0] / 2 + .02), (z1 - h[3] - .03, z1 - size[0] / 2 - .02)):
+                if gap <= 4 * over: stops.append((L, R, z))
     for (a, b), xs in sorted(rows.items(), key=lambda r: -(r[0][1] - r[0][0])):
         runs = []
         for x in xs:

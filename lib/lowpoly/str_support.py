@@ -439,11 +439,17 @@ class Site:
                     if x is b: return True
                     if x not in seen: seen.add(x); todo.append(x)
             return False
+        def frees(o, b):
+            """a floor that a stair also touches does not hang on the stair, nor a post on the landing over it: what carries next to nothing of o, or only touches its side, is no reason against it"""
+            dep = [x for x in o.by if x is b or leads(x, b)]; low = lambda yes: sum(len(K) for x, K in o.by.items() if (x in dep) == yes and x in o.under)
+            if o.how == 'ground' or any(x.role != 'stair' for x in dep) or not low(False) or low(False) < 8 * low(True): return False
+            for x in dep: del o.by[x]
+            return True
         order = sorted((b for b in B if b.rank), key=lambda b: b.rank)
-        for D, ok in (('under', lambda b, o: not o.weak or b.weak), ('beside', self._joins)):                    # what else holds it, found on the way: never what itself hangs on it
+        for D, ok in (('under', lambda b, o: not o.weak or b.weak or o.how == 'ground' and o.role == 'floor'), ('beside', self._joins)):                    # what else holds it, found on the way: never what itself hangs on it
             for b in order:
                 for o, K in getattr(b, D).items():
-                    if o.rank is not None and o not in b.by and ok(b, o) and not leads(o, b): b.by[o] = K
+                    if o.rank is not None and o not in b.by and ok(b, o) and (not leads(o, b) or frees(o, b)): b.by[o] = K
         deep = {}
         def rank(b):
             if b not in deep: deep[b] = 0 if b.how == 'ground' else 1 + max(rank(o) for o in b.by)
@@ -814,6 +820,7 @@ class Site:
     def _balance(self, b):
         alone = [o for o in b.by if o in b.beside and o not in b.under and self._joins(b, o)] if b.rank else []
         if alone or b.rank and b.how in ('hangs', 'by') or any(len(o.by) > 1 or o.how == 'by' for o, _ in self.on_top[b]) or b.weak and b.kg < OURS['light_kg'] or b.role == 'beam' and self.depth(b)[1] > 20: return
+        if b.role == 'stair' and any(o.hi[1] > b.hi[1] - .6 for o in b.by) and any(o.hi[1] < b.lo[1] + .6 for o in b.by): return      # nailed at its head and standing on its foot: a turning flight does not tip
         K = set(b.ground)
         for o in b.by: K |= b.under.get(o, set())
         W = b.kg + b.load

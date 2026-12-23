@@ -11,7 +11,7 @@ import copy, re
 
 GONE = {'bar', 'frames', 'jambs', 'ring', 'corbel', 'drum_band', 'string', 'cornice', 'foot', 'spout', 'tip', 'rail', 'rail_posts', 'knee', 'king', 'collar', 'plate', 'joists', 'girder', 'inner_posts', 'floor', 'tower_floor', 'ladder', 'rungs', 'stairs',
         'steps', 'step', 'grate', 'grate_bars', 'fountain', 'basin', 'stack_cap', 'landing', 'inner_rail', 'rafter', 'brace_in', 'pendentives', 'hinge',
-        'trimmer', 'newel', 'hand', 'hand_posts', 'landing_posts', 'well_posts', 'well_rail', 'trapdoor', 'balustrade', 'balustrade_rail', 'hall_posts', 'hall_beam', 'tower_storey', 'gallery', 'gallery_beam', 'west_gallery', 'screen', 'apse_floor'}
+        'trimmer', 'infill', 'newel', 'hand', 'hand_posts', 'landing_posts', 'well_posts', 'well_rail', 'trapdoor', 'balustrade', 'balustrade_rail', 'hall_posts', 'hall_beam', 'tower_storey', 'gallery', 'gallery_beam', 'west_gallery', 'screen', 'apse_floor'}
 REFS = ('of', 'over', 'on', 'under_piece')
 
 

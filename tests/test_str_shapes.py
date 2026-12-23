@@ -67,6 +67,10 @@ class Walls(Case):
         got = i.pieces[0].data['openings']; self.assertEqual(sorted(o['id'] for o in got), ['door', 'slit'] + ['win'] * 4)
         door = next(o for o in got if o['id'] == 'door'); self.assertAlmostEqual(door['at'][0], 4 - 1 - .7); self.assertAlmostEqual(door['at'][2], 3); self.assertAlmostEqual(door['out'][2], 1); self.assertEqual(sorted({s.group for s in socks(i)}), ['door', 'window'])
 
+    def test_a_round_wall_makes_room_for_its_openings(self):
+        w = dict(id='w', shape='wall', round_m=4.325, sides=12, height_m=15.3, thick_m=1.911, top_thick_m=.7, bottom=True, openings=[{'id': 'door', 'at_deg': 90, 'size_m': [1.3, 2.35], 'sill_m': .25}] + [{'id': 'win', 'at_deg': d, 'size_m': [.6, 1.0], 'sill_m': y} for d, y in ((270, 4.3), (180, 7.3), (0, 10.3))])
+        z, a = one(w); self.sound('narrow side', z, a, True); self.assertEqual(len(z.data['openings']), 4)
+
     def test_walls_of_many_kinds(self):
         r = dict(id='w', shape='wall', round_m=3, sides=12, height_m=7, thick_m=.7, top_thick_m=.5)
         for name, w in {'L': dict(WALL, path=[[-5, -3], [5, -3], [5, 2], [0, 2], [0, 6], [-5, 6]]), 'run': dict(WALL, path=[[0, 0], [5, 0], [7, 2], [7, 6]], closed=False), 'batter': dict(WALL, thick_m=.9, top_thick_m=.5), 'tower': dict(r, openings=[{'id': 'd', 'at_deg': 90, 'head': 'round'}, {'id': 's', 'at_deg': 200, 'size_m': [.25, 1.2], 'sill_m': 3, 'splay_m': .2}]),

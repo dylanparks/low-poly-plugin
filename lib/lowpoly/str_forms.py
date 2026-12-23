@@ -126,6 +126,11 @@ def frame_ways(K, F, S, door, t, ground=None, x=0.0, z=0.0, hall=None):
     return ways.Ways(K, Y, R, th=.36, keep=q[0] + posts, door=q[1], wins=[(0, w) for y, w in q[2]], open_={1: [corners(hall)]} if hall else {})
 
 
+def between(K, got, x, z, y, node):
+    """what closes the wall between the ends of the joists that jut over it: without it one sees the sky from inside, under the floor"""
+    for s in (-1, 1): q = z + s * (got['D'] - got['t']) / 2; K.add('infill', 'beam', 'timber', 'post', **{'from': [x - got['W'] / 2 + .12, y + .096, q], 'to': [x + got['W'] / 2 - .12, y + .096, q]}, size_m=[.1, .188], node=node, rests_on=[got['id']])
+
+
 def frame(K, W, D, x, z, n, S, y0, door=None, sides=(0, 1, 2, 3), on=None, first=0, jet=None, level=0.0, U=None, hall=None):
     """storeys of a timber frame, each on the joists of the one below. U: its ways up (frame_ways)"""
     K.support['walls*'] = {'material': 'oak'}; t = K.g('structure', 'thick', .22); got = None; F = frames(K, W, D, n, S, y0, first, jet)
@@ -134,9 +139,10 @@ def frame(K, W, D, x, z, n, S, y0, door=None, sides=(0, 1, 2, 3), on=None, first
         if got:
             m = max(3, int(round(W / 1.25))); X = W / 2 - .22; yy = y - .16 - (.2 if j else 0)
             if hall and i == 1: gallery_posts(K, hall, F[0][3], yy if j else yy - .22, 'floor', beams=False)
-            if j: got_j = ways.joists(K, x - X, x + X, z - D / 2 - .02, z + D / 2 + .02, yy + .1, m, node, [got['id']], wells, over=j)
+            if j: got_j = ways.joists(K, x - X, x + X, z - D / 2 - .02, z + D / 2 + .02, yy + .1, m, node, [got['id']], wells, over=j, size=(.16 if D < 9.6 else .22, .2))
             elif wells: got_j = ways.joists(K, x - X, x + X, z - D / 2 + t - .06, z + D / 2 - t + .06, yy - .1, 0, node, [got['id']] + ([K.last('girder')] if 'girder' in K.ids and D > 5.5 and i > 1 else []), wells, over=0)
             K.add('deck', 'slab', 'boards', size_m=[W, D], at=[x, y, z], rim=('timber', 'rail'), thick_m=.16, node=node, rests_on=got_j if j else [got['id']] + (got_j if wells else []), holes=wells); low, on = on, K.last('deck')
+            if j: between(K, got, x, z, yy, node)
             if U: U.build(i - 1, low if i - 1 != 0 or low != K.ground_on else 'floor', on)
             if hall and i == 1: balustrade(K, edge_of(hall, .08), y, node, on); K.tall('hall', 'hall', hall, F[0][3], y + S)
             if j and K.g('ornament', 'brackets', True):
@@ -180,7 +186,7 @@ def _house(K, w, n, u):
         if n > 1:
             if D > 5.5: middle(K, W - g['t'], D, 0, 0, level, g['H'] - level, 'floor')
             t = K.g('structure', 'thick', .22); y = g['H'] + .36; F = frames(K, W2, D2, n, S, y, 1); U = frame_ways(K, F, S, None, t, (g['P'], g['t'], g['ops'], level - .012)); node = K.level(1, y); K.ground_on = None
-            q = ways.joists(K, -X, X, -D2 / 2 - .02, D2 / 2 + .02, g['H'] + .1, m, node, [g['id']], U.well(1), size=(.17, .2), over=j); K.add('deck', 'slab', 'boards', size_m=[W2, D2], at=[0, y, 0], rim=('timber', 'rail'), thick_m=.16, node=node, rests_on=q, holes=U.well(1)); U.build(0, 'floor', K.last('deck'))
+            q = ways.joists(K, -X, X, -D2 / 2 - .02, D2 / 2 + .02, g['H'] + .1, m, node, [g['id']], U.well(1), size=(.17, .2), over=j); K.add('deck', 'slab', 'boards', size_m=[W2, D2], at=[0, y, 0], rim=('timber', 'rail'), thick_m=.16, node=node, rests_on=q, holes=U.well(1)); between(K, g, 0, 0, g['H'], node); U.build(0, 'floor', K.last('deck'))
             b = frame(K, W2, D2, 0, 0, n, S, y, None, on=K.last('deck'), first=1, U=U)
     else:
         rise = math.tan(math.radians(K.pitch())) * (W if ridge == 'z' else D) / 2; P = rect(W, D); top = crown(P, gab, level + n * S, rise, up) if up else None
@@ -968,6 +974,7 @@ def _modern(K, w, n, u):
     if car: K.add('carbeam', 'beam', 'timber', 'post', **{'from': [cx - .1, y - .13, -D / 2 - .3], 'to': [cx - .1, y - .13, D / 2 + .3]}, size_m=[.16, .24], rests_on=['carport']); [K.add('cartie', 'beam', 'timber', 'post', **{'from': [W / 2 - .2, y - .13, z], 'to': [cx - .03, y - .13, z]}, size_m=[.14, .28], rests_on=[K.last('carbeam'), v]) for z in (-D / 2 + .15, 0, D / 2 - .15)]; K.add('drive', 'slab', 'paving', size_m=[car + e, D + .6], at=[W / 2 + e * .8 + (car + e) / 2 - .02, .1, 0], thick_m=.35, bottom=False, rests_on=['ground'], role='floor')
     if K.g('small', 'chimney'):                              # a broad breast in the front wall, its fireplace toward the room
         cw, cd = K.g('small', 'chimney_size', [2.2, .9]); cx_, cz_ = W / 2 - W * sol / nx * .5, D / 2 - .1; top = y + .03 + (1.47 if flat else 1.87); K.add('stack', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(cw, cd, cx_, cz_), height_m=y + .03, thick_m=.28, foot_m=-.3, openings=[{'id': 'fire', 'side': 0, 'at_m': cw / 2 - .45, 'size_m': [.9, .75], 'sill_m': lv + .3, 'socket': 'hearth'}])
+        K.add('fireback', 'panel', K.g('small', 'chimney_of', 'foot'), size_m=[1.2, .95, .08], at=[cx_ - .6, lv + .2, cz_ - cd / 2 + .365], rests_on=[K.last('stack')])          # or one sees the plaster of the house through the fire
         K.hearth('S', [cx_, lv + .02, cz_ - cd / 2], cw, ('stack', cx_, cz_, cw, cd, top), True); K.add('stack_up', 'wall', K.g('small', 'chimney_of', 'foot'), over=K.last('stack'), thick_m=.28, height_m=1.47 if flat else 1.87, node='roof')
     c = {'material': 'reinforced_concrete'}; K.support['slab*'] = dict(c, overhang='beam_cantilever'); K.support['walls*'] = c if n > 1 else {'material': 'softwood'}
     K.cls = 'house' if n == 1 or W * D * n < 220 else 'hall'; K.support['roof'] = {'overhang': 'beam_cantilever', 'span': 'laminated_beam'}
