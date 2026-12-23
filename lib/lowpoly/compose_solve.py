@@ -953,8 +953,18 @@ def solve(r, seed=1, judge=None, rounds=3, levels=7, **k):
         if level == 0 and not bare and any('.%s' % x in f for x in rugs for f in best['stats']['faults']):               # a post stands where the rug would lie: the rug goes, not the seats
             bare = ['the ' + x.replace('_', ' ') for x in sorted(rugs)]; r = dict(r, pieces=[p if 'at' in p else dict(p, **{'with': [w for w in p['with'] if w['relation'] != 'under']}) for p in r['pieces']]); todo.insert(1, 0); continue
         if not best['stats']['faults'] and (level or not best['stats']['solver']): break          # sound, but a piece found no good place: try once with less
+    if best['stats']['faults']: _without(best, judge)
     best.pop('_q', None)
     best['stats']['seconds'] = round(t, 2); best['seed'] = seed; best['request']['pieces'] = [{a: b for a, b in p.items() if a not in ('stage', 'focus') and not (p.get('pattern') and a in ('at', 'turn', 'pattern'))} for p in best['request']['pieces']]; return best
+
+
+def _without(L, judge):
+    """nothing smaller helped: a piece that stands wrong and is no "must" goes, and is told, if the place is the better for it"""
+    P = {p['id'] for p in L['request']['pieces'] if p['strength'] != 'must' and 'at' not in p}; gone = sorted({f.replace('judge: ', '').split()[0].split('.')[0] for f in L['stats']['faults']} & P)
+    if not gone: return
+    G = groups(L); was, said = L['items'], L['gave_up']; lost = {i['id'] for g in gone for i in G.get(g, ())}; L['items'] = [i for i in was if i['id'] not in lost]; L['gave_up'] = said + ['no room: %s' % ', '.join(gone)]; e = audit(L); j = [] if e or not judge else judge(C.public(L)); e += ['judge: %s' % (x,) for x in (j[0] if isinstance(j, tuple) else j)]
+    if len(e) >= len(L['stats']['faults']): L['items'], L['gave_up'] = was, said; return
+    L['stats']['faults'] = e; L['request']['pieces'] = [p for p in L['request']['pieces'] if p['id'] not in gone]
 
 
 def differ(A, B):

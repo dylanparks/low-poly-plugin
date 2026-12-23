@@ -304,7 +304,7 @@ def request(r, folder='.'):
     if err: raise ComposeError(err)
     c = card(r['place']) if r.get('place') else None; out = (r.get('setting') or (c['setting'] if c else 'indoor')) == 'outdoor'
     if S.get('from'): S = inside(S, folder)
-    A, most = S['size_m'][0] * S['size_m'][1], max(600, 8 * c['size_m2'][2]) if c else 40000
+    A, most = S['size_m'][0] * S['size_m'][1], max(600, (12 if S.get('site') else 8) * c['size_m2'][2]) if c else 40000          # a site's court is measured with the houses that stand in it
     if A > most: raise ComposeError('space.size_m: %.0f m2 is too much for one %s (at most %.0f): make several places of it, or name a larger kind' % (A, r.get('place') or 'place', most))
     base = draft(r['place'], S['size_m'], r.get('style'), r.get('density', 'normal'), r.get('name'), S) if c else {'setting': 'indoor', 'style': 'alehouse', 'state': {'use': .5, 'event': None}, 'limits': {'lane_m': rules()['gaps_m']['lane_outdoor' if out else 'lane_indoor'], 'pieces': None, 'forbid': [], 'loop': None, 'lane_to': [], 'year': None}, 'people': {}, 'camera': {'pitch_deg': 50, 'heading_deg': 0}, 'mix': [], 'density': 'normal'}
     if r.get('pieces') is not None: base.update(fill=[], tops=[], hung=[])
@@ -384,10 +384,18 @@ def _tints(q):
     return err
 
 
+def _row(s):
+    """the style lp furnish knows by this word (an id, a name, an alias), as it is asked for there, or None"""
+    from lowpoly import obj_furniture
+    try: r, f = obj_furniture.resolve(str(s)) if s else (None, None)
+    except ValueError: return None
+    return r['id'] if r and r['status'] == 'roughly' else f
+
+
 def _known_style(s):
     """a word that is no furniture style is told, with what is used instead"""
     have = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(glob.escape(STYLES), '*.json')) if not os.path.basename(p).startswith('_'))
-    return [] if s in have else ['style: there is no furniture style %r%s; %s is used (there are %s)' % (s, _guess(s, have), Catalogue((), s).style, ', '.join(have))]
+    return [] if s in have or _row(s) else ['style: there is no furniture style %r%s; %s is used (there are %s)' % (s, _guess(s, have), Catalogue((), s).style, ', '.join(have))]
 
 
 def _fires(q):
@@ -487,7 +495,8 @@ def recipe(role, size, style, name):
     M = _data('makes.json'); m = M['make'].get(role); plant = _data('plants.json')['plants'].get(role)
     if plant and not m: return dict({'scn_version': 1, 'name': name, 'about': 'a simple one for the role %s' % role}, **json.loads(json.dumps(plant)))
     if not m: return None
-    v = dict(zip('wdh', size)); d = _worked({k: x for k, x in m.items() if k not in ('surface_m',)}, v); st = read(os.path.join(STYLES, style + '.json')); mats = dict(M['materials'])
+    from lowpoly import obj_furniture
+    v = dict(zip('wdh', size)); d = _worked({k: x for k, x in m.items() if k not in ('surface_m',)}, v); st = obj_furniture.load(style); mats = dict(M['materials'])
     for k, pool in (('wood', 'woods'), ('fabric', 'fabrics'), ('metal', 'metals')): mats[k] = json.loads(json.dumps(st[pool][st['default'][k]]))
     mats['fabric']['tint'] = {'fabric': st['colours'].get(st['default'].get('colour'), '#7c6a58')}; mats['linen'] = json.loads(json.dumps(st['fabrics'].get('linen') or mats['fabric'])); col = [c for c in st['colours'] if c != st['default'].get('colour')]; mats['rugcloth'] = dict(json.loads(json.dumps(mats['fabric'])), tint={'fabric': st['colours'][col[0]] if col else '#7c6a58'}); used = []
     B = d.get('bases') or {'main': {'pieces': d['pieces']}}
@@ -517,7 +526,7 @@ class Entry:
 class Catalogue:
     """models in folders: exported ones by their .scn.json, others by their species file. roles.json in a folder ({"asset": "role"}, as lp compose shop --make writes it) says what each is for"""
     def __init__(self, folders=(), style='alehouse', guess=True):
-        self.style = style if os.path.isfile(os.path.join(STYLES, str(style) + '.json')) else 'larkwood' if style and any(w in str(style).lower() for w in ('modern', 'retro', 'warm', 'lounge')) else 'alehouse'
+        self.style = style if os.path.isfile(os.path.join(STYLES, str(style) + '.json')) else _row(style) or ('larkwood' if style and any(w in str(style).lower() for w in ('modern', 'retro', 'warm', 'lounge')) else 'alehouse')
         self.guessing, self.found, self.kept, self.all, self.broken = guess, {}, {}, [], {}
         for f in folders:
             if not os.path.isdir(f): raise ComposeError('assets: no folder %s' % f)

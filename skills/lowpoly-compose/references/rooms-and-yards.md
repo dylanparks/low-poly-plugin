@@ -14,7 +14,7 @@ lp scn scene d/room/scene.json --out look
 ```
 
 The draft holds `"space": {"from": "inn.species.json"}`: size, doors, windows, posts and hearth are read at solving, so a rebuilt house needs only a new solve. Never copy them by hand.
-Say `--style`: without it the furniture is the card's own style, not the building's. The scene hides only what is above the furnished floor, and what hangs from the ceiling goes with it; `--hide none` keeps all, `--hide roof,upper` says it by name.
+Say `--style`: without it the furniture is the card's own style, not the building's. The scene hides only what is above the furnished floor, and what hangs from the ceiling goes with it; `--hide none` keeps all, `--hide roof,upper` says it by name. `--into` takes a building or a scene; for a ground: `lp ter place`.
 
 **A floor above:** `--storey 1`. The foot and the head of stairs count as doors and stay free. A deck nobody can reach is refused. If no room is found, give `size_m` and `doors` beside `from`.
 **How large:** a room of 6 to 8 by 5 to 6 m inside holds one seat group and a table; `free_floor` over .8 in a home reads as empty. Build a smaller house, or add a second zone.
@@ -41,6 +41,7 @@ The sofa is the anchor and the rest are its `with`:
 - `flank` puts the first two armchairs at the ends of the low table, facing in, the third across it. Armchairs as pieces of their own drift off: that is the usual reason for `seat_group`.
 - The group looks at **one** thing: fire, cabinet, window or another seat. With a fireplace in the room it takes that; do not add a second focus.
 - The rug is made to fit the group. Do not give it a size.
+- `tint` is checked when solving: the message names the slots a thing has.
 - A small room loses an armchair first, and says so. That is right: one sofa and one chair with a lane beat four seats without.
 - In a large room the group stands on the floor with a lane round it, not along the walls. A second zone (a round table) balances it.
 

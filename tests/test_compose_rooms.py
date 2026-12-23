@@ -129,11 +129,17 @@ class Asked(unittest.TestCase):
     def test_a_colour_for_nothing_is_refused(self):
         with self.assertRaisesRegex(C.ComposeError, 'it has '): C.request(dict(self.ROOM, pieces=[{'role': 'bed', 'tint': {'nope': '#aabbcc'}}]), '.')
 
+    def test_every_style_lp_furnish_has_is_one_here(self):
+        for said, means in (('warm_retro', 'larkwood'), ('american_midcentury', 'american_midcentury'), ('courtyard_medina', 'alehouse')):
+            self.assertEqual(C.Catalogue((), said).style, means); self.assertEqual(C._known_style(said) == [], said != 'courtyard_medina')
+        self.assertNotEqual(C.recipe('stall', [2.6, 1.5, 2.4], 'american_midcentury', 's')['materials'], C.recipe('stall', [2.6, 1.5, 2.4], 'larkwood', 's')['materials'])
+
     def test_a_court_with_water_gets_no_second_basin(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, 'h.json')
             with open(p, 'w', encoding='utf-8') as f: json.dump(str_build.build({'style': 'courtyard_medina', 'build': 'house'}), f)
             S = {'from': p}; q = C.draft('courtyard', space=dict(C.inside(S), **S)); self.assertNotIn('basin', [x['role'] for x in q['pieces']]); self.assertGreater(len(q['pieces']), 5)
+            L = V.solve(q, 1, compose_cli.judge); self.assertEqual(L['stats']['faults'], []); self.assertGreater(len(L['items']), 8)               # a tree with no room goes, and is told
 
 
 if __name__== '__main__': unittest.main()
