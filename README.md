@@ -91,7 +91,7 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp ter validate\|render\|check\|export\|schema` | Ground (`skills/lowpoly-terrain/`): is the plan sound; pictures from the game camera and a map, with `--with yes` the plants and buildings on it; joins, cracks, slopes, budget and reach; chunks, collision, blend weights, masks and places for an engine; every key |
 | `lp ruin <species.json> <out.json>`, `lp ruin <site/scene.json> <new folder>` | The same thing aged or broken: `--amount`, or `--collapse`, `--wear`, `--growth`, `--soot` apart; a whole scene at once |
 | `lp compose draft\|solve\|check\|sheet\|scene` | What belongs in a place and where (`skills/lowpoly-compose/`); `scene` sets it down as models, inside a building or a site |
-| `lp scn scene <scene.json> --out <dir> [--at x,z --wide 8]`, `lp scn kit`, `lp scn bundle` | Pictures of a whole scene, or one close up; building pieces that fit; one folder for an engine (`unity/README.md`) |
+| `lp scn scene <scene.json> --out <dir> [--at x,z --wide 8]`, `lp scn kit`, `lp scn bundle` | Pictures of a whole scene, or one close up; building pieces that fit; one folder for an engine (`engines/README.md`) |
 | `lp fx validate\|render\|metrics\|check\|export\|view\|schema`, `lp fx-textures <out> [--check]` | Effects (`skills/lowpoly-effects/`): is the descriptor sound; frames over a dark, a mid and a light ground with a figure or a model in its clip; the effect in numbers; 32 fx.* checks against its family's and kinds' ranges (`profiles/fx/`); the resolved descriptor, textures and golden states for an engine; a page that plays effects live; every key; every sprite, and with `--check` each against its target ranges |
 | `lp export-viewer <dir> <id> <out.gltf>` | Converts a model from the viewer format the tools were first written for |
 
@@ -173,7 +173,7 @@ checks fail instead of warn.
 ## Not done yet
 
 - **Examples of creatures.** The case studies' build scripts are not bundled, nor is the human base mesh that the character skill adapts: a new character is built from its numbers.
-- **A player for effects in the engine.** They export exact descriptions and golden states; the player is still to be written. Everything that stands still has its Unity importer in `unity/`.
+- **A player for effects in the engine.** They export exact descriptions and golden states; the player is still to be written. Everything that stands still has its Unity importer in `engines/unity/`.
 - **Ground:** waterfalls, streams that join, overhangs and caves, roads with kerbs, rolling dunes; a whole site or composed place set on a patch by the tools (put them together in the engine).
 - **Building styles:** of the styles described, `lp build --styles` says which are built, rough or not. Styles of living cultures need a look by someone who knows them before they ship in a game.
 

@@ -1,5 +1,9 @@
 """lp: the low-poly pipeline's command line. Standard library only.
 
+  lp --settings <file.json> <any command below>
+      With a game's own view, scale of doors and storeys, clear way and detail for buildings, rooms and yards (settings.py; the
+      defaults: profiles/settings.json). LOWPOLY_SETTINGS=<file.json> does the same.
+
   lp check <model.gltf|.glb> [--spec spec.json] [--stage mesh|rig|texture|motion|all] [--out dir]
       Measures the model with the tools in lowpoly/tools and judges every measurement against targets.json. Writes
       report.json and report.md to --out (default: <model>_report beside the model) and exits 1 if any check at the "fail"

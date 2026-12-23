@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Lowpoly
 {
     /// <summary>
-    /// What one copy of an imported piece can do: hide a node (a roof over the player), move one (a door, a drawer), wear other colours, and fade as a whole.
-    /// The importer fills it in; nothing here allocates per frame, and Update runs only while something moves or fades.
-    /// Colours and fade go through a MaterialPropertyBlock, so every copy shares its materials. A copy without own colours and fully there has no block at all, and stays in the SRP batcher.
+    /// What one copy of an imported piece can do: show or hide a named node (a roof, a storey), move one (a door, a drawer) and wear other colours. When any of it happens is the game's to say.
+    /// The importer fills it in, with the nodes of every level of detail; nothing here allocates per frame.
+    /// Colours go through a MaterialPropertyBlock, so every copy shares its materials. A copy without own colours has no block at all, and stays in the SRP batcher.
     /// </summary>
     [ExecuteAlways, DisallowMultipleComponent, AddComponentMenu("Lowpoly/Piece")]
     public sealed class LowpolyPiece : MonoBehaviour
@@ -49,17 +49,9 @@ namespace Lowpoly
         public List<Node> nodes = new List<Node>();
         public List<Slot> slots = new List<Slot>();
         public Renderer[] renderers = Array.Empty<Renderer>();
-        [Tooltip("Blocks the view from above: the game fades it to Fade Alpha while it hides the player")] public bool blocksCamera;
-        [Range(0, 1)] public float fadeAlpha = 0.35f;
-        public float fadeSeconds = 0.3f;
 
-        float _fade = 1, _fadeTarget = 1;
         static MaterialPropertyBlock s_block;
-        static readonly int FadeId = Shader.PropertyToID("_Fade");
         static readonly int[] WantId = { Shader.PropertyToID("_Want0"), Shader.PropertyToID("_Want1"), Shader.PropertyToID("_Want2") };
-
-        /// <summary>1: all there. Setting it is immediate; FadeTo takes fadeSeconds for the whole way.</summary>
-        public float Fade { get => _fade; set { _fade = _fadeTarget = Mathf.Clamp01(value); Dress(); } }
 
         void OnEnable() { foreach (var n in nodes) Place(n); Dress(); enabled = true; }
 
@@ -99,9 +91,6 @@ namespace Lowpoly
             return false;
         }
 
-        /// <summary>Call with true while this copy hides the player, false when it no longer does.</summary>
-        public void Yield(bool hidesPlayer) { _fadeTarget = hidesPlayer && blocksCamera ? fadeAlpha : 1; }
-
         public static float Far(Node n) => Mathf.Abs(n.from) > Mathf.Abs(n.to) ? n.from : n.to;
         static float Limit(Node n, float v) => Mathf.Clamp(v, Mathf.Min(n.from, n.to), Mathf.Max(n.from, n.to));
 
@@ -123,10 +112,9 @@ namespace Lowpoly
                 n.value = Mathf.MoveTowards(n.value, n.target, Mathf.Abs(n.to - n.from) * dt / Mathf.Max(0.01f, n.seconds)); Place(n);
                 if (n.value == n.target) n.moving = false;
             }
-            if (_fade != _fadeTarget) { _fade = Mathf.MoveTowards(_fade, _fadeTarget, (1 - fadeAlpha) * dt / Mathf.Max(0.01f, fadeSeconds)); Dress(); }
         }
 
-        /// <summary>Writes colours and fade to the renderers. The colour is sent as colour / brightness of the drawn colour, all in display values: the shader's formula wants it so.</summary>
+        /// <summary>Writes the colours to the renderers. The colour is sent as colour / brightness of the drawn colour, all in display values: the shader's formula wants it so.</summary>
         public void Dress()
         {
             s_block ??= new MaterialPropertyBlock();
@@ -135,8 +123,7 @@ namespace Lowpoly
                 if (!r) continue;
                 for (int m = 0, n = r.sharedMaterials.Length; m < n; m++)
                 {
-                    s_block.Clear(); bool any = _fade < 1;
-                    if (any) s_block.SetFloat(FadeId, _fade);
+                    s_block.Clear(); bool any = false;
                     foreach (var s in slots)
                     {
                         if (!s.own) continue;

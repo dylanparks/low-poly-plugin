@@ -824,7 +824,7 @@ def _pods(K, w, n, u):
             for k in (range(6) if i == 0 else (0, 2) if lv % 2 else (1,)):
                 d = 90 + 60 * k if i == 0 else away + 62 * (k - 1)
                 if i == 0 and (k == 0 and lv == 0 or lv < 2 and any(abs((d - math.degrees(math.atan2(b[1], b[0])) + 180) % 360 - 180) < 40 for b in a[1:])): continue
-                ops.append({'id': 'win', 'at_deg': d % 360, 'size_m': [ww, min(wv['size'][1], S - 1.1)], 'sill_m': .3 + lv * S + .75 * K.settings.up, 'head': wv['head'], 'arc': 6})
+                ops.append({'id': 'win', 'at_deg': d % 360, 'size_m': [ww, min(wv['size'][1], S - 1.1 if K.settings.up == 1 else min(S - 1.1, H - .4 - lv * S - .75 * K.settings.up))], 'sill_m': .3 + lv * S + .75 * K.settings.up, 'head': wv['head'], 'arc': 6})
         v = K.add('pod', 'wall', 'wall', round_m=q, sides=16 if i == 0 else 12, height_m=H, thick_m=.4, top_thick_m=.28, foot_m=-.4, at=[x, 0, z], inside='inside', openings=ops, role=None if i == 0 else 'body'); K.add('pod_floor', 'slab', 'floor', inside=v, level_m=.3); K.add('pod_panes', 'leaf', 'pane', of=v, opening='win', back_m=.16, edges=False)
         K.add('pod_foot', 'profile', 'trim', 'step', over=v, section=[[.5, -.3], [.3, .12], [.12, .5], [-.02, 1.0]], gaps=True, role='foot', rests_on=['ground']) ; K.add('pod_frames', 'frame', 'trim', 'ledge', of=v, width_m=.15, out_m=.06, lip_m=.03, in_m=.06) if i == 0 else None
         if q > 4.2 and m > 1: [middle(K, 2 * q - .5, 6.0, x, z, .3 + S * lv, S - .2, 'pod_floor' if not lv else K.last('girder'), 'upper' if lv else None) for lv in range(m - 1)]

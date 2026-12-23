@@ -36,7 +36,7 @@ namespace Lowpoly
         }
         static string FolderOf(string p) => Path.GetDirectoryName(p).Replace('\\', '/');
         static string MakeFolder(string parent, string name) { string p = parent + "/" + name; if (!AssetDatabase.IsValidFolder(p)) AssetDatabase.CreateFolder(parent, name); return p; }
-        static Shader Find(string name) => Shader.Find(name) ?? throw new InvalidOperationException($"The shader {name} is missing: copy the plugin's unity/Shaders too.");
+        static Shader Find(string name) => Shader.Find(name) ?? throw new InvalidOperationException($"The shader {name} is missing: copy the plugin's engines/unity/Shaders too.");
 
         // ------------------------------------------------------------------ pictures and materials
         /// <summary>A picture with the settings its use asks for. colour: drawn in display values; else plain numbers (masks, heights, noise).</summary>
@@ -71,7 +71,7 @@ namespace Lowpoly
             if (uri == null && pbr.Dict("baseColorTexture") is Dictionary<string, object> b) { var t = (Dictionary<string, object>)doc.List("textures")[(int)b.Num("index")]; uri = ((Dictionary<string, object>)doc.List("images")[(int)t.Num("source")]).Str("uri"); }
             var a = look.material = Keep(into + "/" + name + ".mat", Find(PieceShader)); a.SetTexture("_BaseMap", uri == null ? null : Picture(Join(folder, uri), true, cut)); a.SetFloat("_Cutoff", cut); a.SetFloat("_Cull", m.Yes("doubleSided") ? 0 : 2); a.doubleSidedGI = m.Yes("doubleSided"); a.enableInstancing = true;
             var f = pbr.Nums("baseColorFactor"); a.SetColor("_BaseColor", f == null ? Color.white : new Color(Mathf.LinearToGammaSpace(f[0]), Mathf.LinearToGammaSpace(f[1]), Mathf.LinearToGammaSpace(f[2]), f[3]));
-            bool glass = alpha == "BLEND"; a.SetFloat("_SrcBlend", (float)(glass ? BlendMode.SrcAlpha : BlendMode.One)); a.SetFloat("_DstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero)); a.SetFloat("_ZWrite", glass ? 0 : 1);
+            bool glass = alpha == "BLEND"; a.SetFloat("_SrcBlend", (float)(glass ? BlendMode.SrcAlpha : BlendMode.One)); a.SetFloat("_DstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero)); a.SetFloat("_ZWrite", glass ? 0 : 1); a.SetShaderPassEnabled("ShadowCaster", !glass);       // the sun comes in through clear panes
             a.renderQueue = (int)(glass ? RenderQueue.Transparent : cut > 0 ? RenderQueue.AlphaTest : RenderQueue.Geometry); a.SetOverrideTag("RenderType", glass ? "Transparent" : cut > 0 ? "TransparentCutout" : "Opaque");
             string mask = e.Str("tint_mask"); if (mask != null) { if (tail != "" && File.Exists(Join(folder, Path.ChangeExtension(uri, null) + "_tint.png"))) mask = Path.ChangeExtension(uri, null) + "_tint.png"; a.SetTexture("_TintMask", Picture(Join(folder, mask), false)); }
             if (e.Dict("tints") is Dictionary<string, object> T) foreach (var kv in T)
@@ -89,7 +89,7 @@ namespace Lowpoly
         public static Dictionary<string, GameObject> Species(string sidecar, string set = null)
         {
             var d = Json.Load(sidecar); string folder = FolderOf(sidecar), slug = d.Str("slug") ?? Path.GetFileName(sidecar).Replace(".scn.json", ""), tail = set == null ? "" : "_" + set, into = MakeFolder(folder, "Prefabs"); var made = new Dictionary<string, GameObject>(); var kept = new Dictionary<string, Look>(); var meshes = new List<Mesh>();
-            string meshPath = into + "/" + slug + tail + ".meshes.asset"; var store = Store(meshPath); var swaps = set == null ? null : d.Dict("files").Dict("sets").Get(set); var names = d.Dict("materials"); var camera = d.Dict("camera"); if (set != null && swaps == null) throw new ArgumentException($"{slug} has no texture set {set}");
+            string meshPath = into + "/" + slug + tail + ".meshes.asset"; var store = Store(meshPath); var swaps = set == null ? null : d.Dict("files").Dict("sets").Get(set); var names = d.Dict("materials"); if (set != null && swaps == null) throw new ArgumentException($"{slug} has no texture set {set}");
             string Swap(string material)                                                  // the set's picture for a material of the file, or null: its own
             {
                 if (swaps is string one) return one; if (!(swaps is Dictionary<string, object> S)) return null;
@@ -100,7 +100,7 @@ namespace Lowpoly
                 var files = v.List("files").Cast<string>().ToList(); string stem = Path.GetFileNameWithoutExtension(files[0]); var root = new GameObject(stem + tail);
                 try
                 {
-                    var piece = root.AddComponent<LowpolyPiece>(); piece.species = slug; piece.basePiece = v.Str("base"); piece.seed = (int)v.Num("seed"); piece.blocksCamera = camera.Yes("blocks_camera"); piece.fadeAlpha = camera.Num("fade_alpha", 255) / 255; piece.fadeSeconds = camera.Num("fade_time_s", 0.3f); var steps = new List<Renderer[]>();
+                    var piece = root.AddComponent<LowpolyPiece>(); piece.species = slug; piece.basePiece = v.Str("base"); piece.seed = (int)v.Num("seed"); var steps = new List<Renderer[]>();
                     for (int l = 0; l < files.Count; l++)
                     {
                         var g = new GltfFile(Join(folder, files[l])); var host = files.Count > 1 ? Child(root.transform, "lod" + l) : root.transform; Build(g, host, piece, l == 0, stem + (l > 0 ? "_lod" + l : ""), meshes, i => Wear(g.Doc, i, folder, into, kept, tail, set == null ? null : Swap(((Dictionary<string, object>)g.Doc.List("materials")[i]).Str("name")))); steps.Add(host.GetComponentsInChildren<Renderer>(true));
@@ -137,7 +137,8 @@ namespace Lowpoly
                     var m = g.Mesh((int)n.Num("mesh"), out var mats); m.name = stem + "." + name; meshes.Add(m); t.gameObject.AddComponent<MeshFilter>().sharedMesh = m; var r = t.gameObject.AddComponent<MeshRenderer>(); var looks = mats.Select(wear).ToArray(); r.sharedMaterials = looks.Select(l => l.material).ToArray();
                     for (int k = 0; k < looks.Length; k++) foreach (var (slot, drawn, index) in looks[k].slots) { var S = piece.slots.Find(x => x.name == slot); if (S == null) piece.slots.Add(S = new LowpolyPiece.Slot { name = slot, drawn = drawn, color = drawn }); S.on.Add(new LowpolyPiece.Wear { renderer = r, material = k, index = index }); }
                 }
-                if (full && e != null && e.Str("of") is string key && (e.Yes("hide") || !e.Yes("shown", true) || e.Str("move") != null))
+                // every level of detail has the nodes: one of them alone would leave a hidden roof or an open door as it was in the others
+                if (e != null && e.Str("of") is string key && (e.Yes("hide") || !e.Yes("shown", true) || e.Str("move") != null))
                 {
                     string move = e.Str("move"); var q = new LowpolyPiece.Node { key = key, transform = t, hides = e.Yes("hide") || !e.Yes("shown", true), shown = e.Yes("shown", true), seconds = e.Dict("motion").Num("open_s", 0.7f) };
                     if (move != null) { var ax = e.Nums("axis"); var range = e.Nums("range"); q.motion = move == "slide" ? LowpolyPiece.Motion.Slide : LowpolyPiece.Motion.Turn; q.axis = move == "slide" ? GltfFile.Point(ax) : GltfFile.TurnAxis(ax); q.from = range[0]; q.to = range[1]; q.value = e.Num("state"); q.origin = t.localPosition - (move == "slide" ? q.axis * q.value : Vector3.zero); }
@@ -148,9 +149,13 @@ namespace Lowpoly
             }
         }
 
-        /// <summary>A collider for what the export marks: collide.box, collide.cylinder, and walk, the floors and ramps one stands on.</summary>
+        /// <summary>A collider for what the export marks: collide.box, collide.cylinder, collide.mesh (rubble, a floor with holes), and walk, the floors and ramps one stands on.</summary>
         static void Solid(Transform t, string name, Dictionary<string, object> e, string stem, List<Mesh> meshes)
         {
+            if (name.StartsWith("collide.mesh"))
+            {
+                var m = new Mesh { name = stem + "." + name }; m.SetVertices(e.List("points").Select(p => GltfFile.Point(JsonRead.Nums(p))).ToList()); m.SetTriangles(e.List("triangles").Select(q => JsonRead.Nums(q)).SelectMany(q => new[] { (int)q[0], (int)q[2], (int)q[1] }).ToArray(), 0); m.RecalculateNormals(); meshes.Add(m); t.gameObject.AddComponent<MeshCollider>().sharedMesh = m; return;
+            }
             var s = e.Nums("size"); if (s == null) return; var size = new Vector3(s[0], s[1], s[2]);
             if (name.StartsWith("collide.box")) t.gameObject.AddComponent<BoxCollider>().size = size;
             else if (name.StartsWith("collide.cylinder")) { var P = new List<Vector2>(); for (int i = 0; i < 10; i++) { float a = i * Mathf.PI / 5; P.Add(new Vector2(Mathf.Cos(a) * size.x / 2, Mathf.Sin(a) * size.z / 2)); } var c = t.gameObject.AddComponent<MeshCollider>(); var m = Prism(P, size.y); m.name = stem + "." + name; meshes.Add(m); c.sharedMesh = m; c.convex = true; }

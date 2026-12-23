@@ -249,7 +249,7 @@ class Kit:
         for a, b in (('sag', 'sag_m'), ('lift', 'lift_m'), ('rolls', 'rolls'), ('roll', 'roll_m'), ('curve', 'curve_deg'), ('curl', 'curl_m'), ('skirt', 'skirt_m'), ('skirt_deg', 'skirt_deg'), ('break', 'break_at'), ('end_at', 'end_at'), ('ridge', 'ridge_m'), ('bands', 'bands'), ('columns', 'columns'), ('caps', 'caps')):
             v = self.g('roof', a)
             if v is not None: q[b] = v
-        if self.settings.under() != 'soffit' and (q.get('curve_deg') or 0) <= 0: q['under'] = self.settings.under()
+        if self.settings.under() != 'soffit' and (q.get('curve_deg') or 0) <= 0: q['under'], q['soffit'] = self.settings.under(), 'boards'
         if q.get('ridge_m'): q['ridge_material'] = self.g('roof', 'ridge_of', 'timber')
         if self.climate in ('cold_snow', 'mountain_snow') and th < .2 and self.by['roof'].facts.get('climate') != self.climate: q['thick_m'] = .2
         q.update(k)

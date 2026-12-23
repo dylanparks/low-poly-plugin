@@ -7,7 +7,7 @@ Usage: python scn_bundle.py <scene.json | ground.ter.json | species.json> <out d
       ground     the .ground.json of a patch, or null; what stands on it (its stands and scatter rules) is in "places", in world metres
       collide    {key: [{"name": "collide.cylinder" | "collide.box", "at", "size"}]} what stops a person at a plain species (a trunk, a boulder), in its own metres before "scale"; one with materials has its marks in its files
   <out>/<species>/           each species once, with the seeds the places ask for
-The Unity importer (unity/ in the plugin) takes this file: menu Assets > Lowpoly > Import bundle. Metres, right-handed, +Y up, quaternions x y z w.
+Any engine can read it (lowpoly-scenery/references/export-files.md); engines/ has what is ready. Metres, right-handed, +Y up, quaternions x y z w.
 A place whose texture set isn't the default carries its name; the export has that set's pictures under files.sets."""
 import json, os, sys
 

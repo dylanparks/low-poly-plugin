@@ -43,7 +43,7 @@
   lp scn kit make <stone-interior|timber-house> <kit.json>      lp scn kit layout <kit.json> <layout | layout.json> <out dir> [--picture no] [--storey n]      lp scn kit prove <kit.json>
       Pieces on a 4 m grid that meet exactly, and text plans that become rooms and houses (lowpoly/kit.py has the format). prove: every join, every room walked.
   lp scn bundle <scene.json | ground.ter.json | species.json> <out dir> [--each no]
-      Everything of a scene in one folder with a .bundle.json, for the importer in unity/ (unity/README.md).
+      Everything of a scene in one folder with a .bundle.json, for an importer (export-files.md has the format, engines/ what is ready).
   lp scn schema
       Every key of the descriptor, its type, default and meaning, as Markdown.
   lp scn-textures <out> [--check]

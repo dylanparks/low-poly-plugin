@@ -1,6 +1,6 @@
 # Formats, for plants, objects, buildings and ground
 
-`lp scn schema` prints every key of a species, `lp ter schema` of a ground. This page says how the pieces fit together. **Into Unity** is below, once for all kinds of asset.
+`lp scn schema` prints every key of a species, `lp ter schema` of a ground. This page says how the pieces fit together. **Into an engine** is below, once for all kinds of asset.
 
 ## Textures
 
@@ -51,24 +51,23 @@ Two ways to use it. **Baked:** import the variants as prefabs and scatter them w
 - **Axes:** glTF is right-handed. A left-handed engine negates x; its glTF importer does this for the meshes, a port must do it for the sidecar's sockets.
 - **glTF extras** (`lowpoly.scenery`): name, kind, seed, base, camera, detail and sway, so a variant alone still says what it is.
 
-## Into Unity
+## Into an engine
 
 The same way for a plant, an object, a building, a furnished place, a whole site or a patch of ground:
 
 1. Check it: `lp scn check`, `lp ter check` or `lp compose check`.
 2. `lp scn bundle <scene.json | ground.ter.json | species.json> <out dir>`: everything in one folder, each species once, with a list of what stands where.
-3. Copy the plugin's `unity/` folder into the project once, and the bundle under `Assets/`. Right-click its `.bundle.json`: Lowpoly > Import.
+3. Import that folder. [export-files.md](export-files.md) describes every file: nodes, storeys, doors, ways up, colliders, walk surfaces, places and how ground blends. Any engine can read it.
 
-`unity/README.md` has the rest: versions, the calls that hide a roof, open a door, tint or fade a copy, and the limits. It needs no glTF package and sets up textures, materials, levels of detail, colliders and
-walk surfaces itself. Importing again updates the same assets. The folders of `lp scn export` and `lp ter export` import too.
+**Into Unity** there is a ready importer in `engines/unity/`; its README has the steps. It is optional, and the only engine tried so far; `engines/README.md` says how to add another.
 
-Yours to do in the project: the test whether something hides the player (then `Yield(true)`, next section), moving water, light and fog, a nav mesh from the walk surfaces, the change to a far version
+Yours to do in the game: whether something hides the player and gives way (next section), which storey is shown, moving water, light and fog, a nav mesh from the walk surfaces, the change to a far version
 (`"detail": "far"` of a building, a second folder), and for hundreds of copies batching: never one object a leaf or a blade.
 
-**Without that importer** (another engine, HDRP, another glTF importer), these go wrong most often:
+**With an importer of your own**, these go wrong most often:
 
-- Texture: alpha from input, **Preserve Coverage** at the cutoff, wrap Repeat, no low-colour block format (BC7 or none). Alpha is not transparency.
-- Material: one a picture, alpha clipping, both faces for cut-outs, no metallic, smoothness near 0. In a shader graph do not flip the normal by *Is Front Face*, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
+- Texture: alpha as it is in the file, mipmaps that keep coverage at the cutoff, repeat, no low-colour block format (BC7 or none). Alpha is not transparency.
+- Material: one a picture, alpha clipping, both faces for cut-outs, no metallic, smoothness near 0. Do not flip the normal of back faces, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
 - A trunk collider, never the crown's. Leave out a detail level that saves under 15% (`scn.lod`). Pictures of far trees on single cards paid only under a tenth of the screen's height.
 - Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies, 6 variants or more on one material.
 - Baked variants are enough for most scenes; a variety's own shapes exist only baked (`variants[].variety` is its number). Growing at edit time needs a port of the contract in `scenery.py`, checked against `golden.json`.
@@ -77,14 +76,14 @@ A static model made with other tools is measured by `lp scn metrics <model.gltf>
 
 ## The near-camera fade
 
-A camera above and behind the player looks through crowns. What has `camera.blocks_camera` gives way: all of the object, evenly, never a round hole.
+This is for views from above or behind; through the figure's own eyes nothing needs it. Such a camera looks through crowns and roofs. What has `camera.blocks_camera` gives way: all of the object, evenly, never a round hole.
 
 - **When.** Each frame, or ten times a second, cast from the camera to the player's chest (a sphere of about 0.5 m) against a layer of loose capsules round trunk and crown, triggers only. Hit: the object's
   target is `fade_alpha` / 255 (a tree about 0.25, a bush about 0.65). Not hit: 1. Move toward the target so that the whole way takes `fade_time_s` (0.3 s); wait 0.1 to 0.2 s before it comes back, or it flickers when the player walks along a hedge.
 - **How.** Not by blending: sorting breaks and shadows go. Dither in the same alpha-tested pass: after the clip for the leaf, `clip(fade - threshold(pixel))`, the threshold from a 4 x 4 ordered (Bayer)
-  pattern in screen space. In Shader Graph: the *Dither* node on Screen Position, compared with a per-instance `_Fade`. Depth stays right, the pass stays opaque.
-- **Shadow.** The shadow pass ignores `_Fade`: the light in the clearing must not jump.
-- **Per instance.** `_Fade` goes in an instanced property (MaterialPropertyBlock, or the instance buffer), not in the shared material. With the SRP Batcher, prefer a renderer's own user value or a few instances swapped to a fading material.
+  pattern in screen space, `fade` a value of each copy. Depth stays right, the pass stays opaque.
+- **Shadow.** The shadow pass ignores the fade: the light in the clearing must not jump. (A game may decide otherwise.)
+- **Per copy.** The fade goes in the copy's own data (an instance buffer), not in the shared material; or the few copies that fade wear a fading material meanwhile.
 - **LOD.** The same dither, with the pattern turned over, crossfades two levels. **Temporal anti-aliasing** smooths the dither to a veil; without it the pattern shows, which suits the look.
 
-`lp scn render` draws the fade as a sheet, `lp scn view` shows it live as the figure walks behind. `LowpolyPiece` in `unity/` does the dither and the timing; the cast from the camera is the game's.
+`lp scn render` draws the fade as a sheet, `lp scn view` shows it live as the figure walks behind. The fade is the game's to write: no engine helper of the plugin does it.

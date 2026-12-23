@@ -11,7 +11,7 @@
   "table": {"height": {"p": [[0.70, 0.80], [0.35, 0.60]], "s": [[0.64, 0.95], [0.28, 0.64], [0.95, 1.12]]}, "about": "eating or working 0.70 to 0.80, a low table 0.35 to 0.60, a bar 0.95 to 1.12", "knees": {"min": 0.60, "from": 0.64}},
   "bed": {"height": {"p": [[0.35, 0.65]], "s": [[0.20, 0.90]]}, "length": {"p": 1.9, "s": 1.75}}
  },
- "thick": {"p": 0.025, "s": 0.015, "about": "the thinnest board or leg: a real 2 cm board is under a pixel or two from the game camera"},
+ "thick": {"p": 0.025, "s": 0.015, "about": "the thinnest board or leg: for a camera overhead, where a real 2 cm board is a pixel or two; settings.py has the other views"},
  "stands": {"p": 10, "s": 5, "about": "degrees it can be tipped before it falls: the angle from its weight's middle to the nearest edge of its feet"},
  "door": {"width": 1.2, "height": 2.1}, "storey": 2.6, "step": {"max": 0.30, "grand": 0.40, "grand_classes": ["hall"]},
  "walker": {"radius": 0.35, "height": 1.8, "step": 0.35, "stairs": 0.45}
