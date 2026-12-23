@@ -1,5 +1,5 @@
 {
   "name": "lowpoly-modeling",
-  "version": "0.7.0",
-  "description": "Build and check low-poly, game-ready assets in a late-90s RPG style. A scene skill that plans and routes, then animals and humanoid characters on a shared core, scenery grown from seeds into many different trees, rocks and plants, and effects as data."
+  "version": "0.8.0",
+  "description": "Build and check low-poly, game-ready assets in a late-90s RPG style. A scene skill that plans and routes; buildings, sites and ruins, ground, furniture and objects, whole places laid out by purpose, plants and rocks grown from seeds, animals and humanoid characters on a shared core, and effects as data. With checks, and a Unity importer for everything that stands still."
 }

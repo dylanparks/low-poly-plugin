@@ -1,6 +1,6 @@
-# Scenery formats
+# Formats, for plants, objects, buildings and ground
 
-`lp scn schema` prints every key. This page says how the pieces fit together.
+`lp scn schema` prints every key of a species, `lp ter schema` of a ground. This page says how the pieces fit together. **Into Unity** is below, once for all kinds of asset.
 
 ## Textures
 
@@ -51,16 +51,29 @@ Two ways to use it. **Baked:** import the variants as prefabs and scatter them w
 - **Axes:** glTF is right-handed. A left-handed engine negates x; its glTF importer does this for the meshes, a port must do it for the sidecar's sockets.
 - **glTF extras** (`lowpoly.scenery`): name, kind, seed, base, camera, detail and sway, so a variant alone still says what it is.
 
-## Into Unity, step by step
+## Into Unity
 
-1. `lp scn check`, then `lp scn export <species.json> <folder>`. Copy the folder under `Assets/`. Unity reads glTF through the glTFast package; the texture comes with it.
-2. The texture's import settings: alpha is transparency **off**, alpha source from input, mipmaps on with **Preserve Coverage** at the cutoff (0.5), wrap Repeat, filter Bilinear, max size the
-   picture's own. Compression BC7 or none: low-colour block formats eat the grain.
-3. One material a species (Shader Graph, URP or HDRP lit): alpha clipping at `texture.cutoff`, render face Both, no metallic, smoothness near 0, GPU instancing on. Both faces take the stored
-   normal: in Shader Graph do not flip it by *Is Front Face*, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
-4. One prefab a variant: an LOD Group with the base file and its `_lod1`, `_lod2`, the last level culled near 2% of the screen. Flat cards baked from many directions (impostors) paid only for trees under about a tenth of the screen's height, so in far views, not from a game camera looking down. Leave out a level that saves under 15% (`scn.lod`). A trunk collider, never the crown's.
-5. Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies. Mix 6 variants or more, all on the species' one material (tint and fade per instance), or they can't be drawn together. Trees through instanced renderers or the terrain's detail system; not one object a leaf.
-6. Baked variants are enough for most scenes. The trunk, the parts and `golden.json` are the species as drawn: a variety's own shapes exist only baked (`variants[].variety` is its number). Growing at edit time needs the port (contract in `scenery.py`), checked against `golden.json`.
+The same way for a plant, an object, a building, a furnished place, a whole site or a patch of ground:
+
+1. Check it: `lp scn check`, `lp ter check` or `lp compose check`.
+2. `lp scn bundle <scene.json | ground.ter.json | species.json> <out dir>`: everything in one folder, each species once, with a list of what stands where.
+3. Copy the plugin's `unity/` folder into the project once, and the bundle under `Assets/`. Right-click its `.bundle.json`: Lowpoly > Import.
+
+`unity/README.md` has the rest: versions, the calls that hide a roof, open a door, tint or fade a copy, and the limits. It needs no glTF package and sets up textures, materials, levels of detail, colliders and
+walk surfaces itself. Importing again updates the same assets. The folders of `lp scn export` and `lp ter export` import too.
+
+Yours to do in the project: the test whether something hides the player (then `Yield(true)`, next section), moving water, light and fog, a nav mesh from the walk surfaces, the change to a far version
+(`"detail": "far"` of a building, a second folder), and for hundreds of copies batching: never one object a leaf or a blade.
+
+**Without that importer** (another engine, HDRP, another glTF importer), these go wrong most often:
+
+- Texture: alpha from input, **Preserve Coverage** at the cutoff, wrap Repeat, no low-colour block format (BC7 or none). Alpha is not transparency.
+- Material: one a picture, alpha clipping, both faces for cut-outs, no metallic, smoothness near 0. In a shader graph do not flip the normal by *Is Front Face*, or the undersides of level cards turn black. Vertex colour, where present, multiplies the base colour.
+- A trunk collider, never the crown's. Leave out a detail level that saves under 15% (`scn.lod`). Pictures of far trees on single cards paid only under a tenth of the screen's height.
+- Scatter by `instance`: any yaw, `scale` in its whole range, a lean on `lean_share` of the copies, 6 variants or more on one material.
+- Baked variants are enough for most scenes; a variety's own shapes exist only baked (`variants[].variety` is its number). Growing at edit time needs a port of the contract in `scenery.py`, checked against `golden.json`.
+
+A static model made with other tools is measured by `lp scn metrics <model.gltf>`; its spec says `{"body_plan": "scenery", "kind": "building"}`, or `lp check` judges it as a creature.
 
 ## The near-camera fade
 
@@ -74,4 +87,4 @@ A camera above and behind the player looks through crowns. What has `camera.bloc
 - **Per instance.** `_Fade` goes in an instanced property (MaterialPropertyBlock, or the instance buffer), not in the shared material. With the SRP Batcher, prefer a renderer's own user value or a few instances swapped to a fading material.
 - **LOD.** The same dither, with the pattern turned over, crossfades two levels. **Temporal anti-aliasing** smooths the dither to a veil; without it the pattern shows, which suits the look.
 
-`lp scn render` draws the fade as a sheet, `lp scn view` shows it live as the figure walks behind. Both show what to expect; the engine side here is advice from the format, not run in Unity.
+`lp scn render` draws the fade as a sheet, `lp scn view` shows it live as the figure walks behind. `LowpolyPiece` in `unity/` does the dither and the timing; the cast from the camera is the game's.

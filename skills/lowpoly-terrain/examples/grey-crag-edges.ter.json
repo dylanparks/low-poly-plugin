@@ -1,0 +1,11 @@
+{
+ "ter_version": 1,
+ "name": "Grey Crag Edges",
+ "about": "The 30 edge pieces that snap on a 4 m grid.",
+ "kind": "kit",
+ "seed": 2,
+ "materials": {
+  "turf": {"motif": "turf"},
+  "rock": {"motif": "rock_face"}},
+ "layers": ["turf", "rock"]
+}

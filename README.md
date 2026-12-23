@@ -3,7 +3,7 @@
 A Claude Code plugin for building and checking low-poly, game-ready assets in the style of late-90s and early-2000s RPGs. Ten skills and one command, `lp`:
 
 - `skills/lowpoly-scene/`: where a whole scene, map or picture starts: it splits the request into assets, sends each to the skill that owns it, sets scale, camera,
-  light, palette and budgets once, and has the rules for buildings, ground, still water, light and fog.
+  light, palette and budgets once, says how the parts are joined, and has the rules for light and fog.
 - `skills/lowpoly-core/`: the method every model with a skeleton shares: the reference set and measuring against it in every view,
   budgets, one-skin topology, rigs and weights, the texture method (seams, density, stretched faces, the engine's lights),
   temperament, the motion checks, and the failures that recur in any build. The next two load it.
@@ -19,9 +19,9 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
 - `skills/lowpoly-effects/`: spells, projectiles, hits, explosions, auras, trails, dust, smoke, fire, water and weather as
   data: a JSON descriptor of a few layers, sprites made from formulas, a seeded simulation defined exactly so that a viewer
   and an engine play the same thing, a renderer over three grounds, and checks against measured ranges.
-- `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals, logs, props and buildings as species: hand-shaped bases with
+- `skills/lowpoly-scenery/`: trees, bushes, grass, mushrooms, rocks, crystals and logs as species: hand-shaped bases with
   sockets, a pool of parts and ranges, grown by a seed (exactly defined, so an engine can grow the same ones) into one mesh and
-  one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity.
+  one cut-out texture; a renderer from the game camera, a grove view, checks and an export for Unity. Buildings and objects are species too, so all of it shares one format.
 - `skills/lowpoly-structures/`: houses, halls, towers, palaces, castles and camps from a named style or a mix, ruins at any strength, and kits of pieces that meet on a grid.
 - `skills/lowpoly-terrain/`: ground as data: levels, cliffs, ramps, paths, streams, ponds and shores, up to four pictures blended with torn borders, and where plants may stand.
 - `skills/lowpoly-objects/`: furniture in matching sets and common things (barrel, pot, tool, weapon) from a style file.
@@ -51,10 +51,10 @@ same guidance contradict each other.
 `python3 -m unittest discover -s tests` from this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
 checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
 box-built quadruped written to glTF on the fly; and the effects (`test_fx.py`: known random numbers, exact counts, closed-form motion,
-the blends, validation, and an export played back from its own files; the drawing tests need Pillow).
+the blends, validation, and an export played back from its own files; the drawing tests need Pillow). Scenery, buildings, ruins, objects, ground and the composer each have suites of their own (`test_scn_*`, `test_str_*`, `test_ruin.py`, `test_obj_*`, `test_terrain.py`, `test_compose*.py`).
 
-The guidance is tested too (`test_skills.py`): every skill's header parses, so it loads; every reference path and `lp` command it names
-exists; no personal path or commercial game's name is in the repository. `.github/workflows/checks.yml` runs all of this on every pull request, on
+The guidance is tested too (`test_skills.py`): every skill's header parses, so it loads; every reference path, `lp` command, subcommand and option it names
+exists; the skills stay short and no two describe themselves alike; the example grounds pass their check; no personal path or commercial game's name is in the repository. `.github/workflows/checks.yml` runs all of this on every pull request, on
 Linux and Windows.
 
 ## Plans
@@ -87,6 +87,8 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp layers-selftest <base.gltf> <out dir>` | Builds one layer of each kind (paint, shell, hanging flap, anchored spike, hair-hiding cap, body variants, viewer options) on any skinned character and checks them in code, the anchor check included |
 | `lp scn validate\|build\|render\|grove\|metrics\|vary\|check\|export\|view\|schema`, `lp scn-textures <out> [--check]` | Scenery (`skills/lowpoly-scenery/`): is the species sound; one instance as a model; several seeds from the game camera with a figure, and the near-camera fade; many copies on plain ground; the numbers; many versions of one tree or rock from ranges on the shapes themselves, checked and the most different kept; scn.* checks against its kind's, style's and biome's ranges (`profiles/scn/`) and nothing floating over 40 seeds; baked variants, trunk with sockets, parts, sidecar and golden states for an engine; a live page of any pieces (seeds, grove, parts, sockets, wind, camera fade); every key; the texture motifs |
 | `lp build <request.json> <out>`, `lp build --styles` | Houses, halls, towers, whole sites in a named style or a mix of up to three; prints whether it stands |
+| `lp furnish <request.json> [species.json \| folder]`, `lp furnish --styles \| --types \| --parts` | Furniture, matching sets and common things in a named style (`skills/lowpoly-objects/`) |
+| `lp ter validate\|render\|check\|export\|schema` | Ground (`skills/lowpoly-terrain/`): is the plan sound; pictures from the game camera and a map, with `--with yes` the plants and buildings on it; joins, cracks, slopes, budget and reach; chunks, collision, blend weights, masks and places for an engine; every key |
 | `lp ruin <species.json> <out.json>`, `lp ruin <site/scene.json> <new folder>` | The same thing aged or broken: `--amount`, or `--collapse`, `--wear`, `--growth`, `--soot` apart; a whole scene at once |
 | `lp compose draft\|solve\|check\|sheet\|scene` | What belongs in a place and where (`skills/lowpoly-compose/`); `scene` sets it down as models, inside a building or a site |
 | `lp scn scene <scene.json> --out <dir> [--at x,z --wide 8]`, `lp scn kit`, `lp scn bundle` | Pictures of a whole scene, or one close up; building pieces that fit; one folder for an engine (`unity/README.md`) |
@@ -171,6 +173,8 @@ checks fail instead of warn.
 ## Not done yet
 
 - **Examples of creatures.** The case studies' build scripts are not bundled, nor is the human base mesh that the character skill adapts: a new character is built from its numbers.
-- **A player for the engine.** Scenery and effects export exact descriptions and golden states; the importer and player on the engine's side are still to be written.
+- **A player for effects in the engine.** They export exact descriptions and golden states; the player is still to be written. Everything that stands still has its Unity importer in `unity/`.
+- **Ground:** waterfalls, streams that join, overhangs and caves, roads with kerbs, rolling dunes; a whole site or composed place set on a patch by the tools (put them together in the engine).
+- **Building styles:** of the styles described, `lp build --styles` says which are built, rough or not. Styles of living cultures need a look by someone who knows them before they ship in a game.
 
 The builds that taught the plugin its rules, and what each one changed: `docs/history.md`.

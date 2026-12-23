@@ -151,6 +151,22 @@ class Size(unittest.TestCase):
         self.assertEqual(near, [])
 
 
+class Examples(unittest.TestCase):
+    def test_example_grounds_pass(self):
+        """Every ground a fresh reader copies from, the one printed in the terrain skill included, builds and passes its check without a warning."""
+        sys.path.insert(0, os.path.join(ROOT, 'lib'))
+        try: from lowpoly import scn_materials, terrain  # noqa: F401  (the pictures' sizes need Pillow)
+        except ImportError: raise unittest.SkipTest('needs Pillow')
+        folder = os.path.join(ROOT, 'skills', 'lowpoly-terrain')
+        D = {os.path.basename(p): terrain.load(p) for p in glob.glob(os.path.join(folder, 'examples', '*.ter.json'))}
+        D['SKILL.md'] = json.loads(re.search(r'```json\n(.*?)```', read(os.path.join(folder, 'SKILL.md')), re.S).group(1))
+        self.assertGreater(len(D), 3)
+        for n, d in sorted(D.items()):
+            with self.subTest(n):
+                self.assertEqual(terrain.validate(d), [])
+                self.assertEqual([r['id'] for r in terrain.judge(terrain.resolve(d))[0] if not r['passed']], [])
+
+
 class Routing(unittest.TestCase):
     def test_every_skill_is_reachable(self):
         """The scene skill names every other skill, and so does the README; the marketplace offers the plugin under its own name."""

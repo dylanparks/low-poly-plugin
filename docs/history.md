@@ -51,3 +51,7 @@
 - **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
   chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
   reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.
+- **Structures, ground, objects and the composer (2026-12, five sections in parallel):** two game kits measured for how their buildings, ground and
+  furniture are put together, then generators of our own: `lp build`, `lp ruin`, `lp ter`, `lp furnish`, `lp scn kit` and `lp compose`, all on the scenery
+  format, with a support judge that refuses what could not stand and a Unity importer. For ground the measurements turned an assumption round: old game
+  ground is not rolling, three quarters of it is exactly level, with sharp steps between, and its borders are hard and torn (`skills/lowpoly-terrain/`).

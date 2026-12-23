@@ -1,0 +1,21 @@
+{
+ "ter_version": 1,
+ "name": "Saltmarl Cove",
+ "about": "A beach under a sea cliff: two steps, a shore, dry sand painted with an area.",
+ "size_m": [48, 32],
+ "seed": 5,
+ "materials": {
+  "turf": {"motif": "turf_dry"},
+  "sand": {"motif": "sand"},
+  "rock": {"motif": "rock_face"}},
+ "layers": ["turf", "sand", "rock"],
+ "levels": [
+  {"id": "down", "height_m": 4, "closed": true, "area": [[-8, -8], [56, -8], [56, 8], [40, 8], [36, 12], [16, 12], [12, 8], [-8, 8]]},
+  {"id": "head", "height_m": 8, "closed": true, "area": [[-8, -8], [12, -8], [12, 4], [-8, 4]]}],
+ "water": [
+  {"id": "sea", "kind": "shore", "points": [[-20, 25], [4, 24], [18, 26], [32, 23], [70, 25], [70, 60], [-20, 60]], "bed": "sand"}],
+ "areas": [
+  {"layer": "sand", "points": [[-20, 20], [8, 19], [22, 21], [34, 18], [70, 20], [70, 60], [-20, 60]]}],
+ "scatter": {
+  "tideline": {"near_water_m": 2, "water_m": 0, "slope_deg": 20, "gap_m": 3, "share": 0.5}}
+}
