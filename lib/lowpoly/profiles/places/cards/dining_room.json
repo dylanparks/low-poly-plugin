@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "dining_room",
+ "name": "Dining room",
+ "setting": "indoor",
+ "also_called": ["dining room", "eating room"],
+ "size_m2": [10.0, 18.0, 35.0],
+ "main_pieces": [9, 10, 20],
+ "all_things_dense": [16, 28, 55],
+ "free_floor_min": 0.4,
+ "order": "axis on the table",
+ "activities": ["eat", "serve", "talk"],
+ "zones": [
+  {"name": "eat", "where": "middle, under the light"},
+  {"name": "serve", "where": "wall by the kitchen door"}],
+ "pieces": [
+  {"role": "table", "count": [1, 1, 2], "zone": "eat", "strength": "must", "with": [{"relation": "around", "role": "chair", "count": 6}, {"relation": "under", "role": "rug", "count": 1}], "relations": {}, "why": "0.61 to 0.76 of edge for each person"},
+  {"role": "sideboard", "count": [1, 1, 1], "zone": "serve", "strength": "should", "with": [], "relations": {}, "why": "dishes land here first"},
+  {"role": "cupboard", "count": [0, 1, 1], "zone": "serve", "strength": "like", "with": [], "relations": {}, "why": "the good plates"},
+  {"role": "candle_stand", "count": [0, 0, 2], "zone": "serve", "strength": "like", "with": [], "relations": {}, "why": "second light level"}],
+ "fill": [
+  {"role": "planter", "count": [0, 1, 2]}],
+ "surface_sets": [
+  {"set": "meal_formal", "on": "table", "share": 1.0},
+  {"set": "serving", "on": "sideboard", "share": 1.0}],
+ "light": {"general": "low general", "task": "lamp 0.76 to 0.91 above the table, half to three quarters of its width", "accent": "sideboard"},
+ "must_not": ["sofa", "desk", "table against a wall with seats on that side", "plates AND flowers AND candles all at once"],
+ "event_variants": {"feast": "second table end to end", "night": "chairs pushed in, one centre piece only"},
+ "period": [1600, null],
+ "hung": [
+  {"role": "ceiling_light", "count": [1, 1, 2], "over": "table", "why": "light where people sit"},
+  {"role": "picture", "count": [0, 1, 2], "why": "one accent on a wall that is quiet otherwise"}]}

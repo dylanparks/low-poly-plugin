@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "storeroom",
+ "name": "Store room, cellar",
+ "setting": "indoor",
+ "also_called": ["pantry", "cellar", "warehouse"],
+ "size_m2": [8.0, 20.0, 60.0],
+ "main_pieces": [6, 14, 34],
+ "all_things_dense": [10, 22, 55],
+ "free_floor_min": 0.35,
+ "order": "rows",
+ "activities": ["receive", "stack", "find", "take"],
+ "zones": [
+  {"name": "lane", "where": "door to back"},
+  {"name": "stock", "where": "both sides"},
+  {"name": "tally", "where": "at the door"}],
+ "pieces": [
+  {"role": "rack_goods", "count": [1, 2, 5], "zone": "stock", "strength": "must", "with": [], "relations": {}, "why": "off the floor and off the wall: damp"},
+  {"role": "cask_rack", "count": [0, 1, 3], "zone": "stock", "strength": "should", "with": [], "relations": {}, "why": "casks lie on a cradle"},
+  {"role": "barrel", "count": [3, 5, 13], "zone": "stock", "strength": "must", "with": [], "relations": {}, "why": "the bulk"},
+  {"role": "crate", "count": [2, 4, 10], "zone": "stock", "strength": "must", "with": [], "relations": {}, "why": "squares fill corners"},
+  {"role": "chest", "count": [0, 1, 2], "zone": "stock", "strength": "like", "with": [], "relations": {"far_door": true}, "why": "the thing worth locking"},
+  {"role": "small_table", "count": [0, 1, 1], "zone": "tally", "strength": "should", "with": [], "relations": {"by_door": true}, "why": "someone counts"}],
+ "fill": [
+  {"role": "sack", "count": [2, 4, 10]},
+  {"role": "pot_large", "count": [1, 2, 6]}],
+ "surface_sets": [
+  {"set": "shelf_goods", "on": "rack_goods", "share": 1.0}],
+ "light": {"general": "one lamp at the door", "task": "none", "accent": "none"},
+ "must_not": ["stacks in the doorway", "one of everything", "treasure in plain sight"],
+ "event_variants": {"looted": "gaps with clean floor marks, spill trail to the door", "poor": "racks empty but dusty"},
+ "hung": [
+  {"role": "wall_light", "count": [1, 1, 2], "why": "light for those who walk along the wall"}]}

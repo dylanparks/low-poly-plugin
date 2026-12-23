@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "library",
+ "name": "Library",
+ "setting": "indoor",
+ "also_called": ["archive", "book room", "scriptorium"],
+ "size_m2": [30.0, 80.0, 200.0],
+ "main_pieces": [9, 21, 45],
+ "all_things_dense": [15, 40, 90],
+ "free_floor_min": 0.45,
+ "order": "bays",
+ "activities": ["keep", "find", "read", "copy"],
+ "zones": [
+  {"name": "keep", "where": "cases square to the window wall, a window between"},
+  {"name": "read", "where": "in the bays"},
+  {"name": "watch", "where": "clerk by the door"}],
+ "pieces": [
+  {"role": "book_case_bay", "count": [4, 10, 24], "zone": "keep", "strength": "must", "with": [], "relations": {}, "why": "light falls along the books"},
+  {"role": "long_table", "count": [1, 2, 4], "zone": "read", "strength": "must", "with": [{"relation": "long", "role": "bench", "count": 2}], "relations": {}, "why": "readers sit where the light is"},
+  {"role": "desk", "count": [1, 1, 2], "zone": "watch", "strength": "should", "with": [{"relation": "front", "role": "chair", "count": 1, "gap_m": 0.0}], "relations": {"by_door": true, "sees_door": true}, "why": "someone counts the books"},
+  {"role": "lectern", "count": [0, 1, 2], "zone": "read", "strength": "should", "with": [], "relations": {}, "why": "the big book that stays open"},
+  {"role": "ladder", "count": [0, 1, 2], "zone": "keep", "strength": "like", "with": [], "relations": {"near": {"role": "book_case_bay", "gap_m": [0.0, 0.5]}}, "why": "the top shelf"},
+  {"role": "globe", "count": [0, 1, 1], "zone": "read", "strength": "like", "with": [], "relations": {}, "why": "one, in the free middle"}],
+ "fill": [],
+ "surface_sets": [
+  {"set": "desk", "on": "desk", "share": 1.0},
+  {"set": "desk", "on": "long_table", "share": 0.5}],
+ "light": {"general": "daylight from both sides", "task": "candles only at desks", "accent": "none"},
+ "must_not": ["open fire near books", "barrels", "books on the floor unless neglected", "tall cases along the lane without gaps"],
+ "event_variants": {"neglected": "damp corner, fallen case", "fire": "one end burnt, the rest smoked"},
+ "period": [1300, null],
+ "care": "walls of books are late; before about 1600 use desks and few cases"}

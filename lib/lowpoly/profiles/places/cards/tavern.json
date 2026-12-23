@@ -1,0 +1,39 @@
+{
+ "card_version": 1,
+ "id": "tavern",
+ "name": "Tavern, taproom",
+ "setting": "indoor",
+ "also_called": ["inn", "pub", "alehouse", "bar"],
+ "size_m2": [40.0, 90.0, 200.0],
+ "main_pieces": [13, 30, 66],
+ "all_things_dense": [25, 45, 85],
+ "free_floor_min": 0.4,
+ "order": "loose groups",
+ "activities": ["enter", "order", "drink", "eat", "talk", "serve", "store"],
+ "zones": [
+  {"name": "serve", "where": "far wall, sees door and room"},
+  {"name": "warm", "where": "hearth, second pull"},
+  {"name": "drink", "where": "the rest"},
+  {"name": "store", "where": "behind the server"}],
+ "pieces": [
+  {"role": "hearth", "count": [1, 1, 2], "zone": "warm", "strength": "must", "with": [], "relations": {}, "why": "the seat everyone wants"},
+  {"role": "cask_rack", "count": [1, 1, 2], "zone": "store", "strength": "must", "with": [{"relation": "ahead", "role": "serving_board", "count": 1, "gap_m": 0.9}], "relations": {"sees_door": true}, "why": "drink comes from the casks behind the server"},
+  {"role": "long_table", "count": [1, 2, 4], "zone": "drink", "strength": "must", "with": [{"relation": "long", "role": "bench", "count": 2}], "relations": {}, "why": "strangers share it"},
+  {"role": "round_table", "count": [1, 3, 7], "zone": "drink", "strength": "must", "with": [{"relation": "around", "role": "stool", "count": 4}], "relations": {}, "why": "groups of two to four"},
+  {"role": "settle", "count": [1, 1, 2], "zone": "warm", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [1.0, 2.5]}, "faces": {"role": "hearth"}}, "why": "the warm seat"},
+  {"role": "barrel", "count": [1, 2, 5], "zone": "store", "strength": "should", "with": [], "relations": {"near": {"role": "cask_rack", "gap_m": [0.0, 2.0]}}, "why": "the next ones; empties at the back"},
+  {"role": "small_table", "count": [0, 1, 2], "zone": "drink", "strength": "like", "with": [{"relation": "front", "role": "stool", "count": 2, "gap_m": 0.05}], "relations": {}, "why": "a pair by the wall"}],
+ "fill": [
+  {"role": "basket", "count": [0, 1, 2]},
+  {"role": "bucket_waste", "count": [1, 1, 2]},
+  {"role": "crate", "count": [0, 2, 4]}],
+ "surface_sets": [
+  {"set": "meal", "on": "long_table", "share": 0.6},
+  {"set": "meal_left", "on": "round_table", "share": 0.5},
+  {"set": "serving", "on": "serving_board", "share": 1.0}],
+ "light": {"general": "fire and wall lights", "task": "a candle on tables in use", "accent": "brighter at the serving place"},
+ "must_not": ["bar stools and bottle wall in a medieval one", "all chairs alike", "barrels in the lane", "every table laid"],
+ "event_variants": {"feast": "tables joined, garlands, fiddler's corner", "fight": "table on its side facing the door, broken stool", "night": "stools on tables, fire low, one lamp"},
+ "hung": [
+  {"role": "wall_light", "count": [1, 2, 4], "why": "light for those who walk along the wall"},
+  {"role": "ceiling_light", "count": [0, 1, 2], "over": "long_table", "why": "light where people sit"}]}

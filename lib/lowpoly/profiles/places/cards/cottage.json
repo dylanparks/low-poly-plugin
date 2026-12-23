@@ -1,0 +1,41 @@
+{
+ "card_version": 1,
+ "id": "cottage",
+ "name": "One-room cottage",
+ "setting": "indoor",
+ "also_called": ["croft", "hut", "peasant house", "farmer's home"],
+ "size_m2": [15.0, 25.0, 45.0],
+ "main_pieces": [7, 10, 14],
+ "all_things_dense": [12, 18, 30],
+ "free_floor_min": 0.4,
+ "order": "corners",
+ "activities": ["cook", "eat", "work", "sleep", "store"],
+ "zones": [
+  {"name": "cook", "where": "hearth"},
+  {"name": "eat", "where": "1.5 to 2.5 from the fire"},
+  {"name": "sleep", "where": "corner far from the door"},
+  {"name": "work", "where": "by the window"},
+  {"name": "store", "where": "by the door"}],
+ "pieces": [
+  {"role": "hearth", "count": [1, 1, 1], "zone": "cook", "strength": "must", "with": [], "relations": {"far_door": true}, "why": "heat, light and food: everything turns to it"},
+  {"role": "trestle_table", "count": [1, 1, 1], "zone": "eat", "strength": "must", "with": [{"relation": "long", "role": "bench", "count": 1}], "relations": {"near": {"role": "hearth", "gap_m": [1.2, 2.6]}}, "why": "the one table does every job"},
+  {"role": "pallet", "count": [1, 2, 3], "zone": "sleep", "strength": "must", "with": [], "relations": {"far_door": true}, "why": "warm corner, out of the draught"},
+  {"role": "chest", "count": [1, 1, 2], "zone": "sleep", "strength": "must", "with": [], "relations": {"near": {"role": "pallet", "gap_m": [0.0, 1.0]}}, "why": "seat, store and table in one"},
+  {"role": "stool", "count": [1, 1, 2], "zone": "cook", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [0.6, 1.2]}, "faces": {"role": "hearth"}}, "why": "someone minds the pot"},
+  {"role": "water_tub", "count": [1, 1, 1], "zone": "cook", "strength": "must", "with": [], "relations": {"by_door": true}, "why": "carried in from outside"},
+  {"role": "shelf_low", "count": [0, 1, 1], "zone": "cook", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [0.3, 2.0]}}, "why": "the few pots"},
+  {"role": "fuel_stack", "count": [0, 1, 1], "zone": "cook", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [0.6, 2.0]}}, "why": "a fire needs fuel; not in the sparks"},
+  {"role": "loom", "count": [0, 0, 1], "zone": "work", "strength": "like", "with": [], "relations": {"by_window": true}, "why": "evening work that pays"}],
+ "fill": [
+  {"role": "basket", "count": [1, 2, 2]},
+  {"role": "sack", "count": [1, 1, 2]}],
+ "surface_sets": [
+  {"set": "meal", "on": "trestle_table", "share": 1.0},
+  {"set": "shelf_pots", "on": "shelf_low", "share": 1.0}],
+ "light": {"general": "fire and one window", "task": "one candle or rushlight on the table", "accent": "none"},
+ "must_not": ["sofa", "matching chairs", "wall of books", "chandelier", "wall cupboards", "glass panes before their time"],
+ "event_variants": {"fled": "bowl still full, stool over, door open", "feast": "neighbours' stools, table pulled to the middle"},
+ "period": [1000, 1800],
+ "hung": [
+  {"role": "herb_bunch", "count": [1, 2, 3], "over": "hearth", "why": "dries in the warm air under the ceiling"},
+  {"role": "wall_shelf", "count": [0, 1, 1], "why": "daily things in reach, no floor lost"}]}

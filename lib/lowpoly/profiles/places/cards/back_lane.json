@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "back_lane",
+ "name": "Back lane, alley",
+ "setting": "outdoor",
+ "also_called": ["alley", "service lane"],
+ "size_m2": [60.0, 150.0, 350.0],
+ "main_pieces": [4, 10, 24],
+ "all_things_dense": [13, 31, 72],
+ "free_floor_min": 0.6,
+ "order": "line, narrow",
+ "activities": ["service", "short cut", "hide"],
+ "zones": [
+  {"name": "walls", "where": "both sides"},
+  {"name": "one node", "where": "stair, arch or shrine"}],
+ "pieces": [
+  {"role": "bin", "count": [1, 2, 5], "zone": "walls", "strength": "should", "with": [], "relations": {}, "why": "at back doors"},
+  {"role": "woodpile", "count": [1, 2, 4], "zone": "walls", "strength": "should", "with": [], "relations": {}, "why": "stacked dry under eaves"},
+  {"role": "crate", "count": [1, 3, 8], "zone": "walls", "strength": "should", "with": [], "relations": {}, "why": "empties"},
+  {"role": "barrel", "count": [1, 2, 5], "zone": "walls", "strength": "should", "with": [], "relations": {}, "why": "rain water"},
+  {"role": "handcart", "count": [0, 1, 2], "zone": "walls", "strength": "like", "with": [], "relations": {}, "why": "parked"}],
+ "fill": [
+  {"role": "basket", "count": [1, 2, 5]},
+  {"role": "tall_grass", "count": [2, 5, 12]}],
+ "surface_sets": [],
+ "light": {"general": "strip of sky", "task": "one lamp at the bend", "accent": "none"},
+ "must_not": ["fine benches", "market goods on show"],
+ "event_variants": {},
+ "paths": {"width_m": [1.2, 2.5], "entries": [2, 2], "line": "bend"},
+ "closure": [0.9, 1.0],
+ "spacing": "wild",
+ "edge": ["wall"]}

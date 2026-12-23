@@ -1,0 +1,41 @@
+{
+ "card_version": 1,
+ "id": "kitchen_great",
+ "name": "Great kitchen (castle, inn)",
+ "setting": "indoor",
+ "also_called": ["castle kitchen", "inn kitchen"],
+ "size_m2": [40.0, 80.0, 150.0],
+ "main_pieces": [11, 18, 29],
+ "all_things_dense": [30, 55, 95],
+ "free_floor_min": 0.45,
+ "order": "bays",
+ "activities": ["roast", "boil", "bake", "wash", "plate up", "carry out"],
+ "zones": [
+  {"name": "heat", "where": "outer wall"},
+  {"name": "middle", "where": "long tables"},
+  {"name": "wash", "where": "by the drain and water"},
+  {"name": "serve", "where": "by the hall door"}],
+ "pieces": [
+  {"role": "great_hearth", "count": [1, 2, 3], "zone": "heat", "strength": "must", "with": [], "relations": {}, "why": "roasting for a hundred needs length"},
+  {"role": "long_table", "count": [1, 2, 3], "zone": "middle", "strength": "must", "with": [], "relations": {"near": {"role": "great_hearth", "gap_m": [1.5, 4.0]}}, "why": "many hands on both sides"},
+  {"role": "chopping_block", "count": [1, 1, 2], "zone": "middle", "strength": "must", "with": [], "relations": {"near": {"role": "long_table", "gap_m": [0.9, 3.0]}}, "why": "meat is cut on a block, not on the table"},
+  {"role": "water_tub", "count": [1, 2, 3], "zone": "wash", "strength": "must", "with": [], "relations": {"apart": {"role": "great_hearth", "gap_m": 1.0}}, "why": "washing never stops"},
+  {"role": "rack_goods", "count": [1, 2, 3], "zone": "wash", "strength": "should", "with": [], "relations": {}, "why": "clean pans in rows"},
+  {"role": "larder", "count": [1, 2, 3], "zone": "serve", "strength": "should", "with": [], "relations": {"apart": {"role": "great_hearth", "gap_m": 2.0}}, "why": "the locked food"},
+  {"role": "serving_board", "count": [1, 1, 1], "zone": "serve", "strength": "must", "with": [], "relations": {"by_door": true}, "why": "plates leave here"},
+  {"role": "barrel", "count": [2, 3, 6], "zone": "serve", "strength": "should", "with": [], "relations": {}, "why": "flour, salt meat, ale"},
+  {"role": "fuel_stack", "count": [1, 1, 2], "zone": "heat", "strength": "must", "with": [], "relations": {"near": {"role": "great_hearth", "gap_m": [0.8, 3.0]}}, "why": "a day's wood"},
+  {"role": "crate", "count": [1, 2, 3], "zone": "serve", "strength": "like", "with": [], "relations": {}, "why": "today's delivery"}],
+ "fill": [
+  {"role": "basket", "count": [2, 4, 6]},
+  {"role": "sack", "count": [2, 4, 6]}],
+ "surface_sets": [
+  {"set": "cook", "on": "long_table", "share": 1.0},
+  {"set": "serving", "on": "serving_board", "share": 1.0},
+  {"set": "shelf_pots", "on": "rack_goods", "share": 1.0}],
+ "light": {"general": "fires and high windows", "task": "lantern over each table", "accent": "none"},
+ "must_not": ["eating guests", "tapestries", "work aisles under 1.2"],
+ "event_variants": {"feast": "birds on every table, helpers' stools gone", "looted": "larder open, pans gone"},
+ "hung": [
+  {"role": "ceiling_light", "count": [1, 1, 2], "over": "long_table", "why": "light where people sit"},
+  {"role": "herb_bunch", "count": [2, 3, 4], "why": "dries in the warm air under the ceiling"}]}

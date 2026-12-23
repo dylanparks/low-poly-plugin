@@ -1,0 +1,29 @@
+{
+ "card_version": 1,
+ "id": "barracks",
+ "name": "Barracks",
+ "setting": "indoor",
+ "also_called": ["dormitory", "bunk room", "soldiers' quarters"],
+ "size_m2": [20.0, 50.0, 120.0],
+ "main_pieces": [12, 21, 50],
+ "all_things_dense": [20, 48, 110],
+ "free_floor_min": 0.4,
+ "order": "one repeated bay",
+ "activities": ["sleep", "keep kit", "clean", "wait"],
+ "zones": [
+  {"name": "beds", "where": "long walls, heads to the wall"},
+  {"name": "middle", "where": "table and stove"},
+  {"name": "door", "where": "the sergeant"}],
+ "pieces": [
+  {"role": "bed", "count": [4, 8, 20], "zone": "beds", "strength": "must", "with": [{"relation": "beside", "role": "locker", "count": 1, "gap_m": 0.05}], "relations": {"bays": true}, "why": "one bay, repeated: drill made visible"},
+  {"role": "long_table", "count": [1, 1, 2], "zone": "middle", "strength": "should", "with": [{"relation": "long", "role": "bench", "count": 2}], "relations": {}, "why": "the only shared place"},
+  {"role": "rack_weapon", "count": [1, 1, 2], "zone": "door", "strength": "must", "with": [], "relations": {"by_door": true}, "why": "taken on the way out"},
+  {"role": "stove", "count": [0, 1, 2], "zone": "middle", "strength": "should", "with": [], "relations": {}, "why": "one warm place"}],
+ "fill": [],
+ "surface_sets": [
+  {"set": "guard", "on": "long_table", "share": 1.0}],
+ "light": {"general": "windows between beds", "task": "one lamp for two bays", "accent": "none"},
+ "must_not": ["different beds", "soft chairs", "weapons in heaps"],
+ "event_variants": {"fled": "some lockers open, one bed made", "night": "boots in line"},
+ "hung": [
+  {"role": "wall_light", "count": [1, 2, 4], "why": "light for those who walk along the wall"}]}

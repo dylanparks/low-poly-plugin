@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "bedroom",
+ "name": "Bedroom (modern)",
+ "setting": "indoor",
+ "also_called": ["bedroom", "guest room"],
+ "size_m2": [8.0, 12.0, 20.0],
+ "main_pieces": [2, 5, 7],
+ "all_things_dense": [9, 15, 24],
+ "free_floor_min": 0.4,
+ "order": "axis on the bed",
+ "activities": ["sleep", "dress", "read"],
+ "zones": [
+  {"name": "sleep", "where": "solid wall, sees the door"},
+  {"name": "dress", "where": "near the door or window"}],
+ "pieces": [
+  {"role": "bed_double", "count": [0, 1, 1], "zone": "sleep", "strength": "must", "with": [{"relation": "beside", "role": "nightstand", "count": 2}], "relations": {"sees_door": true}, "why": "rest: head to a solid wall"},
+  {"role": "bed", "count": [1, 0, 0], "zone": "sleep", "strength": "must", "with": [], "relations": {"sees_door": true}, "why": "a small room takes one bed with one free side"},
+  {"role": "wardrobe", "count": [1, 1, 1], "zone": "dress", "strength": "must", "with": [], "relations": {}, "why": "clothes for the people who sleep here"},
+  {"role": "drawers", "count": [0, 1, 1], "zone": "dress", "strength": "should", "with": [], "relations": {}, "why": "folded things, a top for the mirror"},
+  {"role": "armchair", "count": [0, 0, 1], "zone": "dress", "strength": "like", "with": [], "relations": {"by_window": true}, "why": "a place to sit down and dress"},
+  {"role": "rug", "count": [0, 0, 1], "zone": "sleep", "strength": "like", "with": [], "relations": {}, "why": "warm feet"}],
+ "fill": [
+  {"role": "basket", "count": [0, 1, 1]}],
+ "surface_sets": [
+  {"set": "bedside", "on": "nightstand", "share": 1.0},
+  {"set": "mantel", "on": "drawers", "share": 1.0}],
+ "light": {"general": "soft general", "task": "two pools at the pillow", "accent": "none"},
+ "must_not": ["bed across the door swing", "bed so close that the wardrobe cannot open", "desk facing the pillow"],
+ "event_variants": {"moved_out": "bare mattress, clean patch behind the bed head", "night": "one lamp on, clothes on the chair"},
+ "period": [1900, null],
+ "hung": [
+  {"role": "picture", "count": [0, 1, 1], "why": "one accent on a wall that is quiet otherwise"}]}

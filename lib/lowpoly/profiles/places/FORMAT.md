@@ -41,11 +41,12 @@ Metres and degrees, y up, right-handed: the plugin's own axes, the same as in te
 | `on` | the id of the thing it stands on, or null for the floor and for hung things |
 | `mount` | null, `"wall"` or `"ceiling"`: it hangs, and `at[1]` is its lower edge. A wall thing has its back (local -Z) on the wall or on a solid; a ceiling thing has its top (`at[1]` + height) at `space.height_m` |
 | `tip` | only when fallen: `"front"`, `"back"`, `"left"` or `"right"`, the side the thing fell to from its upright place; `turn` is still that of the upright thing |
+| `surface_m` | only for a piece whose own boards carry things (a shelf, a bed, a real model): list of heights over its `at[1]` on which things may stand |
 | `detail` | 0 to 1: an engine that must save drops the highest first |
 | `lock` | true: no command moves it. A lock holds for the whole group |
 | `why` | one short reason, never empty |
 
-Support: a thing on a host has `at[1]` = host `at[1]` + `surface_m` of the host's role if that exists, else host `at[1]` + host height, and its outline lies inside the host's. A thing on the floor has `at[1]` = the ground's height under its middle: 0 when `space.ground` is null.
+Support: a thing on a host has `at[1]` = host `at[1]` + one of the host item's `surface_m`, or, when the item has none, host `at[1]` + host height; and its outline lies inside the host's. A thing on the floor has `at[1]` = the ground's height under its middle: 0 when `space.ground` is null.
 
 ### `space`: always complete in a layout, no key left to guess
 
@@ -104,4 +105,9 @@ The keys of a layout that a person may set, plus what goes into the place. Only 
 
 `use_space_m`: floor one needs beside a thing in use. Sides `front back left right`; `side` = left **or** right is enough; `all` = any one side is enough. A seat at a table counts as the table's use on that side.
 Tags: `seat`, `flat` (one walks over it), `soft` (one walks through it), `round`, `fades` (its crown is hidden when a person is behind it), `tall_ok`, `fire` (an open flame), `burns`, `wet`, `light`, `fixed` (part of the building).
-`home`: `wall corner free axis edge any under`, and `hung` or `ceiling`: `hang_m` is the lower edge of a wall thing, and the room that must stay under a ceiling thing.
+`home`: `wall corner free axis edge any under`, and `hung` or `ceiling`: `hang_m` is the lower edge of a wall thing, and the room that must stay under a ceiling thing where people walk (`over_m`: over a table's top, when it hangs over one).
+
+## Changes
+
+- 1, first commit.
+- 1, second commit: the item key `surface_m` was added (shelves carry things on their boards, not on their top); the class key of that name is only its default.

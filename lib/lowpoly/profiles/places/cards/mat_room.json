@@ -1,0 +1,28 @@
+{
+ "card_version": 1,
+ "id": "mat_room",
+ "name": "Mat room with alcove (Japan, Edo to today)",
+ "setting": "indoor",
+ "also_called": ["tatami room", "tea house", "samurai house"],
+ "size_m2": [8.0, 13.0, 25.0],
+ "main_pieces": [3, 8, 11],
+ "all_things_dense": [6, 9, 14],
+ "free_floor_min": 0.7,
+ "order": "low, asymmetric",
+ "activities": ["receive", "drink tea", "sleep (bedding out at night)"],
+ "zones": [
+  {"name": "alcove", "where": "far wall"},
+  {"name": "seats", "where": "middle"},
+  {"name": "host", "where": "nearest the door"}],
+ "pieces": [
+  {"role": "small_table", "count": [0, 1, 1], "zone": "seats", "strength": "should", "with": [{"relation": "around", "role": "floor_cushion", "count": 4}], "relations": {}, "why": "one low table is late; before about 1870 a tray each"},
+  {"role": "floor_cushion", "count": [2, 0, 2], "zone": "seats", "strength": "should", "with": [], "relations": {}, "why": "seats are put out for guests only"},
+  {"role": "screen", "count": [0, 1, 1], "zone": "seats", "strength": "like", "with": [], "relations": {}, "why": "makes a corner, stops a draught"},
+  {"role": "chest", "count": [1, 1, 2], "zone": "store", "strength": "like", "with": [], "relations": {}, "why": "iron-bound, by the wall"},
+  {"role": "brazier", "count": [0, 1, 1], "zone": "seats", "strength": "should", "with": [], "relations": {}, "why": "kettle and warmth"}],
+ "fill": [],
+ "surface_sets": [],
+ "light": {"general": "paper windows from the side, low", "task": "one floor lamp", "accent": "the scroll in the alcove"},
+ "must_not": ["shoes, feet or goods in the alcove", "heavy legs on mats", "tall chairs", "filled walls"],
+ "event_variants": {"night": "bedding out, table away"},
+ "care": "one culture's room: have someone who knows it check; mats 1.76 x 0.88 to 1.91 x 0.955"}

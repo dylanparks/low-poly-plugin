@@ -1,0 +1,34 @@
+{
+ "card_version": 1,
+ "id": "cafe",
+ "name": "Cafe (modern)",
+ "setting": "indoor",
+ "also_called": ["coffee shop", "bakery", "diner"],
+ "size_m2": [25.0, 60.0, 140.0],
+ "main_pieces": [12, 26, 56],
+ "all_things_dense": [30, 65, 140],
+ "free_floor_min": 0.35,
+ "order": "small tables, one counter",
+ "activities": ["queue", "order", "sit", "read", "leave"],
+ "zones": [
+  {"name": "order", "where": "sees the door"},
+  {"name": "sit", "where": "window first"},
+  {"name": "queue", "where": "1.5 in front of the counter"}],
+ "pieces": [
+  {"role": "rack_goods", "count": [1, 1, 1], "zone": "order", "strength": "must", "with": [{"relation": "ahead", "role": "counter", "count": 1, "gap_m": 1.0}], "relations": {"sees_door": true}, "why": "cups and machine behind, till in front"},
+  {"role": "round_table", "count": [3, 6, 14], "zone": "sit", "strength": "must", "with": [{"relation": "around", "role": "chair", "count": 2}], "relations": {}, "why": "people come in twos"},
+  {"role": "long_table", "count": [0, 1, 2], "zone": "sit", "strength": "should", "with": [{"relation": "long", "role": "bench", "count": 2}], "relations": {}, "why": "the shared table"},
+  {"role": "planter", "count": [1, 2, 4], "zone": "sit", "strength": "like", "with": [], "relations": {"by_window": true}, "why": "screens one table from the next"},
+  {"role": "low_cabinet", "count": [0, 1, 2], "zone": "order", "strength": "should", "with": [], "relations": {}, "why": "sugar, lids, spoons: out of the queue"}],
+ "fill": [
+  {"role": "bin", "count": [1, 2, 3]}],
+ "surface_sets": [
+  {"set": "serving", "on": "counter", "share": 1.0},
+  {"set": "coffee", "on": "round_table", "share": 0.6}],
+ "light": {"general": "big window", "task": "lamp over tables", "accent": "the glass case"},
+ "must_not": ["seats against the queue", "one lonely table in the middle lane"],
+ "event_variants": {},
+ "period": [1900, null],
+ "hung": [
+  {"role": "ceiling_light", "count": [1, 2, 4], "over": "round_table", "why": "light where people sit"},
+  {"role": "picture", "count": [1, 2, 3], "why": "one accent on a wall that is quiet otherwise"}]}

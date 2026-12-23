@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "guard_room",
+ "name": "Guard room",
+ "setting": "indoor",
+ "also_called": ["watch house", "gate room"],
+ "size_m2": [8.0, 16.0, 30.0],
+ "main_pieces": [5, 7, 11],
+ "all_things_dense": [10, 17, 28],
+ "free_floor_min": 0.45,
+ "order": "table sees the door",
+ "activities": ["watch", "challenge", "rest", "arm"],
+ "zones": [
+  {"name": "watch", "where": "sees the door"},
+  {"name": "arm", "where": "at the exit"},
+  {"name": "rest", "where": "far corner"}],
+ "pieces": [
+  {"role": "small_table", "count": [1, 1, 2], "zone": "watch", "strength": "must", "with": [{"relation": "front", "role": "stool", "count": 2, "gap_m": 0.05}], "relations": {"sees_door": true}, "why": "eyes on the door, hands on the dice"},
+  {"role": "rack_weapon", "count": [1, 1, 1], "zone": "arm", "strength": "must", "with": [], "relations": {"by_door": true}, "why": "in reach on the way out"},
+  {"role": "brazier", "count": [0, 1, 1], "zone": "watch", "strength": "should", "with": [], "relations": {"near": {"role": "small_table", "gap_m": [0.8, 2.5]}}, "why": "night watch is cold"},
+  {"role": "wall_bench", "count": [1, 1, 2], "zone": "rest", "strength": "should", "with": [], "relations": {"far_door": true}, "why": "one sleeps"},
+  {"role": "chest", "count": [0, 1, 1], "zone": "arm", "strength": "like", "with": [], "relations": {}, "why": "keys, log, confiscated things"}],
+ "fill": [
+  {"role": "barrel", "count": [0, 0, 1]},
+  {"role": "bucket", "count": [0, 1, 1]}],
+ "surface_sets": [
+  {"set": "guard", "on": "small_table", "share": 1.0}],
+ "light": {"general": "brazier", "task": "lamp on the table", "accent": "none"},
+ "must_not": ["weapon rack at the far end", "keys on the prisoner's side"],
+ "event_variants": {"fight": "table on its side facing the door", "fled": "dice in mid throw"},
+ "hung": [
+  {"role": "tool_rack", "count": [1, 1, 1], "why": "tools hang where they are used"},
+  {"role": "wall_light", "count": [0, 1, 1], "why": "light for those who walk along the wall"}]}
