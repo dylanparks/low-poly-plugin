@@ -11,10 +11,13 @@
 WHY NOT ONE SPECIES. A building may use 8 materials and a few thousand triangles; a castle is a dozen of them. As a scene each part hides its own roof, is judged with the system of the style that built it, and is used again.
 In a mix each building is whole and of one style, with the lead's stone and one accent of its own (str_mix.py); time may be mixed too: "ages" {"wall": 0.9, "hall": 0.3}, an old fortress round a younger palace.
 
+THE GROUND. A palace, castle or camp comes with "yard" in its scene: the open ground, its ways in, what stands there, and what each part of it is for: "ways" and named "zones" (stable, smith, store, garden,
+wood, well, muster; in a camp fire and animals), str_yard.py. lp compose furnishes them.
+
   site(request, folder) -> {'scene': {...}, 'species': {file: {...}}, 'report': [lines]}        Raises BuildError when parts don't fit"""
 import math, random
 
-from lowpoly import fx, scenery, str_build as B, str_mix as M, str_styles as A
+from lowpoly import fx, scenery, str_build as B, str_mix as M, str_styles as A, str_yard
 
 WANT = {'wall': ('curtain',), 'gate': ('gate',), 'tower': ('tower', 'shaft'), 'hall': ('domed', 'nave', 'delve', 'keep', 'tiers', 'pavilion', 'temple', 'pods', 'house'), 'court': ('court',), 'kiosk': ('kiosk', 'pavilion')}
 SAYS = {'site', 'style', 'mix', 'parts', 'ages', 'size', 'seed', 'name', 'count', 'wealth', 'climate', 'age', 'palette', 'thick_m'}
@@ -56,7 +59,7 @@ class Site:
         if stair is not None: r['stair'] = stair
         if part in (self.req.get('ages') or {}): r['age'] = self.req['ages'][part]
         r['name'] = '%s, %s' % (self.name(), n.replace('_', ' ')); K = M.build(dict(r, mix=self.mix), self.folder, style.id) if self.mix else B.make(dict(r, style=style.id), {j: style for j in B.JOBS}, self.folder); self.notes += ['%s: %s' % (n, x) for x in K.notes if not x.startswith('mix, ')]
-        I = scenery.assemble(scenery.Species(K.d), 0); P = I.mesh([], {})['P']; self.high[n + '.json'] = max(p[1] for p in P); self.ways[n + '.json'] = [(s.pos, fx.qrot(s.q, (0, 0, 1)), s.extras.get('width_m', 1.2)) for s in I.sp.bases[I.base].sockets if s.group == 'door' and s.pos[1] < 1.6]; box = (min(p[0] for p in P), min(p[2] for p in P), max(p[0] for p in P), max(p[2] for p in P)); f = n + '.json'; self.species[f] = (key, K.d, box); return f, box
+        I = scenery.assemble(scenery.Species(K.d), 0); P = I.mesh([], {})['P']; self.high[n + '.json'] = max(p[1] for p in P); way = [(s.pos, fx.qrot(s.q, (0, 0, 1)), s.extras.get('width_m', 1.2)) for s in I.sp.bases[I.base].sockets if s.group == 'door']; low = min([w[0][1] for w in way], default=0); self.ways[n + '.json'] = [w for w in way if w[0][1] < max(1.6, low + .3)]; box = (min(p[0] for p in P), min(p[2] for p in P), max(p[0] for p in P), max(p[2] for p in P)); f = n + '.json'; self.species[f] = (key, K.d, box); return f, box
 
     def name(self): return self.req.get('name') or '%s %s %d' % (' and '.join(s.facts.get('name', s.id).split()[0] for s in self.styles), self.req['site'], self.seed)
 
@@ -84,17 +87,19 @@ def _palace(S):
     S.put('hall', hall, hb, hx - (hb[0] + hb[2]) / 2, back + g + hd / 2 - (hb[1] + hb[3]) / 2)
     if court: b = court[1]; S.put('court', court[0], b, hx - flip * (hw / 2 + g + cw / 2) - (b[0] + b[2]) / 2, back + g * 1.6 + cd / 2 - (b[1] + b[3]) / 2)
     if kiosk: S.put('kiosk', kiosk[0], kiosk[1], hx, back + 2.2 * g + hd + kd / 2)                                               # it stands in the way from gate to hall: one goes round it
+    gx = hx * .55
     if got['wall']:
         T = float(S.req.get('thick_m', 2.6)); r = 0.0; tw = None
         if got['tower']:
             tw = S.make('tower', *got['tower']); r = max(size(tw[1])) / 2 - .5
             for x in (-1, 1):
                 for z in (-1, 1): S.put('tower', tw[0], tw[1], x * (W / 2 + 1), z * (D / 2 + 1), 180 if z > 0 else 0, True)         # their doors look into the ground
-        gate = S.make('gate', *got['gate']) if got['gate'] else None; gw = size(gate[1])[0] if gate else 5; gx = hx * .55
+        gate = S.make('gate', *got['gate']) if got['gate'] else None; gw = size(gate[1])[0] if gate else 5
         def run(x0, z0, x1, z1, yaw, stair=None): L = math.dist((x0, z0), (x1, z1)); f, b = S.make('wall', *got['wall'], size=[round(L, 1), T], stair=stair); S.put('wall', f, b, (x0 + x1) / 2, (z0 + z1) / 2, yaw, True)
         X, Z = W / 2 + 1, D / 2 + 1; q = max(0, r - .9); run(-X + q, -Z, X - q, -Z, 180); up = q - Z + 1.5; run(-X, -Z + q, -X, Z - q, 270, up); run(X, -Z + q, X, Z - q, 90, up); run(-X + q, Z, gx - gw / 2 + 1.2, Z, 0); run(gx + gw / 2 - 1.2, Z, X - q, Z, 0)
         if gate: S.put('gate', gate[0], gate[1], gx, Z, 0, True)
-        S.yard = _yard(S, X - T / 2, Z - T / 2, gx)
+        S.yard = _yard(S, X - T / 2, Z - T / 2, gx); S.notes += str_yard.plan(S.yard, S.req['site'])
+    else: S.yard = _yard(S, W / 2, D / 2, gx); S.notes += str_yard.plan(S.yard, S.req['site'], walled=False)
     return S.done(W + 14, D + 16, A.look(S.styles[0].look('paving')) if A.looks()['materials'][S.styles[0].look('paving').rpartition(':')[2]][0] == 'flagstone' else {'motif': 'soil'})
 
 
@@ -106,9 +111,9 @@ def _yard(S, X, Z, gx):
         up = [p for b in S.species[t['species']][1]['bases'].values() for p in b['pieces'] if p['id'] == 'steps']; L = [(t['id'], x0, z0, x1, z1)]
         if up:                                               # a wall with steps on its inner face: the steps, and the piers beside them
             u = up[0]; n = round(u['rise_m'] / u['step_m'][0]); a, b = u['at'][0], u['at'][0] + n * u['step_m'][1] + 1.8; e = u['at'][2]; Q = [turn((x, 0, z), y) for x in (a, b) for z in (e - u['width_m'] / 2, e + u['width_m'] / 2)]; Q = [(q[0] + t['at'][0], q[1] + t['at'][1]) for q in Q]; f = [min(q[0] for q in Q), min(q[1] for q in Q), max(q[0] for q in Q), max(q[1] for q in Q)]
-            L = [(t['id'], x0, z0, min(x1, -X + .75) if x0 < 0 else x1, z1) if x0 < 0 else (t['id'], max(x0, X - .75), z0, x1, z1), (t['id'] + '_steps', max(f[0], -X), f[1], min(f[2], X), f[3])]
+            L = [(t['id'], x0, z0, min(x1, -X + .75) if x0 < 0 else x1, z1) if x0 < 0 else (t['id'], max(x0, X - .75), z0, x1, z1), (t['id'] + '_steps', max(f[0], -X), f[1], min(f[2], X), f[3])]; low = turn((u['at'][0], 0, e), y)[1] + t['at'][1]; first = 'S' if abs(low - f[3]) < abs(low - f[1]) else 'N'
         for i, x0, z0, x1, z1 in L:
-            if x1 - x0 > .15 and z1 - z0 > .15 and not (part == 'gate' and z1 - z0 < 3): solid.append({'id': i, 'rect': [round(v, 2) for v in (x0 + X, z0 + Z, x1 - x0, z1 - z0)], 'turn': 0, 'height_m': round(S.high[t['species']], 2)})
+            if x1 - x0 > .15 and z1 - z0 > .15 and not (part == 'gate' and z1 - z0 < 3): solid.append({'id': i, 'rect': [round(v, 2) for v in (x0 + X, z0 + Z, x1 - x0, z1 - z0)], 'turn': 0, 'height_m': round(S.high[t['species']], 2), **({'foot': first} if i.endswith('_steps') else {})})
         if loose: continue
         x0, z0, x1, z1 = w; p, n, wide = max(((turn(p, y), turn(n, y), wide) for p, n, wide in S.ways[t['species']]), key=lambda s: (s[1][1], s[2]), default=(None, None, None))
         if p is None: continue
@@ -117,20 +122,32 @@ def _yard(S, X, Z, gx):
     return {'rect': [round(-X, 3), round(-Z, 3), round(2 * X, 3), round(2 * Z, 3)], 'doors': doors, 'solid': solid}
 
 
+def _ring(S, q, gap):
+    """the ground of a round camp, q its radius: the way in from the south, each house where it stands and as it is turned, and the four corners that lie outside"""
+    doors = [{'id': 'gate', 'wall': 'S', 'at_m': round(q, 2), 'width_m': round(min(4.0, gap), 2), 'landing_m': 2.0, 'main': True}]; solid = []
+    for t in S.things:
+        b = S.species[t['species']][2]; a = math.radians(t['yaw_deg']); turn = lambda x, z: (t['at'][0] + q + x * math.cos(a) + z * math.sin(a), t['at'][1] + q - x * math.sin(a) + z * math.cos(a)); c = turn((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); w, d = b[2] - b[0], b[3] - b[1]
+        solid.append({'id': t['id'], 'rect': [round(v, 2) for v in (c[0] - w / 2, c[1] - d / 2, w, d)], 'turn': t['yaw_deg'] % 360, 'height_m': round(S.high[t['species']], 2)}); s = max(S.ways[t['species']], key=lambda s: (s[1][2], s[2]), default=None)
+        if s: p = turn(s[0][0], b[3] if s[1][2] > .7 else s[0][2]); doors.append({'id': t['id'], 'wall': None, 'at': [round(p[0], 2), round(p[1], 2)], 'turn': round((t['yaw_deg'] + math.degrees(math.atan2(s[1][0], s[1][2]))) % 360, 2), 'width_m': round(max(1.0, min(3.0, s[2])), 2), 'landing_m': 1.5, 'main': False})
+    for i, (x, z) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): w, d = 2 * q * .85, q * .42; c = [q + v * (q + d / 2) * math.sqrt(.5) for v in (x, z)]; solid.append({'id': 'outside_%d' % (i + 1), 'rect': [round(v, 2) for v in (c[0] - w / 2, c[1] - d / 2, w, d)], 'turn': 45 if x == z else 135, 'height_m': 2.0})
+    return {'rect': [round(-q, 3), round(-q, 3), round(2 * q, 3), round(2 * q, 3)], 'doors': doors, 'solid': solid}
+
+
 def _camp(S):
     s = S.styles[0]; uses = s.p('uses', {'house': {}}); big = next((u for u in ('chief_hall', 'hall', 'house') if u in uses), next(iter(uses))); small = next((u for u in ('hut', 'house', 'tent') if u in uses and u != big), big); f, b = S.make('chief', s, big); R0 = max(map(abs, b)); S.put('chief', f, b, 0, 0, 0, True)                       # rings: their spacing is worked out, not tested
     n = int(S.req.get('count', round(5 * S.k))); far = 0
     for i in range(n):
         st = M.ratio(S.pool, range(n), random.Random(S.seed))[i] if len(S.pool) > 1 else s; u = small if st is s else next(iter(st.p('uses', {'house': {}}))); h, hb = S.make('hut', st, u, seed=S.seed + i % 3); r = max(map(abs, hb)); a = 90 + 62 + (360 - 124.0) * i / max(1, n - 1); q = max(R0 + r + 2.2, (r * 2 + 1.2) / (2 * math.sin(math.radians((360 - 124.0) / max(1, n - 1) / 2)))) + S.R.uniform(0, 1.2); x, z = q * math.cos(math.radians(a)), q * math.sin(math.radians(a))
         S.put('hut', h, hb, x, z, round(math.degrees(math.atan2(-x, -z))), True); far = max(far, math.hypot(x, z) + r)
+    m = 14; q = far + 2.0; S.yard = _ring(S, q, 2 * q * math.tan(math.pi / m) - .3)
     fence = next(((t, u) for t in S.styles for u, v in t.p('uses', {}).items() if v.get('form') == 'palisade'), None)
     if fence:
-        m = 14; q = far + 2.0; L = 2 * q * math.tan(math.pi / m)
+        L = 2 * q * math.tan(math.pi / m)
         f, b = S.make('fence', fence[0], fence[1], size=[round(L + .15, 1), 2.0])
         for i in range(m):
             a = 90 + 360.0 * i / m
             if i: S.put('fence', f, b, q * math.cos(math.radians(a)), q * math.sin(math.radians(a)), round(90 - a, 2), True)
-    return S.done(2 * far + 12, 2 * far + 12, {'motif': 'soil'})
+    S.notes += str_yard.plan(S.yard, 'camp', lambda x, z: math.hypot(x - q, z - q) < q - 1.2, walled=False); return S.done(2 * far + 12, 2 * far + 12, {'motif': 'soil'})
 
 
 def _street(S):

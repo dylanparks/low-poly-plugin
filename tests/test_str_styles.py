@@ -37,6 +37,17 @@ class Builds(unittest.TestCase):
         ids = lambda **q: {p['id'].rstrip('0123456789') for p in B.build(q)['bases']['house']['pieces']}
         self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'stair_posts', 'storey'}, ids(style='tibetan'))
 
+    def test_a_yard_says_what_its_ground_is_for(self):
+        for q, must in (({'site': 'castle', 'style': 'stone_castle', 'seed': 1}, ('well', 'stable', 'smith', 'store', 'garden')), ({'site': 'palace', 'style': 'japanese_castle', 'seed': 1}, ('garden', 'stable')), ({'site': 'camp', 'style': 'orc_goblin', 'seed': 3}, ('fire', 'well', 'store'))):
+            with self.subTest(**q):
+                y = str_site.site(q)['scene']['yard']; W, D = y['rect'][2:]; Z = {z['use']: z for z in y['zones']}; self.assertLessEqual(set(must), set(Z)); self.assertEqual((y['ways'][0]['id'], y['ways'][0]['width_m']), ('cart_way', 3.0)); L = [z['rect'] for z in y['zones']]
+                for i, (x, z, w, d) in enumerate(L):
+                    self.assertTrue(x >= 0 and z >= 0 and x + w <= W + 1e-6 and z + d <= D + 1e-6)
+                    for a, b, c, e in L[:i] + [s['rect'] for s in y['solid'] if s['turn'] % 180 == 0]: self.assertFalse(x < a + c and a < x + w and z < b + e and b < z + d, (x, z, a, b))
+                    for v in y['ways']:
+                        for p, q_ in zip(v['points'], v['points'][1:]):
+                            for k in range(41): u = [p[j] + (q_[j] - p[j]) * k / 40 for j in (0, 1)]; self.assertGreater(max(x - u[0], u[0] - x - w, z - u[1], u[1] - z - d), v['width_m'] / 2 - .55, v['id'])
+
     def test_a_hearth_has_its_flue_behind_it_and_no_window(self):
         for q in ({'style': 'wattle_cottage'}, {'style': 'inn_1300', 'build': 'inn', 'storeys': 3}, {'style': 'georgian', 'seed': 2}, {'style': 'tudor_jacobean', 'seed': 3}, {'style': 'jettied_town_house'}, {'style': 'mid_century', 'seed': 3}, {'style': 'dwarven'}, {'style': 'log_cabin'}):
             with self.subTest(**q):
