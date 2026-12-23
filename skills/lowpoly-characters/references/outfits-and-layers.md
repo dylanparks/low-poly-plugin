@@ -34,7 +34,8 @@ review). The reference game's layered outfits were measured for the era's constr
 
 ## Paint or mesh
 
-1. **Thin clothing is paint; geometry only where the silhouette leaves the body.** A scout outfit was five paint
+1. **Thin clothing is paint; geometry only where the silhouette leaves the body.** Painted clothing needs edges, folds and a
+   material, or it reads as body paint: `references/clothing-and-skin.md`. A scout outfit was five paint
    layers (jerkin and scarf, belt and loincloth panels, bracers, shin wraps, sandals) and four meshes (hood, hanging
    flap, bow with its strap, knife).
 2. **The base texture is mirrored, so anything asymmetric is a mesh** (a diagonal baldric, a single pauldron, one

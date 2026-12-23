@@ -1,0 +1,144 @@
+# Clothing and skin: painted, but with depth
+
+How to paint clothes on a low-poly body so they read as cloth, and bare skin so it matches the face. Read it before painting any
+garment, wrap, strap or bare limb. The functions are in `lib/lowpoly/cloth.py`; `python lib/lowpoly/cloth.py --swatches out.png`
+draws every material. Whether a piece is paint or mesh at all is `outfits-and-layers.md`.
+
+It comes from repainting one built character (a linen shirt, wool trousers, leather belt and boots, bare neck, arms and hands)
+whose first outfit the reviewer called "quite flat like body paint". Numbers without another source were measured on that
+character at 274 texels a metre; "judgement" marks the rest.
+
+## Why painted clothes read as paint
+
+Look for these first. The first outfit had all of them.
+
+1. **No thickness.** The garment ends on a hard line of colour: no lip, no stitching, no shadow on what is under it.
+2. **No folds, or folds in the wrong place.** Soft noise in place of folds. Mirrored left to right, it makes ink-blot shapes on a
+   chest and camouflage on a leg. Real folds start where cloth is held.
+3. **The muscles show through as shade.** Cloth bridges hollows: a shirt shows its own folds, not the abdomen.
+4. **Pale cloth with no room left.** A front face is lit about 1.9 times in the viewer, one facing up 2.7. Paint above about 0.5
+   burns out there, and the folds with it. The first shirt was painted at 0.84: white from the chest up.
+5. **One finish for everything.** Cloth, leather and brass all equally matt, with the same soft edges.
+6. **The chart, not the paint.** Shoulders stretched 23 to 1, a thumb folded to a line, hip triangles lying over the belt's
+   texels (a belt cut into teeth). Fix the chart first: no paint survives it.
+
+## The four things that make depth
+
+**1. Edges.** The strongest cue, and the cheapest. Every garment's end gets three things (`cloth.edge`):
+- a lit lip 4 to 7 mm wide, with a thin dark line behind it;
+- a stitched line where the piece would have one, 9 to 13 mm in;
+- a shadow on what is under it, darkest at the edge and gone in 1 to 2.5 cm: longest under a hem, shortest over a top edge.
+
+A turned-back cuff or boot top is a band of its own: lit along its upper edge, the sleeve above it shaded, the skin below in its
+shadow. Cloth tucked into something darkens as it goes in.
+
+**2. Folds from where the cloth is held.** Lay each fold as a path on the skin (`drag`, `fan`, `zigzag`, `gathers`), each a ridge
+with a deeper valley on one side. The usual places:
+
+| Where | What | Call |
+|---|---|---|
+| a belt, cuff, yoke, drawn neck | short pipes, uneven in length and spacing | `gathers` |
+| an armpit, a crotch, a strap's end | long pulls that fan out and fade | `fan` |
+| inside an elbow, behind a knee, trousers on a boot | a zigzag: each starts beside the end of the last | `zigzag` |
+| a slack side, a hip, a thigh | one or two long soft falls | `drag` |
+
+- Fade a fold's free end over half its length. Keep the held end hard.
+- Never even spacing, never rings right round a limb, never a short stroke on its own: it reads as a scratch or a stain.
+- A mirrored texture mirrors every fold. Hide it: no fold crosses the front midline, and something real sits there (a placket, a
+  slit, laces, a fly).
+- Cloth that is loose takes fewer, wider folds; cloth that is tight takes thin ones that point at what pulls it.
+- The largest folds are 1 to 1.5 cm half wide and 5 to 8 mm high: they are what is left at a game camera.
+
+**3. Light that belongs to the fold.** `relief` turns height into light and gives only the difference from the bare mesh, because
+the engine lights the mesh already. Two rules keep it right when the character moves:
+- Light it along `up_in_motion`, the way up averaged over the clips. On a hanging arm it points to the shoulder, on a limb that
+  swings every way it is short, so its painted light is weak. Shade painted for the bind pose lights a sleeve from the wrong side.
+- Average the shelter between limbs (under an arm, between thighs) over the same frames.
+
+**4. The material.** Same folds, another finish (`cloth.MATERIALS`):
+
+| | Folds | Edges | Light |
+|---|---|---|---|
+| linen | many, thin, with crisp crests | thin lip, sharp shadow | a broad pale sheen, no point of light |
+| wool | few, broad, round | thick lip, soft shadow | none: matt, lit by its fuzz |
+| leather | only where it flexes | worn pale at the edge, a pressed or stitched line | a broad gloss on what bulges |
+| hide | few, stiff, wide | thick and uneven | almost none, cloudy colour |
+| fur | clumps in place of folds | ragged, a long shadow | on the clumps' tips |
+| cord, rope | the twist of its strands | round: dark at both sides | on the middle of the round |
+| metal | none | thin and bright | the only hard, narrow highlight |
+
+Dark, dull and pale, matt beside each other do more than any texture: keep neighbours apart in value (belt against shirt and
+trousers) and keep the smallest, hardest highlight for metal.
+
+## Colour
+
+- **Shade is a colour, not black.** Each channel falls at its own rate (`fall`): leather's and skin's shade turns warm.
+- **Pale cloth is painted grey-beige, not white.** The light makes it white. Unbleached linen measures about (.63, .57, .48) in a
+  museum's photograph, and that is about the ceiling. `cloth.paint` stops each material at its `top`.
+- **Pull it away from skin.** A warm cream beside pale skin merges at a game camera. Take the yellow down until a bare forearm
+  and a sleeve still part.
+- **Hold back what faces up**, by the averaged way up (about 1.5 over the viewer's light, to the power 0.9), and deepen the folds
+  there by a third: strong light flattens them.
+
+## Texture
+
+- A thread is about 0.3 mm, a tenth of a texel. Paint what a weave leaves at 3 to 8 mm (thick yarns, fuzz, leather's clouds)
+  at 5 to 9% strength (`grain`). It is there in a close view and gone at a game camera, where fine weave only shimmers.
+- Run it along the cloth: down a sleeve, round a strap, along the fur.
+- Wear goes where things rub: knees, toes, cuffs, a belt's holes. A little, and soft.
+
+## Skin
+
+- **One shade for the whole body.** Take the face's falls (`cloth.skin`): warm shade, red falling slowest. The body's is gentler
+  than the face's by about two thirds, or the neck turns orange.
+- **Blood shows** at the knuckles, finger joints, palms, elbows and knees: redder, not darker (`flush`). Real skin is also a
+  little paler on the inside of the arm than the outside, and redder on the face than the hand.
+- **Form over lines.** A forearm is two soft swells with a hollow between, and tendons only at the wrist.
+- **Hands need texels before paint.** A mitten hand reads as a hand with the clefts between its fingers, a row of knuckles, the
+  nails and two creases in the palm. The first character's hand had 270 texels a metre and no
+  room for them; at 520, on charts of its own for its back and palm, they all fit.
+- **The garment shades the skin**: under a cuff, a collar and a hem.
+
+## With the layer library
+
+`layers.render_paint_layer(G, paint, ...)` calls `paint(p, n, region)` a point at a time, and every function in `cloth.py` takes
+plain floats. Its colours run 0 to 1, a layer's 0 to 255. Build the folds once, outside the painter:
+
+```python
+FOLDS = cloth.gathers(place, 8, 175, BELT - .012, [-.09, -.06, -.12, -.07, -.10], .0085, .0062, spread=1.8, ends=(.03, .55))
+
+def garment(p, n, region):
+    d = p[1] - HEM                                                                    # metres inside the hem
+    if d < 0: return None
+    v, _ = cloth.relief(lambda q: cloth.height(FOLDS, q), p, n, (0., 1., 0.), 'hide')
+    v *= cloth.edge(d, 'hide', 1, .012)[1] * cloth.grain('hide', p[1], math.atan2(p[0], p[2]) * .11)
+    return tuple(255 * c for c in cloth.paint(HIDE, v, 'hide'))
+
+def shadow(p, n, region):
+    d = p[1] - HEM; under = cloth.edge(d, 'hide', 1)[2]
+    return (0, 0, 0, 255 * (1 - under)) if d < 0 and under < .98 else None
+```
+
+- The shadow is a paint layer of its own, laid under the garment with `clears=()`: dark texels at a low alpha that leave the skin's
+  tone mask alone, so it falls on every skin tone.
+- With several clips, pass each point's averaged way up in place of `(0., 1., 0.)`: `bone_matrices` and `up_in_motion` give it per
+  vertex, and the nearest vertex is close enough. A crouched creature needs it most.
+- `place(a, b)` gives a point and its normal on the skin: a ray from the limb's axis, degrees round and metres along.
+- The shadow goes in the layer too, as dark texels with a low alpha, so it falls on any skin tone and on the layer below.
+- A script that paints a whole chart passes arrays to the same functions (a 512 x 512 half at 4 x 4 samples takes about half a minute).
+
+## When paint isn't enough
+
+Paint can't change an outline. Seen edge-on, a sleeve still ends flush with the arm. Two rings at a garment's end fix that: one
+8 to 9 mm off the skin at the edge, one on the skin 5 to 6 cm in, and a second strip that turns back in. Cuffs cost 24 triangles
+an arm and boot tops 45 a leg on the first character, 7% of the whole model. Take weights, morphs and coordinates from the mesh's
+own edges where the ring crosses them, so it moves with the skin. Show both to the reviewer: at a game camera it is a pixel or two.
+
+## Checks
+
+- [ ] Old and new, same views, same light: front, back, side, each edge close up, and at the game camera's size. Look at them.
+- [ ] The slimmest and the heaviest body, every skin tone, every clip at its widest reach.
+- [ ] Every garment's end has a lip and drops a shadow. Every fold starts where cloth is held.
+- [ ] No part burns out: under 5% of the cloth above 0.98 in the viewer's light.
+- [ ] `lp check`: `texture.limb_detail`, `texture.stretch`, `texture.seam_median`. Contrast alone proves nothing: blotches pass it.
+- [ ] The chart first: nothing stretched over 4 to 1 where it is seen, nothing lying over another part's texels.

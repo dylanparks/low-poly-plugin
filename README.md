@@ -46,7 +46,8 @@ same guidance contradict each other.
 `python3 -m unittest discover -s tests` from this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
 checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
 box-built quadruped written to glTF on the fly; and the effects (`test_fx.py`: known random numbers, exact counts, closed-form motion,
-the blends, validation, and an export played back from its own files; the drawing tests need Pillow).
+the blends, validation, and an export played back from its own files; the drawing tests need Pillow); and painted cloth
+(`test_cloth.py`: folds, edges, room for light on pale cloth, the way up in a posed limb).
 
 The guidance is tested too (`test_skills.py`): every skill's header parses, so it loads; every reference path and `lp` command it names
 exists; no personal path or commercial game's name is in the repository. `.github/workflows/checks.yml` runs all of this on every pull request, on
@@ -110,6 +111,9 @@ checks fail instead of warn.
   (`conform`, `morph_clear`, `hang_rigid`, `rigid_morph`, `trunk_strap_weights`), worn-pigment paint helpers and the
   layer motion check. Needs Pillow. `python lib/lowpoly/layers.py --selftest <base.gltf> <out dir>` (or `lp
   layers-selftest`) runs its self-test. The rules: `skills/lowpoly-characters/references/outfits-and-layers.md`.
+- `lib/lowpoly/cloth.py`: painted cloth and skin with depth: folds laid on the skin, edges with a lip and a shadow, light that
+  holds in every clip, and a table of materials (`skills/lowpoly-characters/references/clothing-and-skin.md`). `--swatches out.png` draws
+  every material (that needs Pillow).
 - `lib/lowpoly/anchor.py`: attachments declared and seated at every base point (`anchor`, `seat`: sunk 1.5 mm into the
   parent with its weights and morph deltas) and the anchor and orphan check behind `lp anchors`. Standard library only;
   `layers.py` re-exports it.

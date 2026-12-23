@@ -119,6 +119,11 @@ eyes, stripes on the cheeks all take the same treatment.
 **Supersample every painter** (`lowpoly-core/references/texture-method.md`): without it each line edge is a hard
 staircase of texels, which the reviewer read as "drawn in an old paint program".
 
+## Clothes and bare skin
+
+How painted cloth, leather, hide and fur get depth, and how the neck, arms and hands match the face, is in
+`references/clothing-and-skin.md`.
+
 ## Attached pieces: the ear
 
 The general method (blend the piece's normals with the skin's, a broad root, the root painted in the skin's shaded
