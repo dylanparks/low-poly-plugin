@@ -12,7 +12,7 @@
 A request that can't stand, or can't keep out its weather, is refused with the reason; exit 1."""
 import json, os
 
-from lowpoly import scenery, str_build, str_mix, str_site, str_styles as A, str_support
+from lowpoly import fx, scenery, str_build, str_mix, str_site, str_styles as A, str_support
 
 
 def _styles(words):
@@ -33,18 +33,30 @@ def _styles(words):
 
 
 def _write(path, d):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, 'w', encoding='utf-8', newline='\n') as f: json.dump(d, f, indent=1, ensure_ascii=False); f.write('\n')
 
 
-def _told(path, d, notes, flags):
-    """judged, written, and told; 1 where it is refused"""
+def _slug(name, other='building'):
+    """a name as a file's: letters, digits and _, none that Windows keeps for itself"""
+    n = ''.join(c for c in str(name).lower().replace(' ', '_') if c.isalnum() or c == '_')[:60].strip('_') or other; return n + '_' if n in ('con', 'prn', 'aux', 'nul') or n[:3] in ('com', 'lpt') and n[3:].isdigit() else n
+
+
+def _judged(path, d, notes, flags):
+    """(what to print, may it be written)"""
     I = scenery.assemble(scenery.Species(d), 0); m = I.mesh([], {}); far = (d.get('built') or {}).get('detail') == 'far'
-    if far: _write(path, d); print('wrote %s: %s, far, %d triangles; only looked at, so its support is not judged: build the full one too' % (path, d['name'], len(m['T']))); return 0
+    if far: return ['wrote %s: %s, far, %d triangles; only looked at, so its support is not judged: build the full one too' % (path, d['name'], len(m['T']))], True
     J = str_support.judge(I)
-    if J.verdict == 'impossible' and '--anyway' not in flags: print('refused: %s could not stand; another seed or size may, or --anyway writes it' % d['name']); [print('    ' + x) for x in J.text(4)]; return 1
-    _write(path, d); print('wrote %s: %s, %s, %d triangles, %.1f m high, %d materials' % (path, d['name'], d['class'], len(m['T']), max(p[1] for p in m['P']), len(d['materials'])))
-    for n in notes: print('  ' + n)
-    print('  support: ' + J.verdict); [print('    ' + x) for x in (J.text(8) if '--check' in flags and J.verdict != 'plausible' else [])]; return 0
+    if J.verdict == 'impossible' and '--anyway' not in flags: return ['refused: %s could not stand; another seed or size may, or --anyway writes it' % d['name']] + ['    ' + x for x in J.text(4)], False
+    return ['wrote %s: %s, %s, %d triangles, %.1f m high, %d materials' % (path, d['name'], d['class'], len(m['T']), max(p[1] for p in m['P']), len(d['materials']))] + ['  ' + n for n in notes] + ['  support: ' + J.verdict] + ['    ' + x for x in (J.text(8) if '--check' in flags and J.verdict != 'plausible' else [])], True
+
+
+def _site(r, folder, out, flags):
+    """a site is written whole or not at all: a scene that names a part which could not stand is no scene"""
+    S = str_site.site(r, folder); L = [(f, d, *_judged(os.path.join(out, f), d, [], flags)) for f, d in S['species'].items()]; no = [f for f, _, _, ok in L if not ok]
+    if no: [print(x) for _, _, T, ok in L if not ok for x in T]; print('nothing written: %d of %d parts could not stand (%s)' % (len(no), len(L), ', '.join(no))); return 1
+    for f, d, T, _ in L: _write(os.path.join(out, f), d); [print(x) for x in T]
+    p = os.path.join(out, 'scene.json'); _write(p, S['scene']); print('wrote %s: %d things; lp scn scene %s shows it' % (p, len(S['scene']['things']), p)); [print('  ' + x) for x in S['report']]; return 0
 
 
 def main(argv):
@@ -61,18 +73,16 @@ def main(argv):
     if '--save' in flags:
         if many or 'mix' not in L[0] or len(pos) < 2 or not pos[1].endswith('.arch.json'): print('--save: one request with "mix", and a file that ends in .arch.json'); return 2
         try: str_mix.plan(L[0]['mix'], folder); _write(pos[1], str_mix.save(L[0], L[0].get('name') or os.path.basename(pos[1])[:-10])); print('wrote', pos[1]); return 0
-        except ValueError as e: print('refused:', e); return 1
+        except (ValueError, fx.FxError, OSError) as e: print('refused:', e); return 1
     for i, r in enumerate(L):
         try:
-            if 'site' in r:
-                S = str_site.site(r, folder); out = (pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_site')) + ('_%d' % (i + 1) if many else ''); os.makedirs(out, exist_ok=True)
-                for f, d in S['species'].items(): bad += _told(os.path.join(out, f), d, [], flags)
-                p = os.path.join(out, 'scene.json'); _write(p, S['scene']); print('wrote %s: %d things; lp scn scene %s shows it' % (p, len(S['scene']['things']), p)); [print('  ' + x) for x in S['report']]
-            else:
-                K = str_build.kit(r, folder); name = str(r.get('name') or '%s_%d' % (K.use, i + 1)).lower().replace(' ', '_'); name = ''.join(c for c in name if c.isalnum() or c == '_')
-                if many: out = pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_built'); os.makedirs(out, exist_ok=True); p = os.path.join(out, '%02d_%s.json' % (i + 1, name))
-                else: p = pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_built.json')
-                if os.path.isdir(p): p = os.path.join(p, name + '.json')
-                bad += _told(p, K.d, K.notes, flags)
-        except ValueError as e: print('refused%s: %s' % (' %d' % (i + 1) if many else '', e)); bad += 1
+            if 'site' in r: bad += _site(r, folder, (pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_site')) + ('_%d' % (i + 1) if many else ''), flags); continue
+            K = str_build.kit(r, folder); name = _slug(r.get('name') or '%s_%d' % (K.use, i + 1))
+            if many: p = os.path.join(pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_built'), '%02d_%s.json' % (i + 1, name))
+            else: p = pos[1] if len(pos) > 1 else os.path.join(folder, stem + '_built.json')
+            if os.path.isdir(p): p = os.path.join(p, name + '.json')
+            T, ok = _judged(p, K.d, K.notes, flags)
+            if ok: _write(p, K.d)
+            [print(x) for x in T]; bad += not ok
+        except (ValueError, fx.FxError, OSError) as e: print('refused%s: %s' % (' %d' % (i + 1) if many else '', e)); bad += 1
     return 1 if bad else 0

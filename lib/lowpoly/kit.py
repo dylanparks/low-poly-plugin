@@ -226,6 +226,12 @@ def faults(K, L):
     """what is wrong with a layout, in words; [] when it can be built"""
     if not isinstance(L, dict) or not isinstance(L.get('levels'), list) or not L['levels'] or any(not isinstance(x, list) or len(x) < 3 or not len(x) % 2 or any(not isinstance(s, str) for s in x) for x in L['levels']): return ['"levels": for each storey an odd number of lines of text, three or more']
     err = ['unknown key %r (%s)' % (k, ', '.join(LAYOUT)) for k in L if k not in LAYOUT]
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    if not isinstance(L.get('seed', 0), int) or isinstance(L.get('seed'), bool): err.append('"seed": a whole number, not %r' % (L['seed'],))
+    R = L.get('rooms') or {}; O = L.get('roofs', 'auto')
+    if not isinstance(R, dict) or any(not isinstance(v, dict) for v in R.values()): err.append('"rooms": {letter: {"floor_m": number}}, not %r' % (R,))
+    else: err += ['room %s: "floor_m" is a number of metres, not %r' % (k, v['floor_m']) for k, v in R.items() if not num(v.get('floor_m', 0))]
+    if O not in ('auto', 'none', None) and not (isinstance(O, list) and all(isinstance(r, dict) and isinstance(r.get('rect'), list) and len(r['rect']) == 4 and all(isinstance(x, int) for x in r['rect']) and isinstance(r.get('level', 0), int) for r in O)): err.append('"roofs": "auto", "none" or [{"rect": [column, row, columns, rows], "ridge", "level", "into"}], not %r' % (O,))
     if err: return err
     try: P = Plan(K, L)
     except fx.FxError as e: return getattr(e, 'errors', [str(e)])
@@ -673,23 +679,45 @@ def walked(sp, P, step=.25, body=.3, tall=1.8, climb=.36):
 def _write(p, d): os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); f = open(p, 'w', encoding='utf-8', newline='\n'); f.write(json.dumps(d, indent=1)); f.close(); print('wrote', p)
 
 
+def _seen(path, folder):
+    try: p = os.path.relpath(os.path.abspath(path), os.path.abspath(folder))
+    except ValueError: p = os.path.abspath(path)                 # another drive
+    return p.replace('\\', '/')
+
+
 def main(argv):
     from lowpoly import scenery
-    for f in (sys.stdout, sys.stderr): f.reconfigure(encoding='utf-8')
-    o = {argv[i][2:]: argv[i + 1] for i in range(len(argv) - 1) if argv[i].startswith('--')}; a = [x for i, x in enumerate(argv) if not x.startswith('--') and not (i and argv[i - 1].startswith('--'))]
+    for f in (sys.stdout, sys.stderr): getattr(f, 'reconfigure', lambda **k: None)(encoding='utf-8')
+    o, a = {}, []; it = iter(argv); knows = {'make': ('seed', 'name'), 'prove': (), 'layout': ('picture', 'storey', 'size', 'yaw', 'pitch', 'zoom')}
+    def whole(k, low=None):
+        try: v = int(o[k])
+        except ValueError: raise fx.FxError('--%s takes a whole number, not %r' % (k, o[k]))
+        if low is not None and v < low: raise fx.FxError('--%s: %d or more, not %d' % (k, low, v))
+        return v
+    def kit(p):
+        d = scenery.load(p)
+        if not isinstance(d, dict) or not isinstance(d.get('kit'), dict): raise fx.FxError('%s is no kit: it has no "kit" field. lp kit make writes one (%s)' % (p, ', '.join(KITS)))
+        return d
     try:
-        if a[:1] == ['make'] and len(a) == 3: _write(a[2], make(a[1], int(o.get('seed', 0)), o.get('name'))); return 0
+        for x in it:
+            if not x.startswith('--'): a.append(x); continue
+            if a and a[0] in knows and x[2:] not in knows[a[0]]: raise fx.FxError('kit %s knows no %s (it knows: %s)' % (a[0], x, ', '.join('--' + k for k in knows[a[0]]) or 'none'))
+            o[x[2:]] = next(it, None)
+            if o[x[2:]] is None: raise fx.FxError('%s wants a value' % x)
+        if a[:1] == ['make'] and len(a) == 3: _write(a[2], make(a[1], whole('seed') if 'seed' in o else 0, o.get('name'))); return 0
         if a[:1] == ['prove'] and len(a) == 2:
-            sp = scenery.Species(scenery.load(a[1])); X = prove(sp); print('%d pieces, %d layouts: %d wall and roof ends, %d floor edges, %d points; the worst %.3f mm off' % (len(sp.bases), len(X.K['layouts']), X.joins, X.floors, X.points, 1000 * X.worst_m))
+            sp = scenery.Species(kit(a[1])); X = prove(sp); print('%d pieces, %d layouts: %d wall and roof ends, %d floor edges, %d points; the worst %.3f mm off' % (len(sp.bases), len(X.K['layouts']), X.joins, X.floors, X.points, 1000 * X.worst_m))
             for n, L in X.K['layouts'].items():
                 if not X.faults: print('  %s: walked to %s' % (n, ', '.join('%s%d %.0f%%' % (r, s, 100 * v) for (s, r), v in sorted(walked(sp, Plan(X.K, L)).items()))))
             for t in X.faults: print('  FAULT', t)
             return 1 if X.faults else 0
         if a[:1] == ['layout'] and len(a) == 4:
-            sp = scenery.load(a[1]); K = dict(sp['kit']); L = K['layouts'].get(a[2]) if a[2] in K['layouts'] else fx.load(a[2]); e = faults(K, L)
+            K = dict(kit(a[1])['kit']); top = whole('storey', 0) if 'storey' in o else None
+            if a[2] not in (K.get('layouts') or {}) and not os.path.isfile(a[2]): raise fx.FxError('no layout %r: neither a file nor one of the kit\'s own (%s)' % (a[2], ', '.join(K.get('layouts') or {}) or 'it has none'))
+            L = K['layouts'][a[2]] if a[2] in (K.get('layouts') or {}) else fx.load(a[2]); e = faults(K, L)
             if e: raise fx.FxError(e)
-            os.makedirs(a[3], exist_ok=True); S, P = scene(os.path.relpath(os.path.abspath(a[1]), os.path.abspath(a[3])).replace('\\', '/'), L, os.path.splitext(os.path.basename(a[2]))[0], K)
-            if 'storey' in o: S['things'] = [t for t in S['things'] if int(t['id'].split('.')[0][1:]) <= int(o['storey']) and '.roof.' not in t['id']]
+            os.makedirs(a[3], exist_ok=True); S, P = scene(_seen(a[1], a[3]), L, os.path.splitext(os.path.basename(a[2]))[0], K)
+            if top is not None: S['things'] = [t for t in S['things'] if int(t['id'].split('.')[0][1:]) <= top and '.roof.' not in t['id']]
             _write(os.path.join(a[3], 'scene.json'), S); _write(os.path.join(a[3], 'layout.json'), P.data())
             if o.get('picture') != 'no': from lowpoly import scn_cli; return scn_cli.main(['scene', os.path.join(a[3], 'scene.json'), '--out', a[3]] + [x for k in ('size', 'yaw', 'pitch', 'zoom') if k in o for x in ('--' + k, o[k])])
             return 0

@@ -297,7 +297,7 @@ def material(d, name, set=None):
 def picture(d, name, set=None, folder=None, tints=None):
     """d: a RESOLVED species. tints: {slot: "#rrggbb"}, instead of the default colours"""
     from PIL import Image
-    if set is not None and set not in sets(d): raise KeyError('no texture set %r (have: %s)' % (set, ', '.join(sets(d)) or 'none'))
+    if set is not None and set not in sets(d): raise _errors('no texture set %r (have: %s)' % (set, ', '.join(sets(d)) or 'none'))
     m, pal, _ = material(d, name, set)
     if m['file']:
         def opened(f, mode):

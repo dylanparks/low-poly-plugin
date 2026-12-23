@@ -17,15 +17,15 @@ FIRE. A chimney stands behind a hearth: K.hearth() says where one belongs, keeps
 NODES. roof hides; upper (floors over the player, and what stands on them) hides; door turns. One can walk in through "door" unless the form is solid (says so in the note).
 
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
-import math, random, re
+import difflib, functools, math, random, re
 
-from lowpoly import settings, str_far, str_styles as A
+from lowpoly import fx, scenery, settings, str_far, str_styles as A
 
 JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
           'roof': 'roof', 'dome': 'roof', 'hat': 'small', 'door': 'openings', 'pane': 'openings', 'screen': 'openings', 'trim': 'ornament', 'band': 'ornament', 'metal': 'small'}
 CLIMATES = ('temperate_wet', 'temperate_dry', 'warm_dry', 'hot_dry', 'hot_wet', 'cold_wet', 'cold_dry', 'cold_snow', 'mountain_snow', 'mountain_cool', 'windy_coast', 'arctic', 'any')
-SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair', 'detail', 'settings'}
+SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'texts', 'stair', 'detail', 'settings'}
 FORMS = {}
 BANDS = {'timber': 'post', 'trim': 'course', 'band': None}
 MOST = 8                                                                                       # materials a building may use (targets.json, scn_materials)
@@ -93,14 +93,14 @@ def r4(v): return [r4(x) for x in v] if isinstance(v, (list, tuple)) else round(
 class Kit:
     def __init__(self, req, by, folder='.'):
         self.req, self.by, self.folder = req, by, folder; self.lead = by['structure']; self.seed = int(req.get('seed', 0)); self.R = random.Random('build/%s/%d' % (self.lead.id, self.seed)); self.pieces, self.nodes, self.notes = [], {}, []
-        self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}; self.settings = settings.of(req, folder)
+        self.asked = set(); self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}; self.settings = settings.of(req, folder)
 
     # ---------------------------------------------------------- reading the recipe
     def main(self, k, d=None): v = self.by['structure'].recipe.get(k); return d if v is None else v
 
     def g(self, job, k, d=None):
         """a word of a job: the request's own "set" first, then the style that has the job"""
-        v = (self.req.get('set') or {}).get(job, {}).get(k)
+        self.asked.add((job, k)); v = (self.req.get('set') or {}).get(job, {}).get(k)
         if v is None: v = self.by[job].recipe.get(job, {}).get(k)
         if isinstance(v, dict) and v.get('pick'): v = v['pick'][random.Random('%s/%s/%d' % (job, k, self.seed)).randrange(len(v['pick']))]
         return d if v is None else v
@@ -167,7 +167,7 @@ class Kit:
         for s in sides:
             a, d, n, L = side(P, s); nb, bw = self.bays(L - 2 * margin); db = None
             if door and door[0] == s:
-                db = nb // 2 if door[1] is None else door[1] % nb; ww, hh = D['size']; ww = min(ww, L - 2 * t - .3); c = margin + bw * (db + .5); c = L / 2 if door[1] is None and nb % 2 == 0 and self.g('openings', 'door_middle', nb < 4) else c
+                db = nb // 2 if door[1] is None else door[1] % nb; ww, hh = D['size']; ww = min(ww, L - 2 * t - .3); c = margin + bw * (db + .5); c = L / 2 if door[1] is None and nb % 2 == 0 and self.g('openings', 'door_middle', nb < 4 or bool(self.g('ornament', 'portal'))) else c
                 o = {'id': 'door', 'side': s, 'at_m': c - ww / 2, 'size_m': [ww, min(hh, h - .25)], 'sill_m': level, 'head': D['head'], 'rise_m': D.get('rise'), 'arc': D.get('arc', 4)}; out.append({k: v for k, v in o.items() if v is not None}); span = (c - ww / 2 - .35, c + ww / 2 + .35)
             for b in range(nb):
                 c = margin + bw * (b + .5)
@@ -421,24 +421,65 @@ SIZES = {'s': .8, 'm': 1.0, 'l': 1.3}
 
 # ------------------------------------------------------------------ reading a request
 def _faults(req, folder='.'):
-    err = ['%s: not a word of a request; it takes %s' % (k, ', '.join(sorted(SAYS - {'texts'}))) for k in sorted(set(req) - SAYS)]
+    err = ['%s: not a word of a request%s; it takes %s' % (k, near(k, SAYS), ', '.join(sorted(SAYS - {'texts'}))) for k in sorted(set(req) - SAYS)]
+    err += ['%s: a text' % k for k in ('style', 'build', 'name') if not isinstance(req.get(k, ''), str)] + ['%s: {%s: ...}' % (k, w) for k, w in (('set', 'job'), ('looks', 'role')) if not isinstance(req.get(k) or {}, dict)]
+    if err: return err
     if not req.get('style') and not req.get('mix'): err.append('style: an id (lp build --styles), or "mix"')
     z = req.get('size', 'm')
-    if not (isinstance(z, str) and z in SIZES or isinstance(z, list) and len(z) == 2 and all(isinstance(x, (int, float)) and 2 <= x <= 60 for x in z)): err.append('size: s, m, l or [width, depth], 2 to 60 m')
+    if not (isinstance(z, str) and z in SIZES or isinstance(z, list) and len(z) == 2 and all(_num(x) and 2 <= x <= 60 for x in z)): err.append('size: s, m, l or [width, depth], 2 to 60 m')
     for k, a, b in (('wealth', 1, 5), ('storeys', 1, 8), ('seed', 0, 10 ** 9)):
         if k in req and (not isinstance(req[k], int) or isinstance(req[k], bool) or not a <= req[k] <= b): err.append('%s: whole, %d to %d' % (k, a, b))
     err += settings.faults(req.get('settings'), folder)
     if 'climate' in req and req['climate'] not in CLIMATES: err.append('climate: one of %s' % ', '.join(CLIMATES))
     if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full, or far for a building seen from over 45 m (str_far.py)')
-    if not 0 <= req.get('age', .5) <= 1: err.append('age: 0 fresh to 1 weathered')
+    if not (_num(req.get('age', .5)) and 0 <= req.get('age', .5) <= 1): err.append('age: 0 fresh to 1 weathered')
     p = req.get('palette')
-    if p is not None and not (isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and re.fullmatch('#[0-9a-fA-F]{6}', p[0]) and 0 <= p[1] <= .6): err.append('palette: ["#rrggbb", share 0 to 0.6]')
+    if p is not None and not (isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and re.fullmatch('#[0-9a-fA-F]{6}', p[0]) and _num(p[1]) and 0 <= p[1] <= .6): err.append('palette: ["#rrggbb", share 0 to 0.6]')
     for j in req.get('set') or {}:
         if j not in JOBS: err.append('set.%s: one of %s' % (j, ', '.join(JOBS)))
+        elif not isinstance(req['set'][j], dict): err.append('set.%s: {word: value}, words of the job "%s" in profiles/arch' % (j, j))
+        else:
+            for w, v in req['set'][j].items():
+                K = words(j).get(w)
+                if K and not any(_like(v, x) for x in K): err.append('set.%s.%s: like %s, not %r' % (j, w, ' or '.join(dict.fromkeys(repr(x) for x in K[:3])), v))
     for r in req.get('looks') or {}:
         if r not in JOB_OF: err.append('looks.%s: one of %s' % (r, ', '.join(JOB_OF)))
         elif str(req['looks'][r]).rpartition(':')[2] not in A.looks()['materials']: err.append('looks.%s: no material %r in profiles/arch/looks.json' % (r, req['looks'][r]))
     return err
+
+
+def _num(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+def _like(v, x): return _num(v) and _num(x) or isinstance(v, (list, tuple)) and isinstance(x, (list, tuple)) or v is False or type(v) is type(x) or v is None or isinstance(x, dict) and 'pick' in x and any(_like(v, y) for y in x['pick'])
+def near(k, have): n = difflib.get_close_matches(str(k), [str(h) for h in have], 1); return ' (did you mean %r?)' % n[0] if n else ''
+
+
+@functools.lru_cache(None)
+def words(job):
+    """{word: the values the styles give it} of a job"""
+    out = {}
+    for r in A.recipes().values():
+        for t in [r] + [u.get('set') or {} for u in (r.get('uses') or {}).values() if isinstance(u, dict)]:
+            for k, v in (t.get(job) or {}).items(): out.setdefault(k, []).append(v)
+    return out
+
+
+def unread(K, req):
+    """what "set" asks that nobody listens to: a word no style knows is refused, a known one that this building has no use for is told"""
+    err = []
+    for j, t in (req.get('set') or {}).items():
+        for w, v in t.items():
+            if (j, w) not in K.asked and w not in words(j): err.append('set.%s.%s: not a word of this job%s' % (j, w, near(w, words(j))))
+            elif (j, w) not in K.asked: K.notes.append('set.%s.%s does nothing here: this building has no use for it' % (j, w))
+            elif isinstance(v, str) and ':' not in v and v not in str(words(j).get(w, v)): K.notes.append('set.%s.%s: no style says %r here; if nothing changed, it is misspelt%s' % (j, w, v, near(v, [x for x in words(j)[w] if isinstance(x, str)])))
+    if err: raise BuildError('; '.join(err))
+
+
+def fits(req, folder, usual):
+    """the size nearest to the one asked for that can be built, on the way to the usual one; None: not even that"""
+    for t in (.15, .3, .45, .6, .8, 1.0):
+        z = [round((a + (b - a) * t) * 2) / 2 for a, b in zip(req['size'], usual)]
+        try: scenery.assemble(scenery.Species(_kit(dict(req, size=z), folder).d), 0); return z
+        except (ValueError, ArithmeticError, LookupError, fx.FxError): pass
 
 
 LOW = {'earth_flat': 'an earth roof', 'lime_flat': 'a lime roof', 'stone_flat': 'a stone terrace', 'brick_paving': 'a paved roof'}
@@ -453,8 +494,9 @@ def weather(style, climate):
 
 def plan(K, use):
     """the use's own words over the recipe's, then the request's size and storeys"""
-    U = K.main('uses', {'house': {}}); u = U.get(use, {}); w = u.get('plan') or K.main('plan', [8, 6]); z = K.req.get('size', 'm'); k = SIZES.get(z) if isinstance(z, str) else None; w = [x * k * K.R.uniform(.96, 1.05) for x in w] if k else [float(x) for x in z]
+    U = K.main('uses', {'house': {}}); u = U.get(use, {}); w = u.get('plan') or K.main('plan', [8, 6]); z = K.req.get('size', 'm'); k = SIZES.get(z) if isinstance(z, str) else None; z_ = w[0] * w[1]; w = [x * k * K.R.uniform(.96, 1.05) for x in w] if k else [float(x) for x in z]
     lo, hi = K.main('storeys', [1, 1]) if 'storeys' not in u else (u['storeys'] if isinstance(u['storeys'], list) else [u['storeys']] * 2); n = K.req.get('storeys'); d = u.get('usual') or K.main('usual') or lo
+    if not k and w[0] * w[1] > 10 * z_ and w[0] * w[1] > 400: raise BuildError('size: %g x %g m is over ten times the usual %s of %s (%g m2)' % (w[0], w[1], use.replace('_', ' '), K.lead.id, z_))
     if n is not None and not lo <= n <= hi: raise BuildError('storeys: %s %s has %s' % (K.lead.id, use, lo if lo == hi else '%d to %d' % (lo, hi)))
     return [round(x * 20) / 20 for x in w], n or d, u
 
@@ -492,9 +534,38 @@ def build(req, folder='.'):
 
 
 def kit(req, folder='.'):
-    from lowpoly import str_mix
+    """a finished Kit. Whatever the forms, the shapes or the sums can't do is a BuildError that says which word of the request to change: one with a "size" of its own or a "set" is put together here to see"""
     err = _faults(req, folder)
     if err: raise BuildError('; '.join(err))
+    own = isinstance(req.get('size'), list); odd = own or bool(req.get('set'))
+    try:
+        K = _kit(req, folder); unread(K, req)
+        if odd: scenery.assemble(scenery.Species(K.d), 0)
+        return K
+    except A.StyleError: raise
+    except BuildError as e:
+        if not own: raise
+        why = str(e)
+    except (fx.FxError, ArithmeticError, LookupError, TypeError, ValueError) as e:
+        why = 'it cannot be built: ' + (str(e) if isinstance(e, fx.FxError) else 'the sums do not come out (%s: %s)' % (type(e).__name__, e))
+        if not odd: raise BuildError(why) from e
+        if req.get('set') and _goes({k: v for k, v in req.items() if k != 'set'}, folder): raise BuildError('set: %s; without "set" it can be built' % why) from e
+        if not own: raise BuildError(why) from e
+    z = fits(req, folder, usual(req, folder)); raise BuildError(why + ('; size %s can be built' % z if z else ''))
+
+
+def _goes(req, folder):
+    try: scenery.assemble(scenery.Species(_kit(req, folder).d), 0); return True
+    except (ValueError, ArithmeticError, LookupError, TypeError, fx.FxError): return False
+
+
+def usual(req, folder):
+    s = req.get('style'); m = req.get('mix'); s = A.get(s or (m.get('lead') if isinstance(m, dict) else m[0]), folder); s = A.get(s['mix']['lead'] if isinstance(s['mix'], dict) else s['mix'][0], folder) if isinstance(s, dict) else s
+    return plan_of(s, req.get('build') or next(iter(s.p('uses', {'house': {}}))))
+
+
+def _kit(req, folder):
+    from lowpoly import str_mix
     s = req.get('style')
     if req.get('mix'): return str_mix.build(req, folder)
     s = A.get(s, folder)

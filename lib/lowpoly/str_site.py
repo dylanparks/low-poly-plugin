@@ -21,19 +21,31 @@ from lowpoly import fx, scenery, str_build as B, str_far, str_mix as M, str_styl
 
 WANT = {'wall': ('curtain',), 'gate': ('gate',), 'tower': ('tower', 'shaft'), 'hall': ('domed', 'nave', 'delve', 'keep', 'tiers', 'pavilion', 'temple', 'pods', 'house'), 'court': ('court',), 'kiosk': ('kiosk', 'pavilion')}
 SAYS = {'site', 'style', 'mix', 'parts', 'ages', 'size', 'seed', 'name', 'count', 'wealth', 'climate', 'age', 'palette', 'thick_m', 'detail'}
+PARTS = {'parts': tuple(WANT), 'ages': tuple(WANT) + ('chief', 'hut', 'fence', 'house')}
 SITES = {'palace': 'palace', 'castle': 'palace', 'camp': 'camp', 'street': 'street'}
 
 
 class Site:
     def __init__(self, req, folder):
-        self.req, self.folder, self.seed = req, folder, int(req.get('seed', 0)); err = ['%s: not a word of a site; it takes %s' % (k, ', '.join(sorted(SAYS))) for k in sorted(set(req) - SAYS)]
+        self.req, self.folder, self.seed = req, folder, req.get('seed', 0); err = ['%s: not a word of a site%s; it takes %s' % (k, B.near(k, SAYS), ', '.join(sorted(SAYS))) for k in sorted(set(req) - SAYS)]
         if req.get('site') not in SITES: err.append('site: one of %s' % ', '.join(SITES))
         if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full or far')
-        if req.get('size', 'm') not in B.SIZES: err.append('size: s, m or l')
-        if not isinstance(req.get('thick_m', 2.6), (int, float)) or not 1.8 <= req.get('thick_m', 2.6) <= 8: err.append('thick_m: 1.8 to 8')
+        if not isinstance(req.get('size', 'm'), str) or req.get('size', 'm') not in B.SIZES: err.append('size: s, m or l')
+        err += B._faults(dict({k: v for k, v in req.items() if k in B.SAYS and k not in ('size', 'detail', 'style', 'mix')}, style='any'), folder)          # what it says as a single building does
+        if not isinstance(req.get('style') or '', str): err.append('style: an id (lp build --styles)')
+        if 'count' in req and not (isinstance(req['count'], int) and not isinstance(req['count'], bool) and 2 <= req['count'] <= 24): err.append('count: whole, 2 to 24')
+        for k in ('parts', 'ages'):
+            if not isinstance(req.get(k) or {}, dict): err.append('%s: {part: %s}, parts: %s' % (k, 'style id' if k == 'parts' else '0 fresh to 1 weathered', ', '.join(PARTS[k]))); continue
+            err += ['%s.%s: no such part%s (have: %s)' % (k, p, B.near(p, PARTS[k]), ', '.join(PARTS[k])) for p in req.get(k) or {} if p not in PARTS[k]] + ['%s.%s: %s' % (k, p, 'a style id' if k == 'parts' else '0 fresh to 1 weathered') for p, v in (req.get(k) or {}).items() if not (isinstance(v, str) if k == 'parts' else B._num(v) and 0 <= v <= 1)]
+        if not B._num(req.get('thick_m', 2.6)) or not 1.8 <= req.get('thick_m', 2.6) <= 8: err.append('thick_m: 1.8 to 8')
         if err: raise B.BuildError('; '.join(err))
         s = req.get('style'); s = A.get(s, folder) if s and not req.get('mix') else None; self.mix = req.get('mix') or (s['mix'] if isinstance(s, dict) else None)
         if not self.mix and s is None: raise B.BuildError('site: "style" or "mix"')
+        if not isinstance(self.mix or {}, (dict, list)): raise M.MixError('mix: {"lead": id, "support": id, "accent": id} or a list of ids, the lead first')
+        if isinstance(self.mix, dict):
+            p = self.mix.get('blend') or {}
+            if not isinstance(p, dict): raise M.MixError('mix.blend: {job or "site": {style id: how much}}')
+            if p.get('site') is not None and not (isinstance(p['site'], dict) and p['site'] and all(B._num(v) and v > 0 for v in p['site'].values())): raise M.MixError('mix.blend.site: {style id: how much, over 0}')
         if self.mix:
             mix = dict(self.mix) if isinstance(self.mix, dict) else dict(zip(('lead', 'support', 'accent'), self.mix), **({'also': self.mix[3:]} if len(self.mix) > 3 else {}))
             pool = (mix.get('blend') or {}).get('site'); mix['blend'] = {k: v for k, v in (mix.get('blend') or {}).items() if k != 'site'}; self.mix = mix; self.whole = M.Mix(mix, folder, self.seed, None, mix['lead']) if mix.get('lead') and mix.get('support') else M.Mix(mix, folder)
@@ -163,4 +175,9 @@ def _street(S):
     return S.done(max(at) + 6, 2 * deep + 6, {'motif': 'cobble'})
 
 
-def site(req, folder='.'): S = Site(req, folder); return {'palace': _palace, 'camp': _camp, 'street': _street}[SITES[req['site']]](S)
+def site(req, folder='.'):
+    S = Site(req, folder)
+    try: out = {'palace': _palace, 'camp': _camp, 'street': _street}[SITES[req['site']]](S)
+    except fx.FxError as e: raise B.BuildError('the site cannot be built: %s' % e) from e
+    if SITES[req['site']] == 'palace' and not any(t['id'].startswith(('wall_', 'gate_', 'tower_')) for t in S.things): out['report'].append('WARNING a %s without walls, gate or towers: %s has none; "mix" in a style that builds them, or "parts" {"wall": style, "gate": style, "tower": style}' % (req['site'], ' and '.join(s.id for s in S.styles)))
+    return out

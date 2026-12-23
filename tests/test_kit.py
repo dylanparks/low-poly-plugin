@@ -101,6 +101,20 @@ class Checks(unittest.TestCase):
         for n, d in MADE.items():
             for id in ('scn.kit_pieces', 'scn.kit_pieces_warn', 'scn.kit_joins'): v, N = ask(id, d); self.assertEqual(v, 0, (n, id, N))
 
+    def test_wrong_input_is_told(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as t:
+            K, H, L = (os.path.join(t, x) for x in ('k.json', 'h.json', 'l.json')); T = ['+-+', '|A|', '+D+']
+            def run(*a):
+                e = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(e): r = kit.main(list(a))
+                return r, e.getvalue()
+            self.assertEqual(run('make', 'stone-interior', K)[0], 0); pathlib.Path(H).write_text(json.dumps({'scn_version': 1, 'name': 'x', 'kind': 'prop', 'bases': {}}))
+            for a, word in ((('make', 'stone-interior', H, '--seed', 'a'), 'whole number'), (('make', 'stone-interior', H, '--sed', '1'), '--sed'), (('make', 'stone-interior', H, '--seed'), 'a value'), (('prove', H), 'no kit'), (('layout', H, 'a', t), 'no kit'), (('layout', K, 'attic', t), 'no layout'), (('layout', K, 'room', t, '--storey', '-1'), '0 or more')):
+                r, e = run(*a); self.assertEqual(r, 2, a); self.assertIn(word, e)
+            for bad, word in (({'seed': 1.5}, 'seed'), ({'rooms': {'A': 3}}, 'rooms'), ({'rooms': {'A': {'floor_m': 'x'}}}, 'floor_m'), ({'roofs': 'x'}, 'roofs'), ({'roofs': [{'rect': [0, 0, 1, 1], 'level': 'a'}]}, 'roofs')):
+                pathlib.Path(L).write_text(json.dumps(dict(bad, levels=[T]))); r, e = run('layout', K, L, os.path.join(t, 'o'), '--picture', 'no'); self.assertEqual(r, 2, bad); self.assertIn(word, e)
+
     def test_not_a_kit(self):
         import str_cases as C
         for id in ('scn.kit_pieces', 'scn.kit_joins', 'scn.kit_walk'): self.assertIsNone(ask(id, C.plausible()['cottage'])[0])

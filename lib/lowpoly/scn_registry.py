@@ -28,7 +28,7 @@ place it in the base (or the part) afterwards, and the core does that. Picture c
                                                      data: anything the builder knows that a mesh no longer says (the wall's path, its openings)
            .socket(group, at, out=(0, 0, 1), up=(0, 1, 0), node=None, t=0, scale=1, ground=False, **extras)     a place others can fill: a doorway, a hook. The socket's
                                                      growth (+Y) is up, its upper side (+Z) is out. Exported as socket.<group>.NN with the extras
-           .mark(name, at, q=(0, 0, 0, 1), size=(1, 1, 1), node=None, **extras)     an empty node for the engine: "collide.box", "walk", "snap.wall"; exported as <name>.NN
+           .mark(name, at, q=(0, 0, 0, 1), size=(1, 1, 1), node=None, **extras)     an empty node for the engine: "collide.box", "collide.mesh" (extras "points", "triangles"), "walk", "snap.wall"; exported as <name>.NN
   mesh     m = scenery.Mesh(); m.face(points, skin, uvs=None, n=None): one flat polygon with corners of its own, mapped by skin.plane when uvs is None.
            Or m.pen(skin, node) once, then m.v(point, normal, uv) and m.tri(a, b, c, cut). What is drawn before any pen has the piece's own material and node.
            scenery._smooth(m) averages normals over shared corners
@@ -51,7 +51,7 @@ place it in the base (or the part) afterwards, and the core does that. Picture c
            .materials [names], .pictures [Pillow RGBA]
   A row in targets.json with the same id wins over the numbers given here. Checks run on species, not on a finished glTF. One that raises is reported as a failure of its own
 4 FINISHING STEPS, after assembly (ruin, wear, overgrowth). A species asks with "after": {"grime": {"height_m": 0.6}}
-  @after('grime', 'dirt at the foot of walls', {'height_m': ('num', 0.6, 'how far up')}, order=50, sockets=None)
+  @after('grime', 'dirt at the foot of walls', {'height_m': ('num', 0.6, 'how far up')}, order=50, sockets=None, rolls=False)
   def _grime(inst, s): ...                          s: the settings, defaults filled in. Lower order first: collapse 20, wear 50, growth 80
   inst.pieces      [scenery.Piece]: .name .owner .id .shape .role .thick_m .k .data .material .node .mesh (in the instance's space, before its pose; edit or replace it) .C (a colour a corner, or None)
   inst.rests_on(piece) -> [names, or 'ground']      as declared, else found from what touches it below
@@ -102,8 +102,8 @@ def check(id, max=None, min=None, level='warn', note='', ref=''):
     return on
 
 
-def after(name, about, keys, order=50, sockets=None):
-    def on(fn): _take(AFTER, name, dict(about=about, keys=keys, order=order, sockets=sockets, run=fn, file=_file(fn)), 'finishing step'); return fn
+def after(name, about, keys, order=50, sockets=None, rolls=True):
+    def on(fn): _take(AFTER, name, dict(about=about, keys=keys, order=order, sockets=sockets, rolls=rolls, run=fn, file=_file(fn)), 'finishing step'); return fn
     return on
 
 

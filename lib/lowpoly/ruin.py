@@ -60,7 +60,9 @@ def table():
 def parts(s):
     """explicit parts over the preset's over the number's"""
     P = table(); pre = s.get('preset')
-    if pre is not None and pre not in P['presets']: raise scenery.ScnError('ruin.preset: no %r%s (have: %s)' % (pre, scenery._near(pre, P['presets']), ', '.join(P['presets'])))
+    if pre is not None and pre not in P['presets']: raise scenery.ScnError('ruin.preset: no %r (have: %s)' % (pre, ', '.join(P['presets'])))
+    for k, hi in (('amount', 1), ('spread', .4)):
+        if s.get(k) is not None and not (scenery._isnum(s[k]) and 0 <= s[k] <= hi): raise scenery.ScnError('ruin.%s: 0 to %g, got %s' % (k, hi, s[k]))
     a = s.get('amount') or 0.0; own = P['presets'].get(pre) or {}; out = {}
     for k in ('collapse', 'wear', 'growth'): out[k] = float(s[k] if s.get(k) is not None else own[k] if own else fx.curve(P['curves'][k], a))
     for k, d in (('soot', 0.0), ('kept', 0.62 - .5 * a), ('angle_deg', 36 - 6 * a)): out[k] = float(s[k] if s.get(k) is not None else own.get(k, d))
@@ -131,6 +133,20 @@ def _caps(out, seg, n, skin, node):
         try: T = G.triangulate(Q, list(range(len(Q))))
         except ValueError: continue
         for t in T: out.put([(L[i], n, skin.plane(L[i], n)) for i in t], (skin.name, node))
+
+
+def _back(out, E, n, S, skin):
+    """closes a cut through something that leans on a wall with an open back: from each edge of the cut straight to the face of the wall"""
+    F = S.F
+    for (k, l), (p, q) in E.items():
+        if (l, k) in E: continue
+        s = S.W['sides'][S.find((p[0] + q[0]) / 2, (p[2] + q[2]) / 2)[1]]; a, d = F.on(s, 0.0), F.way(s['d'])
+        def to(v): b = F.on(s, max(0.0, min(s['L'], _dot(_sub(v, a), d) / F.s))); return (b[0], v[1], b[2])
+        P = [p, q, to(q), to(p)]; P = [v for i, v in enumerate(P) if _k(v) != _k(P[i - 1])]
+        if len(P) < 3: continue
+        c = _cross(_sub(P[1], P[0]), _sub(P[2], P[0]))
+        if math.hypot(*c) < 1e-5: continue
+        out.put([(v, n, skin.plane(v, n)) for v in (P if _dot(c, n) > 0 else P[::-1])], (skin.name, None))
 
 
 def pieces_of(mesh):
@@ -466,7 +482,7 @@ def carve(inst, z, tops, core, R, gone=()):
         for o in D.get('openings') or []:                        # those it still has, each with the number its side has now
             e = min((_seg(o['at'][0], o['at'][2], path[j], path[(j + 1) % len(path)])[0], j) for j, s in enumerate(plan['sides']) if any(x['id'] == o['id'] for x in s['openings'])) if any(x['id'] == o['id'] for s in plan['sides'] for x in s['openings']) else (1e9, 0)
             if e[0] < T: holes.append(dict(o, side=e[1]))
-        if i: y.id = '%s_%d' % (z.id, i + 1); y.k = dict(z.k, id=y.id); inst.pieces.insert(inst.pieces.index(z) + i, y); out.append(y)
+        if i: y.src = _src(z); y.id = '%s_%d' % (z.id, i + 1); y.k = dict(z.k, id=y.id); inst.pieces.insert(inst.pieces.index(z) + i, y); out.append(y)
         y.mesh = m; y.C = None; y.data = dict(D, W=plan, closed=plan['closed'], path=path, openings=holes, length_m=sum(s['L'] for s in plan['sides']), high_m=max(p[1] for p in m.P), broken=True)
     if not plans: z.mesh = scenery.Mesh()
     return out
@@ -612,7 +628,7 @@ class Ruin:
             if z.name in plans: self.roof(z, plans[z.name], c)
             elif D.get('part') == 'slab' or z.role == 'roof' and D.get('path'): self.floor(z, c)
             elif z.k.get('of'): self.fitting(z, I.get(z.k['of']), c)
-            elif s and z.role != 'foot' and not wall(z): self.clip(z, s)
+            elif s and not wall(z) and (z.role != 'foot' or z.shape == 'profile' and z.box()[1][1] - max(0.0, z.box()[0][1]) > 1.2): self.clip(z, s)
             elif D.get('part') in ('beam', 'post') and D.get('from') or z.role == 'post': self.bars(z, c)
         moved = {z.node for z in keep_ if (z not in inst.pieces or z.name in self.info['fallen']) and z.role in HUNG and isinstance(z.node, int) and inst.nodes[z.node].move}
         for z in list(inst.pieces):                              # one thing that moves goes as one: the bars of a grate, a door and its iron
@@ -639,7 +655,7 @@ class Ruin:
     def apart(self, z):
         """what hangs together no longer is no longer one piece: each part is judged by itself"""
         L = sorted(pieces_of(z.mesh), key=lambda K: (-len(K), K[0]))
-        for i, K in enumerate(L[1:], 2): y = copy.copy(z); y.id = '%s_%d' % (z.id, i); y.k = dict(z.k, id=y.id); y.mesh = some(z.mesh, K); y.C = None; self.inst.pieces.insert(self.inst.pieces.index(z) + 1, y)
+        for i, K in enumerate(L[1:], 2): y = copy.copy(z); y.src = _src(z); y.id = '%s_%d' % (z.id, i); y.k = dict(z.k, id=y.id); y.mesh = some(z.mesh, K); y.C = None; self.inst.pieces.insert(self.inst.pieces.index(z) + 1, y)
         if len(L) > 1: z.mesh = some(z.mesh, L[0]); z.C = None
 
     def on(self, s, z):
@@ -661,6 +677,8 @@ class Ruin:
                 stay = [k for k, t in enumerate(y.mesh.T) if not all(a - .25 < v < b + .25 for a, v, b in zip(lo, _mid(y.mesh, t), hi))]
                 if not stay: self.inst.drop(y); self.info['fallen'][y.name] = 'fell with its wall'
                 elif len(stay) < len(y.mesh.T): y.mesh = some(y.mesh, stay); y.C = None
+            if not z.k.get('over'):                              # and the courses and cornices on its face
+                for y in [y for y in self.inst.pieces if y.shape == 'profile' and y.role != 'wall' and y.k.get('over') == root and y.mesh.T]: self.clip(y, s)
         if z in self.inst.pieces: self.inst.drop(z)
         self.info['fallen'][z.name] = why
 
@@ -689,32 +707,37 @@ class Ruin:
         z.mesh = some(z.mesh, stay)
 
     def clip(self, z, S):
-        """a string course, a cornice, a parapet: gone where the wall under it is"""
-        lo, hi = z.box(); need = lo[1] + .6 * (hi[1] - lo[1]); F = S.F
+        """a string course, a cornice, a parapet: gone where the wall behind it is, for its back is open. A tall one, the batter of a mound, goes down with the wall"""
+        lo, hi = z.box(); tall = hi[1] - lo[1] > 1.0; need = lo[1] + .4 if tall else max(lo[1] + .6 * (hi[1] - lo[1]), hi[1] - .1); F = S.F; low = lambda x: round(x.y - .04, 4) if tall and x.y < hi[1] - .02 else NONE
         if any(x.y < x.top for L in S.cells for x in L) and any(abs(F.out((0.0, F.W['y'] + p[1], 0.0))[1] - hi[1]) < .008 for s in F.W['sides'] for p in s['top']): z.mesh = scenery.Mesh().add(z.mesh, (0.0, -.012, 0.0)); z.C = None        # the wall's bared top lies in the plane of its own
-        if all(x.y >= need for L in S.cells for x in L): return
+        if all(x.y >= need and low(x) == NONE for L in S.cells for x in L): return
         out = Sink(); m = z.mesh; runs = []
         for L in S.cells:
             Q = []
-            for x in L: Q = (Q[:-1] if Q and Q[-1][1] == (x.y >= need) else Q) + [(x.s1, x.y >= need)]
+            for x in L: Q = (Q[:-1] if Q and Q[-1][1:] == (x.y >= need, low(x)) else Q) + [(x.s1, x.y >= need, low(x))]
             runs.append(Q)
         for t, cut, ink in zip(m.T, m.cut, m.ink):
             c = _mid(m, t); j = S.find(c[0], c[2])[1]; s = S.W['sides'][j]; a = F.on(s, 0.0); d = F.way(s['d']); left = [_corner(m, i) for i in t]
-            for end, stays in runs[j]:
+            for end, stays, y in runs[j]:
                 if not left: break
                 f = lambda p: _dot(_sub(p, a), d) / F.s - end; q, left = (left, []) if end is runs[j][-1][0] else _split(left, f)
+                if q and stays and y < NONE: q = _split(q, lambda p: p[1] - y)[0]
                 if q and stays: out.put(q, ink, cut)
         if not out.m.T: self.lose(z, 'fell with the wall'); return
         E = {}
         for t in out.m.T:
             for a, b in zip(t, t[1:] + t[:1]): E[_k(out.m.P[a]), _k(out.m.P[b])] = (out.m.P[a], out.m.P[b])
+        for y in sorted({y for Q in runs for _, stays, y in Q if stays and y < NONE}):
+            on = {k: v for k, v in E.items() if (k[1], k[0]) not in E and all(abs(p[1] - y) < 2e-3 for p in v)}
+            if on: _back(out, on, UP, S, self.inst.skin(self.core))
         for L, s in zip(S.cells, S.W['sides']):
             for x in L:
                 if x.y >= need:
                     for e, sign in ((x.s0, -1), (x.s1, 1)):
                         if sign < 0 and e < 1e-6 and s['na'] is None or sign > 0 and e > s['L'] - 1e-6 and s['nb'] is None: continue
                         n = _mul(F.way(s['d']), sign); at = F.on(s, e); on = {k: v for k, v in E.items() if (k[1], k[0]) not in E and all(abs(_dot(_sub(p, at), n)) < 2e-3 and abs(_dot(_sub(p, at), F.way(s['n']))) < S.T + .6 for p in v)}
-                        if on: _caps(out, on, n, self.inst.skin(self.core), None)
+                        if on and tall: _back(out, on, n, S, self.inst.skin(self.core))
+                        elif on: _caps(out, on, n, self.inst.skin(self.core), None)
         out.m._pen = (None, None); z.mesh = out.m; z.C = None; self.apart(z)
 
     def unhung(self, z):
@@ -1072,12 +1095,11 @@ class Ruin:
         lo, hi = z.box(); h = hi[1] - max(0.0, lo[1]); return 1.25 * h < f.value * s.T and h / s.T < f.limits[2]
 
     def boxes(self):
-        """where walls still stand, for colliders: [{'at', 'yaw_deg', 'size'}]"""
+        """how high each cell of the walls still stands, for measure(); and the walls as boxes, for colliders"""
         for s in self.S:
-            for j, w in enumerate(s.W['sides']):
-                for x in s.cells[j]:
-                    y = min(x.y, x.top); h = y - x.foot; self.info.setdefault('cells', []).append((round(x.s1 - x.s0, 3), round(max(0.0, h), 3), round(x.top - x.foot, 3)))
-                    if h > .15: p = s.F.on(w, (x.s0 + x.s1) / 2, deep=s.T / 2); d = s.F.way(w['d']); self.info['boxes'].append({'piece': s.z.name, 'at': [round(v, 3) for v in (p[0], x.foot + h / 2, p[2])], 'yaw_deg': round(math.degrees(math.atan2(-d[2], d[0])), 2), 'size': [round(x.s1 - x.s0, 3), round(h, 3), round(s.T, 3)]})
+            for L in s.cells:
+                for x in L: self.info.setdefault('cells', []).append((round(x.s1 - x.s0, 3), round(max(0.0, min(x.y, x.top) - x.foot), 3), round(x.top - x.foot, 3)))
+        self.info['boxes'] = [dict(b, piece=z.id) for z in self.inst.pieces if _wall(z) for b in wall_boxes(z)]
 
     # -------------------------------------------------------------- wear, in the vertex colours
     def paint(self):
@@ -1245,6 +1267,103 @@ def luck(seed, own=0):
     return _dice(seed, own)('luck')
 
 
+# ------------------------------------------------------------------ what an engine bumps into
+def _src(z): return getattr(z, 'src', z.id)                      # the piece of the sound building that this is what is left of
+def _wall(z): return z.owner == 'base' and z.role == 'wall' and isinstance(z.data, dict) and bool(z.data.get('W')) and bool(z.mesh.T)
+
+
+def wall_boxes(z, step=.35):
+    """a wall as it is now, as boxes [{'at', 'yaw_deg', 'size'}]: as high as its broken top in steps, as thick as this wall is, and open where one walks through. Windows are closed, as in the sound building; what stands over the
+    line of a parapet (its merlons) is left out, as there"""
+    F = Frame(z); W = F.W; out = []; most = W['H'] if z.k.get('crest') else NONE; foot = F.out((0.0, W['y'], 0.0))[1]
+    for s in W['sides']:
+        gaps = [(o['x'], o['x'] + o['w'], o['sill'], max(q[1] for q in o['Q'])) for o in s['openings'] if A.walk_in(o, W['foot'])]; cut = sorted({0.0, s['L']} | {min(max(x, 0.0), s['L']) for L in (s['top'], s['low']) for x, _ in L} | {x for g in gaps for x in g[:2]}); C = []
+        for p, q in zip(cut, cut[1:]):
+            if q - p < .01: continue
+            T, B = A._cutline(s['top'], p, q), A._cutline(s['low'], p, q); y0, y1 = (min(most, T[k][1]) for k in (0, -1)); n = max(1, int(math.ceil(abs(y1 - y0) / step)))
+            for i in range(n):
+                hi, lo = y0 + (y1 - y0) * (i + .5) / n, min(y for _, y in B); G_ = [(lo, hi)]
+                for a, b, sill, head in gaps:
+                    if a < p + (q - p) * (i + .5) / n < b: G_ = [(lo, min(hi, sill)), (max(lo, head), hi)]
+                C.append([p + (q - p) * i / n, p + (q - p) * (i + 1) / n, [g for g in G_ if g[1] - g[0] > .1]])
+        R_ = []
+        for c in C:                                              # neighbours of nearly one height are one box
+            if R_ and abs(R_[-1][1] - c[0]) < 1e-6 and len(R_[-1][2]) == len(c[2]) and all(abs(u - v) < .16 for g, h in zip(R_[-1][2], c[2]) for u, v in zip(g, h)): w, v = R_[-1][1] - R_[-1][0], c[1] - c[0]; R_[-1][2] = [tuple((x * w + y * v) / (w + v) for x, y in zip(g, h)) for g, h in zip(R_[-1][2], c[2])]; R_[-1][1] = c[1]
+            else: R_.append(list(c))
+        d = F.way(s['d'])
+        for a, b, L in R_:
+            for lo, hi in L if b - a > .05 else (): p = F.on(s, (a + b) / 2, (lo + hi) / 2, W['T'] / 2); out.append({'at': [round(v, 3) for v in p], 'yaw_deg': round(math.degrees(math.atan2(-d[2], d[0])), 2), 'size': [round((b - a) * F.s, 3), round((hi - lo) * F.s, 3), round(W['T'] * F.s, 3)]})
+    return out
+
+
+def _mesh_mark(L, id, node, up=False, **more):
+    """a collider that is a mesh, of what is left of some pieces"""
+    P, T, at = [], [], {}
+    for z in L:
+        for t in z.mesh.T:
+            q = [z.mesh.P[i] for i in t]
+            if max(p[1] for p in q) < .02 or up and _face_n(z.mesh, t)[1] <= 0: continue
+            I = []
+            for p in q:
+                k = _k(p)
+                if k not in at: at[k] = len(P); P.append(p)
+                I.append(at[k])
+            if len(set(I)) == 3: T.append(I)
+    if not T: return []
+    lo, hi = [[f(p[j] for p in P) for j in range(3)] for f in (min, max)]; c = tuple((a + b) / 2 for a, b in zip(lo, hi)); return [{'name': 'collide.mesh', 'piece': id, 'at': c, 'q': scenery.QID, 'size': tuple(b - a for a, b in zip(lo, hi)), 'node': node, 'extras': dict(more, points=[[round(v - w, 3) for v, w in zip(p, c)] for p in P], triangles=T)}]
+
+
+def marks(inst):
+    """the marks of the sound building as this ruin needs them: walls as they stand now, floors with their holes, stairs as far as they go, nothing where a piece is gone; and the heaps (scenery.Instance.marks asks here)"""
+    B = inst.sp.bases[inst.base]; now = {}; node = lambda z: None if not z.node or not isinstance(z.node, int) else inst.nodes[z.node].key; out = []; done = set()
+    for z in inst.pieces:
+        if z.owner == 'base' and z.mesh.T: now.setdefault(_src(z), []).append(z)
+    def whole(id):
+        L = now[id]; a = B.pieces.get(id); return len(L) == 1 and a is not None and not (isinstance(L[0].data, dict) and L[0].data.get('broken')) and (_wall(L[0]) or len(a.mesh.T) == len(L[0].mesh.T) and all(abs(u - v) < .03 for x, y in zip(a.box(), L[0].box()) for u, v in zip(x, y)))
+    for m in B.marks:
+        id = m['piece']; L = now.get(id)
+        if not L: continue
+        if whole(id): out.append(m); continue
+        if any(_wall(z) for z in L): continue
+        if m['name'] == 'walk' and not m['extras'].get('polygon'):                       # a ramp: up to where the steps end
+            h = max(z.box()[1][1] for z in L); d = qrot(m['q'], (0.0, 0.0, 1.0)); l = m['size'][2]; a, b = sorted((_add(m['at'], _mul(d, e * l / 2)) for e in (-1, 1)), key=lambda p: p[1])
+            if a[1] > h - .05: continue
+            f = 1.0 if b[1] <= h + .02 else (h - a[1]) / (b[1] - a[1]); out.append(dict(m, at=tuple(_lerp(a, b, f / 2)), size=(m['size'][0], m['size'][1], l * f)))
+        elif any(x['name'] == 'walk' and x['extras'].get('polygon') for x in B.marks if x['piece'] == id):
+            if id not in done: done.add(id); out += [x for z in L for x in _mesh_mark([z], id, node(z), walk=True)]
+        else:                                                    # a box or a drum: as high as what is left in it
+            q = _inv(m['q']); r = [v / 2 + .06 for v in m['size']]; V = [p for z in L for v in z.mesh.P for p in [qrot(q, _sub(v, m['at']))] if all(abs(x) <= w for x, w in zip(p, r))]
+            if not V: continue
+            hi, lo = min(m['size'][1] / 2, max(p[1] for p in V)), -m['size'][1] / 2
+            if hi - lo > .1: out.append(m if hi > m['size'][1] / 2 - .1 else dict(m, at=tuple(_add(m['at'], qrot(m['q'], (0.0, (hi + lo) / 2, 0.0)))), size=(m['size'][0], hi - lo, m['size'][2])))
+    known = {m['piece'] for m in B.marks}
+    for id, L in now.items():
+        for z in L if any(_wall(z) for z in L) and not (id in known and whole(id)) else ():
+            if _wall(z) and (z.data.get('part') == 'wall'): out += [{'name': 'collide.box', 'piece': z.id, 'at': tuple(b['at']), 'q': scenery.axis_q(UP, b['yaw_deg']), 'size': tuple(b['size']), 'node': node(z), 'extras': {}} for b in wall_boxes(z)]
+    return out + _mesh_mark([z for id in ('ruin_heap', 'ruin_blocks', 'ruin_timbers') for z in now.get(id, ())], 'ruin_heap', None, walk=True)
+
+
+def broken_ways(inst):
+    """the ways up ("stairs", arch_fields.py) nobody climbs any more in this instance: the flight has lost steps, or there is no floor left at its head or its foot"""
+    from lowpoly import str_walk
+    S = inst.sp.d.get('stairs') or {}; R = getattr(inst, 'ruin', None); out = []
+    if not S or not R or not R['parts']['collapse']: return out
+    B = inst.sp.bases[inst.base].pieces; now = {}; W = str_walk.Walk(marks(inst), flood=False)
+    for z in inst.pieces: now[_src(z)] = now.get(_src(z), 0) + len(z.mesh.T)
+    def floor(at, turn, way): a = math.radians(turn); return any(abs(t - at[1]) < .3 for d in (.2, .45) for _, t in W.col.get(W.cell(at[0] + math.sin(a) * d * way, at[2] + math.cos(a) * d * way), ()))
+    for n, w in S.items():
+        if w['piece'] in B and now.get(w['piece'], 0) < len(B[w['piece']].mesh.T) or not floor(w['head'], w['head_turn'], 1) or w['from'] is not None and w['foot'][1] > .5 and not floor(w['foot'], w['foot_turn'], -1): out.append(n)
+    return out
+
+
+def _lame(d, seeds):
+    """a dressed species whose "stairs" say climbable false where one of these instances has lost the way"""
+    if not d.get('stairs') or 'ruin' not in (d.get('after') or {}): return d
+    sp = scenery.Species(d); gone = {n for k in seeds for n in broken_ways(scenery.assemble(sp, k))}
+    if gone: d['stairs'] = {n: dict(w, climbable=w['climbable'] and n not in gone) for n, w in d['stairs'].items()}
+    return d
+
+
 def measure(inst):
     """what one sees of a building's fall: 'walls' share of the wall faces that still stands, 'tallest' the highest part of a wall against what it was, 'rubble' share of the ground (the building's box and 4 m round it) under heaps, 'triangles'"""
     R = getattr(inst, 'ruin', None) or {}; B = [z.box() for z in inst.sp.bases[inst.base].pieces.values() if z.mesh.P]; w, d = (max(b[j] for _, b in B) - min(a[j] for a, _ in B) + 8 for j in (0, 2)); X = R.get('cells') or [(1.0, 1.0, 1.0)]
@@ -1318,13 +1437,60 @@ def aged(m, P, palette=None):
     return out
 
 
+@functools.lru_cache(None)
+def _most(kind): return fx.load(os.path.join(HERE, '..', '..', 'targets.json'))['scn_materials']['limits'].get(kind)
+
+
+KIN = {k: f for f, L in (('wood', WOOD + ('flush_boards', 'lap_boards')), ('stone', STONE + ('trim_stone', 'flagstone', 'cobble')), ('plaster', ('plaster', 'smooth_plaster', 'concrete')), ('roof', ('clay_tile', 'shingle', 'slate', 'thatch', 'sheet_metal')), ('pane', ('glass', 'window_glass', 'paper_screen', 'lattice')),
+       ('metal', ('iron', 'gold', 'steel', 'brass')), ('earth', ('soil', 'turf', 'gravel')), ('cloth', ('linen', 'leather', 'cloth'))) for k in L}
+NEAR = {('plaster', 'stone'): 1.5, ('stone', 'plaster'): 1.8, ('earth', 'stone'): 2.0, ('earth', 'plaster'): 2.0, ('cloth', 'wood'): 3.0, ('metal', 'wood'): 2.5, ('pane', 'wood'): 1.8, ('metal', 'stone'): 3.0}          # what may be drawn as what: glass as boards nailed over it, never a door as glass
+
+
+def thin(d, own, most, atlas):
+    """a ruin brings a broken stone and a picture of plants of its own; so that it keeps to as many materials as any building may have, the least seen are drawn as their nearest relation: two woods as one, two plasters, the core as the wall's stone. [what was joined]"""
+    M = d['materials']; B = [p for g in ('bases', 'parts') for x in (d.get(g) or {}).values() for p in (x.get('pieces') or [])]; keys = lambda p: [k for k, v in dict(scenery.ANY, **scenery.SHAPES.get(p.get('shape'), ('', {}))[1]).items() if v[0] == 'material' and isinstance(p.get(k), str)]
+    use = {}
+    for p in B:
+        for k in keys(p): n, b = scn_materials.split(p[k]); u = use.setdefault(n, [0, set()]); u[0] += 20 if k == 'material' and p['shape'] in ('wall', 'roof') and p.get('id') not in ('stack', 'chimney') else 3 if k == 'inside' or p['shape'] in ('wall', 'roof', 'slab', 'frame', 'arch') else 1; u[1] |= {b} if b else set()
+    for k in ('core', 'timber'):
+        if own.get(k): n, b = scn_materials.split(own[k]); u = use.setdefault(n, [0, set()]); u[0] += 5 if k == 'core' else 1; u[1] |= {b} if b else set()
+    for n in list(M):
+        if n not in use and not any(isinstance(v, str) and scn_materials.split(v)[0] == n for p in B for v in p.values()): del M[n]
+    def look(n): m = M[n]; C = dict(scn_materials.motif_of(m['motif'])['colours'], **(m.get('palette') or {})) if m.get('motif') else {}; C = [_rgb(v) for k, v in C.items() if k not in ('moss', 'leaf', 'leaf_alt', 'tarnish') and isinstance(v, str) and len(v) == 7 and v[0] == '#'][:3]; return [sum(c[i] for c in C) / len(C) for i in range(3)] if C else (110, 105, 95)
+    out = []
+    while len(M) + atlas > most:
+        best = None
+        for a in M:
+            for b in M:
+                fa, fb = (KIN.get(M[x].get('motif')) for x in (a, b)); ba, bb = (M[x].get('bands') or {} for x in (a, b)); lost = use.get(a, [0, set()])[1] - set(bb)
+                if a == b or None in (fa, fb) or (M[a].get('alpha') or 'opaque') != (M[b].get('alpha') or 'opaque') or M[a].get('tint') or bb and (not ba or lost): continue          # a trim sheet is no wall
+                if fa != fb and (fa, fb) not in NEAR: continue
+                c = (0 if M[a]['motif'] == M[b]['motif'] else .4 if fa == fb else NEAR[fa, fb]) + (1.2 if ba and not bb else 0) + math.dist(look(a), look(b)) / 90 + use.get(a, [0])[0] / 12
+                if best is None or c < best[0]: best = (c, a, b)
+        if not best: break
+        _, a, b = best; bb = M[b].get('bands') or {}; to = lambda v: b + ('/' + scn_materials.split(v)[1] if scn_materials.split(v)[1] in bb else ''); out.append('%s as %s' % (a, b)); u = use.setdefault(b, [0, set()]); u[0] += use.get(a, [0])[0]; u[1] |= use.get(a, [0, set()])[1] & set(bb)
+        for p in B:
+            for k in keys(p):
+                if scn_materials.split(p[k])[0] == a: p[k] = to(p[k])
+        for k in ('core', 'timber'):
+            if own.get(k) and scn_materials.split(own[k])[0] == a: own[k] = to(own[k])
+        del M[a]
+        for t in [(d.get('support') or {}).get('materials')] + [x.get('materials') for x in ((d.get('textures') or {}).get('sets') or {}).values() if isinstance(x, dict)]:
+            if isinstance(t, dict): t.pop(a, None)
+    return out
+
+
+def _asked(s):
+    """settings that say how much; with nothing but a seed, a side or a spread it is half a ruin"""
+    return s if any(s.get(k) is not None for k in ('amount', 'preset', 'collapse', 'wear', 'growth', 'soot')) else dict(s, amount=.4)
+
+
 def dress(species, amount=None, preset=None, **s):
     """see the top of the file. species: a descriptor as written (a dict), not a built Species"""
-    s = dict({k: v for k, v in s.items() if v is not None}, **{k: v for k, v in (('amount', amount), ('preset', preset)) if v is not None}); bad = [k for k in s if k not in KEYS]
-    if amount is None and preset is None and not any(k in s for k in ('collapse', 'wear', 'growth', 'soot')): s['amount'] = .4
+    s = dict({k: v for k, v in s.items() if v is not None}, **{k: v for k, v in (('amount', amount), ('preset', preset)) if v is not None}); bad = [k for k in s if k not in KEYS]; s = _asked(s)
     if bad: raise scenery.ScnError('ruin: no setting %r%s' % (bad[0], scenery._near(bad[0], KEYS)))
     B = table()['growth']; b = s.get('biome') or species.get('biome') or 'temperate'
-    if s.get('biome') and b not in B: raise scenery.ScnError('ruin.biome: no %r%s (have: %s)' % (b, scenery._near(b, B), ', '.join(k for k in B if k != 'about')))
+    if s.get('biome') and (b not in B or b == 'about'): raise scenery.ScnError('ruin.biome: no %r (have: %s)' % (b, ', '.join(k for k in B if k != 'about')))
     b = b if b in B and b != 'about' else 'temperate'; P = parts(s)
     if not any(P[k] for k in ('collapse', 'wear', 'growth', 'soot')): return species
     if P['collapse'] and (species.get('built') or {}).get('detail') == 'far': raise scenery.ScnError('this is the far level ("detail": "far"), and a ruin of it costs more than twice the building: dress the full one')
@@ -1350,6 +1516,8 @@ def dress(species, amount=None, preset=None, **s):
             if miss: raise scenery.ScnError('plants: it needs the groups %s; missing: %s' % (', '.join(GROUPS), ', '.join(miss)))
             pal = dict(B[b].get('palette') or {}); T = copy.deepcopy(L['textures']); T.setdefault('palette', {}); T['palette'] = pal or T['palette']; d['textures'] = dict(d.get('textures') or {}, **T); d['parts'] = dict(d.get('parts') or {}, **copy.deepcopy(L['parts'])); d['groups'] = dict(d.get('groups') or {}, **{g: copy.deepcopy(L['groups'][g]) for g in L['groups']}); own['green'] = True
     if 'core' in own: d['support'] = dict(d.get('support') or {}, parts=dict(((d.get('support') or {}).get('parts') or {}), **{n: {'role': 'growth'} for n in ('ruin_heap', 'ruin_blocks', 'ruin_timbers', '*:ruin_*')}))       # what lies there is no part of what stands
+    most = _most(d.get('kind'))
+    if built and most and len(M) + bool((d.get('textures') or {}).get('regions')) > most: d['support'] = copy.deepcopy(d.get('support') or {}); thin(d, own, most, bool((d.get('textures') or {}).get('regions')))
     d['after'] = dict(d.get('after') or {}, ruin=own); return d
 
 
@@ -1396,12 +1564,21 @@ def _order(things, home, far):
     L = sorted(at, key=lambda i: (at[i], i)); return {i: min(max((k + .5) / len(L), .3), .55) if i in gates else (k + .5) / len(L) for k, i in enumerate(L)}
 
 
+def _from(path, folder):
+    """a path as seen from a folder; on another drive, whole"""
+    try: return os.path.relpath(path, folder).replace('\\', '/')
+    except ValueError: return os.path.abspath(path).replace('\\', '/')
+
+
 def scene(path, out, **s):
     """a scene (lp build's sites, lp compose scene) dressed into a new folder: scene.json and every species it uses, beside it"""
     from lowpoly import scn_scene
     d = scn_scene.load(path); e = scn_scene.faults(d)
     if e: raise scenery.ScnError(e)
-    home = os.path.dirname(os.path.abspath(path)); d = copy.deepcopy(d); new, name = {}, {}; far = s.get('seed') or 0
+    home = os.path.dirname(os.path.abspath(path)); d = copy.deepcopy(d); new, name = {}, {}; s = _asked(s); parts(s)
+    if os.path.realpath(out) == os.path.realpath(home): raise scenery.ScnError('%s is the folder of the scene itself: the sound buildings would be lost. Name another one' % out)
+    if os.path.exists(out) and not os.path.isdir(out): raise scenery.ScnError('%s is a file; a scene needs a folder' % out)
+    far = s.get('seed') or 0
     falls = _order(d['things'], home, far); s = dict(s, spread=s['spread'] if s.get('spread') is not None else .28 if len(falls) > 2 else 0)
     for i, t in enumerate(d['things']):
         f = t['species']
@@ -1409,10 +1586,11 @@ def scene(path, out, **s):
             n = b = os.path.basename(f); k = 2
             while n in new: n = '%s_%d.json' % (b[:-5], k); k += 1
             sp = scenery.load(os.path.join(home, f)); kind = sp.get('kind')
-            if sp.get('library') and not os.path.isabs(sp['library']): sp = dict(sp, library=os.path.relpath(os.path.join(home, os.path.dirname(f), sp['library']), out).replace('\\', '/'))
+            if sp.get('library') and not os.path.isabs(sp['library']): sp = dict(sp, library=_from(os.path.join(home, os.path.dirname(f), sp['library']), out))
             name[f] = n; new[n] = dress(sp, **s) if kind in ('building', 'kit', 'furniture', 'prop', 'item', 'statue') and 'ruin' not in (sp.get('after') or {}) else sp
         t['species'] = n = name[f]; q = new[n]
         if q['kind'] == 'building' and 'ruin' in (q.get('after') or {}) and len(q['bases']) == 1 and 'seed' not in t: t['seed'] = min((scenery.hash32(int(far) & scenery.M32, i, k, 0) % 10000 for k in range(60)), key=lambda q: abs(luck(q, far) - falls.get(i, .5)))      # the same wall twice does not fall the same way
+    for n in new: new[n] = _lame(new[n], sorted({t.get('seed', 0) for t in d['things'] if t['species'] == n}))
     if d.get('yard'): d['yard']['solid'] = [x for x in d['yard']['solid'] if not x['id'].startswith('heap_')] + _fallen(d['yard'], d['things'], new)
     g = parts(s)['growth']; m = d.get('ground')
     if m and m.get('motif') in ('soil', 'gravel', 'mud_wet') and g > .3 and (s.get('biome') or 'temperate') not in ('desert', 'snow', 'cave'): d['ground'] = {'motif': 'turf', 'params': {'worn': round(min(1.0, max(.1, 1.05 - g)), 2)}, 'palette': {'turf': '#66673f', 'turf_dark': '#41442a', 'turf_light': '#87855a'}}      # nobody walks here now: it greens over
@@ -1429,19 +1607,31 @@ def main(a):
     if '--help' in a or '-h' in a: print(__doc__); return 0
     if len(a) < 2 or len(a) % 2: print(__doc__); return 2
     s = {}
-    for k, v in zip(a[2::2], a[3::2]):
-        k = k.lstrip('-')
-        if k not in KEYS: print('no setting %r%s' % (k, scenery._near(k, KEYS))); return 2
-        s[k] = v if KEYS[k][0] == 'str' or isinstance(KEYS[k][0], tuple) else v.split(',') if KEYS[k][0] == 'strs' else int(v) if KEYS[k][0] == 'int' else float(v)
     try:
+        for k, v in zip(a[2::2], a[3::2]):
+            k = k[2:] if k.startswith('--') else k
+            if k not in KEYS: print('no setting %r%s' % (k, scenery._near(k, KEYS))); return 2
+            t = KEYS[k][0]
+            try: s[k] = v if t == 'str' or isinstance(t, tuple) else v.split(',') if t == 'strs' else int(v) if t == 'int' else float(v)
+            except ValueError: raise scenery.ScnError('--%s takes %s, not %r' % (k, 'a whole number' if t == 'int' else 'a number', v))
+            if t == 'num' and not math.isfinite(s[k]): raise scenery.ScnError('--%s takes a number, not %r' % (k, v))
+            if isinstance(t, tuple) and v not in t: raise scenery.ScnError('--%s: one of %s' % (k, ', '.join(t)))
         with open(a[0], encoding='utf-8', newline='') as f: src = f.read()
-        d = json.loads(src)
-        if 'scene_version' in d: _, new = scene(a[0], a[1], **s); print('%s/scene.json: %d species  %s' % (a[1].replace('\\', '/').rstrip('/'), len(new), '  '.join('%s %.2f' % x for x in parts(s).items()))); return 0
+        try: d = json.loads(src)
+        except ValueError as e: raise scenery.ScnError('%s is no JSON: %s' % (a[0], e))
+        if not isinstance(d, dict): raise scenery.ScnError('%s: a species or a scene is wanted, {...}' % a[0])
+        text = '  '.join('%s %.2f' % x for x in parts(_asked(s)).items())
+        if 'scene_version' in d:
+            home = os.path.dirname(os.path.abspath(a[0])); old = sum('ruin' in (scenery.load(os.path.join(home, f)).get('after') or {}) for f in {t['species'] for t in d.get('things') or []})
+            _, new = scene(a[0], a[1], **s); n = sum('ruin' in (x.get('after') or {}) for x in new.values()) - old; rest = len(new) - n - old
+            print('%s/scene.json: %d species, %d dressed%s%s  %s' % (a[1].replace('\\', '/').rstrip('/'), len(new), n, ', %d left as they were: ruins already' % old if old else '', ', %d that do not age' % rest if rest else '', text if n else '')); return 0
         r = dress(d, **s); err = scenery.validate(r)
         if err: raise scenery.ScnError(err)
+        r = _lame(r, range(3)) if r is not d else r
+        os.makedirs(os.path.dirname(os.path.abspath(a[1])), exist_ok=True)
         with open(a[1], 'w', encoding='utf-8', newline='') as f: f.write(src if r is d else json.dumps(r, indent=1) + '\n')
-    except (scenery.ScnError, fx.FxError) as e: print('ruin: %s' % e); return 1
-    print('%s  %s' % (a[1], '  '.join('%s %.2f' % x for x in parts(s).items()))); return 0
+    except (fx.FxError, OSError, UnicodeDecodeError) as e: print('ruin: %s' % e); return 1
+    print('%s  %s' % (a[1], text if r is not d else 'as it was: nothing asked of it')); return 0
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

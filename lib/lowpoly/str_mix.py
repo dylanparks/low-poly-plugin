@@ -89,8 +89,11 @@ def _read(mix, folder):
     err = ['mix.%s: not a word of a mix; it takes %s' % (k, ', '.join(sorted(SAYS))) for k in sorted(set(mix) - SAYS)]
     if not mix.get('lead'): err.append('mix.lead: one style has to lead: about half of what the eye sees')
     if not mix.get('support'): err.append('mix.support: a mix needs a second style')
+    err += ['mix.%s: a style id' % k for k in ('lead', 'support', 'accent') if mix.get(k) and not isinstance(mix[k], str)] + ['mix.also: a list of style ids' for a in [mix.get('also') or []] if not isinstance(a, list) or not all(isinstance(x, str) for x in a)]
     for k in ('jobs', 'blend'):
-        for j in mix.get(k) or {}:
+        if not isinstance(mix.get(k) or {}, dict): err.append('mix.%s: {job: ...}' % k); continue
+        for j, v in (mix.get(k) or {}).items():
+            if k == 'jobs' and not isinstance(v, str): err.append('mix.jobs.%s: a style id' % j)
             if j not in B.JOBS: err.append('mix.%s.%s: one of %s' % (k, j, ', '.join(B.JOBS)))
     if err: raise MixError('; '.join(err))
     S = {}

@@ -1186,7 +1186,7 @@ def rich(d):
 class Species:
     """a resolved descriptor with its geometry built"""
     def __init__(self, species, check=True):
-        self.src = species; self.d, self.info = resolve(species, check); d = self.d; self.rich, self.mats = rich(d), scn_materials.names(d); self.varies = bool(d['groups'] or len(d['bases']) > 1 or d['after']); size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
+        self.src = species; self.d, self.info = resolve(species, check); d = self.d; self.rich, self.mats = rich(d), scn_materials.names(d); self.varies = bool(d['groups'] or len(d['bases']) > 1 or any(s['rolls'] for _, s in _steps(d['after']))); size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
         self.bases = {n: Built(d, n, b, regs, True) for n, b in d['bases'].items()}; self.parts = {n: Built(d, n, p, regs, False) for n, p in d['parts'].items()}; self.groups = list(d['groups'].items())
         for n, b in list(self.bases.items()) + list(self.parts.items()):
             if any(not all(abs(c) < 1e4 for c in p) for p in b.mesh.P + [s.pos for s in b.sockets]): raise ScnError('%s: its geometry is not finite, or over 10 km across' % n)
@@ -1343,11 +1343,11 @@ class Instance:
         return self.placements[n:]
 
     def marks(self):
-        """the base's marks as this instance needs them: of a ruin, a box where a wall still stands, and none for what is gone"""
-        M = self.sp.bases[self.base].marks; R = getattr(self, 'ruin', None)
-        if not R or not R['parts']['collapse'] or not R['boxes'] and not R['fallen']: return M
-        cut, have = {x['piece'] for x in R['boxes']} | {z.id for z in self.pieces if z.owner == 'base' and isinstance(z.data, dict) and z.data.get('broken')}, {z.id for z in self.pieces if z.owner == 'base'}
-        return [m for m in M if m['piece'] in have and not (m['name'].startswith('collide') and m['piece'] in cut)] + [{'name': 'collide.box', 'piece': x['piece'], 'at': tuple(x['at']), 'q': axis_q((0.0, 1.0, 0.0), x['yaw_deg']), 'size': tuple(x['size']), 'node': None, 'extras': {}} for x in R['boxes']]
+        """the base's marks as this instance needs them: of a ruin, only for what still stands, and the heaps (ruin.marks)"""
+        R = getattr(self, 'ruin', None)
+        if not R or not R['parts']['collapse'] or not R.get('boxes') and not R.get('fallen'): return self.sp.bases[self.base].marks
+        from lowpoly import ruin
+        return ruin.marks(self)
 
     def rests_on(self, piece, gap=0.05):
         """the names of the pieces that carry this one, and "ground": as declared, else those whose box it stands on or in, within a hand's breadth"""

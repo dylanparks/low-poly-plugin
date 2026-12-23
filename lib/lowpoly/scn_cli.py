@@ -26,7 +26,7 @@
       set, <name>.trunk.gltf and <name>.parts.gltf (the authoring form: bases with their sockets as empty nodes, parts), <name>.scn.json (the
       sidecar: every range an assembler needs) and golden.json (known answers to test a port of the contract in lowpoly/scenery.py).
       A species with "materials", "nodes" or "after" comes as one file an instance with named nodes: body, hide.<n>, move.<n> (its pivot on the hinge, closed), node.<n>,
-      socket.<group>.NN and what its shapes mark (collide.box.NN); its pictures once in materials/, shared by every species of one library, with <material>_tint.png for what
+      socket.<group>.NN and what its shapes mark (collide.box.NN, collide.mesh.NN, walk.NN); its pictures once in materials/, shared by every species of one library, with <material>_tint.png for what
       may be recoloured; no trunk, parts or golden.json. One file if nothing is rolled; a kit gives one a base, and so does any species with --bases yes.
   lp scn materials <out> [--of species.json | library.mat.json] [--set name] [--check yes]
       Pictures that repeat: every motif as it comes, or the materials of one file, each as <out>/<name>.png, and materials.png: one and three by three of each, at one scale. --check
@@ -181,10 +181,15 @@ def sidecar_rich(sp, files, variants, pics):
     d = sp.d; bases = []
     for n, b in sp.bases.items():
         i = scenery.assemble(sp, variants[0]['seed'] if variants else 0, base=n); lo, hi = b.mesh.P and i.whole()['P'] and [[f(p[j] for p in i.whole()['P']) for j in range(3)] for f in (min, max)] or ([0] * 3, [0] * 3)
-        bases.append({'id': n, 'class': d['bases'][n]['class'] or d['class'], 'weight': d['bases'][n]['weight'], 'box': [lo, hi], 'nodes': _nodes(i), 'sockets': [dict(x, node=s.node, extras=s.extras) for x, s in zip(_socks(b), b.sockets)], 'marks': _marks(i, b.marks)})
+        bases.append({'id': n, 'class': d['bases'][n]['class'] or d['class'], 'weight': d['bases'][n]['weight'], 'box': [lo, hi], 'nodes': _nodes(i), 'sockets': [dict(x, node=s.node, extras=s.extras) for x, s in zip(_socks(b), b.sockets)], 'marks': _marks(i, i.marks())})
     return _plain({'format': 'lowpoly-scenery', 'version': 2, 'about': 'docstrings of lowpoly/scenery.py (contract 9) and lowpoly/scn_materials.py (tints). Metres, degrees, right-handed, Y up, quaternions x y z w. Every variant is a finished file.',
                    'name': d['name'], 'slug': scenery.slug(d['name']), 'kind': d['kind'], 'class': d['class'], 'style': d['style'], 'biome': d['biome'], 'files': files, 'materials': {n or 'atlas': dict({'name': p['name'], 'file': p['uri'], 'alpha': p.get('alphaMode', 'OPAQUE').lower(), 'cutoff': p.get('alphaCutoff'), 'two_sided': p['doubleSided'], 'roughness': (p.get('pbrMetallicRoughness') or {}).get('roughnessFactor', 1)}, **(p.get('extras') or {}).get('lowpoly', {})) for n, p in pics.items()},
-                   'tints': scn_materials.slots(d), 'bases': bases, 'instance': d['instance'], 'camera': d['camera'], 'detail_min': d['detail_min'], 'sway': d['sway'], 'variants': variants, **scenery.fields(d)})
+                   'tints': scn_materials.slots(d), 'bases': bases, 'instance': d['instance'], 'camera': d['camera'], 'detail_min': d['detail_min'], 'sway': d['sway'], 'variants': variants, **_ways(scenery.fields(d), variants)})
+
+
+def _ways(f, variants):
+    """the fields, their stairs climbable only where no variant has lost them; a ruin's variant tells which in its own no_way_up"""
+    gone = {n for v in variants for n in v.get('no_way_up') or ()}; return dict(f, stairs={n: dict(w, climbable=w['climbable'] and n not in gone) for n, w in f['stairs'].items()}) if gone else f
 
 
 def golden(sp, seeds=GOLDEN_SEEDS):
@@ -205,7 +210,7 @@ def _png(sp, folder, src, set=None):
 
 def _export_rich(sp, folder, src, variants, seeds, ext, each):
     from lowpoly import scn_vary
-    d = sp.d; n = scenery.slug(d['name']); pics = Pictures(sp, folder, src); made = []; V = []; sets = {}; drops = [g['lod_drop'] for g in d['groups'].values()]; each = d['kind'] == 'kit' if each is None else each; rolled = bool(d['groups'] or d['after']) or len(sp.bases) > 1 and not each
+    d = sp.d; n = scenery.slug(d['name']); pics = Pictures(sp, folder, src); made = []; V = []; sets = {}; drops = [g['lod_drop'] for g in d['groups'].values()]; each = d['kind'] == 'kit' if each is None else each; rolled = bool(d['groups']) or any(s['rolls'] for _, s in scenery._steps(d['after'])) or len(sp.bases) > 1 and not each
     kept = d['varieties'] if seeds is None and variants is None else None; S = list(kept or (seeds if seeds is not None else range((1 if each else d['variants']) if variants is None else variants) if rolled else (0,)))
     for b in (sp.bases if each else (None,)):
         seen = set()
@@ -221,6 +226,7 @@ def _export_rich(sp, folder, src, variants, seeds, ext, each):
                 i = scenery.assemble(own, s, lod, b); t = len(i.whole()['T'])
                 if lod and t >= row['triangles'][-1]: continue
                 p = os.path.join(folder, stem + ('_lod%d' % lod if lod else '') + ext); gltf_io.write_scene(scene_rich(i, pics), p); made.append(p); row['base'] = i.base; row['files'].append(os.path.basename(p)); row['triangles'].append(t)
+            if getattr(i, 'ruin', None) and d.get('stairs'): from lowpoly import ruin; row['no_way_up'] = ruin.broken_ways(i)          # ways up that have fallen in this one
             V.append(row)
     for s in scn_materials.sets(d): sets[s] = {k or 'atlas': p['uri'] for k, p in pictures(sp, folder, src, s, list(pics)).items() if p['uri'] != pics[k]['uri']}
     p = os.path.join(folder, n + '.scn.json'); _write(p, json.dumps(sidecar_rich(sp, {'sets': sets}, V, pics), indent=1)); return made + [os.path.join(folder, *u.split('/')) for u in sorted({x['uri'] for x in pics.values()} | {u for x in sets.values() for u in x.values()})] + [p]

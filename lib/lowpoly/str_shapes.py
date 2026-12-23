@@ -342,20 +342,25 @@ def rebuild(inst, piece, change, skins=None):
 def _yaw(d): return (0.0, math.sin(math.atan2(-d[1], d[0]) / 2), 0.0, math.cos(math.atan2(-d[1], d[0]) / 2))
 
 
+def walk_in(o, foot=0.0):
+    """does one go in through an opening (id, w, h, sill)? Its sill is a step up at most and it is as tall as a person; or it is called a door or a gate, over the steps of a raised floor"""
+    return o['h'] >= 1.5 and o['w'] >= .6 and (o['sill'] <= max(0.0, foot) + .35 or o['sill'] <= 1.5 and str(o['id'] or '').startswith(('door', 'gate')))
+
+
 def _tell(job, W, part, k, solid=True, **more):
     """sockets at the openings, simple boxes for the engine, and what later steps ask"""
     T = W['T']; base = lambda p: list(job.place(p)); path = [s['a'] for s in W['sides']] + ([] if W['closed'] else [W['sides'][-1]['b']]); found = []
     for j, s in enumerate(W['sides']):
         gaps, n = [], (s['n'][0], 0.0, s['n'][1])
         for o in s['openings']:
-            at = _pt(W, s, None, o['x'] + o['w'] / 2, o['sill'], False)[1]; door = o['sill'] <= max(0.0, W['foot']) + .35 and o['h'] >= 1.5 and o['w'] >= .6; job.socket(o['socket'] or ('door' if door else 'window'), at, out=n, piece=job.p['id'], width_m=round(o['w'], 4), height_m=round(o['h'], 4), thick_m=T)
+            at = _pt(W, s, None, o['x'] + o['w'] / 2, o['sill'], False)[1]; door = walk_in(o, W['foot']); job.socket(o['socket'] or ('door' if door else 'window'), at, out=n, piece=job.p['id'], width_m=round(o['w'], 4), height_m=round(o['h'], 4), thick_m=T)
             found.append({'id': o['id'], 'side': j, 'at': base(at), 'out': list(qrot(job.q, n)), 'width_m': o['w'], 'height_m': o['h'], 'sill_m': o['sill'], 'head': o['head']})
-            if door: gaps.append((o['x'], o['x'] + o['w'], max(q[1] for q in o['Q'])))
+            if door: gaps.append((o['x'], o['x'] + o['w'], max(q[1] for q in o['Q']), o['sill']))
         if not solid: continue
         x = max(0.0, s['ka'] * T / 2) if s['ka'] < .2 else 0.0; lo = s['low'][0][1]; hi = min(W['H'], max(q[1] for q in s['top'])); q = _yaw(s['d'])
         def box(x0, x1, y0, y1):
             if x1 - x0 > .02 and y1 - y0 > .02: c = _pt(W, dict(s, ka=0, kb=0), None, (x0 + x1) / 2, (y0 + y1) / 2, False)[1]; job.mark('collide.box', _sub(c, _mul(n, T / 2)), q, (x1 - x0, y1 - y0, T))
-        for a, b, y in gaps: box(x, a, lo, hi); box(a, b, y, hi); x = b
+        for a, b, y, z in gaps: box(x, a, lo, hi); box(a, b, y, hi); z > max(0.0, W['foot']) + .35 and box(a, b, lo, z); x = b
         box(x, s['L'], lo, hi)
     job.solid(thick_m=min(T, T - (W['lean'] + W['lean_in']) * W['H']), data=dict(more, part=part, path=[base((x, W['y'], z))[::2] for x, z in path], closed=W['closed'], foot_m=base((0, W['y'] + W['foot'], 0))[1], level_m=base((0, W['y'], 0))[1], top_m=base((0, W['y'] + W['H'], 0))[1], high_m=base((0, W['y'] + max(q[1] for s in W['sides'] for q in s['top']), 0))[1],
                           length_m=sum(s['L'] for s in W['sides']), openings=found, W=W, at=job.at, q=job.q))
@@ -450,7 +455,7 @@ def _wall_plan(k, job):
 def _floats(job, W, k): return k['bottom'] if k.get('bottom') is not None else bool(k.get('over') and (k.get('inset_m') or 0) < 0) or not k.get('over') and job.place((0, W['y'], 0))[1] > .05
 
 
-def _wall_sockets(k): return sorted({o.get('socket') or ('door' if (o.get('sill_m') or 0) <= min(0.0, k.get('foot_m') or 0.0) + .35 and (o.get('size_m') or [1.4, 2.4])[1] >= 1.5 and (o.get('size_m') or [1.4, 2.4])[0] >= .6 else 'window') for o in k.get('openings') or [] if isinstance(o, dict)})
+def _wall_sockets(k): return sorted({o.get('socket') or ('door' if walk_in({'id': o.get('id'), 'sill': o.get('sill_m') or 0, 'w': (o.get('size_m') or [1.4, 2.4])[0], 'h': (o.get('size_m') or [1.4, 2.4])[1]}, min(0.0, k.get('foot_m') or 0.0)) else 'window') for o in k.get('openings') or [] if isinstance(o, dict)})
 
 
 @shape('wall', 'a wall along a path, straight, angled or round, both faces, its top always closed; doors, windows, arches and slits are real holes with reveals', _WALL, role='wall', faults=_wall_faults, sockets=_wall_sockets)
@@ -980,7 +985,10 @@ def _beam(k, R, job):
     m = scenery.Mesh(); skin = job.skin(); end = job.skin('end_material') or skin; A, B = tuple(k['from']), tuple(k['to']); u = _norm(_sub(B, A)); L = math.dist(A, B); w, d = k['size_m']
     for i in range(k['count']):
         o = _mul(k['step_m'], i); a, b = (R(-1, 1) * k['vary_m'] if k['vary_m'] else 0.0 for _ in 'ab'); p, q = _add(_add(A, o), _mul(u, a)), _add(_add(B, o), _mul(u, b)); _, r, v = _bar(m, skin, end, p, q, w, d, tuple(k['up']), R, k['bow_m'], k['rings'], k['taper'], k['crook_m'], k['sides'], (k['caps'] in ('both', 'from'), k['caps'] in ('both', 'to')), k['chamfer_m'])
-    steep = abs(qrot(job.q, u)[1]); job.solid(role='post' if steep > .94 else None, thick_m=min(w, d), data=dict(part='post' if steep > .94 else 'beam', **{'from': list(job.place(A)), 'to': list(job.place(B))}, width_m=w, depth_m=d, length_m=L, count=k['count'], step_m=list(qrot(job.q, tuple(k['step_m']))), open=[] if k['caps'] == 'both' else ['ends'])); return G.crease(m, k['smooth_deg'] or (30.0 if k['sides'] == 4 else 65.0))
+    steep = abs(qrot(job.q, u)[1]); job.solid(role='post' if steep > .94 else None, thick_m=min(w, d), data=dict(part='post' if steep > .94 else 'beam', **{'from': list(job.place(A)), 'to': list(job.place(B))}, width_m=w, depth_m=d, length_m=L, count=k['count'], step_m=list(qrot(job.q, tuple(k['step_m']))), open=[] if k['caps'] == 'both' else ['ends']))
+    if job.p.get('role') == 'foot' and job.d['kind'] in ('building', 'kit') and steep < .2:                                                   # a doorstep: without it one can't get up to the sill
+        for i in range(k['count']): r = _norm(_cross(u, tuple(k['up']))); job.mark('collide.box', _add(_lerp(A, B, .5), _mul(k['step_m'], i)), scenery.frame_q(_cross(r, u), _mul(u, -1)), (w, d, L))
+    return G.crease(m, k['smooth_deg'] or (30.0 if k['sides'] == 4 else 65.0))
 
 
 # (radius over the shaft's, height as a share of the part): bases upward from the ground, capitals upward from the shaft
@@ -1098,7 +1106,9 @@ def _leaf(k, R, job):
             if k['panes']:
                 cx, cy = (max(1, int((skin.m['params'] or {}).get(x) or 1)) for x in ('cols', 'rows')); a0, b0, a1, b1 = min(p[0] for p in q), min(p[1] for p in q), max(p[0] for p in q), max(p[1] for p in q); u0, v0 = int(R(0, cx)), int(R(0, cy)); T = G.triangulate(q, list(range(len(q))))
                 for z_, flip in ((-k['back_m'], False), (-k['back_m'] - k['thick_m'], True))[:1 if thin else 2]: _poly(m, skin, [g(a, b, z_) for a, b in q], T, lambda p, i: ((u0 + (q[i][0] - a0) / (a1 - a0) * k['panes'][0]) / cx, -(v0 + (q[i][1] - b0) / (b1 - b0) * k['panes'][1]) / cy), flip)
-        m._pen = (None, None); y = o['sill']; H.append([list(job.place(at(x, y, -k['back_m'] - k['thick_m'] / 2))) for x in (o['x'], o['x'] + o['w'])]); got.append(o['id'])
+        m._pen = (None, None); y = o['sill']; tall = walk_in(o, W['foot'])
+        if tall and not k['node2'] and not (job.d['nodes'].get(job.p['node'] or '') or {}).get('move'): d = _norm(_sub(at(1, 0, 0), at(0, 0, 0))); top = max(q[1] for q in o['Q']); job.mark('collide.box', at(o['x'] + o['w'] / 2, (y + top) / 2, -k['back_m'] - k['thick_m'] / 2), _yaw((d[0], d[2])), (o['w'], top - y, max(.1, k['thick_m'])))          # the wall leaves such an opening free, for a door: glass that never opens shuts it
+        H.append([list(job.place(at(x, y, -k['back_m'] - k['thick_m'] / 2))) for x in (o['x'], o['x'] + o['w'])]); got.append(o['id'])
     job.solid(thick_m=k['thick_m'], rests_on=[k['of']], data=dict(part='infill', fills=got, hinges=H, open=[] if k['edges'] else ['edges'])); return G.crease(m, 20.0)
 
 
