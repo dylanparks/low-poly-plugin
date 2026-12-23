@@ -927,6 +927,7 @@ def run(argv):
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
     if cmd in ('scn', 'scn-textures'): return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py')] + (rest if cmd == 'scn' else argv)).returncode
+    if cmd == 'ter': return subprocess.run([sys.executable, os.path.join(HERE, 'ter_cli.py')] + rest).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
     if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
