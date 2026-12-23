@@ -433,7 +433,7 @@ def _worked(o, v): return {k: _worked(x, v) for k, x in o.items()} if isinstance
 
 def furnishing(role, size, style, name, seed=0, wear=0, tint=None):
     """the request for lp furnish that makes this role in this size, or None. Sizes a person could not use are left to the style"""
-    from lowpoly import obj_furniture as F
+    from lowpoly import fx, obj_furniture as F
     c = classes().get(role) or {}; f = c.get('furnish')
     if not f: return None
     w, d, h = size; t = f['furnish']; r = dict(json.loads(json.dumps(f)), style=style, name=name, seed=seed); own = {}

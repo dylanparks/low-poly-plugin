@@ -183,7 +183,7 @@ def room(path, room_at=None, storey=None, given=None):
     if not S.boxes: raise C.ComposeError('space.from: %s has no walls with collision boxes; leave "from" out and give size_m and doors' % path)
     if storey not in L: raise C.ComposeError('space.storey: %s has no storey %s; there are %s' % (path, storey, ', '.join('%d (floor at %.2f m)' % v for v in sorted(L.items()))))
     low = L[storey]; inside = lambda b, t: b['x0'] > t['x0'] - .01 and b['x1'] < t['x1'] + .01 and b['z0'] > t['z0'] - .01 and b['z1'] < t['z1'] + .01
-    walls = [b for b in S.boxes if b['y1'] - b['y0'] > 1.6 and b['y0'] < low + 1.0 and b['y1'] > low + 1.4 and not any(inside(b, t) for t in S.things)]; piers, arches = _arcade(S, low, walls); walls = [w for w in walls if not any(w is p for p in piers)]
+    walls = [b for b in S.boxes if b['y1'] - b['y0'] > 1.6 and b['y0'] < low + 1.0 and b['y1'] > low + 1.4 and not any(t['y0'] < low + 1.0 and inside(b, t) for t in S.things)]; piers, arches = _arcade(S, low, walls); walls = [w for w in walls if not any(w is p for p in piers)]
     G = _cells(S, low, walls, arches); by_hand = bool(given.get('size_m') and given.get('doors')); fail = None; low_over = []
     T = _parts(G['free']) if G else []; T = [t for t in T if len(t) * Q * Q > 1.5]
     if not T: fail = 'no floor with walls round it was found on storey %d' % storey
@@ -261,6 +261,9 @@ def room(path, room_at=None, storey=None, given=None):
         side = min((abs(x - x0), 'W'), (abs(x - x1), 'E'), (abs(z - z0), 'N'), (abs(z - z1), 'S')); a, l = (x - x0, W) if side[1] in 'NS' else (z - z0, D); tall = s['height_m'] >= 1.6 and y < low + .3
         if side[0] > s.get('thick_m', .5) + .3 or not 0 < a < l: continue
         leaf = any(math.hypot(q[0] - x, q[2] - z) < .75 * s['width_m'] for q in S.pivots); pane = not leaf and any(math.hypot(q[0] - x, q[2] - z) < .4 * s['width_m'] and abs(q[1] - y - s['height_m'] / 2) < .5 * s['height_m'] for q in S.panes); a = C.near(a, 3)
+        if tall and not leaf and s['width_m'] >= 1.6:             # a wide opening without a leaf, behind it an apse, a niche: walls, and no other way out. The altar may stand before it
+            f = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[side[1]]; far = lambda p: (p[0] - x) * f[0] + (p[2] - z) * f[1]
+            if any(_in(w['quad'], x + f[0] * .1 * k, z + f[1] * .1 * k) for w in walls for k in range(8, 80)) and not any(o is not s and o.get('height_m', 0) >= 1.6 and far(o['pos']) > .5 for o in S.socks): continue
         if tall and not pane: doors.append({'wall': side[1], 'at_m': a, 'width_m': s['width_m'], 'swing': 'in' if S.moves and storey == 0 else None, '_leaf': 0 if leaf else 1})
         else: windows.append({'id': 'window%d' % (len(windows) + 1), 'wall': side[1], 'at_m': a, 'width_m': s['width_m'], 'sill_m': C.near(max(0, y - low), 3), 'head_m': C.near(y - low + s['height_m'], 3)})
     doors.sort(key=lambda q: q.pop('_leaf')); fit = lambda q: q['at_m'] - q['width_m'] / 2 >= -.001 and q['at_m'] + q['width_m'] / 2 <= (W if q['wall'] in 'NS' else D) + .001

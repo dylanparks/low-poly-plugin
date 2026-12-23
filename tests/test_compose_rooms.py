@@ -49,6 +49,18 @@ class House(unittest.TestCase):
         p = os.path.join(self.d, 'up.place.json'); c, said = quiet('draft', 'bedroom', p, '--from', self.p, '--storey', '1'); self.assertEqual(c, 0, said); self.assertEqual(C.read(p)['space'], {'from': 'house.json', 'storey': 1})
 
 
+class Halls(unittest.TestCase):
+    def room(self, style, use, **k):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'h.json')
+            with open(p, 'w', encoding='utf-8') as f: json.dump(str_build.kit(dict({'style': style, 'build': use, 'seed': 1, 'name': 'Hall'}, **k), d).d, f)
+            return C.from_building(p)
+
+    def test_the_hall_and_not_its_colonnade(self): r = self.room('neoclassical', 'hall'); self.assertLess(max(r['size_m']), 12); self.assertEqual([b for b in r['solid'] if max(b['rect'][2:]) > 5], []); self.assertGreater(r['height_m'], 4)
+    def test_an_apse_is_no_door(self): r = self.room('romanesque', 'chapel'); self.assertEqual([d['wall'] for d in r['doors']], ['S'])
+    def test_nave_and_aisles_are_one_room(self): r = self.room('gothic', 'hall'); self.assertGreater(r['size_m'][0], 9); self.assertEqual(len(r['low']), 2); self.assertGreaterEqual(len(r['solid']), 6)
+
+
 class Words(unittest.TestCase):
     def refused(self, r, *words):
         with self.assertRaises(C.ComposeError) as e: C.request(r)
@@ -64,6 +76,9 @@ class Words(unittest.TestCase):
         q = C.request(ask(pieces=[{'role': 'table', 'relations': None, 'strength': None, 'with': [{'relation': 'ranks', 'role': 'bench'}]}])); self.assertEqual((q['pieces'][0]['strength'], q['pieces'][0]['with'][0]['count']), ('must', 1))
 
     def test_an_unknown_style_is_told(self): self.assertIn('elven', ' '.join(C.request(ask(style='elvn'))['_notes']))
+
+    def test_a_size_no_thing_has_is_a_grey_box(self):
+        for role in ('side_table', 'chest', 'shelf'): C.Catalogue((), 'alehouse').look(role, [.01, .01, .5])
 
     def test_a_card_is_the_readers_own(self):
         a = json.dumps(C.card('living_room')); d = C.draft('living_room', [6, 5]); [p['relations'].update(near={'role': 'x'}) for p in d['pieces']]; C.card('living_room')['pieces'].clear(); self.assertEqual(json.dumps(C.card('living_room')), a)
