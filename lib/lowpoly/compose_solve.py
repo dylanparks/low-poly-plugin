@@ -317,7 +317,7 @@ class Solver:
         if m.d.get('at_hint'): a, b, e = m.d['at_hint']; c += 1.5 * max(0, math.hypot(a - x, b - z) - e)
         if m.tall > 1.0 and 'fades' not in m.tags and not R.out:
             near = max((px * R.cam[0] + pz * R.cam[1]) for px, pz in ((H[0], H[1]), (H[2], H[3]), (H[0], H[3]), (H[2], H[1]))); edge = max(px * R.cam[0] + pz * R.cam[1] for px in (0, R.W) for pz in (0, R.D))
-            if edge - near < 1.0: c += 1.5                                                             # it would hide the room from the camera
+            if edge - near < 1.0: c += 2.5                                                             # it would hide the room from the camera
         if m.tall > 1.0:
             for o in R.windows:
                 if m.tall > o['sill_m'] + .1 and gap(H, aabb((o['at'][0], o['at'][1], o['width_m'] / 2, .01, o['turn']))) < .3: c += 4.5
@@ -490,7 +490,9 @@ def patterns(r, size_of, held=()):
         if k == 'grid': g = min(8.5, max(6.0, math.sqrt(W * D / n) * .95)); a, b = int((W - 2) / g) + 1, int((D - 2) / g) + 1; P = [((W - (a - 1) * g) / 2 + i * g, (D - (b - 1) * g) / 2 + j * g, 0) for j in range(b) for i in range(a)]
         elif k in ('rows', 'one_heading'):
             px, pz, aisle = max(wide + .5, 1.3), deep + (1.4 if k == 'one_heading' else 2.6), 2.6; a = int((W / 2 - aisle / 2 - .8) / px)
-            P = [(W / 2 + s * (aisle / 2 + px * (i + .5)), 1.4 + deep / 2 + j * pz, 0) for j in range(int((D - 2) / pz)) for i in range(a) for s in (-1, 1)]
+            fit = max(1, int((D - 2) / pz)); few = min(max(a, 1), max(1, math.ceil(n / (2 * max(1, round(fit * .6)))))) if k == 'one_heading' else max(a, 1); rows = min(fit, math.ceil(n / (2 * few))); z0 = 1.4 + deep / 2
+            if rows < fit: pz = min(pz * 1.35, (D - 2 - deep) / rows); z0 = max(z0, (D - (rows - 1) * pz) / 2)               # few of them: opened out, in the middle of the place
+            fit = min(fit, int((D - 1 - z0) / pz) + 1); P = [(W / 2 + s * (aisle / 2 + px * (i + .5)), z0 + j * pz, 0) for I in (range(min(few, a)), range(few, a)) for j in range(fit) for i in I for s in (-1, 1)]
         elif k == 'bays':
             u = C.classes()[role]['use_space_m']; need = max([v for s, v in u.items() if s != 'front'] or [.1]); px = max(wide + .02, w + need + .02); long = 'NS' if W >= D else 'WE'; best = None
             for sides in (long, long[0], long[1], 'NS', 'WE', 'NWE'):                                            # both long walls, else one, else three
@@ -944,7 +946,6 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
                 if i['state'] == 'pulled':
                     h = next((o for o in L['items'] if o['id'] == i['group'] and o is not i), None)
                     if h: i['turn'] = round(i['turn'] / 90) * 90 % 360 if 'round' not in tags(h['role']) else i['turn']; i['state'] = None
-        fell = []
         for i in _loose(L['items']):
             u = r.random(); a, b, c = seats.get('gone', 0), seats.get('fallen', 0), seats.get('pulled', 0)
             if u < a: drop([i])
@@ -952,7 +953,7 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
                 side = r.choice(('back', 'left', 'right')); w, d, h = i['size']; s = [w, h, d] if side == 'back' else [h, d, w]; x, z = rot(0, -1, i['turn'])
                 for q in (.35, .5, .2, .7, .1):
                     bx = (rounded(i['at'][0] + x * q, 3), rounded(i['at'][2] + z * q, 3), s[0] / 2, s[1] / 2, i['turn'])
-                    if _rest(i, bx, R, solid()): was(i); i.update(at=[bx[0], R.y(bx[0], bx[1]), bx[1]], size=s, state='fallen', tip=side); i.pop('surface_m', None); fell.append(i); break
+                    if _rest(i, bx, R, solid()): was(i); i.update(at=[bx[0], R.y(bx[0], bx[1]), bx[1]], size=s, state='fallen', tip=side); i.pop('surface_m', None); break
             elif u < a + b + c: i['state'] = i['state'] or '?'
         for i in L['items']:
             if i['state'] == '?': i['state'] = None; i['_pull'] = True
@@ -961,13 +962,12 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
             w, d, t = h['size']; a = math.degrees(math.atan2(door[0] - h['at'][0], door[1] - h['at'][2])); turn = round((a + 180) / 15) * 15 % 360; drop([i for i in L['items'] if i['on'] == h['id']]); s = [w, t, d]; b = (h['at'][0], h['at'][2], w / 2, t / 2, turn); others = [i for i in solid() if i['group'] != h['id']]
             if _rest(h, b, R, others):
                 was(h)
-                h.update(turn=turn, size=s, state='fallen', tip='back'); h.pop('surface_m', None); told.append('the %s lies on its side, its top to the door' % h['role'].replace('_', ' '))
+                h.update(turn=turn, size=s, state='fallen', tip='back'); h.pop('surface_m', None)
                 for i in [i for i in solid() if i['group'] == h['id'] and i is not h and depth(b, item_box(i)) > .01]:
                     for _ in range(40):
                         x, z = i['at'][0] + r.uniform(-1.2, 1.2), i['at'][2] + r.uniform(-1.2, 1.2); q = (rounded(x, 3), rounded(z, 3), i['size'][0] / 2, i['size'][1] / 2, i['turn'])
                         if _rest(i, q, R, solid()): was(i); i.update(at=[q[0], R.y(x, z), q[1]]); break
                     else: drop([i])
-        if fell: told.append('%d seats fell' % len(fell))
         for a in e.get('add', ()):
             role = a['role']; sz, en, wish = size_of(role); soft = bool(FLAT & tags(role)); n = max(1, round(a['per_10_m2'] * R.W * R.D / 10)); n = min(n, 40); got = 0
             for _ in range(n * 40):
@@ -992,7 +992,6 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
                 i = _item(m, role, [b[0], R.y(b[0], b[1]), b[1]], t, sz, m, '%s: %s' % (name.replace('_', ' '), {'way': 'dropped on the way out', 'emptied': 'below what was emptied', 'openings': 'came in through the opening', 'walls': 'fell from the wall', 'source': 'where it burnt'}.get(where, 'left there')), en, wish, detail=.5); L['items'].append(i); hist.append((m, None))
                 if not soft and any('reach' in x or 'lane' in x or 'cut' in x for x in audit(L)): L['items'].pop(); hist.pop(); continue
                 got += 1
-            if got: told.append('%d %s, %s' % (got, role.replace('_', ' '), a['where']))
         L['state'] = dict(L['state'], **({'event': name} if name not in E['neglect'] else {'neglect': (E['neglect'].index(name) + 1) / 4}))
     if use is not None: [was(i) for i in _loose(L['items'])]; L['state']['use'] = use; live(L['items'], R, seed, .5 * use)
     for i in [i for i in L['items'] if i['mount'] == 'ceiling' and not i['lock'] and i['at'][1] < 2.0]:           # a lamp over a table that is gone would hit heads
@@ -1006,8 +1005,19 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
     L['request']['pieces'] = [p for p in L['request'].get('pieces', []) if p['id'] in left or p['id'] not in roles0]                    # the tidy layout keeps the whole request
     look = lambda: audit(L) or (lambda j: list(j[0] if isinstance(j, tuple) else j))(judge(C.public(L)) if judge else [])
     err = look(); undone = 0
-    while err and hist:                                                                                     # the last change is the first to be taken back
-        n, old = hist.pop(); undone += 1; L['items'] = [old if i['id'] == n and old else i for i in L['items'] if i['id'] != n or old]; err = look()
+    def back(k): n, old = hist[k]; return [old if i['id'] == n and old else i for i in L['items'] if i['id'] != n or old]
+    while err and hist:                                                                                     # the change that does the harm is taken back, or the last one when no single one does it
+        now = L['items']; best = (len(err), len(hist) - 1, err)
+        for k in range(len(hist) - 1, max(-1, len(hist) - 25), -1):
+            L['items'] = back(k); e = look()
+            if len(e) < best[0]: best = (len(e), k, e)
+            if not e: break
+        L['items'] = now; L['items'] = back(best[1]); n, old = hist.pop(best[1]); undone += 1; err = look()
+        later = next((q for q in range(best[1], len(hist)) if hist[q][0] == n), None)
+        if later is not None: hist[later] = (n, old)                                                       # a second change of the same thing now goes back to before the first
+    for k, text in (('fallen', 'lies on its side'), ('pulled', 'was pushed back')):
+        T = [i['role'] for i in L['items'] if i['state'] == k and any(n == i['id'] for n, _ in hist)]; told += ['%d %s %s' % (T.count(q), q.replace('_', ' '), text) for q in sorted(set(T))]
+    T = [next(i['role'] for i in L['items'] if i['id'] == n) for n, old in hist if old is None and any(i['id'] == n for i in L['items'])]; told += ['new: %d %s' % (T.count(q), q.replace('_', ' ')) for q in sorted(set(T))]
     if undone: told.append('%d changes taken back: they shut a way or a door' % undone)
     L['stats'] = dict(L.get('stats') or {}, faults=err, told=told, before=size0, after=len(L['items'])); return L
 
