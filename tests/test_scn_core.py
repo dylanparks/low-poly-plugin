@@ -1,6 +1,6 @@
 """Scenery's core for structures and objects: old species come out as they always did; materials in metres, tints, nodes, finishing steps, registered shapes, pictures, checks and
 fields; metrics, checks and exports of them. Needs Pillow but for the first classes."""
-import copy, hashlib, io, json, math, os, subprocess, sys, tempfile, unittest
+import copy, hashlib, io, json, math, os, random, re, struct, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'lib'), HERE]
 from lowpoly import fx, gltf_io, scenery, scn_registry as registry  # noqa: E402
@@ -10,7 +10,7 @@ try:
     from PIL import Image
     from lowpoly import scn_cli, scn_materials, scn_metrics, scn_render
 except ImportError: Image = None
-SK = os.path.join(HERE, '..', 'skills', 'lowpoly-scenery'); GOLD = os.path.join(HERE, 'scn_golden.json')
+SK = os.path.join(HERE, '..', 'skills', 'lowpoly-scenery'); GOLD = os.path.join(HERE, 'scn_golden.json'); NEAR = os.path.join(HERE, 'scn_golden_near.json')
 
 
 def close(a, b, eps=1e-5): return len(a) == len(b) and all(close(x, y, eps) if isinstance(x, (list, tuple)) else abs(x - y) <= eps for x, y in zip(a, b))
@@ -45,12 +45,59 @@ def folder_hash(d):
     return h.hexdigest()
 
 
-def gold(folder):
+NUMBER = re.compile(r'-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?'); SIGNS = 6
+SLACK = {'numbers': 1e-4, 'pixels': 60}          # metres and the like; steps of 1/255. A last digit moves a sum by 1e-9 and by about 10
+
+
+def bin_numbers(d, f):
+    """every value the .gltf beside a .bin reads from it"""
+    with open(os.path.join(d, f[:-4] + '.gltf'), encoding='utf-8') as x: g = json.load(x)
+    with open(os.path.join(d, f), 'rb') as x: b = x.read()
+    out = []
+    for a in g['accessors']:
+        v = g['bufferViews'][a['bufferView']]; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]; c = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}[a['componentType']]
+        fmt = '<%d%s' % (n, c); step = v.get('byteStride') or struct.calcsize(fmt); at = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        for i in range(a['count']): out += struct.unpack_from(fmt, b, at + i * step)
+    return out, str(len(b))
+
+
+def signs(values, name):
+    """sums of all the values with plus and minus drawn from the file's name: a value that moves by d moves every sum by d, and noise in the last digit stays tiny"""
+    r = random.Random(name); out = []
+    for _ in range(SIGNS): bits = r.getrandbits(len(values) or 1); out.append(math.fsum(v if bits >> i & 1 else -v for i, v in enumerate(values)) if len(values) < 20000 else sum(v if c == '1' else -v for v, c in zip(values, bin(bits)[2:].zfill(len(values)))))
+    return out
+
+
+def near(d):
+    """what the files of a folder hold, for a system whose sin and cos end in another digit: {file: [kind, how many, a hash of all that is no number, sums]}"""
+    out = {}
+    for f in sorted(os.listdir(d)):
+        p = os.path.join(d, f); kind = 'numbers'
+        if f.endswith('.png'):
+            with Image.open(p) as im: v, rest, kind = im.tobytes(), '%s %s' % (im.mode, im.size), 'pixels'
+        elif f.endswith('.bin'): v, rest = bin_numbers(d, f)
+        else:
+            with open(p, encoding='utf-8') as x: t = x.read()
+            v, rest = [float(n) for n in NUMBER.findall(t)], NUMBER.sub('#', t)
+        out[f] = [kind, len(v), hashlib.sha256(rest.encode()).hexdigest()[:16], [round(x, 6) for x in signs(v, f)]]
+    return out
+
+
+def apart(have, want):
+    """the files that differ by more than the last digit"""
+    out = [f for f in set(have) ^ set(want)]
+    for f in set(have) & set(want):
+        a, b = have[f], want[f]
+        if a[:3] != b[:3] or any(abs(x - y) > SLACK[a[0]] for x, y in zip(a[3], b[3])): out.append('%s: %s, wanted %s' % (f, a, b))
+    return sorted(out)
+
+
+def gold(folder, how=folder_hash):
     out = {}
     src = [('zoo-' + n, s, [0, 1, 2]) for n, s in ZOO.items()] + [(f[:-5], os.path.join(SK, 'examples', f), None) for f in sorted(os.listdir(os.path.join(SK, 'examples'))) if f.endswith('.json')] + [('example', os.path.join(SK, 'references', 'example-species.json'), None)]
     for n, s, seeds in src:
         if not isinstance(s, str): p = os.path.join(folder, n + '.json'); fx_dump(p, s); s = p
-        d = os.path.join(folder, n); os.makedirs(d); scn_cli.export(s, d, seeds=seeds); out[n] = folder_hash(d)
+        d = os.path.join(folder, n); os.makedirs(d); scn_cli.export(s, d, seeds=seeds); out[n] = how(d)
     return out
 
 
@@ -59,9 +106,25 @@ class Same(unittest.TestCase):
     def test_a_species_without_materials_exports_as_before(self):
         """every file of every export of the 18 species, against scn_golden.json (written before materials and nodes came). A change here changes what is already in somebody's game: only on purpose, then
         python tests/test_scn_core.py --golden writes it anew"""
-        with open(GOLD, encoding='utf-8') as f: want = json.load(f)
-        with tempfile.TemporaryDirectory() as t: have = gold(t)
-        for n in want: self.assertEqual(have.get(n), want[n], n)
+        # byte for byte where the file was written; elsewhere the maths library may end in another digit, so there every number is compared, with a hair of slack
+        exact = sys.platform == 'win32'
+        with open(GOLD if exact else NEAR, encoding='utf-8') as f: want = json.load(f)
+        with tempfile.TemporaryDirectory() as t: have = gold(t, folder_hash if exact else near)
+        self.assertEqual(sorted(have), sorted(want)); bad = {n: have[n] if exact else apart(have[n], want[n]) for n in want if (have[n] != want[n] if exact else apart(have[n], want[n]))}; self.assertEqual(bad, {})
+
+    def test_the_slack_lets_the_last_digit_by_and_nothing_else(self):
+        with open(NEAR, encoding='utf-8') as f: want = json.load(f)
+        with tempfile.TemporaryDirectory() as t:
+            gold(t); d = os.path.join(t, 'zoo-bush'); self.assertEqual(apart(near(d), want['zoo-bush']), []); p = os.path.join(d, 'test-bush_v00.bin')
+            with open(p, 'rb') as f: b = f.read()
+            for move, seen in ((1e-7, False), (1e-3, True)):
+                with open(p, 'wb') as f: f.write(struct.pack('<f', struct.unpack('<f', b[:4])[0] + move) + b[4:])
+                self.assertEqual([x.split(':')[0] for x in apart(near(d), want['zoo-bush'])], ['test-bush_v00.bin'] if seen else [])
+            with open(p, 'wb') as f: f.write(b)
+            q = os.path.join(d, 'test-bush.png')
+            with Image.open(q) as im: im = im.copy()
+            for x in range(8): im.putpixel((x, 0), tuple(255 - c for c in im.getpixel((x, 0))))
+            im.save(q); self.assertEqual([x.split(':')[0] for x in apart(near(d), want['zoo-bush'])], ['test-bush.png'])
 
 
 class Descriptor(unittest.TestCase):
@@ -290,6 +353,7 @@ class Files(unittest.TestCase):
 
 if __name__ == '__main__':
     if '--golden' in sys.argv:
-        with tempfile.TemporaryDirectory() as t: g = gold(t)
-        with open(GOLD, 'w', encoding='utf-8', newline='\n') as f: json.dump(g, f, indent=1); f.write('\n')
+        for path, how in ((GOLD, folder_hash), (NEAR, near)):
+            with tempfile.TemporaryDirectory() as t: g = gold(t, how)
+            with open(path, 'w', encoding='utf-8', newline='\n') as f: json.dump(g, f, indent=None if how is near else 1, separators=(',', ':') if how is near else None); f.write('\n')
     else: unittest.main()
