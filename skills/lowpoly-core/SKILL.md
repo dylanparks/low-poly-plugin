@@ -202,7 +202,8 @@ table.
    - **Thin parts grow from their joint** (a finger, a thumb, a claw): a piece built beside the joint floats in motion.
      `lp check` mesh.loose counts loose pieces and their gaps.
    - **What may be a separate piece:** a rigid part that doesn't bend with the skin and is set into it, its edges passing
-     through the skin so mesh.loose reads 0: teeth, a shell, hair, a humanoid's ears. (Claws grow from the toe: above.) It rides one bone, gets its own
+     through the skin so mesh.loose reads 0: teeth, a shell, a humanoid's ears. (Hair is the exception: its open edge lies on the skin, and long
+     hair bends on bones of its own: `lowpoly-characters/references/hair.md`.) (Claws grow from the toe: above.) It rides one bone, gets its own
      texture chart, and is lit with the skin's normals where it meets it (`references/texture-method.md`, "Attached
      pieces"). Anything that bends (a limb, a neck, a tail, a thumb) is never one.
 2. **Holes and bridges.** A limb's top *is* a hole cut in the body (remove the quads where it leaves; their vertices are the

@@ -14,6 +14,7 @@ Each was found in a real build. Failures of any living model are in `lowpoly-cor
 | Lines across the throat | the mouth's paint placed by height alone, landing on the jaw's underside | the face's lines on front-facing skin only |
 | A hair lock clipped through the bridge of the nose | the fringe's long lock swept onto the midline below the brow | the fringe's tips stop above the brows |
 | Hair like wood planks, then marble | stripes and noise with no flow | paint along a flow field from the whorl and the part, clumps big, medium and small |
+| Any other fault in the hair: stuck-on spikes, gaps, a zigzag hem, kinked strands, floating ends, dark undersides | | the table at the end of `references/hair.md` |
 | The lower face heavy, the line under the chin long | the jaw's lower edge at 14 degrees, near level | about 25 degrees to the Frankfort line |
 | No chin from the side on a muscular build | the throat pushed forward with the neck's growth | the neck grows at the back and sides; the throat stays where the skeleton holds it |
 | The whites of the eyes glared | the white brighter than the skin | the white at 0.65-0.87 of the cheek, in the socket's shadow |

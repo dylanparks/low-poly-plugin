@@ -8,7 +8,7 @@ edge-on in it. Each region is unwrapped round its own axis, ring by ring: a row 
 - **Body and head.** The torso and the head span the front midline to the back midline, with no seam on either.
 - **Limbs and hands.** The legs, feet, arms and hands wrap all the way round, the seam on the inside where the camera
   sees least.
-- **Mirrored, except the hair.** Both sides share the left's texels. The hair isn't symmetric: its chart wraps the whole
+- **Mirrored, except the hair.** Both sides share the left's texels. The hair isn't symmetric: a plain shell's chart wraps the whole
   way round, each side its own texels.
 - **Density.** The head and hair at twice the body's density, the ear 2.6 times on its front and 1.6 on its back. The
   first build's face ran about 2 mm a texel: an iris about 6 texels across.
@@ -74,6 +74,9 @@ smooth, interpolated normal and through a soft ramp:
 
 ## Hair painted along its flow
 
+This is for a plain hair shell: the first build's, a small figure's, a crowd's. Hair modelled in locks, its hem, its light and shadow
+and its fades are in `references/hair.md` (types 1 to 2b).
+
 - **Build the flow field.**
   - **Whorl.** At the back of the crown, about 2 cm off the midline on the part's side, clockwise in most people (about
     70%).
@@ -88,8 +91,8 @@ smooth, interpolated normal and through a soft ramp:
 - **What failed first.** Stripes round the head's axis, parallel stripes and repeating lock tips all read as wood planks;
   noise without flow read as marble.
 - **The hair's mesh.**
-  - **Edge.** Tips and notches alternating column by column, long locks in the fringe, a clean taper over the ears, short
-    tips at the nape. One sawtooth all round read as goop.
+  - **Edge.** A smooth hem, split only where the hair parts: the part, the fringe's edges, the temples, round the ears. A clean
+    taper over the ears. One sawtooth all round read as goop.
   - **Standoff.** Each edge vertex is set a few mm off the real skin: 2.5 mm, 5 at the nape.
   - **Clearances.** The fringe's tips stop above the brows. The edge over the ears clears the helix's top.
 
@@ -122,8 +125,9 @@ round its root both 0.40 toward the skin's shade.
 
 ## Hair that moves
 
-The first build's hair is rigid. Hair that swings (a ponytail, long locks) takes spring bones baked into the clips:
-`lp bake-springs` (`lowpoly-animals/references/locomotion.md`, the spring bones).
+Short hair is rigid on the head bone. A ponytail or a few locks take spring bones baked into the clips: `lp bake-springs`
+(`lowpoly-animals/references/locomotion.md`, the spring bones). Long hair that rests on the shoulders needs more:
+`references/hair.md`, "Hair in motion".
 
 ## Faces and hairstyles as parts
 

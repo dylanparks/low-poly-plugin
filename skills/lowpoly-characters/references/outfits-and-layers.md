@@ -196,7 +196,7 @@ trinket tied on, beads, cords, a clasp) stay separate pieces, each anchored. Ask
 
 | Head-slot kind | Construction | Triangles |
 |---|---|---|
-| hair / cap | a thin shell 2-6 mm off the scalp | 80-250 |
+| cap, or a cropped piece of hair under a helm | a thin shell 2-6 mm off the scalp (a hairstyle of its own: `references/hair.md`) | 80-250 |
 | hood / hat | a shell plus a brim or folds | 120-350 |
 | helmet | its own forms; the inside fits the head (rim 3-6 mm off the skin) | plain 150-350; hero or organic 400-700 |
 | attachments | separate small pieces, anchored | 8-60 each |
