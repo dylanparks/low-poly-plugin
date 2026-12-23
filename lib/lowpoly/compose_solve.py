@@ -923,7 +923,8 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
     E = C.events(); names = ([event] if event else []) + (['in_use'] if use and not event else []) + ([E['neglect'][min(4, max(1, int(math.ceil(neglect * 4 if neglect <= 1 and neglect != 1 else neglect)))) - 1]] if neglect else [])
     for n in names:
         if n not in E['events']: raise C.ComposeError('event: %r is not one of %s' % (n, ', '.join(E['events'])))
-    L = json.loads(json.dumps(C.public(L))); R = Room(dict(L)); R.ways = L.get('ways', []); R.path = _painted(R); r0 = _back(L); size_of = _sizer(r0); told = []; K = C.classes(); M = R.main; door = (M['at'][0], M['at'][1]); size0 = len(L['items']); hist = []; roles0 = {i['id']: i['role'] for i in L['items']}
+    L = json.loads(json.dumps(C.public(L))); R = Room(dict(L)); R.ways = L.get('ways', []); R.path = _painted(R); r0 = _back(L); size_of = _sizer(r0); told = []; K = C.classes(); M = R.main; door = (M['at'][0], M['at'][1]); size0 = len(L['items']); hist = []; roles0 = {i['id']: i['role'] for i in L['items']}; items0 = json.loads(json.dumps(L['items']))
+    look = lambda: audit(L) or (lambda j: list(j[0] if isinstance(j, tuple) else j))(judge(C.public(L)) if judge else [])
     def was(i): hist.append((i['id'], json.loads(json.dumps(i))))
     for name in names:
         e = E['events'][name]; r = rnd(seed, name, L['name']); I = L['items']; by = {i['id']: i for i in I}; emptied = []; free = lambda i: not i['lock']
@@ -968,6 +969,7 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
                         x, z = i['at'][0] + r.uniform(-1.2, 1.2), i['at'][2] + r.uniform(-1.2, 1.2); q = (rounded(x, 3), rounded(z, 3), i['size'][0] / 2, i['size'][1] / 2, i['turn'])
                         if _rest(i, q, R, solid()): was(i); i.update(at=[q[0], R.y(x, z), q[1]]); break
                     else: drop([i])
+        worst = len(look())
         for a in e.get('add', ()):
             role = a['role']; sz, en, wish = size_of(role); soft = bool(FLAT & tags(role)); n = max(1, round(a['per_10_m2'] * R.W * R.D / 10)); n = min(n, 40); got = 0
             for _ in range(n * 40):
@@ -989,8 +991,8 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
                 elif not _rest(None, b, R, solid()): continue
                 m = '%s_e%d' % (role, got + 1); k = got + 1
                 while any(i['id'] == m for i in L['items']): k += 1; m = '%s_e%d' % (role, k)
-                i = _item(m, role, [b[0], R.y(b[0], b[1]), b[1]], t, sz, m, '%s: %s' % (name.replace('_', ' '), {'way': 'dropped on the way out', 'emptied': 'below what was emptied', 'openings': 'came in through the opening', 'walls': 'fell from the wall', 'source': 'where it burnt'}.get(where, 'left there')), en, wish, detail=.5); L['items'].append(i); hist.append((m, None))
-                if not soft and any('reach' in x or 'lane' in x or 'cut' in x for x in audit(L)): L['items'].pop(); hist.pop(); continue
+                i = _item(m, role, [b[0], R.y(b[0], b[1]), b[1]], t, sz, m, '%s: %s' % (name.replace('_', ' '), {'way': 'dropped on the way out', 'emptied': 'below what was emptied', 'openings': 'came in through the opening', 'walls': 'set down by the wall', 'source': 'where it burnt'}.get(where, 'left there')), en, wish, detail=.5); L['items'].append(i); hist.append((m, None))
+                if not soft and len(look()) > worst: L['items'].pop(); hist.pop(); continue                  # it would shut a way: another place is tried
                 got += 1
         L['state'] = dict(L['state'], **({'event': name} if name not in E['neglect'] else {'neglect': (E['neglect'].index(name) + 1) / 4}))
     if use is not None: [was(i) for i in _loose(L['items'])]; L['state']['use'] = use; live(L['items'], R, seed, .5 * use)
@@ -1003,7 +1005,6 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
         if n not in left: lost[q] = lost.get(q, 0) + 1
     if lost: L['gave_up'] = L.get('gave_up', []) + ['%s took away: %s' % (' and '.join(names).replace('_', ' '), ', '.join('%d %s' % (v, k) for k, v in sorted(lost.items())))]
     L['request']['pieces'] = [p for p in L['request'].get('pieces', []) if p['id'] in left or p['id'] not in roles0]                    # the tidy layout keeps the whole request
-    look = lambda: audit(L) or (lambda j: list(j[0] if isinstance(j, tuple) else j))(judge(C.public(L)) if judge else [])
     err = look(); undone = 0
     def back(k): n, old = hist[k]; return [old if i['id'] == n and old else i for i in L['items'] if i['id'] != n or old]
     while err and hist:                                                                                     # the change that does the harm is taken back, or the last one when no single one does it
@@ -1018,6 +1019,7 @@ def disturb(L, event=None, use=None, neglect=0, seed=1, judge=None):
     for k, text in (('fallen', 'lies on its side'), ('pulled', 'was pushed back')):
         T = [i['role'] for i in L['items'] if i['state'] == k and any(n == i['id'] for n, _ in hist)]; told += ['%d %s %s' % (T.count(q), q.replace('_', ' '), text) for q in sorted(set(T))]
     T = [next(i['role'] for i in L['items'] if i['id'] == n) for n, old in hist if old is None and any(i['id'] == n for i in L['items'])]; told += ['new: %d %s' % (T.count(q), q.replace('_', ' ')) for q in sorted(set(T))]
+    if L['items'] == items0: told.append('nothing could change: every try shut a way or a door, or there was nothing it touches')
     if undone: told.append('%d changes taken back: they shut a way or a door' % undone)
     L['stats'] = dict(L.get('stats') or {}, faults=err, told=told, before=size0, after=len(L['items'])); return L
 
