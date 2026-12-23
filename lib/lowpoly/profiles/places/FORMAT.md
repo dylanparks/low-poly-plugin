@@ -1,0 +1,107 @@
+# Files of the composer, format 1
+
+Two files matter: `<name>.place.json`, the **request** (written by hand or by `lp compose draft`), and `<name>.layout.json`, the **layout** (written by `lp compose solve`, read by the check, the sheet and the export). A reader must accept keys that it doesn't know. A change that an old reader would misread raises the version.
+
+## Axes and measures
+
+Metres and degrees, y up, right-handed: the plugin's own axes, the same as in terrain.
+
+- A place is a rectangle `size_m` = [W, D]. **The origin is its north-west corner; +X is east, +Z is south.** So `N` is the side z = 0, `S` is z = D, `W` is x = 0, `E` is x = W. The game camera at `heading_deg` 0 stands in the south and looks north, so x runs to the right in its picture and z comes nearer.
+- `turn` is about +Y. A piece's front looks to (sin turn, cos turn): 0 = south (to the camera), 90 = east, 180 = north, 270 = west. Its own right-hand axis is (cos turn, -sin turn), written as [x, z].
+- A piece's box: `size` = [width, depth, height], the width along its own right-hand axis, the depth along its front. `at` = [x, y, z] is the middle of the box in x and z and its **lowest** point in y.
+
+## Layout
+
+```json
+{"layout_version": 1, "name": "ferry_tavern", "place": "tavern", "setting": "indoor", "style": "alehouse", "seed": 3,
+ "space": {}, "people": {"number": 10, "wealth": 2}, "state": {"use": 0.5, "wear": 0.3, "neglect": 0, "event": null, "ruin": 0},
+ "camera": {"pitch_deg": 50, "heading_deg": 0}, "limits": {}, "items": [], "ways": [], "gave_up": [], "stats": {}, "request": {}}
+```
+
+`request` is the whole request the layout came from, so `again` and `add` need no second file. `gave_up`: sentences about what was left out or made smaller. `stats` is for people; nothing may depend on it.
+
+### `items`: every thing, small ones included, in one list
+
+```json
+{"id": "round1.stool2", "role": "stool", "asset": "oak_stool", "variant": 1, "state": "pulled", "at": [3.5, 0, 2.47], "turn": 300,
+ "scale": 1, "tint": null, "size": [0.4, 0.4, 0.45], "group": "round1", "on": null, "mount": null, "detail": 0, "lock": false, "why": "easy to pull"}
+```
+
+| Key | Meaning |
+|---|---|
+| `id` | its own name, unique. A companion is `<group>.<role><n>`, a thing on a top `<host>/<role><n>` |
+| `role` | what the place needs it for. For things that stand on the floor or hang: a key of `classes.json`. For things on tops: a key of `small` in `sets.json` |
+| `asset` | name of the model that fills it, or null: still on the shopping list, drawn as a grey box |
+| `variant` | the seed of the model, from 0 |
+| `state` | null, or a word: `pulled`, `fallen`, `open`, `broken`, `burnt`, `empty`, `stacked` |
+| `at`, `turn`, `size` | as above, for the thing **as it lies now**: a fallen stool's size is that of the lying stool. Sizes are after `scale` |
+| `scale` | 1 for everything made; plants and rocks 0.8 to 1.25 |
+| `tint` | null or `{slot: "#rrggbb"}` |
+| `group` | the id of the anchor the thing belongs to; an anchor and a loose thing name themselves |
+| `on` | the id of the thing it stands on, or null for the floor and for hung things |
+| `mount` | null, `"wall"` or `"ceiling"`: it hangs, and `at[1]` is its lower edge. A wall thing has its back (local -Z) on the wall or on a solid; a ceiling thing has its top (`at[1]` + height) at `space.height_m` |
+| `tip` | only when fallen: `"front"`, `"back"`, `"left"` or `"right"`, the side the thing fell to from its upright place; `turn` is still that of the upright thing |
+| `detail` | 0 to 1: an engine that must save drops the highest first |
+| `lock` | true: no command moves it. A lock holds for the whole group |
+| `why` | one short reason, never empty |
+
+Support: a thing on a host has `at[1]` = host `at[1]` + `surface_m` of the host's role if that exists, else host `at[1]` + host height, and its outline lies inside the host's. A thing on the floor has `at[1]` = the ground's height under its middle: 0 when `space.ground` is null.
+
+### `space`: always complete in a layout, no key left to guess
+
+```json
+{"size_m": [7, 5], "height_m": 2.8, "from": null, "origin": {"at": [0, 0, 0], "turn": 0},
+ "doors": [{"id": "street", "wall": "S", "at_m": 5.4, "at": [5.4, 5], "turn": 180, "width_m": 1.1, "main": true, "landing_m": 1.0, "swing": "in", "hinge": "low"}],
+ "windows": [{"id": "window1", "wall": "W", "at_m": 1.6, "at": [0, 1.6], "turn": 90, "width_m": 1.0, "sill_m": 1.0, "head_m": 2.0}],
+ "solid": [{"id": "stair", "rect": [0, 0, 1, 2], "turn": 0, "height_m": 2.8}],
+ "keep_clear": [[2, 2, 1, 1]], "ground": null}
+```
+
+- **Openings.** `at_m` is the x of the middle on `N` and `S`, the z of the middle on `W` and `E`. `at` = [x, z] says the same as a point, and `turn` is the heading **into** the place (`N` 0, `W` 90, `S` 180, `E` 270). An opening in the side of a solid has `wall: null` and only `at` and `turn`. Judge by `at` and `turn`. Outdoors a door is any way in, or the door of a house. Exactly one has `main: true`.
+- **Door landing.** The floor before a door, `width_m` wide and `landing_m` deep, stays empty. `swing`: `"in"` (the leaf turns over that floor, so `landing_m` is at least the leaf's width), `"out"` or `null` (no leaf). `hinge`: `"low"` or `"high"`, the end with the smaller or larger x or z; `"both"`: two leaves.
+- **Solids** are rectangles nobody walks through and nothing stands in: house fronts, ruined walls, chimney breasts, the missing corner of an L-shaped room. `rect` = [x, z, width, depth] from the corner with the smallest x and z, before `turn`, which is about the rectangle's middle.
+- **`keep_clear`**: [x, z, width, depth], floor on which nothing solid may stand.
+- **`origin`**: where the place's north-west corner lies in the world, and how the place is turned about it. Only the export uses it.
+- **`ground`**: null = level. Else heights read from a terrain patch, in the place's own axes: `{"source": "glen.ter.json", "cell_m": 0.5, "height_m": [[...], ...], "no_walk": [[0, 1, ...], ...]}`. Rows run with +z, columns with +x, both from 0; the value [j][i] belongs to the point (i * cell_m, j * cell_m), and between points it is bilinear. `no_walk` 1: water, a cliff or too steep; a fence for people as for things. The two tables have the same shape.
+
+### `limits`
+
+`{"lane_m": 0.9, "pieces": 90, "forbid": ["sofa"], "loop": null, "lane_to": ["casks"], "year": null}`. `lane_m`: width of the way from the main door to every door and to the ids in `lane_to`. `pieces`: the most entries `items` may have. `loop`: `{"width_m": 3, "island_m2": 4}`: one can run round an island of that size on ground that wide. `year`: the year the place belongs to; null = no judgement of period.
+
+### `ways`: outdoors, where the ground is worn
+
+`[{"id": "way1", "to": "well", "width_m": 1.8, "points": [[10, 20], [9.6, 14], ...]}]`, middle lines, [x, z]. Nothing solid stands within `width_m` / 2 of a line. Terrain paints them.
+
+## Request
+
+The keys of a layout that a person may set, plus what goes into the place. Only `compose_version`, `name`, `place` (or `pieces`) and `space.size_m` are needed; everything else has a default.
+
+```json
+{"compose_version": 1, "name": "ferry_tavern", "place": "tavern", "setting": "indoor", "style": "alehouse", "mix": [], "assets": ["../assets"],
+ "space": {"size_m": [7, 5], "height_m": 2.8, "doors": [{"id": "street", "wall": "S", "at_m": 5.4, "width_m": 1.1, "main": true}], "windows": [], "solid": [], "keep_clear": []},
+ "people": {"number": 10, "wealth": 2}, "density": "normal", "state": {"use": 0.5, "event": null}, "camera": {"pitch_deg": 50, "heading_deg": 0},
+ "limits": {"lane_m": 0.9, "pieces": 90, "forbid": ["sofa"], "loop": null, "lane_to": ["casks"]},
+ "pieces": [{"id": "casks", "role": "cask_rack", "relations": {"sees_door": true},
+   "with": [{"relation": "ahead", "role": "serving_board", "gap_m": 0.85, "why": "the server stands between"}], "why": "drink is why people come"}],
+ "fill": [{"role": "basket", "count": 1}], "tops": [{"set": "meal", "on": "trestle_table", "share": 1}], "hung": [{"role": "ceiling_light", "over": "trestle_table"}]}
+```
+
+- Without `pieces`, the place's card is used as `lp compose draft` would write it.
+- `space.from`: a structure's `.scn.json` or species file; size, doors and windows are read from it. `space.ground` in a request: `{"patch": "glen.ter.json", "at": [x, z], "turn": 0}`, the place's north-west corner in the patch; the layout then holds the heights.
+- A piece: `id role size asset variant tint home relations with strength (must, should, like) at_hint [x, z, radius] why`. `at` + `turn` fix it, as a lock does.
+- `relations`: `near {role, gap_m [lo, hi]}`, `apart {role, gap_m}`, `faces {role}`, and `sees_door by_door far_door by_window on_view on_axis` as true. Patterns made by rule: `grid rows one_heading bays mirror`.
+- `with`, companions that move with their anchor: `front ahead back beside around long under ranks`.
+
+## Data beside this file
+
+| File | Holds |
+|---|---|
+| `classes.json` | `{role: {kind, class, owner, size_m [w, d, h], home, use_space_m {side: depth}, tags [], may_stand_in [], not_before, not_after, surface_m, hang_m, furnish}}` |
+| `sets.json` | `sets`: what lies on tops; `small`: `{role: {size_m, why}}` |
+| `events.json` | what an event takes away, leaves and changes |
+| `rules.json` | densities, the words of relations, the numbers of the solver |
+| `cards/<place>.json` | one card for each place |
+
+`use_space_m`: floor one needs beside a thing in use. Sides `front back left right`; `side` = left **or** right is enough; `all` = any one side is enough. A seat at a table counts as the table's use on that side.
+Tags: `seat`, `flat` (one walks over it), `soft` (one walks through it), `round`, `fades` (its crown is hidden when a person is behind it), `tall_ok`, `fire` (an open flame), `burns`, `wet`, `light`, `fixed` (part of the building).
+`home`: `wall corner free axis edge any under`, and `hung` or `ceiling`: `hang_m` is the lower edge of a wall thing, and the room that must stay under a ceiling thing.
