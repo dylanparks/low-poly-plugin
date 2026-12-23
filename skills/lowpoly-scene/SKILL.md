@@ -35,7 +35,7 @@ needs real anatomy references: for them the picture gives the look and the outli
 
 | Thing | Owner | Notes |
 |---|---|---|
-| tree, bush, fern, grass, reeds, flowers, lily pads, mushroom, rock, cliff, crystal, log, stump | `lowpoly-scenery` | a species each; one species and `lp scn vary` for many of a kind |
+| tree, bush, fern, grass, reeds, flowers, lily pads, mushroom, single rock, crystal, log, stump | `lowpoly-scenery` | a species each; one species and `lp scn vary` for many of a kind |
 | furniture, barrel, chest, cart, sign, fence, lamp, tool, weapon, pot, one loose object | `lowpoly-objects` | `lp furnish`; a flame on it: effects |
 | a lid, wheel or door that turns | the object's owner | a node with its pivot on the hinge, moved by the engine: no rig, no core |
 | hut, house, tower, castle, camp, street, bridge, ruin, a modular kit | `lowpoly-structures` | `lp build`, `lp ruin`, `lp scn kit` |
@@ -72,11 +72,13 @@ All makers write the same kind of file (a species), so they stand in one another
 
 ```
 # a hut in a glen: the stand in glen.ter.json names hut.species.json as its "species"
+# hut.json: {"style": "wattle_cottage", "build": "house", "size": "s", "seed": 2}
 lp build hut.json hut.species.json
 lp ter render glen.ter.json --with yes
 lp scn bundle glen.ter.json glen_bundle
 
 # a castle with a yard that is lived in
+# keep.json: {"site": "castle", "style": "stone_castle", "seed": 1, "name": "Corrow Hold"}
 lp build keep.json site
 lp compose draft castle_yard yard.place.json --from site/scene.json
 lp compose solve yard.place.json --out .
