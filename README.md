@@ -13,7 +13,7 @@ A Claude Code plugin for building and checking low-poly, game-ready assets in th
   `references/reptile-skin.md` is the standard for a reptile's hide.
 - `skills/lowpoly-characters/`: humans and humanoid races built on the human base: measuring a body against a survey, the
   torso and limbs from muscle, body types as morph targets and blend spaces, the head's planes, ears, eyes and mouth,
-  hands and thumbs, joints that fold with soft tissue meeting, a character's charts and recolour options, hair, and
+  hands and thumbs, joints that fold with soft tissue meeting, a character's charts and recolour options, hair of types 1 to 2b (straight to loose waves), and
   `references/races.md` for orcs, ogres, trolls, goblins, dwarves and elves from the real anatomy each borrows. Its case
   study is the first player character, a median man.
 - `skills/lowpoly-effects/`: spells, projectiles, hits, explosions, auras, trails, dust, smoke, fire, water and weather as

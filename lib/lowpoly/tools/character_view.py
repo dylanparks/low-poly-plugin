@@ -26,6 +26,12 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
    The page applies the maps before skinning, so every clip, morph target and attachment follows; child joints follow
    their parent's map, keyed translations go through it, the root's keyed offsets scale with the hip height, and the
    soles are put back where they were. stature.bake() writes the same into a model.
+Optional "shade": {"box": [u0, v0, u1, v1], "range": r, "falloff": [r, g, b]}, with a morph option's own "shade": {"below":
+  a greyscale PNG, "above": the same}: baked light that follows the sliders. A morph target moves the skin but not its painted
+  shade, so a heavier brow would cast none. Each PNG covers the box of the UVs (small: 128 texels across a head are enough)
+  and holds how the skin's light changes with that target full on, as a log: (value - 128) / 128 * range. The page adds the
+  moved sliders' maps, each times its value, and multiplies the texture by exp(sum * falloff) before the tones; the falloff
+  is how fast each channel darkens (red slowest keeps shade warm).
 Optional "style_models": [{"pick": {style option id: choice index, ...}, "model": a glTF}]: when two or more style
   options combine (a face and a hairstyle), the model for each combination; the page shows the one whose picks all match
   (no match: the main model, or the one non-default choice's own model)
@@ -100,6 +106,8 @@ for o in cfg['options']:                                   # style choices: each
         if ch.get('texture'): ch['texture'] = data_url(rel(ch['texture']))
         if ch.get('masks'): ch['masks'] = [data_url(rel(m)) if m else '' for m in ch['masks']]
         if ch.get('attach'): ch['attach'] = attach(ch['attach'])
+for o in cfg['options']:                                   # a slider's change of light, one small map an end
+    if o.get('shade'): o['shade'] = {end: data_url(rel(p)) for end, p in o['shade'].items()}
 combos = [{'pick': c['pick'], 'mesh': embed(c['model'])} for c in cfg.get('style_models', [])]
 for o in cfg['options']:                                   # skeleton options: each end's per-bone maps, row-major 3x3 per bone
     if o.get('type') != 'skeleton': continue
@@ -109,7 +117,7 @@ names = A['bones']; J = rig_parts.joints(A)
 head_y = J[names.index('head')][1] + 0.08 if 'head' in names else None
 data = {'name': A.get('name', base), 'v': sub['v'], 'idx': sub['i'], 'morphs': morphs, 'bones': names, 'parent': A['parent'],
         'rest': A['rest'], 'inv': A['inv'], 'clips': A.get('anims', {}), 'idle': A.get('idle', ''), 'tex': data_url(tex),
-        'masks': masks, 'options': cfg['options'], 'head_y': head_y, 'blends': cfg.get('clip_blends', []), 'combos': combos}
+        'masks': masks, 'options': cfg['options'], 'head_y': head_y, 'blends': cfg.get('clip_blends', []), 'combos': combos, 'shade': cfg.get('shade')}
 page = open(os.path.join(here, 'character_page.html'), encoding='utf-8').read()
 page = page.replace('__TITLE__', data['name'].replace('<', '')).replace('__DATA__', json.dumps(data))
 os.makedirs(out, exist_ok=True)
