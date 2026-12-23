@@ -136,6 +136,9 @@ class Place(unittest.TestCase):
             P = t.Patch(t.resolve(t.load(j('o', 'x.ter.json'))), True); hs = [P.at(*P.world._stand(plot, (a, b)))['y'] for a in (-4, 0, 4) for b in (-1, 0, 1)]; self.assertLess(max(hs) - min(hs), .02)
             self.assertFalse([p for p in P.place('tree') if P.world.stand_m(p['pos'][0], p['pos'][2]) < 1])
             if Image: T, n, _ = ter_render.dress(P, j('o')); self.assertEqual((n['a'], n['b']), (1, 1)); self.assertAlmostEqual(min(p[1] for p in T[-1][0]['P']), P.at(*S['b']['at'])['y'] + .5, places=2)
+            s = json.load(open(j('site', 'scene.json'), encoding='utf-8'))                       # the same, laid out on the raised ground itself: its height counts once
+            for x in s['things']: x['lift_m'] = x.get('lift_m', 0) + 4
+            dump(j('site', 'up.json'), s); d, _, notes = ter_place.place(j('site', 'up.json'), j('g.ter.json'), j('o', 'y.ter.json'), [40, 26], 90); T = {s['id']: s for s in d['stands']}; self.assertEqual((T['a'].get('lift_m'), T['b']['lift_m']), (None, .5)); self.assertIn('4.00 m up', notes[0])
 
 
 class Tall(unittest.TestCase):

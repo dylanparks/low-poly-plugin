@@ -72,10 +72,11 @@ def place(what, ground, out, at=None, yaw=0.0, layer=None, margin=1.0):
         ids.add(b); return b
     plot = {'id': free(name + '_plot'), 'at': go((x0 + x1) / 2, (z0 + z1) / 2), 'yaw_deg': round(yaw % 360, 3), 'size_m': [round(x1 - x0 + 2 * margin, 2), round(z1 - z0 + 2 * margin, 2)]}
     if layer: plot['layer'] = layer
+    Y = [z.pos[1] for z in S.things]; up = min(Y) if min(Y) > .05 or max(Y) < -.05 else 0.0               # laid out on this very ground (space.ground): its level is in every height already
     L = [plot]; turn = scenery.axis_q((0.0, 1.0, 0.0), yaw)
     for z in S.things:
         t = {'id': free(z.id), 'at': go(z.pos[0], z.pos[2]), 'species': _from(os.path.join(home, z.t['species']), there), 'takes': False}
-        if abs(z.pos[1]) > 1e-4: t['lift_m'] = round(z.pos[1], 4)
+        if abs(z.pos[1] - up) > 1e-4: t['lift_m'] = round(z.pos[1] - up, 4)
         if z.t['q']: t['q'] = [round(v, 6) for v in fx.qmul(turn, z.q)]
         else: t['yaw_deg'] = round((z.t['yaw_deg'] + yaw) % 360, 3)
         t.update({k: z.t[k] for k in KEEP if z.t[k] != scn_scene.THING[k][1]}); L.append(t)
@@ -84,7 +85,7 @@ def place(what, ground, out, at=None, yaw=0.0, layer=None, margin=1.0):
         text = 'it needs %.0f x %.0f m of level ground round [%g, %g], turned %g' % (plot['size_m'][0], plot['size_m'][1], plot['at'][0], plot['at'][1], yaw); d['stands'] = d['stands'][:-len(L)]
         if any('_plot' in x for x in e) and not terrain.validate(terrain.load_library(d, there)): q = room(terrain.World(terrain.resolve(terrain.load_library(d, there))), plot, at); text += '; there is room with --at %g,%g' % q if q else '; this ground has none so big and level: raise "size_m", or widen a level'
         raise terrain.TerError(e + [text])
-    notes = []; W = terrain.World(terrain.resolve(terrain.load_library(d, there))); q = [W._stand(plot, (i * plot['size_m'][0] / 40, j * plot['size_m'][1] / 40)) for i in range(-20, 21) for j in range(-20, 21)]
+    notes = ['all of it stood %.2f m up, as laid out on a raised ground: that is taken off, the plot has the height' % up] if up else []; W = terrain.World(terrain.resolve(terrain.load_library(d, there))); q = [W._stand(plot, (i * plot['size_m'][0] / 40, j * plot['size_m'][1] / 40)) for i in range(-20, 21) for j in range(-20, 21)]
     for p, way in W.paths:
         if any(way.near(*v)[0] < p['width_m'] / 2 for v in q): notes.append('path %r runs over the plot: it is drawn under what stands there' % p['id'])
     os.makedirs(there, exist_ok=True)
