@@ -55,7 +55,7 @@ The reference set and its views are lowpoly-core §1; for a character:
   or a humanoid race; `"biped"` is a two-legged animal (a theropod, an ostrich) and keeps the animal leg rules. `"feet"`
   is `"shod"` in boots or shoes; `"skin"` is what covers most of the body (`"cloth"` when dressed).
 - **`<model>.character.json`**, beside the model, lists what a player can change: tone options (a mask, the painted
-  colour and a ramp), a morph option for the body type, `"clip_blends"` for the clips that vary with it, a Height
+  colour and a ramp), color options (the same with swatches: a garment's dyes, apart from its design), a morph option for the body type, `"clip_blends"` for the clips that vary with it, a Height
   option (`lp height <model>` prints it, `lowpoly/stature.py height_option`; `references/body.md`, "Height": a `skeleton` option, each segment scaled by its allometric exponent, legs
   most and the head least, so one rig, its clips and every worn layer serve every height), and style
   options shown as picture cards (a face or a hairstyle: a whole model, or a morph target, a texture and masks, or an

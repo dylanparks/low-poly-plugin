@@ -10,6 +10,13 @@ from test_gltf_roundtrip import data, png  # noqa: E402
 BOX = [0.5, 0.0, 1.0, 0.61]
 
 
+def shown(html):
+    """the page's data, with what several choices share put back where it is used"""
+    D = json.loads(re.search(r'^const DATA = (.*);$', html, re.M).group(1)); S = D.pop('shared')
+    def put(x): return {k: put(v) for k, v in x.items()} if isinstance(x, dict) else [put(v) for v in x] if isinstance(x, list) else S[int(x[1:])] if isinstance(x, str) and re.match(r'@\d+$', x) else x
+    return put(D)
+
+
 class Shade(unittest.TestCase):
     """a morph option's shade maps reach the page as pictures, and a character without any still opens"""
 
@@ -27,7 +34,7 @@ class Shade(unittest.TestCase):
             json.dump(cfg, open(os.path.join(tmp, 'box.character.json'), 'w'))
             subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'lib', 'lowpoly', 'tools', 'character_view.py'), path, tmp], check=True, capture_output=True)
             html = open(os.path.join(tmp, 'character.html'), encoding='utf-8').read()
-        return json.loads(re.search(r'^const DATA = (.*);$', html, re.M).group(1)), want
+        return shown(html), want
 
     def test_maps_are_embedded(self):
         D, want = self.page(True); self.assertEqual(D['shade']['box'], BOX)
@@ -36,6 +43,29 @@ class Shade(unittest.TestCase):
 
     def test_without_maps(self):
         D, _ = self.page(False); self.assertIsNone(D['shade']); self.assertNotIn('shade', D['options'][0])
+
+
+
+class Dyes(unittest.TestCase):
+    """a color option, apart from the design it recolours: its mask and every design's share of it reach the page, after the tones'"""
+
+    def test_color_apart_from_design(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = bq.write(os.path.join(tmp, 'box.gltf'), {'walk': lambda u: {'head': (bq.qx(0.3 * u), None)}}); A, _ = gltf_io.read_gltf(path)
+            A['tex'] = ['skin']; gltf_io.write_gltf(A, path, png(os.path.join(tmp, 't.png'), (90, 80, 70)))
+            grey = lambda n, v: data(png(os.path.join(tmp, n), (v, v, v))); skin, cloth, one, two = grey('skin.png', 10), grey('cloth.png', 20), grey('one.png', 30), grey('two.png', 40)
+            design = lambda n: {'label': n, 'attach': {'model': 'box.gltf', 'overlay': n + '.png', 'mask_overlays': ['', n + '.png']}}
+            dyes = [{'label': 'Madder', 'color': [98, 33, 27]}, {'label': 'Woad', 'color': [39, 54, 75]}]
+            cfg = {'options': [{'id': 'top', 'label': 'Top', 'type': 'style', 'default': 0, 'choices': [design('one'), design('two')]},
+                               {'id': 'skin', 'label': 'Skin', 'type': 'tone', 'mask': 'skin.png', 'painted': [206, 156, 124], 'default': .3, 'ramp': [[238, 204, 179], [48, 34, 26]]},
+                               {'id': 'top_color', 'label': 'Top color', 'type': 'color', 'mask': 'cloth.png', 'painted': [161, 146, 123], 'default': 1, 'choices': dyes}]}
+            json.dump(cfg, open(os.path.join(tmp, 'box.character.json'), 'w'))
+            subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'lib', 'lowpoly', 'tools', 'character_view.py'), path, tmp], check=True, capture_output=True)
+            html = open(os.path.join(tmp, 'character.html'), encoding='utf-8').read()
+        D = shown(html); raw = lambda u: base64.b64decode(u.split(',')[1])
+        self.assertEqual([raw(m) for m in D['masks']], [skin, cloth]); mesh = D['options'][0]['choices'][0]['attach']['v']; self.assertEqual(html.count(mesh), 1)
+        self.assertEqual([[raw(m) if m else '' for m in c['attach']['mask_overlays']] for c in D['options'][0]['choices']], [['', one], ['', two]])
+        self.assertEqual(D['options'][2]['choices'], dyes); self.assertEqual(D['options'][2]['default'], 1)
 
 
 if __name__ == '__main__': unittest.main()

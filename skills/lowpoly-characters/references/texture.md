@@ -45,6 +45,8 @@ smooth, interpolated normal and through a soft ramp:
 - **An option is a mask plus a ramp.** Each option (skin tone, hair colour) is a greyscale mask of the texels it recolours
   plus a ramp of colours. The viewer and the game recolour masked texels by `tone / painted`, keeping the paint's shading,
   so paint everything in shades of one mid colour.
+- **A colour picked from a row** (a garment's dyes) is a `color` option: the same mask and painted colour, with swatches in place
+  of the ramp. Up to four masks in all. Designs apart from their colours: `clothing-and-skin.md`.
 - **Skin tone ramp.** Palest to darkest natural skin, the dark end following the Monk Skin Tone Scale (Monk 07-10, CC BY
   4.0), its deepest two warmed a little so the warmth runs smoothly along the slider. A little sheen keeps the painted
   highlights on the deepest tones. The first build's ramp: (238, 204, 179), (222, 177, 142), (198, 148, 110),

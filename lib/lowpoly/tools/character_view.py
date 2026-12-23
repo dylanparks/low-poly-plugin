@@ -5,6 +5,10 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
   {"id", "label", "type": "tone", "mask": a greyscale PNG of the bare skin's texels, "painted": the skin's painted RGB,
    "ramp": [[r, g, b], ...] palest to darkest, "default": 0..1, optional "sheen" (keeps painted highlights on dark
    tones) and "soften" (0..1: lifts the painted shadows as the tone gets light)}
+  {"id", "label", "type": "color", "mask": a greyscale PNG of the cloth's texels, "painted": the RGB they were painted in,
+   "choices": [{"label", "color": [r, g, b]}, ...], "default": index, optional "sheen" and "soften" as a tone's}: a row of
+   swatches (a garment's dyes) that recolours as a tone does. Kept apart from the style option that picks the garment's
+   design: each design's "attach" lays its own share of this mask ("mask_overlays"), so a colour holds from design to design
   {"id", "label", "type": "morph", "min", "max", "default", "below": the morph target used under 0, "above": over 0}
   {"id", "label", "type": "style", "default": index, "choices": [{"label", "thumb": a PNG for the card, "model": a glTF
    with the same skeleton (its mesh, texture and tone masks replace the shown ones; omitted: the main model)}]}: a row of
@@ -17,7 +21,7 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
    "texture" and "masks": the model's texture and tone masks replaced (a face's paint),
    "attach": {"model": a glTF with the same skeleton worn over the model (a hairstyle; its morph targets named as the
    model's follow them), "overlay": an RGBA PNG laid over the texture (what it paints on the skin, and its own texels),
-   "mask_overlays": RGBA PNGs over each tone mask, in the tone options' order}
+   "mask_overlays": RGBA PNGs over each tone mask, in the order of the tone and color options (four at most)}
   {"id", "label", "type": "skeleton", "min", "max", "default", "below": {bone or base name: [length, girth]} at the min,
    "above": the same at the max, optional "scale": [value at min, at 0, at max] and "unit", "digits" for the readout}: a
    slider that re-proportions the skeleton (a Height option, written by lowpoly/stature.py's height_option from the
@@ -66,9 +70,9 @@ def data_url(path):
     return 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
 
 
-masks = []                                                 # one per tone option, in order (the page takes the first two)
+masks = []                                                 # one per tone or color option, in order (the page takes the first four)
 for o in cfg['options']:
-    if o.get('type') == 'tone':
+    if o.get('type') in ('tone', 'color'):
         masks.append(data_url(o['mask'] if os.path.isabs(o['mask']) else os.path.join(mdir, o['mask'])) if o.get('mask') else '')
 def find_tex(tp, d, b):
     t = tp if isinstance(tp, str) else (tp[0] if tp else None)
@@ -88,7 +92,7 @@ def embed(path):                                           # a variant model: it
     if A2['bones'] != A['bones']: raise SystemExit('style variant %s: its skeleton differs from the model' % cp_)
     return {'v': s2['v'], 'idx': s2['i'], 'morphs': s2.get('morphs', []), 'tex': data_url(find_tex(tp2, cd_, cb_)),
             'masks': [data_url(os.path.join(cd_, os.path.basename(t['mask']))) if t.get('mask') else ''
-                      for t in cfg['options'] if t.get('type') == 'tone']}
+                      for t in cfg['options'] if t.get('type') in ('tone', 'color')]}
 
 
 def attach(a):                                             # a part worn over the model: its mesh, and its layers
@@ -119,6 +123,15 @@ data = {'name': A.get('name', base), 'v': sub['v'], 'idx': sub['i'], 'morphs': m
         'rest': A['rest'], 'inv': A['inv'], 'clips': A.get('anims', {}), 'idle': A.get('idle', ''), 'tex': data_url(tex),
         'masks': masks, 'options': cfg['options'], 'head_y': head_y, 'blends': cfg.get('clip_blends', []), 'combos': combos, 'shade': cfg.get('shade')}
 page = open(os.path.join(here, 'character_page.html'), encoding='utf-8').read()
+def share(d):
+    """a picture or mesh that several choices carry (twelve faces on four skins) written once: 'shared' holds it, '@n' stands for it"""
+    n, kept = {}, {}
+    def walk(x, f): return {k: walk(v, f) for k, v in x.items()} if isinstance(x, dict) else [walk(v, f) for v in x] if isinstance(x, list) else f(x) if isinstance(x, str) and len(x) > 200 else x
+    def count(s): n[s] = n.get(s, 0) + 1; return s
+    walk(d, count); out = walk(d, lambda s: '@%d' % kept.setdefault(s, len(kept)) if n[s] > 1 else s); return dict(out, shared=list(kept))
+
+
+data = share(data)
 page = page.replace('__TITLE__', data['name'].replace('<', '')).replace('__DATA__', json.dumps(data))
 os.makedirs(out, exist_ok=True)
 dst = os.path.join(out, 'character.html'); open(dst, 'w', encoding='utf-8').write(page)

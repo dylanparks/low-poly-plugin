@@ -135,7 +135,50 @@ Equipped armour is laid over it as separate pieces (`outfits-and-layers.md`), so
 the armour and the skin it is fitted to. A sleeve that ends flush with the arm, seen edge-on, is right here: its depth comes from the
 lip, the shadow and the folds. If something has to leave the body's outline, it is a piece of armour or gear, not the base outfit.
 
+## Tops, bottoms and their colours, each picked on its own
+
+A base outfit a player customizes is four choices: a top, a bottom, and a colour for each. The design is paint; the colour is
+not part of it.
+
+- **One colour for all the cloth of a kind.** Paint every top's cloth in one colour (unbleached linen) and every bottom's in one
+  (brown wool), so one `painted` value and one dye give the same colour on every design. The material still shows, in its folds,
+  grain and edges.
+- **The colour is a `color` option** in the character file (`character_view.py`): a mask, the colour it was painted in, and
+  swatches. Each design's `attach` carries its own share of that mask, so a dye holds when the design changes. The viewer takes
+  four such masks: skin, hair, top, bottom.
+- **Only the cloth takes the dye.** Leather, metal, laces, woven trim, leg wraps and a shirt under a jerkin keep their own colour:
+  they are what makes a design read when the dye is dark, and what keeps two pieces apart when their dyes match.
+- **Take most of the hue out of the shade** (about 70%) where the colour is picked. Warm shade and cool light look right on undyed
+  linen and turn grey cloth brown and blue in patches.
+- **Dyes darker than they should look.** The viewer lifts a front face 1.9 times: madder is painted (98, 33, 27) and seen as a
+  red about (190, 64, 52). A little sheen (0.12) keeps folds on black.
+- **The belt is where they meet.** Split the texels at the middle of the belt: above it and the arms belong to the top, the rest
+  to the bottom. Both draw the same belt, so any top goes with any bottom, and neither needs texture space of its own.
+- **Shoes come with the bottom**, since its hem decides what is seen of them: trousers stack on a short boot, breeches need a tall
+  one, hose and leg wraps a low shoe.
+
+**Make the designs differ in cut, not in texture.** At a game camera only four things are left: where the garment ends, a line down
+its front, the direction of its folds, and trim that keeps its own colour. Give each design a different set of them.
+
+| Design | Ends | Front | Folds and construction |
+|---|---|---|---|
+| shirt | rolled below the elbow | a laced slit | gathers at the neck and belt, a back yoke |
+| tunic | the wrist | a keyhole slit with a band round it | long soft pulls; gores in the sides, a square under the arm |
+| jerkin over a shirt | no sleeve; the shirt's to the wrist | open, laced to the chest | few and stiff; back and side seams |
+| doublet | the wrist, a standing collar | a row of buttons | quilting: channels down the body and round the sleeve |
+| trousers | a boot's top | a fly | crotch, knee, stacked at the ankle |
+| wrapped legs | below the knee, then wraps to the ankle | a fly | loose; each turn of the wrap lies over the one below |
+| hose | the ankle | a laced flap | tight, thin folds at the joints; a back seam, ties under the belt, a garter |
+| breeches | a buttoned band at the knee | none | deep pleats from the waist |
+
+- **Quilting is shape, not stripes.** Shade each channel round, from its middle to its stitches, and keep the stitched line itself
+  faint. Dark lines alone read as a striped cloth. Round a sleeve, the upper side of each channel takes the light.
+- **Pleats fade in** over the first third of their length, or a row of bright dots shows under the belt.
+
 ## Checks
+
+- [ ] Every top with every bottom, at the belt, on the slimmest and the heaviest body.
+- [ ] Every design in the darkest and the palest dye, and in grey: grey shows a stray hue that the other dyes hide.
 
 - [ ] Old and new, same views, same light: front, back, side, each edge close up, and at the game camera's size. Look at them.
 - [ ] The slimmest and the heaviest body, every skin tone, every clip at its widest reach.
