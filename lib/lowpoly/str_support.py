@@ -730,8 +730,9 @@ class Site:
                     if g: stop.append(sum(g) / len(g))
             stop = sorted(max(lo, min(hi, q)) for q in stop)
             if self.kind == 'kit': stop = [lo] + stop + [hi]
-            ends = [lo] + stop + [hi]; gap = max([(q - p) * (1 if p in stop and q in stop else 2) for p, q in zip(ends, ends[1:]) if q - p > .05] or [hi - lo]); cl = s.wall or ('timber_frame' if b.family == 'timber' else 'dressed_stone'); lim = RULES['walls'][cl]; free = not stop and not held; k = .5 if free else 1.0
-            e = min(tall, 1.25 * gap) if stop else tall; r = e / t / k
+            ends = [lo] + stop + [hi]; gap = max([(q - p) * (1 if p in stop and q in stop else 2) for p, q in zip(ends, ends[1:]) if q - p > .05] or [hi - lo]); cl = s.wall or ('timber_frame' if b.family == 'timber' else 'dressed_stone'); lim = RULES['walls'][cl]; free = not stop and not held; k = .5 if free else 1.0; mine = tall
+            if len(b.solids) > 1 and G[-1] is b: top = self._level(s); mine = max([min(q, top) - p for p, q in zip(Y, Y[1:]) if p < top - .05] or [0.0])          # walls that touch are one body: each is as high as itself, not as its tallest neighbour
+            e = min(mine, 1.25 * gap) if stop else mine; r = e / t / k
             if worst is None or r / lim['p'] > worst[0]: worst = (r / lim['p'], r, lim, s, t, e, free)
             if self.built and self.on == 'ground' and not rail and (high - low if len(G) > 1 else self._level(s) - max(low, s.lo[1])) > PARAPET: self.say('wall_length', b, (hi - lo if not stop else min(gap, hi - lo)) / t, dict(OURS['inline']['wall_length'], **({'p': OURS['inline']['wall_length']['s']} if held else {})), 'it runs %s m without a cross wall, %%s times its thickness of %s m' % (_n(min(gap, hi - lo) if stop else hi - lo), _n(t)), name=s.name) if not any(f.test == 'wall_length' and f.piece in {x.name for x in b.solids} for f in self.F) and b.family == 'masonry' else None
         if worst: _, r, lim, s, t, e, free = worst; self.say('wall', b, r, lim, 'it is %s m high between what holds it%s, %%s times its thickness of %s m' % (_n(e), ' and stands alone, which counts double' if free else '', _n(t)), 'make it %s m thick, or add %s' % (_n(math.ceil(20 * e / lim['p'] / (.5 if free else 1)) / 20.0), 'a cross wall or a buttress'), name=s.name)
@@ -869,7 +870,7 @@ class Site:
 
     def _bracing(self):
         """a frame of posts folds unless something stops it, in both directions of the plan"""
-        for b in self.B:
+        for b in getattr(self, 'B', []):
             if b.role not in ('roof', 'floor') or b.rank is None or b.low < 1.5: continue
             feet, todo = [], [b]; seen = {b}
             while todo:

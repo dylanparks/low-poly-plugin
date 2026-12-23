@@ -3,7 +3,7 @@ CASES: {rule: {name: ('ok' | 'bad' | 'warn', species)}}; ok = plausible, bad = r
 import copy, math
 import str_cases as C
 
-RULES = {'par': 'a low wall and a parapet need no cross walls', 'chim': 'a chimney stands on its own stack', 'open': 'openings above one another count once', 'lean': 'a lean is the whole wall moving, not a batter', 'thin': 'a thin piece gets columns of its own', 'touch': 'furniture: a hair of a gap is a joint, a finger is not', 'tie': 'a tie bears only itself', 'round': 'round poles', 'cab': 'a cabinet is one box', 'stem': 'a stem on its foot', 'gen': 'domes and lintels'}
+RULES = {'par': 'a low wall and a parapet need no cross walls', 'chim': 'a chimney stands on its own stack', 'open': 'openings above one another count once', 'lean': 'a lean is the whole wall moving, not a batter', 'thin': 'a thin piece gets columns of its own', 'touch': 'furniture: a hair of a gap is a joint, a finger is not', 'tie': 'a tie bears only itself', 'round': 'round poles', 'cab': 'a cabinet is one box', 'stem': 'a stem on its foot', 'gen': 'domes and lintels', 'own': 'walls that touch are each as high as themselves'}
 CASES = {k: {} for k in RULES}
 
 box = C.box
@@ -30,6 +30,12 @@ warn('par merlons of a man and a half', crest(.55, 2.4))
 warn('par merlons on a wall over head height', crest(2.0, .8))
 ok('par garden wall w footing', B(W(path=[[-15, 0], [15, 0]], height_m=1.2, thick_m=.3, foot_m=-.4)))
 ok('par curtain wall+parapet', B(W(id='c', path=[[-15, 0], [15, 0]], height_m=6, thick_m=2.0), W(id='p', path=[[-15, -.7], [15, -.7]], height_m=1.2, thick_m=.4, at=[0, 6, 0], rests_on=['c'])))
+
+keep = W(id='keep', path=rect(9, 9), height_m=8, thick_m=1.1); wing = lambda h, t, l=5.0, **k: dict(W(id='wing', path=[[4.4, 0], [4.4 + l, 0]], height_m=h, thick_m=t), **k)
+ok('own a low thin wall against a keep', B(keep, wing(2.2, .6, 2.5)))
+bad('own a thin wall as high as the keep', B(keep, wing(8, .4)))
+bad('own a thin wall a little lower', B(keep, wing(7.2, .35)))
+bad('own low thin courses to the same height', B(keep, wing(2.4, .35), *[wing(2.0, .35, at=[0, 2.4 + 2 * i, 0], id='c%d' % i, rests_on=['wing' if not i else 'c%d' % (i - 1)]) for i in range(3)]))
 
 shell = {'id':'shell', 'shape':'wall', 'material':'oak', 'path':rect(6, 4), 'height_m':2.6, 'thick_m':.12}
 st = [{'id':'stack', 'shape':'wall', 'material':'stone', 'path':rect(1.2, 1, 3.2), 'height_m':2.6, 'thick_m':.4, 'foot_m':-.3}, {'id':'up', 'shape':'wall', 'material':'stone', 'over':'stack', 'height_m':2.5, 'thick_m':.4}]

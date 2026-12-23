@@ -21,7 +21,7 @@
   lp compose sheet <x.layout.json> [--out dir] [--close id] [--size 900]
       Plan, game camera, turned, close. Real models where there are any, boxes otherwise.
   lp compose scene <x.layout.json> <out.scene.json> [--into building.json | site/scene.json] [--hide roof,upper | none]
-      The place as a scene of real models (a room without its roof) for lp scn scene, lp scn bundle and lp ruin, standing in its building or its castle. What no folder holds is made into things/ beside it.
+      The place as a scene of real models (a room without its roof and upper storeys: --hide none keeps them) for lp scn scene, lp scn bundle and lp ruin, standing in its building or its castle. What no folder holds is made into things/ beside it.
   lp compose export <x.layout.json> <out.json> [--origin corner|middle]
       Placements for an engine: asset, position, rotation, scale, variant, state, tint, parent.
 
@@ -157,7 +157,7 @@ def run(argv):
         w = num('size', 900, 200, 1800, True); print('wrote', compose_sheet.sheet(L, o.get('out') or folder, b, (w, w * 3 // 4), o.get('close'))); return 0
     if cmd == 'scene':
         if 'into' in o and not os.path.isfile(o['into']): raise UsageError('--into: not found: %s' % o['into'])
-        S, miss = C.scene(L, pos[1], o.get('into'), [h for h in o.get('hide', 'roof' if L['setting'] == 'indoor' else '').split(',') if h and h != 'none']); print('wrote %s: %d things%s; lp scn scene %s shows it' % (pos[1], len(S['things']), ', left out (no model yet): ' + ', '.join(miss) if miss else '', pos[1])); return 0
+        S, miss = C.scene(L, pos[1], o.get('into'), [h for h in o.get('hide', 'roof,upper' if L['setting'] == 'indoor' else '').split(',') if h and h != 'none']); print('wrote %s: %d things%s; lp scn scene %s shows it' % (pos[1], len(S['things']), ', left out (no model yet): ' + ', '.join(miss) if miss else '', pos[1])); return 0
     if o.get('origin', 'corner') not in ('corner', 'middle'): raise UsageError('--origin takes corner or middle')
     E = C.export(L, middle=o.get('origin') == 'middle'); C.write(pos[1], E); print('wrote %s: %d placements%s' % (pos[1], len(E['things']), '; no model yet for %s' % ', '.join(E['missing']) if E['missing'] else '')); return 0
 

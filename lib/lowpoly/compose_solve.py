@@ -203,7 +203,7 @@ class Floor:
 
 class Solver:
     def __init__(self, room, movers, seed, steps=None):
-        self.R, self.M, self.seed = room, movers, seed; self.floor = Floor(room); self.S = {}; self.by = {m.id: m for m in movers}; self.log = []; n = len(movers); self.steps = steps or int(min(150 * n + 600, 9000 + 25 * n))
+        self.R, self.M, self.seed = room, movers, seed; self.floor = Floor(room); self.S = {}; self.by = {m.id: m for m in movers}; self.log = []; self.given = None; n = len(movers); self.steps = steps or int(min(150 * n + 600, 9000 + 25 * n))
         L = room.loop or {}; big = [m for m in movers if m.home == 'free' and m.solid and m.size[0] * m.size[1] >= L.get('island_m2', 4) - 1e-6] if L else []
         self.built = []                                                                                  # a fireplace the building has already: one may sit by it
         for h in room.d.get('hearths') or []:
@@ -400,7 +400,10 @@ class Solver:
         for t in R.lane_to:
             if t in self.S and not hit(F.spots(self.S[t], 'lane', self.S[t]['boxes'][0], R.lane / 2 + .5), G): lanes.append(t)
         self.shut = []                                                                                   # where the floor nobody reaches is
-        if n < .97 * free: nx, q = F.nx, R.q; P = [k for k in range(len(B)) if not B[k] and not got[k]]; self.shut = [((k % nx - .5) * q, (k // nx - .5) * q) for k in P[::max(1, len(P) // 60)]]
+        if n < .97 * free: nx, q = F.nx, R.q; g = set(self.given or ()); P = [k for k in range(len(B)) if not B[k] and not got[k] and k not in g]; self.shut = [((k % nx - .5) * q, (k // nx - .5) * q) for k in P[::max(1, len(P) // 60)]]
+        if n < .97 * free:                                   # what the given walls and heaps close off with nothing in the place is told by the judge, and no thing can open it
+            if self.given is None: e, E, _ = F.flood([], BODY); self.given = [k for k in range(len(E)) if not E[k] and not e[k]]
+            n += sum(1 for k in self.given if not B[k] and not got[k])
         return bad, 1 - n / max(1, free), lanes
 
     def near_shut(self, m): H = self.S[m.id]['hull']; return min((math.hypot(max(H[0] - x, 0, x - H[2]), max(H[1] - z, 0, z - H[3])) for x, z in self.shut), default=0)

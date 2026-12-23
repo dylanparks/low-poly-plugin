@@ -62,7 +62,12 @@ class Tex:
 
 
 @functools.lru_cache(4096)
-def _table(r, g, b): return [min(255, i * r >> 5) for i in range(256)] + [min(255, i * g >> 5) for i in range(256)] + [min(255, i * b >> 5) for i in range(256)]
+def _table(r, g, b): return [min(255, i * r >> 8) for i in range(256)] + [min(255, i * g >> 8) for i in range(256)] + [min(255, i * b >> 8) for i in range(256)]
+
+
+def _steps(c):
+    """a light in 256ths, its brightness in steps of 1/32 and its colour kept: each channel rounded alone made plain grey walls pink on one side and green on the other"""
+    g = max(1e-6, max(c)); k = min(8.0, max(1, int(32 * g + 0.5)) / 32.0) / g; return tuple(int(256 * k * x + 0.5) for x in c)
 
 
 def _plane(p, v):
@@ -121,7 +126,7 @@ class View:
             lo, hi = min(w), max(w); z = ImageMath.lambda_eval(lambda a: a['min'](a['max'](a['X'] * pl[0] + a['Y'] * pl[1] + pl[2], lo), hi), X=self.X.crop(bx), Y=self.Y.crop(bx)); see = ImageMath.lambda_eval(lambda a: a['convert']((a['z'] > a['D']) * 255, 'L'), z=z, D=self.D.crop(bx)); mk = ImageChops.darker(mk, see)
             n = [N[i] for i in t]
             if flip and _dot(_cross(_sub(P[t[1]], P[t[0]]), _sub(P[t[2]], P[t[0]])), _sub(eye, P[t[0]])) < 0: n = [_mul(v, -1) for v in n]
-            L = [light(v, C[i][:3] if C else (1.0, 1.0, 1.0)) for v, i in zip(n, t)]; g = [c[1] for c in L]; top = max(L, key=lambda c: c[1]); rgb = I.convert('RGB').point(_table(*(min(255, int(32 * c + 0.5)) for c in top)))
+            L = [light(v, C[i][:3] if C else (1.0, 1.0, 1.0)) for v, i in zip(n, t)]; g = [c[1] for c in L]; top = max(L, key=lambda c: c[1]); rgb = I.convert('RGB').point(_table(*_steps(top)))
             if max(g) - min(g) > 0.03:                          # shaded smoothly across: a plane from corner to corner under the brightest one
                 q = _plane(pts, [255 * v / max(g) for v in g])
                 if q: k = ImageMath.lambda_eval(lambda a: a['convert'](a['min'](a['max'](a['X'] * q[0] + a['Y'] * q[1] + q[2], 0.0), 255.0), 'L'), X=self.X.crop((0, 0) + size), Y=self.Y.crop((0, 0) + size)); rgb = ImageChops.multiply(rgb, Image.merge('RGB', (k, k, k)))

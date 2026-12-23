@@ -169,6 +169,12 @@ class Bad(unittest.TestCase):
                 L = f(); spoil(L); r = K.check(L); got = {h['check'] for h in r['hard']}
                 self.assertIn(want, got, [h['text'] for h in r['hard']]); self.assertLessEqual(got, {want} | set(more.split()), [h['text'] for h in r['hard']]); json.dumps(r); K.text(r)
 
+    def test_a_pocket_the_walls_made_is_told_and_one_a_thing_closes_is_refused(self):
+        def shut(gap, *more):                                # a wall across the north-east corner of the yard, open by so much at its east end
+            L = yard(); W, D = L['space']['size_m']; L['items'] = [i for i in L['items'] if not (i['at'][0] > W - 8 and i['at'][2] < 5)]; L['space']['solid'] = L['space']['solid'] + [dict(id='heap', rect=[W - 7, 0, .5, 4], turn=0, height_m=2), dict(id='heap2', rect=[W - 7, 3.5, 7 - gap, .5], turn=0, height_m=2)]
+            L['items'] += more; r = K.check(L); return 'cut_off' in {h['check'] for h in r['hard']}, r['info'].get('shut_off_before_m2', 0)
+        W = yard()['space']['size_m'][0]; self.assertEqual(shut(2)[0], False); cut, m2 = shut(0); self.assertFalse(cut); self.assertGreater(m2, 10); self.assertTrue(shut(2, it('case', 'cupboard', W - 1, 3.7, 0, [2.0, .6, 1.8]))[0])
+
     def test_every_rule_has_its_bad_layout(self): self.assertEqual({b[3] for b in BAD}, set(K.RULES))
 
     def test_locked_things_stay(self):
@@ -292,7 +298,7 @@ class Words(unittest.TestCase):
                 if p['strength'] == 'must': self.assertIn(p['role'], l, i)
 
     def test_every_rule_is_explained(self):
-        t = self.text('skills', 'lowpoly-compose', 'references', 'judging.md') + self.text('agents', 'place-composer.md')          # the page the agent works from explains the yard and lounge rules
+        t = self.text('skills', 'lowpoly-compose', 'references', 'judging.md')
         for k in list(K.RULES) + list(K.MEASURES): self.assertIn('| `%s` |' % k, t)
 
 

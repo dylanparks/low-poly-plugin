@@ -53,11 +53,16 @@ Three jobs, kept apart:
 ```
 
 - North is z = 0, the game camera stands in the south. `at_m` runs along the wall, from the west or the north end.
-- **Companions** (`with`) move with their anchor: `front` (before it, facing it), `ahead` (before it, same heading), `back`, `beside`, `around`, `long`, `under`, `ranks`.
+- **Companions** (`with`) move with their anchor: `front` (before it, facing it), `ahead` (before it, same heading), `back`, `beside`, `flank` (armchairs of a sofa), `around`, `long`, `under`, `ranks`.
 - **Relations** between groups: `near`, `apart`, `faces`; `sees_door by_door far_door by_window on_view on_axis` as true.
 - **Patterns** are made by rule, never by chance: `grid rows one_heading bays mirror`. Graves, beds, tents, orchards, clipped gardens.
 - A role is the *job*; the model that fills it comes from the catalogue. No model yet: a grey box keeps its place and a line goes on the shopping list.
 - `limits` is where a game's own rules go: a fighting loop, a lane, forbidden things. They stay in that game's project, never in a card.
+
+**In a building or a yard you have already:** `lp compose draft <place> --from building.json | site/scene.json` takes the walls, doors, windows, hearth (and its
+chimney), posts, ways and work zones from it; `lp compose scene <layout> <out.json> --into <the same file>` sets the models down there, without roof and upper
+storeys. A castle, palace or camp yard uses `castle_yard`, `courtyard`, `ruin_court` or `army_camp`: work stations (stable, smith, stores, water, garden)
+stand in the zones the site names, and age with its walls.
 
 ## Ten numbers
 
@@ -115,6 +120,7 @@ pieces with two jobs, not dirt; rich is few kinds, repeated, with much free floo
 | `lp compose sheet <layout>` | plan and game view |
 | `lp compose lock`, `again`, `add` | keep some, ask again; one more thing, the rest stays |
 | `lp compose disturb <layout> [event]` | what happened here, on a tidy layout; `--use`, `--neglect` |
+| `lp compose scene <layout> <out.json> --into <building or site>` | real models in their building, for `lp scn scene`, `lp ruin` and `lp scn bundle` |
 | `lp compose shop`, `export` | what must be made; the placement for the engine |
 
 `lp compose --help` has every option. Several places at once: one `place-composer` agent each, one brief each.

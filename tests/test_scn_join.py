@@ -59,7 +59,7 @@ class Rooms(unittest.TestCase):
     def test_what_hangs_from_the_ceiling_goes_with_the_roof(self):
         with tempfile.TemporaryDirectory() as d:
             h = self.build(d, style='inn_1300', build='inn', size='m', storeys=2, seed=3); L = V.solve(C.request(C.draft('tavern', space=dict(C.from_building(h)), name='tap'))); up = {i['id'] for i in L['items'] if i['mount'] == 'ceiling'}; self.assertTrue(up)
-            for hide, want in ((['roof'], set()), ([], up)): S, _ = C.scene(L, os.path.join(d, 's', 'scene.json'), h, hide); self.assertEqual({t['id'] for t in S['things']} & up, want)
+            for hide, want in ((['roof', 'upper'], set()), ([], up)): S, _ = C.scene(L, os.path.join(d, 's', 'scene.json'), h, hide); self.assertEqual({t['id'] for t in S['things']} & up, want)
 
     def test_the_chimney_hides_with_the_floors_and_the_roof(self):
         with tempfile.TemporaryDirectory() as d:
@@ -67,6 +67,19 @@ class Rooms(unittest.TestCase):
 
 
 class Small(unittest.TestCase):
+    def test_a_far_building_is_not_ruined(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.scn.json'); c, out = lp('build', put(d, 't.json', {'style': 'stone_castle', 'build': 'tower', 'seed': 1, 'detail': 'far'}), p); self.assertEqual(c, 0, out)
+            c, out = lp('ruin', p, os.path.join(d, 'r.json'), '--amount', '0.5'); self.assertEqual(c, 1); self.assertIn('far level', out); self.assertEqual(lp('ruin', p, os.path.join(d, 'r.json'), '--wear', '0.5')[0], 0)
+
+    def test_grey_stays_grey_in_the_pictures(self):
+        try: from lowpoly import scn_render as R
+        except ImportError: self.skipTest('needs Pillow')
+        for k in range(1, 40):
+            for c in ((1, 1, 1), (1.02, 1.0, .97)): r, g, b = R._steps([k * .043 * x for x in c]); self.assertAlmostEqual(r / g, c[0] / c[1], delta=.02 + .7 / g); self.assertAlmostEqual(b / g, c[2] / c[1], delta=.02 + .7 / g)
+
+    def test_a_site_with_nothing_left_to_judge(self): self.assertEqual(U.Site([], 'building', {}).judge().verdict, 'plausible')
+
     def test_simple_plants_and_a_basin(self):
         K = C._data('plants.json')['plants']; self.assertIn('tree', K)
         for r in K: self.assertEqual(scenery.validate(C.recipe(r, [1, 1, 1], 'alehouse', r)), [], r)

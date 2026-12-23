@@ -1274,6 +1274,7 @@ def dress(species, amount=None, preset=None, **s):
     if s.get('biome') and b not in B: raise scenery.ScnError('ruin.biome: no %r%s (have: %s)' % (b, scenery._near(b, B), ', '.join(k for k in B if k != 'about')))
     b = b if b in B and b != 'about' else 'temperate'; P = parts(s)
     if not any(P[k] for k in ('collapse', 'wear', 'growth', 'soot')): return species
+    if P['collapse'] and (species.get('built') or {}).get('detail') == 'far': raise scenery.ScnError('this is the far level ("detail": "far"), and a ruin of it costs more than twice the building: dress the full one')
     if 'ruin' in (species.get('after') or {}): raise scenery.ScnError('it is dressed as a ruin already: dress the sound species')
     d = copy.deepcopy(species); plants = s.pop('plants', None); d['materials'] = M = {k: aged(m, P, species.get('palette')) for k, m in (d.get('materials') or {}).items()}; own = dict(s, biome=b); built = d.get('kind') in ('building', 'kit'); raw = species.get('materials') or {}
     pieces = [p for x in (d.get('bases') or {}).values() for p in x.get('pieces') or []]; used = [scn_materials.split(p['material'])[0] for p in pieces if p.get('material')]

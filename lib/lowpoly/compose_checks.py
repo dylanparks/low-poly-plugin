@@ -374,8 +374,8 @@ class Judge:
                 if n > .3 or abs((t.turn - h['turn'] + 180) % 360 - 180) > 5 and t.role != 'floor_hearth': self.fault('flue', '%s stands %.1f m from the chimney%s' % (t.id, n, '' if n > .3 else ', turned another way'), [t.id], n, .3, (t.x, t.z))
 
     # -------------------------------------------------------------- walking
-    def field(self, cap):
-        """distance of each cell's middle to the nearest thing that stops a walker, at most cap"""
+    def field(self, cap, things=True):
+        """distance of each cell's middle to the nearest thing that stops a walker, at most cap. things False: walls and solids alone"""
         a = self.W * self.D; q = self.q = .05 if a <= 150 else .1 if a <= 2500 else .2; nx, nz = self.nx, self.nz = max(1, round(self.W / q)), max(1, round(self.D / q)); F = [cap] * (nx * nz)
         if self.indoor:
             for j in range(nz):
@@ -383,7 +383,7 @@ class Judge:
                 for i in range(nx):
                     x = (i + .5) * q; v = min(m, x, self.W - x)
                     if v < cap: F[row + i] = v
-        obs = [(t.x, t.z, t.w, t.d, t.turn, t.round) for t in self.T if t.solid or (t.mount == 'wall' and t.y < 1.2 and t.d > .15 and not t.flat)] + [s[3] + (False,) for s in self.solids]
+        obs = [(t.x, t.z, t.w, t.d, t.turn, t.round) for t in self.T if things and (t.solid or (t.mount == 'wall' and t.y < 1.2 and t.d > .15 and not t.flat))] + [s[3] + (False,) for s in self.solids]
         if self.G and self.G.get('no_walk'):                   # runs of cells become boxes
             c = self.G['cell_m']
             for j, row in enumerate(self.G['no_walk']):
@@ -444,7 +444,11 @@ class Judge:
             if self.main: self.fault('door', 'nobody gets in at the main door "%s"' % self.main.get('id'), [], at=self.main['at'])
             P = self.parts(free); R = bytearray(len(F))
             for c in P[0] if P else (): R[c] = 1
-        self.R = R; n = sum(free); lost = bytearray(f and not r for f, r in zip(free, R)); part = sum(lost) / n if n else 1.0; self.info['reached_m2'] = round(sum(R) * a, 1)
+        self.R = R; n = sum(free); lost = bytearray(f and not r for f, r in zip(free, R)); part = sum(lost) / n if n else 1.0
+        if begin and part > .03 and self.solids:             # a pocket behind a heap or a stair was there before the first thing: told, and no fault of the layout
+            E = self.field(cap, False); e = bytearray(v >= BODY - tol for v in E); g = self.flood([c for c in self.cells(self.landing(self.main)) if e[c]], e); own = sum(1 for k in range(len(E)) if lost[k] and not g[k])
+            if own: self.info['shut_off_before_m2'] = round(own * a, 1); lost = bytearray(v and k for v, k in zip(lost, g)); part = sum(lost) / n
+        self.info['reached_m2'] = round(sum(R) * a, 1)
         if part > .03:
             P = self.parts(lost)[0] if n else [0]; c = [sum(v) / len(P) for v in zip(*map(self.at, P))]
             self.fault('cut_off', '%d%% of the floor cannot be reached; the largest pocket, %.1f m2, is round x %.1f, z %.1f' % (round(100 * part), len(P) * a, *c), self.about(c), part, .03, c)
@@ -798,6 +802,7 @@ def text(report):
         if not s['ok']: L.append('  look at %-15s %-6s %-9s %s%s' % (s['measure'], '%g' % s['value'], '(%s)' % s['limit'], s['text'], ' : ' + ', '.join(map(str, s['items'][:6])) if s['items'] else ''))
     L.append('  within limits: ' + ', '.join('%s %g%s' % (s['measure'], s['value'], ' (%s)' % s['limit'] if s['limit'] else '') for s in S if s['ok'] and s['value'] is not None))
     if report['info'].get('gave_up'): L += ['given up: ' + str(g) for g in report['info']['gave_up']]
+    if report['info'].get('shut_off_before_m2'): L.append('%s m2 of the ground were shut off by the walls and heaps themselves, before anything stood there' % report['info']['shut_off_before_m2'])
     if report['info'].get('card_musts_missing'): L.append('the card calls these a must, the request left them out: ' + ', '.join(report['info']['card_musts_missing']))
     return '\n'.join(L + ['look at the pictures and answer'] + ['  - ' + t for t in report['look']])
 

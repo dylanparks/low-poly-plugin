@@ -17,7 +17,7 @@
 | `swing` | the door cannot open: something stands in the way of its leaf | move it, hang the door the other way or let it open outwards |
 | `keep_clear` | something solid on floor that must stay clear, or on a way | move it off |
 | `door` | the main door is blocked: nobody gets in | clear the way in |
-| `cut_off` | over 3% of the floor cannot be reached from the main door | open the gap or close the pocket with one larger piece |
+| `cut_off` | over 3% of the floor cannot be reached from the main door | open the gap or close the pocket with one larger piece. A pocket that the building's own walls, stairs or heaps shut off before anything stood there is only told (`shut_off_before_m2`) |
 | `lane` | no way of the asked width to a door or a thing | take something away; never narrow the lane |
 | `use` | nobody can stand where the thing is used | turn it, or clear the side named |
 | `sit` | nobody can get to the seat, or it faces a wall at knee distance | turn it, move it, or take it away |
@@ -29,6 +29,8 @@
 | `why` | a piece without a reason | no reason, no piece |
 | `period` | did not exist in the year of the place | another role that does the job (may_stand_in) |
 | `fire` | open flame too near to what burns: 1.0 m, a candle or wall light 0.3 m | move the straw, cloth or books |
+| `window` | something over 1.2 m, or a fire, stands before the glass | a wall without glass; only what is lower than the sill goes under it |
+| `flue` | the hearth is not at the chimney the building has | take the space from the building (`space.from`), and leave the hearth without a place of its own |
 | `scale` | furniture is never scaled; plants and rocks 0.8 to 1.25 | another size of the model |
 | `loop` | no way round an island of the asked size on ground of the asked width | clear the ring first, then fit the rest round it |
 | `lock` | a locked or fixed thing has moved | start from its place |
@@ -63,6 +65,8 @@ Mend each one over its limit, or say why it stays. Some are often right to stay:
 | `seat_view` | seats that look at nothing: no table, fire, seat, opening or thing within 5 m |
 | `seat_gap` | seats more than 0.45 m from their own table |
 | `seat_room` | chairs and stools with less than 0.3 m behind them, so nobody can pull them out |
+| `lamp_place` | standing lamps in the middle of the floor: a corner, or beside or behind a seat |
+| `seat_group` | sofa and armchairs that make no group: one rug, within 2.6 m, turned to each other, with a fire, cabinet, seat or window to look at. Armchairs as `with` of the sofa, relation `flank` |
 | `seats` | places to sit against the number of people |
 | `dressed` | share of the tables that carry something (a place in use: half to two thirds) |
 | `wishes` | relations of the request that do not hold |
