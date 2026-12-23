@@ -1,0 +1,18 @@
+{
+ "about": "the face of cliffs, never turned. Measured: standard deviation 25 to 52 of 255, half-metre cells 8 to 32 % apart",
+ "ranges": {
+  "contrast": [0.302, 0.485],
+  "saturation": [0.155, 0.275],
+  "value": [0.293, 0.475],
+  "spread": [0.332, 0.529],
+  "dark": [0.0, 0.223],
+  "repeat": [0, 0.25],
+  "mark": [0, 0.6],
+  "px_m": [32, 130]
+ },
+ "motifs": {
+  "rock_face": {
+   "hue": [28.0, 45.0]
+  }
+ }
+}

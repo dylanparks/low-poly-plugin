@@ -1,0 +1,16 @@
+{
+ "about": "measured: hue 34, saturation .39, value .40, a calm middle",
+ "ranges": {
+  "contrast": [0.083, 0.147],
+  "saturation": [0.414, 0.657],
+  "value": [0.3, 0.509],
+  "spread": [0.111, 0.185],
+  "dark": [0.0, 0.03],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "leather": {
+   "hue": [20.8, 37.2]
+  }
+ }
+}

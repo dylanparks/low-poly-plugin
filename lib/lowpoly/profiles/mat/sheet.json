@@ -1,0 +1,14 @@
+{
+ "about": "lead and copper. Not measured: from the accepted pictures",
+ "ranges": {
+  "contrast": [0.231, 0.381],
+  "saturation": [0.066, 0.126],
+  "value": [0.299, 0.499],
+  "spread": [0.246, 0.4],
+  "dark": [0.0, 0.109],
+  "repeat": [0, 0.12],
+  "mark": [0, 0.31],
+  "px_m": [45, 130]
+ },
+ "motifs": {}
+}

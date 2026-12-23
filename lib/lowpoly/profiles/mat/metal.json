@@ -1,0 +1,23 @@
+{
+ "about": "iron and steel. Measured: saturation .02 to .22, value .13 to .67",
+ "ranges": {
+  "contrast": [0.1, 0.426],
+  "saturation": [0, 0.107],
+  "value": [0.26, 0.742],
+  "spread": [0.1, 0.381],
+  "dark": [0.0, 0.085],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "iron": {
+   "value": [0.26, 0.47],
+   "contrast": [0.1, 0.3],
+   "spread": [0.12, 0.34]
+  },
+  "steel": {
+   "value": [0.423, 0.683],
+   "contrast": [0.14, 0.4],
+   "spread": [0.1, 0.3]
+  }
+ }
+}

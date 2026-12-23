@@ -1,0 +1,34 @@
+{
+ "about": "stone and brick walls in courses. Measured on old game kits: spread .30 to .40, a tenth of the pixels under half the mean, stone hue 45, saturation .19, value .42, blurred to 8 x 8 a spread of .11 to .15",
+ "ranges": {
+  "contrast": [0.157, 0.587],
+  "saturation": [0.127, 0.586],
+  "value": [0.343, 0.593],
+  "spread": [0.176, 0.511],
+  "dark": [0.0, 0.269],
+  "repeat": [0, 0.12],
+  "mark": [0, 0.338],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "rubble_wall": {
+   "hue": [33.8, 52.5],
+   "value": [0.365, 0.509],
+   "contrast": [0.357, 0.587],
+   "spread": [0.314, 0.511],
+   "mark": [0, 0.36]
+  },
+  "ashlar": {
+   "hue": [32.5, 50.9],
+   "value": [0.379, 0.545],
+   "contrast": [0.286, 0.471],
+   "spread": [0.247, 0.406]
+  },
+  "brick": {
+   "hue": [11.6, 28.1],
+   "value": [0.366, 0.516],
+   "contrast": [0.157, 0.263],
+   "spread": [0.176, 0.295]
+  }
+ }
+}

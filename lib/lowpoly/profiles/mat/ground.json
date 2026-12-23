@@ -1,0 +1,62 @@
+{
+ "about": "plain ground, laid at any quarter turn. Measured: no saturation over .52, half-metre cells 2 to 5 % apart (paths to 7.5), standard deviation 15 of 255 on short grass, 25 to 35 on rough grass, earth, litter and gravel",
+ "turns": true,
+ "ranges": {
+  "contrast": [0.101, 0.469],
+  "saturation": [0.154, 0.52],
+  "value": [0.252, 0.684],
+  "spread": [0.105, 0.5],
+  "dark": [0.0, 0.106],
+  "repeat": [0, 0.055],
+  "mark": [0, 0.2],
+  "px_m": [32, 130]
+ },
+ "motifs": {
+  "turf": {
+   "hue": [56.9, 74.4],
+   "value": [0.399, 0.544],
+   "contrast": [0.126, 0.204],
+   "spread": [0.113, 0.182]
+  },
+  "turf_dry": {
+   "hue": [37.4, 54.3],
+   "value": [0.462, 0.629],
+   "contrast": [0.126, 0.205],
+   "spread": [0.105, 0.17]
+  },
+  "rough_grass": {
+   "hue": [56.4, 74.7],
+   "value": [0.301, 0.417],
+   "contrast": [0.261, 0.414],
+   "spread": [0.286, 0.456],
+   "mark": [0, 0.26],
+   "repeat": [0, 0.065]
+  },
+  "forest_floor": {
+   "hue": [27.3, 44.8],
+   "value": [0.268, 0.37],
+   "contrast": [0.218, 0.352],
+   "spread": [0.31, 0.5]
+  },
+  "soil": {
+   "hue": [26.3, 42.5],
+   "value": [0.385, 0.529],
+   "contrast": [0.262, 0.418],
+   "spread": [0.252, 0.404]
+  },
+  "gravel": {
+   "hue": [26.7, 43.2],
+   "value": [0.351, 0.484],
+   "contrast": [0.294, 0.469],
+   "spread": [0.288, 0.46]
+  },
+  "mud_wet": {
+   "hue": [29.4, 47.1],
+   "value": [0.271, 0.382],
+   "contrast": [0.101, 0.174],
+   "spread": [0.15, 0.249],
+   "repeat": [0, 0.075],
+   "mark": [0, 0.3]
+  }
+ }
+}

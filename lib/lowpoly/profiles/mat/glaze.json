@@ -1,0 +1,27 @@
+{
+ "about": "glazed tile. Not measured: from the accepted pictures",
+ "ranges": {
+  "contrast": [0.438, 0.765],
+  "saturation": [0.271, 0.479],
+  "value": [0.467, 0.8],
+  "spread": [0.306, 0.535],
+  "dark": [0.0, 0.129],
+  "repeat": [0, 0.176],
+  "mark": [0, 0.28],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "glazed_tile": {
+   "hue": [74.1, 103.4],
+   "value": [0.529, 0.736],
+   "contrast": [0.45, 0.729],
+   "spread": [0.306, 0.511]
+  },
+  "glazed_bands": {
+   "hue": [85, 135],
+   "value": [0.496, 0.708],
+   "contrast": [0.438, 0.765],
+   "spread": [0.318, 0.535]
+  }
+ }
+}

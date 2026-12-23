@@ -1,0 +1,16 @@
+{
+ "about": "measured: saturation .10 to .24, value .15 to .59",
+ "ranges": {
+  "contrast": [0.12, 0.554],
+  "saturation": [0.13, 0.254],
+  "value": [0.382, 0.755],
+  "spread": [0.11, 0.34],
+  "dark": [0.0, 0.057],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "glass": {
+   "hue": [146.8, 167.3]
+  }
+ }
+}

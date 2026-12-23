@@ -1,0 +1,18 @@
+{
+ "about": "measured: spread .10 to .15, hue 37 to 54, saturation .12 to .22, value .53 to .64",
+ "ranges": {
+  "contrast": [0.098, 0.168],
+  "saturation": [0.181, 0.312],
+  "value": [0.542, 0.886],
+  "spread": [0.062, 0.107],
+  "dark": [0.0, 0.03],
+  "repeat": [0, 0.06],
+  "mark": [0, 0.15],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "plaster": {
+   "hue": [31.9, 48.7]
+  }
+ }
+}

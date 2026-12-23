@@ -1,0 +1,18 @@
+{
+ "about": "tiles between two grounds. Measured: path and ground 5 to 35 of 255 apart in brightness",
+ "ranges": {
+  "contrast": [0.24, 0.388],
+  "saturation": [0.326, 0.516],
+  "value": [0.367, 0.575],
+  "spread": [0.23, 0.371],
+  "dark": [0.0, 0.077],
+  "repeat": [0, 0.075],
+  "mark": [0, 0.2],
+  "px_m": [32, 130]
+ },
+ "motifs": {
+  "path_edge": {
+   "hue": [31.3, 49.9]
+  }
+ }
+}

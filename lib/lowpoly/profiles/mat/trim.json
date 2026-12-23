@@ -1,0 +1,32 @@
+{
+ "about": "strips along u. Not measured as a class: from the accepted pictures",
+ "strips": true,
+ "ranges": {
+  "contrast": [0.247, 0.613],
+  "saturation": [0.067, 0.459],
+  "value": [0.235, 0.557],
+  "spread": [0.293, 0.566],
+  "dark": [0.0, 0.27],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "trim_timber": {
+   "hue": [25.2, 41.6],
+   "value": [0.299, 0.419],
+   "contrast": [0.247, 0.418],
+   "spread": [0.293, 0.48]
+  },
+  "trim_stone": {
+   "hue": [31.8, 51.0],
+   "value": [0.371, 0.513],
+   "contrast": [0.385, 0.613],
+   "spread": [0.326, 0.519]
+  },
+  "trim_metal": {
+   "hue": [0, 23.6],
+   "value": [0.25, 0.369],
+   "contrast": [0.272, 0.444],
+   "spread": [0.338, 0.566]
+  }
+ }
+}

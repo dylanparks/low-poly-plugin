@@ -1,0 +1,16 @@
+{
+ "about": "from the accepted pictures",
+ "ranges": {
+  "contrast": [0.107, 0.186],
+  "saturation": [0.121, 0.198],
+  "value": [0.308, 0.498],
+  "spread": [0.11, 0.195],
+  "dark": [0.0, 0.03],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "velvet": {
+   "hue": [22.9, 39.1]
+  }
+ }
+}

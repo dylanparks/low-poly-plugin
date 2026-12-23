@@ -1,0 +1,49 @@
+{
+ "about": "woven cloth. Measured: coarse weave of 1 to 2 px, value .25 to .63",
+ "ranges": {
+  "contrast": [0.152, 0.674],
+  "saturation": [0.142, 0.439],
+  "value": [0.365, 0.794],
+  "spread": [0.098, 0.585],
+  "dark": [0.0, 0.235],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "plain_weave": {
+   "hue": [29.5, 45.6],
+   "value": [0.388, 0.528],
+   "contrast": [0.341, 0.539],
+   "spread": [0.305, 0.48]
+  },
+  "basket_weave": {
+   "hue": [30.2, 46.2],
+   "value": [0.413, 0.565],
+   "contrast": [0.313, 0.493],
+   "spread": [0.254, 0.401]
+  },
+  "linen": {
+   "hue": [35.0, 51.3],
+   "value": [0.524, 0.73],
+   "contrast": [0.152, 0.249],
+   "spread": [0.098, 0.163]
+  },
+  "boucle": {
+   "hue": [31.0, 47.2],
+   "value": [0.511, 0.7],
+   "contrast": [0.274, 0.444],
+   "spread": [0.171, 0.278]
+  },
+  "stripe": {
+   "hue": [13.5, 29.9],
+   "value": [0.39, 0.531],
+   "contrast": [0.414, 0.674],
+   "spread": [0.356, 0.585]
+  },
+  "check": {
+   "hue": [17.0, 33.6],
+   "value": [0.413, 0.562],
+   "contrast": [0.398, 0.666],
+   "spread": [0.328, 0.545]
+  }
+ }
+}
