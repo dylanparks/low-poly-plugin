@@ -1,0 +1,21 @@
+{
+ "settings_version": 1,
+ "about": "What a game's camera and scale ask of buildings, rooms and yards; lowpoly/settings.py reads it and explains every key. A game's own file says only what differs, in its own repository. null: as its view has it.",
+ "figure_m": 1.8,
+ "view": "above",
+ "pitch_deg": null,
+ "clear_way_m": null,
+ "doors": null,
+ "storeys": null,
+ "detail": null,
+ "views": {
+  "above": {"about": "a camera overhead that looks down at the figure: strategy, action or role-playing games", "pitch_deg": 40, "room_pitch_deg": 50, "turn_deg": 35, "fixed": true, "doors": "play", "storeys": "play", "detail": "seen", "thin_m": [0.025, 0.015]},
+  "third": {"about": "a camera that follows behind the figure, and goes indoors with it", "pitch_deg": 15, "room_pitch_deg": 20, "turn_deg": 35, "fixed": false, "doors": "play", "storeys": "play", "detail": "all", "thin_m": [0.02, 0.012]},
+  "first": {"about": "through the figure's own eyes", "pitch_deg": 0, "room_pitch_deg": 8, "turn_deg": 35, "fixed": false, "doors": "true", "storeys": "true", "detail": "all", "thin_m": [0.015, 0.008]},
+  "side": {"about": "from the side, always the same: a platform game, a stage", "pitch_deg": 5, "room_pitch_deg": 10, "turn_deg": 0, "fixed": true, "doors": "play", "storeys": "play", "detail": "all", "thin_m": [0.025, 0.015]}
+ },
+ "scales": {
+  "play": {"about": "larger than life: a door 1.4 x 2.35 m, a storey 2.7 m and more. From above a true door is a slot, and a camera that follows needs the room", "door": [1.0, 1.0], "storey": 1.0},
+  "true": {"about": "as they are built: a door 0.92 x 2.07 m, a storey 2.5 m and more", "door": [0.66, 0.88], "storey": 0.92}
+ }
+}

@@ -1,4 +1,4 @@
-"""Scenery: trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps and simple props as data. Standard library only.
+"""Scenery: trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props, buildings, kits, furniture and other things as data. Standard library only.
 
 WHY. The look comes from few triangles placed with intent: a trunk of five sides, a handful of cut-out cards, one small texture. So a species is
 DATA (a JSON descriptor): one or more hand-shaped BASES (a trunk with limbs, a stump, a rock, or nothing) with named SOCKETS, a pool of PARTS,
@@ -13,7 +13,10 @@ API
   floating(instance) -> [(what, centre, triangles)]          what nothing holds, found on the merged triangles by geometry alone (anchor.find_floating)
   export(species, folder, ...)       see scn_cli (lp scn export): variants, trunk, parts, sidecar, golden values
   schema_md()                        every key, its type, default and meaning
+  Files beside this one add shapes, pictures, checks and finishing steps: scn_registry.py says how. Materials: scn_materials.py.
 A baked mesh is {'P', 'N', 'UV', 'C' (rgb per corner or None), 'T', 'cut': bool per triangle, 'own': owner per triangle ('base', or 'n:group.NN:part', n the placement's number)}.
+With materials, nodes or an "after" (Species.rich) it also has, per triangle, 'M' (index into Species.mats; '' there is the atlas), 'node' (into Instance.nodes, 0 the
+body) and 'piece' (into Instance.pieces), and mesh(hide=[names], state={name: value}) leaves nodes out or moves them.
 
 SPACE. Metres, +Y up, right-handed (glTF; a left-handed engine negates x, as for effects). The pivot is the middle of the foot, on the ground at y = 0.
 Quaternions are x, y, z, w. A PART grows along its own +Y from its pivot (the attach point) and its +Z is its upper side: a leaf card's face looks
@@ -63,15 +66,22 @@ THE ASSEMBLY CONTRACT (what a port must reproduce; tests/test_scenery.py has kno
 7 Fade: an object with camera.blocks_camera, when it stands between the camera and the player, goes from 255 to fade_alpha in fade_time_s and back, as
   a whole, by a 4 x 4 ordered dither (fragment kept while alpha / 255 > (BAYER[y & 3][x & 3] + 0.5) / 16), shadow kept.
 8 detail_min: the object is left out where the player's detail (0..1) is lower.
+9 Materials and nodes. Only for a species that has "materials", "nodes" or "after"; any other is exactly 1 to 8. The draws are the same. The merged triangles are then grouped
+  by node, in the order of Instance.nodes, then by material, in the order the descriptor names them (the atlas first), each group in the order of 4: one glTF node a node, one primitive a material.
+    node   a piece names it; without a name it goes with what it grows from: a part goes to the node of the piece its socket is on, or of the part that holds it. A chimney
+           on a roof that hides, hides. Pieces of a part that name a node give each placed copy a node of its own (<name>.<placement number>), its parent the node the copy is on
+    hide   a node that is hidden takes the nodes under it along
+    move   geometry is stored closed (value 0) relative to the pivot. turn, spin: value degrees about axis through pivot, right-handed; slide: value metres along axis.
+           A node's motion happens inside its parent's. On a mirrored copy the pivot and a slide's axis have x negated, a turn's axis y and z; a slide's metres scale with the copy
 ================================================================================================="""
 import difflib, json, math, os, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lowpoly import anchor, contract, fx, gltf_io  # noqa: E402
+from lowpoly import anchor, contract, fx, gltf_io, scn_materials, scn_registry as registry  # noqa: E402
 from lowpoly.fx import _add, _sub, _mul, _dot, _cross, _norm, _lerp, _len, qrot, qmul, turn, curve, pick, span, rnd, hash32, TAU, QID, M32, _isnum  # noqa: E402
 
 SCN_VERSION = 1
-KINDS = ('tree', 'bush', 'grass', 'plant', 'mushroom', 'rock', 'crystal', 'log', 'prop', 'building')
+KINDS = ('tree', 'bush', 'grass', 'plant', 'mushroom', 'rock', 'crystal', 'log', 'prop', 'building', 'kit', 'item', 'furniture', 'statue')
 STYLES = ('classic', 'rich')
 GOLDEN = 137.50776
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
@@ -125,6 +135,11 @@ SPECIES = {
     'ground_shade': ('vec2', None, '[strength, metres]: vertices near the ground darker'),
     'fill': ('nums', None, 'its own outline, [lo, hi]: the crown\'s area over its hull\'s from the side, from how the species grows (a birch 0.40 to 0.62, an oak 0.55 to 0.80), in place of the kind\'s range'),
     'flags': ('strs', [], 'why a palette is out of its kind\'s range on purpose: autumn, dead, snow, gem, blossom. open: a crown that is thin by nature (a palm), so scn.outline does not call it bare. dense: a thick evergreen. grown: a full-grown tree at forest scale, 11 to 32 m'),
+    'materials': ('dict', {}, '{name: Material}: whole pictures that repeat, laid on in metres; a piece takes one with "material", or a band of it with "name/band"'),
+    'library': ('library', None, 'a file of materials that several species share, beside the descriptor: {"mat_version": 1, "name", "materials", "palette", "sets"}'),
+    'nodes': ('dict', {}, '{name: Node}: what hides or moves by itself (a roof, a door, a lid); a piece goes to one with "node"'),
+    'class': ('str', None, 'what sort of its kind: picks its budget in targets.json "scn_classes" (building: hut, house, hall, tower, bridge ...). A base may say its own'),
+    'after': ('dict', {}, '{step: settings}: finishing steps after assembly, from the *_hooks.py files (ruin, wear, growth)'),
     'variants': ('int', 6, 'how many baked copies lp scn export writes'),
     'vary': ('vary', None, 'seeded shapes: "auto", or {"auto": bool, "<where>": {"<key>": [lo, hi]}}: what a number may change about the trunks, rocks and limbs themselves (lowpoly/scn_vary.py). Left out, the shapes are as drawn; lp scn vary then uses "auto"'),
     'varieties': ('ids', None, 'the numbers kept from lp scn vary, 7 for variety 7: what lp scn export bakes, instead of "variants"'),
@@ -141,6 +156,14 @@ BASE = {
     'weight': ('num', 1, 'chance against the other bases'),
     'pieces': ('list', [], 'its geometry: see Piece. Empty: the parts stand on the ground'),
     'sockets': ('dict', {}, '{group: Sockets}'),
+    'class': ('str', None, 'its own class, over the species\' (a kit: wall, corner, floor ...)'),
+}
+NODE = {
+    'hide': ('bool', False, 'the engine may hide it (a roof over the player)'), 'shown': ('bool', True, 'false: hidden until something happens (the broken state)'),
+    'move': (('turn', 'slide', 'spin'), None, 'turn: a hinge (door, lid); slide: a drawer, a portcullis; spin: a wheel, without end'),
+    'pivot': ('vec3', [0, 0, 0], 'a point on the hinge, in the space of the base (or of the part, for a part\'s own pieces)'), 'axis': ('vec3', [0, 1, 0], 'turned about this, right-handed, or moved along it'),
+    'range': ('vec2', None, '[from, to] in degrees, or metres for slide, around the closed 0 (default [0, 90], [0, 0.4]; spin [0, 360])'), 'state': ('num', 0, 'where it stands by default; pieces are drawn at 0, closed'),
+    'parent': ('str', None, 'the node it is on (default: the body, or what holds the part)'), 'motion': ('dict', {}, 'how it moves, for the engine only: any names and numbers (open_s, overshoot_deg)'), 'about': ('str', '', ''),
 }
 PART = {
     'pieces': ('list', None, 'its geometry, its pivot the attach point (or write one piece\'s keys straight into the part)'),
@@ -173,10 +196,16 @@ SOCKETS = {
     'sink': ('num', None, 'spiral: 0 on the bark to 1 on the middle line (default 0.1). tips: 0 the very end, 1 a tenth down (default 0: nothing pokes out over a crown). surface, scatter: metres under the surface (default 0.01)'),
     'radius_m': ('num', 0, 'ring, dome, scatter'), 'height_m': ('num', 0, 'ring, dome: over the pivot'), 'lean_deg': ('range', 0, 'ring: from the axis, inner to outer; scatter: outward at the rim'),
     'elev_deg': ('range', [10, 80], 'dome, surface: from the horizon up'), 'scale': ('curve', 1, 'size along t'),
+    'node': ('str', None, 'what they hold goes to this node (default: the node of the piece they are on)'),
     'points': ('list', [], 'points: [{"at": [x, y, z], "growth": [..], "up": [..], "t", "ground": bool}]'),
 }
 ANY = {
-    'id': ('str', None, 'a name (default: shape and index)'), 'shape': ('str', None, 'required: one of the shapes below'), 'region': ('str', None, 'the atlas region (required)'),
+    'id': ('str', None, 'a name (default: shape and index)'), 'shape': ('str', None, 'required: one of the shapes below'), 'region': ('str', None, 'the atlas region (this or a material is required)'),
+    'material': ('material', None, 'or one of "materials", "name" or "name/band", laid on in metres'),
+    'uv': (('auto', 'plane', 'box', 'grain', 'path', 'fit'), 'auto', 'how a material lies on one of the shapes below: plane: each flat face true to scale; box: from the six sides, joined up over a lumpy form; grain: along the piece, another strip for each face; path: round and along a tube; fit: once over a card. auto: what suits the shape'),
+    'node': ('node', None, 'the node it goes to (default: the body, or what its part is on)'),
+    'role': (registry.ROLES, None, 'what it does in the whole, for later steps such as ruin: wall, roof, beam, foot ... (default: the shape\'s own)'), 'thick_m': ('num', None, 'its real thickness, where the shape does not know it'),
+    'rests_on': ('strs', None, 'the ids of the pieces that carry it, or "ground" (default: found from what touches it below)'),
     'at': ('vec3', [0, 0, 0], 'where its pivot goes'), 'rot_deg': ('vec3', [0, 0, 0], 'turned about x, then y, then z'), 'seed': ('int', 0, 'another draw of its lumps'),
     'on': ('str', None, 'or: grown from an earlier tube of this base or part'), 't': ('num', 0.5, 'on: how far along it'), 'azimuth_deg': ('num', 0, 'on: round it'),
     'angle_deg': ('num', 45, 'on: from its direction'), 'sink': ('num', 1, 'on: 0 at the bark, 1 at the middle line (its whole foot hidden)'),
@@ -190,7 +219,7 @@ SHAPES = {
         'wobble_m': ('num', 0, 'rings moved off the line, authoring seed'), 'lumps': ('num', 0, 'radius uneven by this share'), 'flare': ('num', 1, 'foot this much wider'), 'flare_m': ('num', 0.3, 'over this length'),
         'points': ('list', None, 'or the middle line itself: [[x, y, z, radius], ...]'), 'tile_m': ('num', None, 'the region repeats every so many metres along it (default, for bark, planks and stone of the atlas\' whole height: whatever keeps the texels square)'),
         'wraps': ('int', None, 'the region goes this many times round it (default: as many as the style\'s texel density asks for)'),
-        'cap': (_END, 'none', 'the end: open or pointed; flat: sawn; broken: torn into tongues, closed inside; hollow: torn, and one looks in'), 'cap_foot': ('end', 'none', 'the foot end, the same four'), 'cap_region': ('str', None, 'flat, broken: a disc (rings); hollow: a strip (hollow)'),
+        'cap': (_END, 'none', 'the end: open or pointed; flat: sawn; broken: torn into tongues, closed inside; hollow: torn, and one looks in'), 'cap_foot': ('end', 'none', 'the foot end, the same four'), 'cap_region': ('str', None, 'flat, broken: a disc (rings); hollow: a strip (hollow)'), 'cap_material': ('material', None, 'with a material: the ends\' own'),
         'splinter_m': ('num', 0.1, 'broken, hollow: how far the tongues stand out, uneven and higher on one side'), 'hollow_m': ('num', None, 'hollow: how deep (default 1.6 radii)')}),
     'roots': ('ridged roots round a tube\'s foot (on: the tube), 4 triangles each', {
         'count': ('int', 4, ''), 'length_m': ('num', 0.6, 'out from the trunk'), 'height_m': ('num', 0.4, 'up the trunk'), 'width': ('num', 1, 'share of the trunk\'s radius'), 'start_deg': ('num', 20, '')}),
@@ -219,7 +248,7 @@ SHAPES = {
     'shard': ('a crystal: a prism with an off-centre point', {'length_m': ('num', 1, ''), 'radius_m': ('num', 0.15, ''), 'sides': ('int', 5, ''), 'foot': ('num', 0.7, 'foot width, share'), 'shoulder': ('num', 0.7, 'where the point begins'), 'sink_m': ('num', 0.05, '')}),
     'box': ('planks, posts, crates, blocks; its pivot the middle of the bottom', {'size_m': ('vec3', [0.5, 0.5, 0.5], ''), 'top': ('num', 1, 'top size, share'), 'warp': ('num', 0, 'corners off by this share of the smallest side'), 'bottom': ('bool', False, 'closed below'), 'grain': (('y', 'x', 'z'), 'y', 'the side the image\'s height runs along; its width is laid across the widest side square to that, and narrower sides take a strip of it'),
         'tile_m': ('num', None, 'the region repeats every so many metres along the grain (default: once over the length)')}),
-    'lathe': ('a turned form (jar, barrel, post, stalk) from a profile', {'profile': ('list', None, '[[radius, height], ...] from the foot up'), 'sides': ('int', 7, ''), 'tile_m': ('num', None, ''), 'cap': ('bool', True, 'closed on top'), 'cap_region': ('str', None, '')}),
+    'lathe': ('a turned form (jar, barrel, post, stalk) from a profile', {'profile': ('list', None, '[[radius, height], ...] from the foot up'), 'sides': ('int', 7, ''), 'tile_m': ('num', None, ''), 'cap': ('bool', True, 'closed on top'), 'cap_region': ('str', None, ''), 'cap_material': ('material', None, 'with a material: the top\'s own')}),
 }
 
 
@@ -235,14 +264,19 @@ def schema_md():
             if isinstance(typ, dict):
                 for k2, (t2, d2, w2) in typ.items(): out.append('| &nbsp;&nbsp;%s.%s | %s | %s | %s |' % (k, k2, t2 if isinstance(t2, str) else ' / '.join(t2), '' if d2 is None else json.dumps(d2), w2))
         out.append('')
-    for t, tab in (('Species', SPECIES), ('Region (in "textures.regions")', REGION), ('Base (in "bases")', BASE), ('Part (in "parts")', PART), ('Group (in "groups")', GROUP),
+    for t, tab in (('Species', SPECIES), ('Region (in "textures.regions")', REGION), ('Material (in "materials")', scn_materials.MATERIAL), ('Node (in "nodes")', NODE), ('Base (in "bases")', BASE), ('Part (in "parts")', PART), ('Group (in "groups")', GROUP),
                    ('Sockets (in a base\'s or part\'s "sockets")', SOCKETS), ('Piece (in "pieces"): every shape', ANY)): table(t, tab)
     for s, (why, tab) in SHAPES.items(): table('Shape "%s": %s' % (s, why), tab)
+    registry.load('hooks')
+    for s, f in registry.FIELDS.items():
+        if f['keys']: table('Field "%s"%s: %s' % (s, ', {name: ...}' if f['many'] else '', f['about']), f['keys'])
+    for s, a in registry.AFTER.items(): table('After "%s": %s' % (s, a['about']), a['keys'])
     return '\n'.join(out)
 
 
 # ------------------------------------------------------------------ validation
-_OWN = {'vary': (lambda x: x == 'auto' or isinstance(x, dict), '"auto" or an object'), 'ids': (lambda x: isinstance(x, list) and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= M32 for v in x) and len(set(x)) == len(x), 'a list of different whole numbers, 0 and up'),
+_name = lambda x: isinstance(x, str) and x != ''
+_OWN = {'material': (_name, 'a material, "name" or "name/band"'), 'node': (_name, 'a node\'s name'), 'piece': (_name, 'a piece\'s id'), 'library': (lambda x: isinstance(x, (str, dict)), 'a file\'s path'), 'vary': (lambda x: x == 'auto' or isinstance(x, dict), '"auto" or an object'), 'ids': (lambda x: isinstance(x, list) and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= M32 for v in x) and len(set(x)) == len(x), 'a list of different whole numbers, 0 and up'),
         'end': (lambda x: isinstance(x, bool) or x in _END, 'one of ' + ', '.join(_END)), 'yaw': (lambda x: x == 'free' or _isnum(x), '"free" or degrees'), 'names': (lambda x: isinstance(x, str) or (isinstance(x, list) and x and all(isinstance(v, str) for v in x)), 'a piece\'s id or a list of them'),
         'rings': (lambda x: (isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24) or (isinstance(x, list) and all(_isnum(v) and 0 < v < 1 for v in x) and x == sorted(x)), 'a count (0 to 24) or rising shares between 0 and 1')}
 
@@ -260,7 +294,7 @@ def _inst_check(sp, err):
     i = sp.get('instance')
     if isinstance(i, dict) and 'yaw' in i and not _OWN['yaw'][0](i['yaw'] if i['yaw'] is not None else 'free'): err.append('species.instance.yaw: %s is not "free" or degrees' % json.dumps(i['yaw'])[:60])
     t = dict(SPECIES); sub = dict(t['instance'][0]); del sub['yaw']; t['instance'] = (sub, {}, ''); s = dict(sp)
-    for k in ('vary', 'varieties'):
+    for k in ('vary', 'varieties', 'library'):
         del t[k]; v = s.pop(k, None)
         if v is not None and not _OWN[SPECIES[k][0]][0](v): err.append('species.%s: %s is not %s' % (k, json.dumps(v)[:80], _OWN[SPECIES[k][0]][1]))
     if isinstance(i, dict): s['instance'] = {k: v for k, v in i.items() if k != 'yaw'}
@@ -309,12 +343,13 @@ def validate(species):
         elif not tx.get('file') and isinstance(r.get('args'), dict):
             has = scn_textures.MOTIFS[r['motif']]['args']; err += ['%s.args.%s: %s has %s' % (w, k, r['motif'], ', '.join(has) or 'no arguments') for k in r['args'] if k not in has] + ['%s.args.%s: a number' % (w, k) for k, v in r['args'].items() if k in has and (isinstance(v, bool) or not isinstance(v, (int, float)))]
     for n, s in (tx.get('sets') or {}).items():
-        if not isinstance(s, dict) or set(s) - {'file', 'palette', 'about', 'flags'} or not (s.get('file') or s.get('palette')): err.append('textures.sets.%s: {"file" or "palette", "about", "flags"}' % n)
+        if not isinstance(s, dict) or set(s) - {'file', 'palette', 'materials', 'about', 'flags'} or not (s.get('file') or s.get('palette') or s.get('materials')): err.append('textures.sets.%s: {"file" or "palette", "materials", "about", "flags"}' % n)
     for w, pal in [('textures.regions.%s.palette' % n, r['palette']) for n, r in regions.items() if isinstance(r, dict) and isinstance(r.get('palette'), dict)] + [('textures.palette', tx.get('palette') or {})] + [('textures.sets.%s.palette' % n, s['palette']) for n, s in (tx.get('sets') or {}).items() if isinstance(s, dict) and isinstance(s.get('palette'), dict)]:
         for k, v in pal.items():
             if k == 'from':
                 if not isinstance(v, str) or v not in scn_textures.PALETTES: err.append('%s.from: no palette %r%s' % (w, v, _near(str(v), scn_textures.PALETTES)))
             elif not (isinstance(v, str) and fx._iscol(v)): err.append('%s.%s: "#rrggbb", got %s' % (w, k, json.dumps(v)[:40]))
+    err += scn_materials.faults(sp); mats, nodes = sp.get('materials') or {}, sp.get('nodes') or {}; _node_faults(nodes, err); _field_faults(sp, nodes, mats, err); _after_faults(sp.get('after') or {}, err); made = {g for n, s in _steps(sp.get('after') or {}) if s['sockets'] and not any(e.startswith('after.') for e in err) for g in s['sockets'](_fill(s['keys'], sp['after'][n]))}
     ins = sp.get('instance') or {}
     if ins.get('scale') is not None and min(span(ins['scale'])) <= 0 or ins.get('width') is not None and min(span(ins['width'])) <= 0: err.append('instance: scale and width over 0')
     for k in ('lean_share', 'tint_value', 'tint_warm'):
@@ -324,7 +359,7 @@ def validate(species):
     if sp.get('detail_min') is not None and not 0 <= sp['detail_min'] <= 1: err.append('detail_min: 0 to 1')
     if not 0 <= (sp.get('variants') if sp.get('variants') is not None else 6) <= 64: err.append('variants: 0 to 64')
     sound = {n: r if not any(e.startswith('textures.regions.%s' % n) for e in err) else {} for n, r in regions.items()}      # a faulty region is named once, not by every piece on it
-    has = {}                                                     # group -> where its sockets are
+    has, own_groups = {}, set()                                  # group -> where its sockets are; the groups that shapes make by themselves
     for owner, tab, what in [(b, BASE, 'bases.%s' % n) for n, b in bases.items()] + [(p, PART, 'parts.%s' % n) for n, p in parts.items()]:
         if not isinstance(owner, dict): err.append('%s: must be an object' % what); continue
         inline = tab is PART and 'shape' in owner
@@ -340,13 +375,16 @@ def validate(species):
             if not isinstance(p.get('shape'), str) or p['shape'] not in SHAPES: err.append('%s.shape: no shape %r%s' % (w, p.get('shape'), _near(p.get('shape'), SHAPES))); continue
             tab2 = dict(ANY, **SHAPES[p['shape']][1])
             if not _check(tab2, p, '%s (%s)' % (w, p['id']), err): continue
-            _piece_faults(p, '%s (%s)' % (w, p['id']), sound, tubes, err, ids)
+            _piece_faults(p, '%s (%s)' % (w, p['id']), sound, tubes, err, ids, mats, nodes)
+            s_ = registry.SHAPES.get(p['shape'])
+            if s_ and s_['sockets'] and not err: gives = s_['sockets'](_fill(tab2, p)); [has.setdefault(g, []).append(what) for g in gives]; own_groups |= set(gives)
             if p['id'] in ids: err.append('%s: the id %r is used twice' % (w, p['id']))
             ids.append(p['id'])
-            if p['shape'] == 'tube': tubes.append(p['id'])
+            if p['shape'] == 'tube' or p['shape'] == 'lathe' and p.get('material'): tubes.append(p['id'])
         for g, s in (owner.get('sockets') or {}).items():
             w = '%s.sockets.%s' % (what, g); has.setdefault(g, []).append(what)
             if not _check(SOCKETS, s, w, err): continue
+            if s.get('node') is not None and s['node'] not in nodes: err.append('%s.node: no node %r%s' % (w, s['node'], _near(s['node'], nodes)))
             lay = s.get('layout'); n = (s.get('count') if s.get('count') is not None else 1) * (s.get('per_node') or 1)
             if not lay: err.append('%s: needs a "layout" (%s)' % (w, ', '.join(SOCKETS['layout'][0]))); continue
             if not 1 <= n <= 400: err.append('%s: 1 to 400 sockets' % w)
@@ -363,7 +401,8 @@ def validate(species):
         w = 'groups.%s' % g
         if not _check(GROUP, d, w, err): continue
         if d.get('size') is not None and not 0 < span(d['size'])[0] <= span(d['size'])[1] <= 100: err.append('%s.size: over 0, at most 100, low before high' % w)
-        if g not in has: err.append('%s: no base or part has sockets of this name%s' % (w, _near(g, has)))
+        if g not in has and g not in made: err.append('%s: no base or part has sockets of this name%s' % (w, _near(g, has)))
+        if g in has and g in made: err.append('%s: a finishing step makes sockets of this name, so no base or part may' % w)
         pool = d.get('pool')
         if not pool: err.append('%s: needs a "pool"' % w); continue
         for j, e in enumerate(pool):
@@ -379,13 +418,13 @@ def validate(species):
         if d.get('size') is not None and min(span(d['size'])) <= 0: err.append('%s.size: over 0' % w)
         if d.get('shift_m') is not None and max(map(abs, span(d['shift_m']))) > 1e4: err.append('%s.shift_m: over 10 km' % w)
         if d.get('shift_m') is not None and span(d['shift_m']) != (0, 0):
-            if any(not o.startswith('bases.') or not isinstance(bases[o[6:]]['sockets'][g], dict) or bases[o[6:]]['sockets'][g].get('layout') not in ('scatter', 'points') for o in has.get(g, [])): err.append('%s.shift_m: only for sockets on the ground (scatter, points); it would lift a part off what holds it' % w)
+            if any(not o.startswith('bases.') or not isinstance((bases[o[6:]].get('sockets') or {}).get(g), dict) or bases[o[6:]]['sockets'][g].get('layout') not in ('scatter', 'points') for o in has.get(g, [])): err.append('%s.shift_m: only for sockets on the ground (scatter, points); it would lift a part off what holds it' % w)
     for g in has:
-        if g not in groups: err.append('groups: nothing fills the sockets %r (of %s)' % (g, ', '.join(has[g])))
+        if g not in groups and g not in own_groups: err.append('groups: nothing fills the sockets %r (of %s)' % (g, ', '.join(has[g])))
     if err: return err
     def depth(pid, seen):
         if pid in seen: err.append('parts.%s: it can hold itself' % pid); return 0
-        return 1 + max([depth(e['part'], seen + (pid,)) for g in (parts[pid].get('sockets') or {}) for e in groups[g]['pool']] or [0])
+        return 1 + max([depth(e['part'], seen + (pid,)) for g in [x for x in has if 'parts.' + pid in has[x] and x in groups] for e in groups[g]['pool']] or [0])
     for b in bases.values():
         for g in b.get('sockets') or {}:
             for e in groups[g]['pool']:
@@ -399,14 +438,86 @@ def validate(species):
     return err + scn_vary.faults(species)
 
 
-def _piece_faults(p, w, regions, tubes, err, have=()):
+def _node_faults(nodes, err):
+    for n, d in nodes.items():
+        w = 'nodes.%s' % n
+        if not n or n == 'body' or '.' in n: err.append('%s: another name: "body" is what does not move, and a "." counts copies' % w)
+        if not _check(NODE, d, w, err): continue
+        q = d.get('range'); mv = d.get('move')
+        if d.get('parent') is not None and d['parent'] not in nodes: err.append('%s.parent: no node %r%s' % (w, d['parent'], _near(d['parent'], nodes)))
+        if not mv and (q is not None or d.get('state')): err.append('%s: "range" and "state" need a "move" (turn, slide or spin)' % w)
+        if d.get('axis') is not None and _len(d['axis']) < 1e-6: err.append('%s.axis: a direction' % w)
+        lo, hi = q or _RANGE.get(mv, (0, 0))
+        if lo > hi or not lo <= 0 <= hi: err.append('%s.range: [from, to] around 0, which is closed' % w)
+        elif mv != 'spin' and not lo <= (d.get('state') or 0) <= hi: err.append('%s.state: inside its range, %g to %g' % (w, lo, hi))
+    for n in nodes:
+        seen, x = [], n
+        while isinstance(nodes.get(x), dict) and x not in seen: seen.append(x); x = nodes[x].get('parent')
+        if x in seen: err.append('nodes.%s: it is its own parent' % n)
+
+
+_RANGE = {'turn': (0, 90), 'slide': (0, 0.4), 'spin': (0, 360)}
+
+
+def _field_faults(sp, nodes, mats, err):
+    for n, f in registry.FIELDS.items():
+        v = sp.get(n); n0 = len(err)
+        if v is None: continue
+        for w, x in ((('%s.%s' % (n, k), x) for k, x in v.items()) if f['many'] else ((n, v),)) if f['keys'] else ():
+            if not _check(f['keys'], x, w, err): continue
+            for k, y in x.items():
+                t = f['keys'][k][0]
+                if t == 'node' and y is not None and y not in nodes: err.append('%s.%s: no node %r%s' % (w, k, y, _near(y, nodes)))
+                if t == 'material' and y is not None and scn_materials.ref_fault(y, mats): err.append('%s.%s: %s' % (w, k, scn_materials.ref_fault(y, mats)))
+        if len(err) == n0: err += ['%s: %s' % (n, x) for x in f['faults'](sp, v) or []]
+
+
+def fields(d): """what the species says in registered fields"""; return {n: d[n] for n in registry.FIELDS if d.get(n) is not None}
+
+
+def _steps(after):
+    """[(name, its registration)] in the order they run"""
+    if after: registry.load('hooks')
+    return sorted(((n, registry.AFTER[n]) for n in after if n in registry.AFTER), key=lambda x: (x[1]['order'], x[0]))
+
+
+def _after_faults(after, err):
+    _steps(after)
+    for n, s in after.items():
+        if n not in registry.AFTER: err.append('after.%s: no such step%s%s' % (n, _near(n, registry.AFTER), registry.broken()))
+        else: _check(registry.AFTER[n]['keys'], s, 'after.%s' % n, err)
+
+
+def _piece_faults(p, w, regions, tubes, err, have=(), mats={}, nodes={}):
+    tab = dict(ANY, **SHAPES[p['shape']][1]); mat = p.get('material'); mine = registry.SHAPES.get(p['shape']); n0 = len(err)
+    for k, v in p.items():
+        t = tab[k][0]
+        if v is None: continue
+        if t == 'material' and scn_materials.ref_fault(v, mats): err.append('%s.%s: %s' % (w, k, scn_materials.ref_fault(v, mats)))
+        if t == 'node' and v not in nodes: err.append('%s.%s: no node %r%s' % (w, k, v, _near(v, nodes)))
+        if t == 'piece' and v not in have: err.append('%s.%s: %r is not an earlier piece%s' % (w, k, v, _near(v, have)))
+    if p.get('thick_m') is not None and p['thick_m'] <= 0: err.append('%s.thick_m: over 0' % w)
+    for x in p.get('rests_on') or []:
+        if x != 'ground' and x not in have: err.append('%s.rests_on: %r is not an earlier piece, or "ground"%s' % (w, x, _near(x, have)))
+    if mine:
+        if not mat: err.append('%s: needs a "material": the shape %s is mapped in metres' % (w, p['shape']))
+        if p.get('region') is not None: err.append('%s.region: the shape %s takes a "material"' % (w, p['shape']))
+        f = _fill(tab, p)
+        if f['on'] is not None and f['on'] not in tubes: err.append('%s.on: %r is not an earlier tube%s' % (w, f['on'], _near(f['on'], tubes)))
+        if mine['faults'] and len(err) == n0: err += ['%s: %s' % (w, x) for x in mine['faults'](f) or []]
+        return
+    if mat:
+        for k in ('region', 'cap_region', 'gills', 'tile_m', 'wraps'):
+            if p.get(k) is not None: err.append('%s.%s: goes with an atlas region; this piece has a material%s' % (w, k, ', which has its own tile_m' if k == 'tile_m' else ' (cap_material)' if k == 'cap_region' else ''))
+        if len(err) > n0: return
+    elif p.get('cap_material') is not None: err.append('%s.cap_material: goes with a "material"; with a region it is cap_region' % w)
     def reg(k, need):
         if not p.get(k):
             if need: err.append('%s: needs a "%s"' % (w, k))
         elif p[k] not in regions: err.append('%s.%s: no region %r%s' % (w, k, p[k], _near(p[k], regions)))
     from lowpoly import scn_textures
     if any(p.get(k) is not None and not isinstance(p[k], str) for k in ('region', 'cap_region', 'gills')): return      # the table check has said so
-    reg('region', True); reg('cap_region', False); reg('gills', False); f = _fill(dict(ANY, **SHAPES[p['shape']][1]), p); s = p['shape']
+    reg('region', not mat); reg('cap_region', False); reg('gills', False); f = _fill(dict(ANY, **SHAPES[p['shape']][1]), p); s = p['shape']
     if f['on'] is not None and f['on'] not in tubes: err.append('%s.on: %r is not an earlier tube%s' % (w, f['on'], _near(f['on'], tubes)))
     if s in ('roots', 'skirt') and f['on'] is None: err.append('%s: %s need%s "on", the trunk' % (w, s, '' if s == 'roots' else 's'))
     if s == 'patch' and f['over'] not in have: err.append('%s.over: %r is not an earlier piece%s' % (w, f['over'], _near(f['over'], have)))
@@ -431,7 +542,8 @@ def _piece_faults(p, w, regions, tubes, err, have=()):
 
 # ------------------------------------------------------------------ resolving
 def load(path):
-    try: return fx.load(path)
+    try: d = fx.load(path); return scn_materials.load_library(d, os.path.dirname(os.path.abspath(path))) if isinstance(d, dict) and d.get('library') else d
+    except ScnError: raise
     except fx.FxError as e: raise ScnError([x.replace('effect not found', 'species not found') for x in e.errors])
 
 
@@ -472,11 +584,16 @@ def resolve(species, check=True):
     for n, r in d['textures']['regions'].items():
         r = d['textures']['regions'][n] = _fill(REGION, r)
         if r['cut'] is None: r['cut'] = bool(scn_textures.MOTIFS.get(r['motif'], {}).get('cut'))
+    for n, f in registry.FIELDS.items():
+        if d.get(n) is not None and f['keys']: d[n] = {k: _fill(f['keys'], x) for k, x in d[n].items()} if f['many'] else _fill(f['keys'], d[n])
+    scn_materials.resolve(d); d['nodes'] = {n: _fill(NODE, x) for n, x in d['nodes'].items()}; d['after'] = {n: _fill(s['keys'], d['after'][n]) for n, s in _steps(d['after'])}
+    for x in d['nodes'].values(): x['range'] = list(x['range'] or _RANGE.get(x['move'], (0, 0)))
     d['bases'] = {n: _fill(BASE, b) for n, b in d['bases'].items()}; d['parts'] = {n: dict(_fill(PART, {k: v for k, v in p.items() if k in PART}), pieces=_pieces(p)) for n, p in d['parts'].items()}
     for o in list(d['bases'].values()) + list(d['parts'].values()):
         o['pieces'] = [_fill(dict(ANY, **SHAPES[p['shape']][1]), p) for p in _pieces(o)]; o['sockets'] = {g: _fill(SOCKETS, s) for g, s in o['sockets'].items()}
+    holes = lambda x: d['materials'][scn_materials.split(x['material'])[0]]['alpha'] == 'mask' if x['material'] else d['textures']['regions'].get(x['region'], {}).get('cut')
     for p in d['parts'].values():
-        if p['up'] is None: p['up'] = 0.25 if all(x['shape'] in SOLIDS or not d['textures']['regions'].get(x['region'], {}).get('cut') for x in p['pieces']) else 0.8
+        if p['up'] is None: p['up'] = 0.25 if all(x['shape'] in SOLIDS or not holes(x) for x in p['pieces']) else 0.8
     d['groups'] = {g: _fill(GROUP, x) for g, x in d['groups'].items()}
     for g in d['groups'].values(): g['pool'] = [dict({'weight': 1}, **e) for e in g['pool']]
     if d['textures']['surface'] == 'auto': d['textures']['surface'] = 'mask' if any(r['cut'] for r in d['textures']['regions'].values()) else 'opaque'
@@ -485,12 +602,20 @@ def resolve(species, check=True):
 
 # ------------------------------------------------------------------ meshes and frames
 class Mesh:
-    """corners (P, N, UV) and triangles T; cut: per triangle, alpha-tested"""
-    def __init__(self): self.P, self.N, self.UV, self.T, self.cut = [], [], [], [], []
+    """corners (P, N, UV) and triangles T; cut: per triangle, alpha-tested; ink: per triangle (material or None: the piece's own, node or None), what pen() last said"""
+    def __init__(self): self.P, self.N, self.UV, self.T, self.cut, self.ink, self._pen = [], [], [], [], [], [], (None, None)
 
     def v(self, p, n, uv): self.P.append(tuple(p)); self.N.append(n); self.UV.append(uv); return len(self.P) - 1
 
-    def tri(self, a, b, c, cut=False): self.T.append((a, b, c)); self.cut.append(cut)
+    def tri(self, a, b, c, cut=False): self.T.append((a, b, c)); self.cut.append(cut); self.ink.append(self._pen)
+
+    def pen(self, skin=None, node=None):
+        """what the next triangles are of: a Skin (or a material's name) and a node"""
+        self._pen = (getattr(skin, 'name', skin), node); return self
+
+    def face(self, ps, skin, uvs=None, n=None):
+        """a flat polygon with a material: counter-clockwise from outside, mapped true to scale unless uvs are given. The pen's node stays"""
+        n = n or _norm(_cross(_sub(ps[1], ps[0]), _sub(ps[2], ps[0]))); was = self._pen; self._pen = (skin.name, was[1]); self.flat(ps, uvs or [skin.plane(p, n) for p in ps], skin.cut, n); self._pen = was
 
     def flat(self, ps, uvs, cut=False, n=None):
         """a polygon of its own corners, one normal"""
@@ -500,9 +625,9 @@ class Mesh:
     def add(self, m, at=(0.0, 0.0, 0.0), q=QID, s=1.0, only=None):
         """only: True the cut triangles, False the solid ones"""
         use = {}
-        for t, c in zip(m.T, m.cut):
+        for t, c, k in zip(m.T, m.cut, m.ink):
             if only is not None and c != only: continue
-            self.tri(*[use.setdefault(i, len(self.P) + len(use)) for i in t], c)
+            self.tri(*[use.setdefault(i, len(self.P) + len(use)) for i in t], c); self.ink[-1] = k
         for i in sorted(use, key=use.get): self.P.append(_add(at, qrot(q, _mul(m.P[i], s)))); self.N.append(qrot(q, m.N[i])); self.UV.append(m.UV[i])
         return self
 
@@ -600,7 +725,7 @@ def _tube(k, R, rg, regs):
             if cols[a + 1][0] == cols[a][0]: continue
             if rad[i] > 1e-6: m.tri(A[a], B[a], A[a + 1], rg.cut)
             if rad[i + 1] > 1e-6: m.tri(A[a + 1], B[a], B[a + 1], rg.cut)
-    cr = regs.get(k['cap_region']) or rg
+    cr = regs.get(k['cap_region']) or rg; line.side_t, line.cols = len(m.T), cols
     for how, i, sg in ((k['cap'], end, 1), (hf, 0, -1)):
         if how == 'none' or rad[i] <= 1e-6: continue
         ring = [m.P[rows[i][at0[a]]] for a in range(n)]; uv = [cr(0.5 + 0.5 * math.cos(TAU * a / n), 0.5 + 0.5 * math.sin(TAU * a / n)) for a in range(n)]; d = _mul(line.F[i][1], -sg)          # d looks in
@@ -825,11 +950,126 @@ def _smooth(m):
     m.N = [_norm(n) if _len(n) > 1e-12 else o for n, o in zip(N, m.N)]
 
 
+# ------------------------------------------------------------------ the shapes above, laid on in metres
+class _Once:
+    """stands in for an atlas region while an older shape is built: the picture once, 0 to 1"""
+    def __init__(self, skin): self.cut, self.px, self.want = skin.cut, tuple(skin.m['size']), 0
+    def __call__(self, u, v): return u, v
+
+
+_LAY = {'tube': 'path', 'lathe': 'path', 'box': 'grain', 'hull': 'box', 'shard': 'plane', 'cap': 'box', 'shelf': 'box', 'roots': 'box'}
+
+
+def _normal(m, t): a, b, c = (m.P[i] for i in t); return _cross(_sub(b, a), _sub(c, a))
+
+
+def _faces(m, ks):
+    """triangles joined over an edge they share while they stay flat: [([triangle, ...], normal)]"""
+    up = {k: k for k in ks}; N = {k: _normal(m, m.T[k]) for k in ks}; edge = {}
+    def find(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for k in ks:
+        t = m.T[k]
+        for i in range(3):
+            o = edge.setdefault(tuple(sorted((t[i], t[(i + 1) % 3]))), k)
+            if o != k and _len(N[k]) > 1e-12 and _len(N[o]) > 1e-12 and _dot(_norm(N[k]), _norm(N[o])) > 0.97: up[find(k)] = find(o)
+    G = {}
+    for k in ks: G.setdefault(find(k), []).append(k)
+    return [(g, _norm(tuple(sum(N[k][j] for k in g) for j in range(3)), UP)) for g in G.values()]
+
+
+def _strips(m, ks, skin, R, grain):
+    """{(triangle, corner): uv}: each flat face by itself, its length along the grain (a letter, or None: level), another strip of the picture for each"""
+    out = {}
+    for g, n in _faces(m, ks):
+        I = sorted({i for k in g for i in m.T[k]}); a = skin.axes(n)[0]
+        if grain:
+            j = 'xyz'.index(grain)
+            if abs(n[j]) > 0.9: j = max((x for x in range(3) if x != j), key=lambda x: max(m.P[i][x] for i in I) - min(m.P[i][x] for i in I))           # the end of a beam: along its longer side
+            e = tuple(float(x == j) for x in range(3)); a = _norm(_sub(e, _mul(n, _dot(e, n))))
+        b = _cross(n, a); lo = min(_dot(m.P[i], b) for i in I); hi = max(_dot(m.P[i], b) for i in I); a0, b0 = R(0, skin.tile[0 if skin.grain == 'u' else 1]), skin.slice(R, hi - lo)
+        for k in g:
+            for i in m.T[k]: out[k, i] = skin.along(a0 + _dot(m.P[i], a), b0 + _dot(m.P[i], b) - lo)
+    return out
+
+
+def _clad(p, R, job, name):
+    """a shape of this file with a material: built as ever, then its picture laid on again in metres"""
+    k = dict(p); s = p['shape']; skin = job.skin(); how = p['uv'] if p['uv'] != 'auto' else _LAY.get(s, 'fit'); L = Rolls(R.a[0], name + '#lay')
+    if p['uv'] == 'auto' and how == 'grain' and not skin.grain: how = 'plane'
+    if how == 'path' and s in ('tube', 'lathe'):
+        rr = [q[0] for q in k['profile']] if s == 'lathe' else sorted(q[3] for q in k['points']) if k['points'] else [k['radius_m']]; girth = TAU * max(1e-6, max(rr) if s == 'lathe' else rr[len(rr) // 2])
+        whole = skin.height if skin.band else skin.tile[1 if skin.grain == 'u' else 0]; W, wide = 1, girth                       # wide: metres of picture in one wrap
+        if skin.band: W = max(1, min(k['sides'], int(math.ceil(girth / whole - 1e-6)))); wide = min(whole, girth / W)
+        elif girth >= 0.75 * whole: W = max(1, min(k['sides'], int(girth / whole + 0.5))); wide = whole                             # whole times round, so no seam; a thin post takes a part of the picture
+        k.update(tile_m=1.0, wraps=W)
+    elif how == 'path': how = 'plane'
+    m, line = BUILD[s](k, R, _Once(skin), {}); uv, end = {}, job.skin('cap_material') if p.get('cap_material') else skin; ks = list(range(len(m.T))); caps = []
+    if how == 'path':
+        n, caps = len(line.cols), ks[line.side_t:]; S = [0.0]
+        for i in range(len(line.P) - 1): S.append(S[-1] + math.hypot(line.L[i + 1] - line.L[i], line.R[i + 1] - line.R[i]))
+        a0 = L(0, skin.tile[0]) if skin.grain else 0.0; b0 = skin.slice(L, wide) if W == 1 and wide < whole - 1e-6 else 0.0; flats = []
+        for t in ks[:line.side_t]:
+            i = min(c // n for c in m.T[t])
+            if abs(line.R[i + 1] - line.R[i]) > 1.5 * (line.L[i + 1] - line.L[i]): flats.append(t); continue                          # a rim or a table's top: from above, not drawn in to a point
+            for c in m.T[t]: u, v = m.UV[c]; uv[t, c] = skin.along(a0 + S[c // n] + 1 - v - line.L[c // n], b0 + u * wide)
+        ks = flats
+    if how == 'fit': uv = {(t, c): skin.fit(*m.UV[c]) for t in ks for c in m.T[t]}
+    else:
+        for sk, L_, hw in ((skin, ks, 'plane' if how == 'path' else how), (end, caps, 'plane')):
+            if not L_: continue
+            if hw == 'grain' or sk.band: uv.update(_strips(m, L_, sk, L, k.get('grain', 'y') if hw == 'grain' else None))
+            elif hw == 'box': uv.update({(t, c): sk.box(m.P[c], _norm(_normal(m, m.T[t]), UP)) for t in L_ for c in m.T[t]})
+            else: uv.update({(t, c): sk.plane(m.P[c], q) for g, q in _faces(m, L_) for t in g for c in m.T[t]})
+    out, use = Mesh(), {}; caps = set(caps)
+    for t, (T, cut) in enumerate(zip(m.T, m.cut)):
+        I = []
+        for c in T:
+            j = (c, round(uv[t, c][0], 6), round(uv[t, c][1], 6))
+            if j not in use: use[j] = out.v(m.P[c], m.N[c], uv[t, c])
+            I.append(use[j])
+        out.pen(end.name if t in caps else None).tri(*I, end.cut if t in caps else cut)
+    return out, line
+
+
+class Piece:
+    """one piece as built, with what it does in the whole. In a Built: in the base's or part's space; in an Instance: in the instance's, before its pose"""
+    def __init__(self, id, k, mesh, material=None, node=None, role='', thick_m=None, rests=None, data=None, owner='base', shape=''):
+        self.id, self.k, self.mesh, self.material, self.node, self.role, self.thick_m, self.rests, self.data, self.owner, self.shape = id, k, mesh, material, node, role, thick_m, rests, data if data is not None else {}, owner, shape; self.C = None; self.up = 0.0
+
+    @property
+    def name(self): return self.id if self.owner == 'base' else '%s/%s' % (self.owner, self.id)
+
+    def box(self): return [min(p[j] for p in self.mesh.P) for j in range(3)], [max(p[j] for p in self.mesh.P) for j in range(3)]
+
+
+class Job:
+    """what a registered shape's builder is given: scn_registry.py, 1"""
+    def __init__(self, built, d, p, at, q): self.built, self.d, self.p, self.at, self.q, self.said, self.socks, self.marks = built, d, p, at, q, {}, [], []
+
+    def skin(self, key='material'): ref = self.p.get(key); return scn_materials.Skin(ref, self.d['materials'][scn_materials.split(ref)[0]], self.at, self.q) if ref else None
+
+    def piece(self, id):
+        if id not in self.built.pieces: raise ScnError('%s: no earlier piece %r' % (self.p['id'], id))
+        return self.built.pieces[id]
+
+    def place(self, p): return _add(self.at, qrot(self.q, p))
+
+    def local(self, p): return qrot((-self.q[0], -self.q[1], -self.q[2], self.q[3]), _sub(p, self.at))
+
+    def solid(self, role=None, thick_m=None, rests_on=None, data=None): self.said.update({k: v for k, v in (('role', role), ('thick_m', thick_m), ('rests', rests_on), ('data', data)) if v is not None})
+
+    def socket(self, group, at, out=(0.0, 0.0, 1.0), up=UP, node=None, t=0.0, scale=1.0, ground=False, **extras): self.socks.append((group, self.place(at), qrot(self.q, _norm(up)), qrot(self.q, _norm(out)), node or self.p['node'], t, scale, ground, extras))
+
+    def mark(self, name, at, q=QID, size=(1.0, 1.0, 1.0), node=None, **extras): self.marks.append({'name': name, 'piece': self.p['id'], 'at': self.place(at), 'q': qmul(self.q, q), 'size': tuple(size), 'node': node or self.p['node'], 'extras': extras})
+
+
 # ------------------------------------------------------------------ building a base or a part
 class Socket:
     """group, index, pos, q (+Y growth, +Z upper side), t (share along its layout), scale, radius of what it sits on, ground"""
     def __init__(self, group, index, pos, growth, up, t=0.0, scale=1.0, radius=0.0, ground=False, q=None):
-        self.group, self.index, self.pos, self.t, self.scale, self.radius, self.ground = group, index, tuple(pos), t, scale, radius, ground; self.q = q or frame_q(growth, up)
+        self.group, self.index, self.pos, self.t, self.scale, self.radius, self.ground = group, index, tuple(pos), t, scale, radius, ground; self.q = q or frame_q(growth, up); self.node, self.extras = None, {}
 
     @property
     def name(self): return 'socket.%s.%02d' % (self.group, self.index)
@@ -837,7 +1077,7 @@ class Socket:
 
 class Built:
     def __init__(self, sp, name, o, regs, base):
-        self.name, self.up, self.lines, self.meshes = name, o.get('up', 0.0), {}, {}; raw = []
+        self.name, self.up, self.lines, self.meshes, self.pieces, self.marks = name, o.get('up', 0.0), {}, {}, {}, []; raw = []; full = rich(sp); made = []
         for p in o['pieces']:
             R = Rolls(sp['seed'] * 7919 + p['seed'], '%s/%s' % (name, p['id'])); k = dict(p); at, q = tuple(p['at']), QID
             for ax, d in (((1.0, 0.0, 0.0), p['rot_deg'][0]), (UP, p['rot_deg'][1]), ((0.0, 0.0, 1.0), p['rot_deg'][2])): q = qmul(axis_q(ax, d), q)
@@ -846,9 +1086,22 @@ class Built:
             elif p['on']:
                 c, d, e1, e2, r = self.lines[p['on']].at(p['t']); az, an = math.radians(p['azimuth_deg']), math.radians(p['angle_deg']); o_ = _add(_mul(e1, math.cos(az)), _mul(e2, math.sin(az)))
                 g = _add(_mul(d, math.cos(an)), _mul(o_, math.sin(an))); at = _add(at, _add(c, _mul(o_, r * (1 - p['sink'])))); q = qmul(frame_q(g, UP if abs(_norm(g)[1]) < 0.98 else o_), q)
-            m, line = BUILD[p['shape']](k, R, regs[p['region']], regs); self.meshes[p['id']] = Mesh().add(m, at, q)
+            job = Job(self, sp, p, at, q); mine = registry.SHAPES.get(p['shape'])
+            if mine: m = BUILD[p['shape']](k, R, job); m, line = m if isinstance(m, tuple) else (m, None)
+            elif p['material']: m, line = _clad(k, R, job, '%s/%s' % (name, p['id']))
+            else: m, line = BUILD[p['shape']](k, R, regs[p['region']], regs)
+            self.meshes[p['id']] = Mesh().add(m, at, q)
             if line: self.lines[p['id']] = line.moved(at, q)
             raw.append(self.meshes[p['id']])
+            if mine:
+                lost = {b for _, b in m.ink} | {s[4] for s in job.socks} | {x['node'] for x in job.marks}, {a for a, _ in m.ink}
+                for what, names, have in (('node', lost[0], sp['nodes']), ('material', lost[1], sp['materials'])):
+                    for x in names - {None}:
+                        if x not in have: raise ScnError('%s/%s: the shape %s draws with the %s %r, which the species does not have' % (name, p['id'], p['shape'], what, x))
+            if full:                                             # solid faces first here too; a base's own cut-out faces get their light and winding once, a part's after its pose
+                w = self.meshes[p['id']]; c = Mesh().add(w, only=False); v, t = len(c.P), len(c.T); c.add(w, only=True); x = job.said; made += job.socks; self.marks += job.marks
+                if base: _finish(c.P, c.N, c.T, v, t, 0.25 if p['shape'] in SOLIDS else 0.8)
+                z = self.pieces[p['id']] = Piece(p['id'], p, c, scn_materials.split(p['material'])[0] if p['material'] else '', p['node'], p['role'] or x.get('role') or (mine or {}).get('role', ''), p['thick_m'] or x.get('thick_m'), p['rests_on'] or x.get('rests'), x.get('data'), shape=p['shape']); z.cut_v, z.cut_t = v, t
         self.mesh = Mesh()
         for cut in (False, True):                                # solid first, then cut-out: one number says where the canopy begins
             if cut: self.cut_v, self.cut_t = len(self.mesh.P), len(self.mesh.T)
@@ -856,19 +1109,20 @@ class Built:
         if base:                                                 # a base's own canopy pieces get their up normals and winding here; a part's after its pose
             v, t = self.cut_v, self.cut_t
             for p, m in zip(o['pieces'], raw): nv, nt = v + len({i for x, c in zip(m.T, m.cut) if c for i in x}), t + sum(m.cut); _finish(self.mesh.P, self.mesh.N, self.mesh.T, v, t, 0.25 if p['shape'] in SOLIDS else 0.8, nv, nt); v, t = nv, nt
-        P = self.mesh.P; self.foot = max([math.hypot(p[0], p[2]) for p in P if p[1] < 0.02 + 0.01 * max(q[1] for q in P)] or [0.0]) if P else 0.0
+        P = self.mesh.P; low = 0.02 + 0.01 * max(q[1] for q in P) if P else 0; self.foot = max([math.hypot(p[0], p[2]) for p in P if p[1] < low] or [0.0])
         self.sockets = [s for g, d in o['sockets'].items() for s in self._place(sp, g, d)]
+        for g, at, up, out, node, t, scale, ground, extras in made: s = Socket(g, sum(x.group == g for x in self.sockets), at, up, out, t, scale, 0.0, ground); s.node, s.extras = node, extras; self.sockets.append(s)
 
     def _place(self, sp, g, d):
-        out, lay, R, n = [], d['layout'], Rolls(sp['seed'], '%s/sockets/%s' % (self.name, g)), d['count']; jit = lambda: math.radians(R(-1, 1) * d['jitter_deg'])
+        host = [None]; out, lay, R, n = [], d['layout'], Rolls(sp['seed'], '%s/sockets/%s' % (self.name, g)), d['count']; jit = lambda: math.radians(R(-1, 1) * d['jitter_deg'])
         d = dict(d, sink=d['sink'] if d['sink'] is not None else 0.01 if lay in ('scatter', 'surface') else 0.0 if lay == 'tips' else 0.1)
         def level(v): return _norm(_lerp(_norm(v), UP, d['level'])) if d['level'] else _norm(v)
         def put(pos, growth, up, t, r=0.0, ground=False):
-            f = level(growth); out.append(Socket(g, len(out), pos, f, up if abs(_dot(_norm(up), f)) < 0.98 else (f[1], -f[0], 0.0), t, curve(d['scale'], t), r, ground))
+            f = level(growth); out.append(Socket(g, len(out), pos, f, up if abs(_dot(_norm(up), f)) < 0.98 else (f[1], -f[0], 0.0), t, curve(d['scale'], t), r, ground)); out[-1].node = d['node'] or (self.pieces[host[0]].node if host[0] in self.pieces else None)
         div, st = math.radians(d['divergence_deg']), math.radians(d['start_deg'])
         if lay in ('axis', 'spiral', 'tips'):
             for li, pid in enumerate(_match(d['on'], self.lines)):
-                line = self.lines[pid]; surf = _surface(self.meshes[pid])
+                host[0] = pid; line = self.lines[pid]; surf = _surface(self.meshes[pid])
                 if lay == 'tips': c, t, e1, e2, r = line.at(1 - 0.1 * min(1.0, d['sink'])); put(c, t, UP if abs(t[1]) < 0.9 else e1, 1.0, r); continue
                 for k in range(n):
                     u = k / float(n - 1) if n > 1 else 0.0; t = d['from'] + (d['to'] - d['from']) * u ** d['power']; c, tan, e1, e2, r = line.at(t)
@@ -878,6 +1132,7 @@ class Built:
                         an = math.radians(curve(d['angle_deg'], u)); growth = _add(_mul(tan, math.cos(an)), _mul(o, math.sin(an))); far = _add(c, _mul(o, r * 1.02)); _, _, _, _, bark, _, _ = surf.nearest(far) if r > 1e-6 else (0, 0, 0, 0, c, 0, 0)
                         put(_lerp(bark, c, max(0.05, min(1.0, d['sink']))), growth, UP if abs(_norm(growth)[1]) < 0.98 else o, u, r)
         elif lay == 'ring':
+            host[0] = _match(d['on'], self.lines)[0] if d['on'] else None
             c, tan, e1, e2, r = self.lines[_match(d['on'], self.lines)[0]].at(0.97) if d['on'] else ((0.0, 0.0, 0.0), UP, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), 0.0); c = _add(c, _mul(tan, d['height_m']))
             for k in range(n):
                 a = st + (div * k if d['divergence_deg'] != 0 else TAU * k / n) + jit(); s = (k + 0.5) / n; o = _add(_mul(e1, math.cos(a)), _mul(e2, math.sin(a))); l = math.radians(pick(d['lean_deg'], s))
@@ -892,7 +1147,7 @@ class Built:
                 put((o[0] * r, -d['sink'], o[2] * r), _add(_mul(UP, math.cos(l)), _mul(o, math.sin(l))), o if n > 1 else (0.0, 0.0, 1.0), s, ground=True)
         elif lay == 'surface':
             for pid in _match(d['on'], self.meshes):
-                m = self.meshes[pid]; surf = _surface(m); mid = _mul(tuple(map(sum, zip(*m.P))), 1.0 / len(m.P)); far = 2 * max(math.dist(p, mid) for p in m.P)
+                host[0] = pid; m = self.meshes[pid]; surf = _surface(m); mid = _mul(tuple(map(sum, zip(*m.P))), 1.0 / len(m.P)); far = 2 * max(math.dist(p, mid) for p in m.P)
                 for k in range(n):
                     if pid in self.lines: mid = self.lines[pid].at(0.1 + 0.8 * ((k * 0.754878 + 0.5) % 1.0))[0]          # all along a log, not in a bunch round its middle
                     s = (k + 0.5) / n; a = st + div * k + jit(); e = math.radians(pick(d['elev_deg'], (k * 0.618034 + 0.5) % 1.0)); v = (math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
@@ -923,18 +1178,34 @@ def _finish(P, N, T, cut_v, cut_t, up, end_v=None, end_t=None):
         if _dot(_cross(_sub(P[b], P[a]), _sub(P[c], P[a])), _add(_add(N[a], N[b]), N[c])) < 0: T[k] = (a, c, b)
 
 
+def rich(d):
+    """has it more than one mesh, one atlas? Then contract 9 holds"""
+    return bool(d['materials'] or d['nodes'] or d['after'])
+
+
 class Species:
     """a resolved descriptor with its geometry built"""
     def __init__(self, species, check=True):
-        self.src = species; self.d, self.info = resolve(species, check); d = self.d; size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
+        self.src = species; self.d, self.info = resolve(species, check); d = self.d; self.rich, self.mats = rich(d), scn_materials.names(d); self.varies = bool(d['groups'] or len(d['bases']) > 1 or any(s['rolls'] for _, s in _steps(d['after']))); size = d['textures']['size']; regs = {n: Rect(r, size, self.info['ranges'].get('bark_texel', (0, 0))[0]) for n, r in d['textures']['regions'].items()}
         self.bases = {n: Built(d, n, b, regs, True) for n, b in d['bases'].items()}; self.parts = {n: Built(d, n, p, regs, False) for n, p in d['parts'].items()}; self.groups = list(d['groups'].items())
         for n, b in list(self.bases.items()) + list(self.parts.items()):
             if any(not all(abs(c) < 1e4 for c in p) for p in b.mesh.P + [s.pos for s in b.sockets]): raise ScnError('%s: its geometry is not finite, or over 10 km across' % n)
 
 
 # ------------------------------------------------------------------ the assembler
+class Node:
+    """one thing that hides or moves, in an instance (contract 9). pivot and axis in the instance's space, closed. reach: a slide's metres times this"""
+    def __init__(self, name, key, d=None, parent=None, pivot=(0.0, 0.0, 0.0), axis=UP, reach=1.0):
+        d = d or {}; self.name, self.key, self.parent, self.pivot, self.axis, self.reach = name, key, parent, pivot, axis, reach; self.hide, self.shown, self.move, self.range, self.state, self.about = d.get('hide', False), d.get('shown', True), d.get('move'), d.get('range'), d.get('state', 0), d.get('about', '')
+
+    def turned(self, value):
+        """(rotation about the pivot, shift) at this value"""
+        if self.move == 'slide': return QID, _mul(self.axis, value * self.reach)
+        return (axis_q(self.axis, value) if self.move else QID), (0.0, 0.0, 0.0)
+
+
 class Placement:
-    def __init__(self, group, i, k, part, pos, q, s, mirror, parent, socket, drop): self.group, self.i, self.k, self.part, self.pos, self.q, self.s, self.mirror, self.parent, self.socket, self.drop = group, i, k, part, pos, q, s, mirror, parent, socket, drop; self.label = ''
+    def __init__(self, group, i, k, part, pos, q, s, mirror, parent, socket, drop): self.group, self.i, self.k, self.part, self.pos, self.q, self.s, self.mirror, self.parent, self.socket, self.drop = group, i, k, part, pos, q, s, mirror, parent, socket, drop; self.label = ''; self.on, self.node, self.nodes = None, 0, {}
 
 
 def _weighted(x, W):
@@ -952,13 +1223,19 @@ def _raised(q, axis, share):
 
 
 class Instance:
-    def __init__(self, sp, seed, lod=0):
+    def __init__(self, sp, seed, lod=0, base=None):
         self.sp, self.seed, self.lod = sp, seed & M32, lod; d = sp.d; r = lambda ch: rnd(self.seed, 0, 0, ch); names = list(sp.bases)
-        self.base = names[_weighted(r(CH.BASE), [d['bases'][n]['weight'] for n in names])]; I = d['instance']; w = I['tint_warm'] * (2 * r(CH.TINT_H) - 1); k = 1 - I['tint_value'] * r(CH.TINT_V)
+        self.base = names[_weighted(r(CH.BASE), [d['bases'][n]['weight'] for n in names])] if base is None else base; I = d['instance']; w = I['tint_warm'] * (2 * r(CH.TINT_H) - 1); k = 1 - I['tint_value'] * r(CH.TINT_V)
         self.light = 360 * r(CH.LIGHT); self.pose = {'scale': pick(I['scale'], r(CH.SCALE)), 'width': pick(I['width'], r(CH.WIDTH)), 'yaw_deg': 360 * r(CH.YAW) if I['yaw'] == 'free' else I['yaw'],
                      'lean_deg': pick(I['lean_deg'], r(CH.LEAN)) if r(CH.LEAN_IF) < I['lean_share'] else 0.0, 'lean_az_deg': 360 * r(CH.LEAN_AZ), 'phase': r(CH.PHASE)}
         self.tint = tuple(x / (1 + abs(w)) for x in (k * (1 + w), k, k * (1 - w))); self.placements = []; self.used = {}; B = sp.bases[self.base]; todo = []
         for g, G in sp.groups: todo += self._group(g, G, [(s.pos, s.q, s.scale, s) for s in B.sockets if s.group == g], 0, None)
+        self._grow(todo)
+        if lod: self.placements = [p for p in self.placements if not self._dropped(p, 3 - lod)]
+        if sp.rich: self._gather()
+
+    def _grow(self, todo):
+        sp = self.sp
         while todo:                                              # what the parts just placed can hold
             nxt = []
             for p in todo:
@@ -971,8 +1248,8 @@ class Instance:
                         S.append((_add(p.pos, qrot(p.q, _mul(a, p.s))), qmul(p.q, q), s.scale * p.s, s))
                     if S: nxt += self._group(g, G, S, hash32(p.i, stream(p.group), 65535, CH.CHILD), p)
             todo = nxt
-        for n, p in enumerate(self.placements): p.label = '%d:%s.%02d:%s' % (n, p.group, p.k, p.part)
-        if lod: self.placements = [p for p in self.placements if not self._dropped(p, 3 - lod)]
+        n0 = getattr(self, '_count', 0); new = [p for p in self.placements if not p.label]; self._count = n0 + len(new)
+        for n, p in enumerate(new, n0): p.label = '%d:%s.%02d:%s' % (n, p.group, p.k, p.part)
 
     def _dropped(self, p, lim):
         while p is not None:
@@ -993,11 +1270,151 @@ class Instance:
             gr = qrot(q, UP); lb = 1.0 if abs(gr[0]) < 0.05 and abs(gr[2]) < 0.05 else 1 + G['light_bias'] * math.cos(math.atan2(gr[2], gr[0]) - math.radians(self.light))
             size = pick(G['size'], r(CH.SIZE, i)) * curve(G['by_height'], s.t) * sc * lb; sh = (pick(G['shift_m'], r(CH.SHIFT_X, i)), 0.0, pick(G['shift_m'], r(CH.SHIFT_Z, i))) if s.ground else (0.0, 0.0, 0.0)
             q0 = _raised(_raised(q, UP, G['level']), (0.0, 0.0, 1.0), G['flat']); Q = qmul(qmul(qmul(q0, axis_q((0.0, 0.0, 1.0), pick(G['swing_deg'], r(CH.SWING, i)))), axis_q((1.0, 0.0, 0.0), pick(G['pitch_deg'], r(CH.PITCH, i)))), axis_q(UP, pick(G['roll_deg'], r(CH.ROLL, i)) + G['roll_step_deg'] * k))
-            out.append(Placement(g, i, k, G['pool'][j]['part'], _add(pos, qrot(q, sh)), Q, size, r(CH.MIRROR, i) < G['mirror'], parent, s.name, G['lod_drop']))
+            out.append(Placement(g, i, k, G['pool'][j]['part'], _add(pos, qrot(q, sh)), Q, size, r(CH.MIRROR, i) < G['mirror'], parent, s.name, G['lod_drop'])); out[-1].on = s
         self.placements += out; return out
 
-    def mesh(self):
-        """contract 4: everything in one, unposed"""
+    # -------------------------------------------------------------- contract 9
+    def _gather(self):
+        """the pieces and the nodes of this instance, then the finishing steps"""
+        d, B = self.sp.d, self.sp.bases[self.base]; self.nodes, self.pieces, self._own = [Node('body', 'body')], [], {}
+        self._join(self._own, self._names(B), lambda key: 0, lambda key: key)
+        for z in B.pieces.values(): self._take(z, 'base', self._own, 0)
+        for p in self.placements: self._host(p)
+        for n, s in _steps(d['after']): s['run'](self, d['after'][n])
+
+    def _names(self, B): return {x for z in B.pieces.values() for x in [z.node] + [i[1] for i in z.mesh.ink] if x} | {s.node for s in B.sockets if s.node} | {m['node'] for m in B.marks if m['node']}
+
+    def _join(self, own, names, host, called, place=None):
+        """makes the nodes that these pieces name, in the descriptor's order, parents first"""
+        N = self.sp.d['nodes']
+        def make(key):
+            if key in own: return own[key]
+            x = N[key]; up = x['parent']; up = make(up) if up and (place is None or up in names) else self._own.get(up, host(key)) if up else host(key); pv, ax, f = tuple(x['pivot']), _norm(x['axis']), 1.0
+            if place:
+                pos, q, f, mirror = place
+                if mirror: pv = (-pv[0], pv[1], pv[2]); ax = (-ax[0], ax[1], ax[2]) if x['move'] == 'slide' else (ax[0], -ax[1], -ax[2])
+                pv, ax = _add(pos, qrot(q, _mul(pv, f))), qrot(q, ax)
+            self.nodes.append(Node(called(key), key, x, up, pv, ax, f)); own[key] = len(self.nodes) - 1; return own[key]
+        for key in N:
+            if key in names: make(key)
+
+    def _host(self, p):
+        """a placed part: what node it is on, the nodes of its own, its pieces"""
+        s, b = p.on, self.sp.parts[p.part]; up = self._own if p.parent is None else p.parent.nodes; p.node = s.node if isinstance(s.node, int) else up.get(s.node, self._own.get(s.node, 0) if p.parent is None else p.parent.node) if s.node else 0 if p.parent is None else p.parent.node
+        names = self._names(b); p.nodes = {n: self._own[n] for n in names if n in self._own}; self._join(p.nodes, names, lambda key: p.node, lambda key: '%s.%02d' % (key, int(p.label.split(':')[0])), (p.pos, p.q, p.s, p.mirror))
+        for z in b.pieces.values(): self._take(z, p.label, p.nodes, p.node, p, b.up)
+
+    def _take(self, z, owner, own, host, p=None, up=0.0):
+        m, o = z.mesh, Mesh(); f = -1.0 if p and p.mirror else 1.0
+        if p:
+            o.P = [_add(p.pos, qrot(p.q, (v[0] * p.s * f, v[1] * p.s, v[2] * p.s))) for v in m.P]; o.N = [qrot(p.q, (n[0] * f, n[1], n[2])) for n in m.N]; o.T = [(a, c, b) for a, b, c in m.T] if p.mirror else list(m.T); _finish(o.P, o.N, o.T, z.cut_v, z.cut_t, up)
+        else: o.P, o.N, o.T = list(m.P), list(m.N), list(m.T)
+        o.UV, o.cut = list(m.UV), list(m.cut); node = own[z.node] if z.node else host; o.ink = [(a, own[b] if b else None) for a, b in m.ink]
+        c = Piece(z.id, z.k, o, z.material, node, z.role, z.thick_m and z.thick_m * (p.s if p else 1.0), z.rests, z.data, owner, z.shape); c.place = (p.pos, p.q, p.s, p.mirror) if p else ((0.0, 0.0, 0.0), QID, 1.0, False); self.pieces.append(c)
+
+    def node_index(self, x):
+        """a node by its number, its own name (door.03) or its name in the descriptor (the first of them)"""
+        if isinstance(x, int): return x
+        i = next((i for f in ('name', 'key') for i, n in enumerate(self.nodes) if getattr(n, f) == x), None)
+        if i is None: raise ScnError('no node %r%s' % (x, _near(x, [n.name for n in self.nodes])))
+        return i
+
+    def rnd(self, name, i=0): return rnd(self.seed, stream(name), i, CH.SHAPE)
+
+    def skin(self, ref):
+        bad = scn_materials.ref_fault(ref, self.sp.d['materials'])
+        if bad: raise ScnError(bad)
+        return scn_materials.Skin(ref, self.sp.d['materials'][scn_materials.split(ref)[0]])
+
+    def add(self, id, mesh, role='loose', material=None, node='body', thick_m=None, data=None):
+        """a new piece from a mesh (a part of another piece's, or drawn). All of it goes to the node; with a material all of it is of that, without one it keeps what it was drawn with"""
+        m = Mesh(); m.P, m.N, m.UV, m.T, m.cut, m.ink = mesh.P, mesh.N, mesh.UV, mesh.T, mesh.cut, [(None if material else a, None) for a, _ in mesh.ink]
+        z = Piece(id, {}, m, scn_materials.split(material)[0] if material else self.sp.mats[0], self.node_index(node), role, thick_m, None, data); z.place = ((0.0, 0.0, 0.0), QID, 1.0, False); self.pieces.append(z); return z
+
+    def drop(self, piece): self.pieces.remove(piece)
+
+    def shade(self, piece, fn):
+        N = [tuple(fn(p, n)) for p, n in zip(piece.mesh.P, piece.mesh.N)]; W = piece.C or [(1.0,) * len(N[0])] * len(N); k = max(len(N[0]), len(W[0])) if N else 3; w = lambda c: tuple(c) + (1.0,) * (k - len(c)); piece.C = [tuple(x * y for x, y in zip(w(a), w(b))) for a, b in zip(W, N)]
+
+    def plant(self, group, sockets):
+        G = dict(self.sp.groups)[group]; n = len(self.placements); self._grow(self._group(group, G, [(s.pos, s.q, s.scale, s) for s in sockets], 0, None))
+        if self.lod: self.placements[n:] = [p for p in self.placements[n:] if not self._dropped(p, 3 - self.lod)]             # what a group leaves out far away, as on a base
+        for p in self.placements[n:]: self._host(p)
+        return self.placements[n:]
+
+    def marks(self):
+        """the base's marks as this instance needs them: of a ruin, only for what still stands, and the heaps (ruin.marks)"""
+        R = getattr(self, 'ruin', None)
+        if not R or not R['parts']['collapse'] or not R.get('boxes') and not R.get('fallen'): return self.sp.bases[self.base].marks
+        from lowpoly import ruin
+        return ruin.marks(self)
+
+    def rests_on(self, piece, gap=0.05):
+        """the names of the pieces that carry this one, and "ground": as declared, else those whose box it stands on or in, within a hand's breadth"""
+        if piece.rests is not None: return [x if x == 'ground' or piece.owner == 'base' else '%s/%s' % (piece.owner, x) for x in piece.rests]
+        if not piece.mesh.P: return []
+        lo, hi = piece.box(); out = ['ground'] if lo[1] <= 0.02 else []
+        for z in self.pieces:
+            if z is piece or not z.mesh.P: continue
+            a, b = z.box()
+            if all(a[j] <= hi[j] + 0.02 and b[j] >= lo[j] - 0.02 for j in (0, 2)) and a[1] < lo[1] - 1e-6 and b[1] >= lo[1] - gap: out.append(z.name)
+        return out
+
+    def frames(self, state=None):
+        """where each node stands: [(rotation, shift)], a corner goes to shift + rotation * corner. state: {name: value, or "open": the far end}, over the nodes' own"""
+        want = {}
+        for n, v in (state or {}).items():
+            hit = [i for i, x in enumerate(self.nodes) if n in (x.name, x.key)]
+            if not hit: raise ScnError('no node %r%s' % (n, _near(n, [x.name for x in self.nodes if x.move])))
+            for i in hit:
+                if not self.nodes[i].move: raise ScnError('the node %r does not move' % n)
+                want[i] = max(self.nodes[i].range, key=abs) if v == 'open' else v
+        out = {}
+        def at(i):
+            if i in out: return out[i]
+            x = self.nodes[i]; q, t = x.turned(want.get(i, x.state)); t = _add(t, _sub(x.pivot, qrot(q, x.pivot)))
+            if x.parent is not None: Q, S = at(x.parent); q, t = qmul(Q, q), _add(S, qrot(Q, t))
+            out[i] = (q, t); return out[i]
+        return [at(i) for i in range(len(self.nodes))]
+
+    def hidden(self, hide=None):
+        """the numbers of the nodes that are not seen: those not shown by default, those named, and all that are on them"""
+        for n in hide or ():
+            if not any(n in (x.name, x.key) for x in self.nodes): raise ScnError('no node %r%s' % (n, _near(n, [x.name for x in self.nodes])))
+        gone = {i for i, x in enumerate(self.nodes) if not x.shown or x.name in (hide or ()) or x.key in (hide or ())}
+        while True:
+            more = {i for i, x in enumerate(self.nodes) if x.parent in gone} - gone
+            if not more: return gone
+            gone |= more
+
+    def whole(self):
+        """everything closed and nothing left out: what an export takes apart by node"""
+        return self._parts(set(), [(QID, (0.0, 0.0, 0.0))] * len(self.nodes))
+
+    def _parts(self, gone, F):
+        P, N, UV, T, cut, own, M, W, Z, S = [], [], [], [], [], [], [], [], [], []; num = {n: i for i, n in enumerate(self.sp.mats)}; free = QID, (0.0, 0.0, 0.0)
+        wide = max([len(z.C[0]) for z in self.pieces if z.C] or [0])
+        for zi, z in enumerate(self.pieces):
+            m, use = z.mesh, {}
+            for t, c, (mat, node) in zip(m.T, m.cut, m.ink):
+                node = z.node if node is None else node if isinstance(node, int) else self.node_index(node)
+                if node in gone: continue
+                for i in t:
+                    if (i, node) in use: continue                # a corner two nodes share is two corners
+                    use[i, node] = len(P); q, s = F[node]; still = F[node] == free; P.append(m.P[i] if still else _add(s, qrot(q, m.P[i]))); N.append(m.N[i] if still else qrot(q, m.N[i])); UV.append(m.UV[i]); S.append(tuple(z.C[i]) + (1.0,) * (wide - len(z.C[i])) if z.C else (1.0,) * wide)
+                T.append(tuple(use[i, node] for i in t)); cut.append(c); own.append(z.owner); M.append(num[z.material if mat is None else mat]); W.append(node); Z.append(zi)
+        return {'P': P, 'N': N, 'UV': UV, 'C': self._colours(P, S if wide else None), 'T': T, 'cut': cut, 'own': own, 'M': M, 'node': W, 'piece': Z}
+
+    def _colours(self, P, S=None):
+        gs = self.sp.d['ground_shade']
+        if not S and not gs and all(abs(x - 1) <= 1e-9 for x in self.tint): return None
+        sh = lambda y: 1 - gs[0] * (1 - min(1.0, max(0.0, y) / gs[1])) if gs else 1.0; C = [_mul(self.tint, sh(p[1])) for p in P]
+        return [tuple(a * b for a, b in zip(c + (1.0,), s)) for c, s in zip(C, S)] if S else C
+
+    def mesh(self, hide=None, state=None):
+        """contract 4: everything in one, unposed. hide, state: contract 9"""
+        if self.sp.rich: return self._parts(self.hidden(hide), self.frames(state))
+        if hide or state: raise ScnError('%s has no nodes to hide or move' % self.sp.d['name'])
         B = self.sp.bases[self.base]; P, N, UV, T, cut, own = list(B.mesh.P), list(B.mesh.N), list(B.mesh.UV), list(B.mesh.T), list(B.mesh.cut), ['base'] * len(B.mesh.T)
         for p in self.placements:
             b = self.sp.parts[p.part]; m = b.mesh; f = -1.0 if p.mirror else 1.0; vp = [_add(p.pos, qrot(p.q, (v[0] * p.s * f, v[1] * p.s, v[2] * p.s))) for v in m.P]; vn = [qrot(p.q, (n[0] * f, n[1], n[2])) for n in m.N]
@@ -1018,7 +1435,21 @@ class Instance:
         return dict(m, P=[_add(at, qrot(q, (p[0] * s[0], p[1] * s[1], p[2] * s[2]))) for p in m['P']], N=[_norm(qrot(q, (n[0] / s[0], n[1] / s[1], n[2] / s[2])), UP) for n in m['N']])
 
 
-def assemble(species, seed=0, lod=0): return Instance(species if isinstance(species, Species) else Species(species), seed, lod)
+def assemble(species, seed=0, lod=0, base=None):
+    """base: this one, whatever the seed would pick"""
+    sp = species if isinstance(species, Species) else Species(species)
+    if base is not None and base not in sp.bases: raise ScnError('no base %r%s' % (base, _near(base, sp.bases)))
+    return Instance(sp, seed, lod, base)
+
+
+def groups_of(m):
+    """contract 9: a merged mesh taken apart: [(node, material, {'P', 'N', 'UV', 'C', 'T', 'cut'})], node by node, material by material"""
+    G = {}
+    for k, w in enumerate(zip(m['node'], m['M'])): G.setdefault(w, []).append(k)
+    out = []
+    for (n, a), ks in sorted(G.items()):
+        use = {}; T = [tuple(use.setdefault(i, len(use)) for i in m['T'][k]) for k in ks]; I = list(use); out.append((n, a, dict({x: [m[x][i] for i in I] for x in ('P', 'N', 'UV')}, C=[m['C'][i] for i in I] if m['C'] else None, T=T, cut=[m['cut'][k] for k in ks])))
+    return out
 
 
 def floating(inst, gap_share=0.01, mesh=None):
@@ -1027,8 +1458,17 @@ def floating(inst, gap_share=0.01, mesh=None):
     m = mesh or inst.mesh(); P, T = list(m['P']), list(m['T']); n = len(T); r = 2 * max([1.0] + [max(abs(p[0]), abs(p[2])) for p in P]); o = len(P); P += [(-r, 0.0, -r), (r, 0.0, -r), (r, 0.0, r), (-r, 0.0, r)]; T += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
     gap = max([anchor.size_gap(m['P'], gap_share)] + [1.3 * p['lift_m'] for o in list(inst.sp.d['bases'].values()) + list(inst.sp.d['parts'].values()) for p in o['pieces'] if p['shape'] == 'patch']); own = {}
     for k in range(n): own.setdefault(m['own'][k], []).append(k)
+    if inst.sp.rich and mesh is None:                            # a piece that says what it rests on, and is there, is held: a lid open below, wider than its box, touches with nothing
+        name, first = {z.name: z for z in inst.pieces}, {}
+        for k, i in enumerate(m['piece']): first.setdefault(i, k)
+        at = {z.name: first[i] for i, z in enumerate(inst.pieces) if i in first}
+        for z in inst.pieces:
+            for y in (inst.rests_on(z) if z.rests and z.name in at else ()):
+                if y not in at: continue
+                (a, b), (c, e) = z.box(), name[y].box()
+                if all(a[j] <= e[j] + gap and c[j] <= b[j] + gap for j in range(3)): own[z.owner].append(len(T)); T.append((T[at[z.name]][0], *T[at[y]][:2]))
     base = own.pop('base', []); ground = [n, n + 1]; out = anchor.find_floating(P, T, [('base', base)], ground, gap) if base else []
-    on_ground = {p.label for p in inst.placements if p.parent is None and any(s.ground and s.name == p.socket for s in inst.sp.bases[inst.base].sockets)}
+    on_ground = {p.label for p in inst.placements if p.parent is None and p.on.ground}
     loose = [(a, b) for a, b in own.items() if a not in on_ground]; feet = [(a, b) for a, b in own.items() if a in on_ground]; out += anchor.find_floating(P, T, feet, ground + base, gap)
     return out + anchor.find_floating(P, T, loose, base + [k for _, b in feet for k in b] + (ground if not base and not feet else []), gap)
 
@@ -1036,3 +1476,7 @@ def floating(inst, gap_share=0.01, mesh=None):
 def slug(name):
     import re
     return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'piece'
+
+
+# ------------------------------------------------------------------ what the other files add (at the end: they use the names above)
+registry.bind(SHAPES, BUILD, SPECIES); registry.load('shapes')

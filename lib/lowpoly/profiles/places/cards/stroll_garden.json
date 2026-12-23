@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "stroll_garden",
+ "name": "Stroll or dry garden (Japan)",
+ "setting": "outdoor",
+ "also_called": ["zen garden", "japanese garden", "tea garden"],
+ "size_m2": [100.0, 300.0, 900.0],
+ "main_pieces": [5, 12, 34],
+ "all_things_dense": [7, 18, 54],
+ "free_floor_min": 0.6,
+ "order": "asymmetric",
+ "activities": ["contemplate", "walk slowly"],
+ "zones": [
+  {"name": "main stone or pond", "where": ""},
+  {"name": "empty gravel or water", "where": ""},
+  {"name": "path that hides the next scene", "where": ""}],
+ "pieces": [
+  {"role": "standing_stone", "count": [1, 1, 2], "zone": "main", "strength": "must", "with": [], "relations": {}, "why": "placed before any plant"},
+  {"role": "boulder", "count": [2, 5, 14], "zone": "main", "strength": "must", "with": [], "relations": {"near": {"role": "standing_stone", "gap_m": [0.2, 3.0]}}, "why": "lower ones lean to the main one"},
+  {"role": "clipped_cone", "count": [0, 0, 0], "zone": "main", "strength": "like", "with": [], "relations": {}, "why": "use low rounded shrubs"},
+  {"role": "bush", "count": [1, 5, 16], "zone": "empty", "strength": "should", "with": [], "relations": {}, "why": "clipped low"},
+  {"role": "stone_lantern", "count": [1, 1, 2], "zone": "path", "strength": "should", "with": [], "relations": {}, "why": "at a turn or by water, one"}],
+ "fill": [
+  {"role": "fern", "count": [2, 4, 10]}],
+ "surface_sets": [],
+ "light": {"general": "soft sun", "task": "none", "accent": "none"},
+ "must_not": ["symmetry", "clutter", "a lantern on every corner", "a red bridge by default"],
+ "event_variants": {},
+ "paths": {"width_m": [0.6, 1.2], "entries": [1, 2], "line": "stroll"},
+ "closure": [0.8, 1.0],
+ "spacing": "wild",
+ "edge": ["wall", "hbamboo"],
+ "care": "one culture's art: 15 stones in 5 groups on 340 m2 is a measured dry garden"}

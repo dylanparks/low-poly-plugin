@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "main_street",
+ "name": "Main street",
+ "setting": "outdoor",
+ "also_called": ["high street", "town road"],
+ "size_m2": [300.0, 800.0, 2000.0],
+ "main_pieces": [3, 10, 27],
+ "all_things_dense": [32, 84, 210],
+ "free_floor_min": 0.75,
+ "order": "line",
+ "activities": ["pass", "trade", "arrive"],
+ "zones": [
+  {"name": "middle", "where": "carts, clear"},
+  {"name": "fronts", "where": "doors and signs"}],
+ "pieces": [
+  {"role": "sign_post", "count": [1, 3, 8], "zone": "fronts", "strength": "should", "with": [], "relations": {}, "why": "what is sold inside"},
+  {"role": "garden_bench", "count": [1, 3, 8], "zone": "fronts", "strength": "should", "with": [], "relations": {}, "why": "at the inn, not everywhere"},
+  {"role": "cart", "count": [0, 1, 3], "zone": "fronts", "strength": "like", "with": [], "relations": {}, "why": "stopped, not in the line"},
+  {"role": "lantern_post", "count": [1, 3, 8], "zone": "fronts", "strength": "like", "with": [], "relations": {}, "why": "at doors and corners only"}],
+ "fill": [
+  {"role": "barrel", "count": [2, 6, 16]},
+  {"role": "crate", "count": [2, 6, 16]},
+  {"role": "woodpile", "count": [1, 3, 8]},
+  {"role": "pot_large", "count": [2, 5, 12]}],
+ "surface_sets": [],
+ "light": {"general": "sun", "task": "lamp at doors", "accent": "the inn"},
+ "must_not": ["objects in mid street", "trees in the cart line"],
+ "event_variants": {"feast": "garlands across, tables at the fronts", "siege": "barricade at the bend"},
+ "paths": {"width_m": [6.0, 12.0], "entries": [2, 2], "line": "bend"},
+ "closure": [0.8, 1.0],
+ "spacing": "planted",
+ "edge": ["house_front"]}

@@ -1,0 +1,31 @@
+{
+ "card_version": 1,
+ "id": "physic_garden",
+ "name": "Cloister or physic garden",
+ "setting": "outdoor",
+ "also_called": ["monastery garden", "herb garden", "cloister"],
+ "size_m2": [100.0, 250.0, 600.0],
+ "main_pieces": [8, 19, 47],
+ "all_things_dense": [12, 32, 76],
+ "free_floor_min": 0.45,
+ "order": "grid of beds",
+ "activities": ["pray", "heal", "walk"],
+ "zones": [
+  {"name": "centre", "where": "well"},
+  {"name": "beds", "where": "one plant each"},
+  {"name": "walk", "where": "round it"}],
+ "pieces": [
+  {"role": "well", "count": [1, 1, 1], "zone": "centre", "strength": "must", "with": [], "relations": {"on_axis": true}, "why": "water for the beds"},
+  {"role": "physic_bed", "count": [6, 16, 40], "zone": "beds", "strength": "must", "with": [], "relations": {"mirror": true}, "why": "one plant kind in each"},
+  {"role": "garden_bench", "count": [1, 2, 6], "zone": "walk", "strength": "should", "with": [], "relations": {"mirror": true}, "why": "on the walk, facing in"}],
+ "fill": [
+  {"role": "basket", "count": [1, 2, 4]},
+  {"role": "herb_clump", "count": [2, 5, 12]}],
+ "surface_sets": [],
+ "light": {"general": "sun", "task": "none", "accent": "none"},
+ "must_not": ["market goods", "play things", "mixed show flowers"],
+ "event_variants": {},
+ "paths": {"width_m": [0.9, 1.5], "entries": [1, 4], "line": "axis"},
+ "closure": [1.0, 1.0],
+ "spacing": "planted",
+ "edge": ["arcade"]}

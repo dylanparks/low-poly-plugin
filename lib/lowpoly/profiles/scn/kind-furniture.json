@@ -1,0 +1,55 @@
+{
+ "about": "What people sit at, lie on, store in and light rooms with. Provisional ranges.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    1,
+    1
+   ],
+   "width": [
+    1,
+    1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.2,
+   3
+  ],
+  "triangles": [
+   30,
+   800
+  ],
+  "texture_px": [
+   32,
+   512
+  ],
+  "mat_texel": [
+   60,
+   300
+  ],
+  "small_texel": [
+   60,
+   400
+  ],
+  "saturation": [
+   0.03,
+   0.6
+  ],
+  "value": [
+   0.12,
+   0.8
+  ]
+ },
+ "rules": [
+  "Real sizes: a seat 0.38 to 0.5 m high, a table 0.71 to 0.78. More seats are more cushions, never a stretch.",
+  "Nothing thinner than 25 mm."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

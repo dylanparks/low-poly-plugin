@@ -1,0 +1,36 @@
+{
+ "card_version": 1,
+ "id": "castle_yard",
+ "name": "Castle yard, inner ward",
+ "of": "courtyard",
+ "setting": "outdoor",
+ "also_called": ["bailey", "castle court", "fortress yard", "keep courtyard", "palace forecourt"],
+ "size_m2": [250.0, 800.0, 2200.0],
+ "main_pieces": [12, 34, 70],
+ "all_things_dense": [45, 130, 300],
+ "free_floor_min": 0.55,
+ "order": "corners with a job, the middle open",
+ "activities": ["arrive", "draw water", "stable", "forge", "store", "train", "cross to the hall"],
+ "zones": [
+  {"name": "water", "where": "off the straight way from gate to hall"},
+  {"name": "stable", "where": "by the gate"},
+  {"name": "smith", "where": "against a wall, far from straw"},
+  {"name": "stores", "where": "against the wall, near the hall"},
+  {"name": "trees", "where": "a quiet corner"}],
+ "pieces": [
+  {"role": "well", "count": [1, 1, 1], "zone": "water", "strength": "must", "with": [{"relation": "beside", "role": "bucket", "count": 2, "gap_m": 0.12, "why": "one up, one down"}], "relations": {}, "why": "a castle stands as long as its well"},
+  {"role": "lantern_post", "count": [0, 1, 2], "zone": "door", "strength": "like", "with": [], "relations": {"by_door": true}, "why": "light for the guard at the gate"}],
+ "fill": [
+  {"role": "bush", "count": [1, 3, 8]},
+  {"role": "tall_grass", "count": [6, 20, 44]},
+  {"role": "herb_clump", "count": [3, 9, 20]}],
+ "surface_sets": [
+  {"set": "crate_top", "on": "crate", "share": 0.4}],
+ "stations": ["water", "stable", "smith", "stores", "gate", "fuel", "trees", "garden", "trees", "drill", "market", "trees"],
+ "light": {"general": "sun over one wall", "task": "the forge, a brazier at the gate", "accent": "the well"},
+ "must_not": ["props in the middle of the way to the hall", "every wall lined", "one crate in each corner"],
+ "event_variants": {"siege": "stores moved in, stones by the stairs", "feast": "tables on the open middle"},
+ "paths": {"width_m": [1.8, 3.0], "entries": [1, 3], "line": "gate to hall"},
+ "closure": [0.9, 1.0],
+ "spacing": "planted",
+ "edge": ["wall"]}

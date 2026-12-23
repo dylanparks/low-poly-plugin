@@ -1,0 +1,16 @@
+{
+ "about": "measured: hue 31 to 59, saturation .24 to .44, value .40 to .58",
+ "ranges": {
+  "contrast": [0.406, 0.644],
+  "saturation": [0.394, 0.629],
+  "value": [0.322, 0.524],
+  "spread": [0.43, 0.693],
+  "dark": [0.0, 0.385],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "wicker": {
+   "hue": [26.8, 43.2]
+  }
+ }
+}

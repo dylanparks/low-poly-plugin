@@ -1,0 +1,30 @@
+{
+ "card_version": 1,
+ "id": "throne_room",
+ "name": "Throne or audience room",
+ "setting": "indoor",
+ "also_called": ["audience hall", "court"],
+ "size_m2": [60.0, 150.0, 400.0],
+ "main_pieces": [5, 9, 18],
+ "all_things_dense": [8, 18, 40],
+ "free_floor_min": 0.75,
+ "order": "axis",
+ "activities": ["arrive", "wait", "approach", "be heard"],
+ "zones": [
+  {"name": "seat", "where": "far end, 1 to 3 steps"},
+  {"name": "axis", "where": "empty"},
+  {"name": "sides", "where": "those who wait"}],
+ "pieces": [
+  {"role": "throne", "count": [1, 1, 1], "zone": "seat", "strength": "must", "with": [], "relations": {"on_view": true}, "why": "one seat, everything else is lower"},
+  {"role": "wall_bench", "count": [2, 4, 8], "zone": "sides", "strength": "should", "with": [], "relations": {}, "why": "people wait along the walls"},
+  {"role": "candle_stand", "count": [2, 2, 4], "zone": "seat", "strength": "should", "with": [], "relations": {"near": {"role": "throne", "gap_m": [0.6, 2.0]}}, "why": "a pair says ceremony"},
+  {"role": "statue", "count": [0, 2, 4], "zone": "sides", "strength": "like", "with": [], "relations": {}, "why": "rhythm of the walls"},
+  {"role": "small_table", "count": [0, 0, 1], "zone": "seat", "strength": "like", "with": [], "relations": {}, "why": "documents, a cup"}],
+ "fill": [],
+ "surface_sets": [],
+ "light": {"general": "windows in rhythm", "task": "none", "accent": "brightest at the throne"},
+ "must_not": ["dining set", "bookcases", "sofas", "second throne without a story", "anything on the axis but carpet"],
+ "event_variants": {"looted": "hangings cut, throne too heavy to move", "mourning": "ask culture and period"},
+ "hung": [
+  {"role": "hanging", "count": [2, 4, 8], "why": "cloth keeps the cold off and shows rank"},
+  {"role": "wall_light", "count": [2, 4, 6], "why": "light for those who walk along the wall"}]}

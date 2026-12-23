@@ -1,0 +1,28 @@
+{
+ "card_version": 1,
+ "id": "schoolroom",
+ "name": "School room",
+ "setting": "indoor",
+ "also_called": ["classroom", "lesson hall"],
+ "size_m2": [20.0, 45.0, 80.0],
+ "main_pieces": [10, 12, 13],
+ "all_things_dense": [14, 32, 55],
+ "free_floor_min": 0.4,
+ "order": "rows facing one way",
+ "activities": ["teach", "watch", "write"],
+ "zones": [
+  {"name": "teacher", "where": "far end, sees all"},
+  {"name": "pupils", "where": "rows"},
+  {"name": "warm", "where": "stove at the side"}],
+ "pieces": [
+  {"role": "teacher_place", "count": [1, 1, 1], "zone": "teacher", "strength": "must", "with": [{"relation": "ranks", "role": "pew", "count": [1, 4, 8], "gap_m": 1.8, "columns": 2}], "relations": {"on_view": true}, "why": "one watches many"},
+  {"role": "cupboard", "count": [1, 1, 2], "zone": "teacher", "strength": "should", "with": [], "relations": {}, "why": "slates, books"},
+  {"role": "stove", "count": [0, 1, 1], "zone": "warm", "strength": "should", "with": [], "relations": {}, "why": "by the smallest children"},
+  {"role": "globe", "count": [0, 1, 1], "zone": "teacher", "strength": "like", "with": [], "relations": {"near": {"role": "teacher_place", "gap_m": [0.5, 2.5]}}, "why": "one wonder of the world"}],
+ "fill": [
+  {"role": "basket", "count": [0, 1, 2]}],
+ "surface_sets": [
+  {"set": "desk", "on": "teacher_place", "share": 1.0}],
+ "light": {"general": "daylight from the side", "task": "none", "accent": "none"},
+ "must_not": ["one desk each before the 19th century", "soft seats"],
+ "event_variants": {}}

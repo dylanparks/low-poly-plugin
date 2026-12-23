@@ -1,0 +1,8 @@
+{"ter_version": 1, "name": "Alderwick Green", "size_m": [48, 44], "seed": 5,
+ "materials": {"turf": {"motif": "turf"}, "gravel": {"motif": "gravel"}, "soil": {"motif": "soil"}}, "layers": ["turf", "gravel", "soil"],
+ "paths": [{"id": "road", "layer": "soil", "width_m": 3.2, "points": [[14, 50], [16, 40], [20, 31], [22, 22], [22, 15]]},
+           {"id": "lane", "layer": "soil", "width_m": 2.6, "points": [[22, 22], [30, 17], [39, 15], [53, 13]]}],
+ "water": [{"id": "pond", "kind": "pond", "bed": "gravel", "points": [[30, 24], [36, 22], [41, 25], [41, 31], [36, 34], [31, 31]]}],
+ "rolling": {"height_m": 0.15},
+ "stands": [{"id": "inn", "at": [21, 9], "size_m": [14, 9], "layer": "soil", "species": "green-inn.scn.json"}],
+ "scatter": {"trees": {"on": {"turf": 0.9}, "gap_m": 6, "path_m": 4.5, "water_m": 3, "share": 0.35, "species": ["market/things/tavern_1300-tree.json"]}}}

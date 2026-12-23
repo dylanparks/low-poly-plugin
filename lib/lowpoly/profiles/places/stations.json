@@ -1,0 +1,78 @@
+{
+ "about": "What a yard is for, corner by corner. A card names its stations in the order they matter; compose_yard.py finds each a piece of free ground (or takes the zone a site names) and the solver keeps its things there. zone: names a site may use for it. where: middle (off the straight way), wall (its back to one), sun (a wall that looks south), gate, edge. size_m: [along the wall, out from it] in a yard of middling size; it grows and shrinks with the yard, and the counts [small, middling, large] with it. near, far: other stations, 'gate' or 'door' (a house's), pulls and pushes. from_m2: smaller yards do without.",
+ "share": {"sparse": 0.2, "normal": 0.32, "dense": 0.42},
+ "stations": {
+  "water": {"zone": ["water", "well", "fountain", "middle", "centre", "center"], "where": "middle", "size_m": [5, 5], "near": [], "far": [], "why": "the yard's reason: everybody comes for water", "pieces": [
+   {"role": "trough", "count": [0, 1, 1], "relations": {"near": {"role": "well", "gap_m": [1.1, 2.4]}}, "why": "spilled water is not wasted: the beasts drink it"}]},
+  "stable": {"zone": ["stable", "stables", "horses", "horse", "barn"], "where": "wall", "size_m": [9, 5.5], "near": ["gate"], "far": ["door", "smith"], "from_m2": 180, "why": "horses by the gate, their smell away from the hall", "pieces": [
+   {"role": "stable_shed", "count": [1, 1, 2], "strength": "should", "relations": {}, "why": "two horses stand dry, open to the yard"},
+   {"role": "hay_stack", "count": [0, 1, 2], "relations": {"near": {"role": "stable_shed", "gap_m": [0.6, 3]}}, "why": "fodder within a fork's throw"},
+   {"role": "trough", "count": [1, 1, 1], "relations": {"near": {"role": "stable_shed", "gap_m": [1.0, 3.5]}}, "why": "water where they stand"},
+   {"role": "dung_heap", "count": [0, 1, 1], "relations": {"apart": {"role": "well", "gap_m": 8}, "near": {"role": "stable_shed", "gap_m": [0.6, 4]}}, "why": "what the stable gives back; far from the well"},
+   {"role": "tool_lean", "count": [0, 1, 1], "relations": {"near": {"role": "stable_shed", "gap_m": [0.6, 3]}}, "why": "fork and shovel"},
+   {"role": "bucket", "count": [0, 1, 2], "relations": {"near": {"role": "trough", "gap_m": [0.05, 0.6]}}, "why": "the trough is filled by hand"}]},
+  "smith": {"zone": ["smith", "smithy", "forge", "workshop", "work"], "where": "wall", "size_m": [6.5, 4.5], "near": ["gate"], "far": ["stable", "door"], "from_m2": 220, "why": "horseshoes and hinges; sparks far from straw", "pieces": [
+   {"role": "forge", "count": [1, 1, 1], "strength": "should", "relations": {}, "why": "the fire he works at"},
+   {"role": "anvil", "count": [1, 1, 1], "strength": "should", "relations": {"near": {"role": "forge", "gap_m": [1.0, 1.7]}}, "why": "one step and a turn from the fire"},
+   {"role": "water_tub", "count": [1, 1, 1], "relations": {"near": {"role": "forge", "gap_m": [0.6, 2.0]}}, "home": "edge", "why": "to quench in"},
+   {"role": "grindstone", "count": [0, 1, 1], "relations": {"near": {"role": "forge", "gap_m": [0.8, 3.5]}}, "why": "edges are ground where they are made"},
+   {"role": "barrel", "count": [0, 1, 2], "home": "edge", "relations": {}, "why": "charcoal and scrap"}]},
+  "stores": {"zone": ["stores", "store", "storage", "goods", "supplies"], "where": "wall", "size_m": [6, 3.5], "near": ["door"], "far": [], "from_m2": 110, "why": "what came through the gate and is not yet carried in", "pieces": [
+   {"role": "crate", "count": [2, 4, 7], "strength": "should", "home": "edge", "relations": {}, "why": "stacked against the wall, out of the way"},
+   {"role": "barrel", "count": [2, 5, 8], "strength": "should", "home": "edge", "relations": {"near": {"role": "crate", "gap_m": [0.02, 0.5]}}, "why": "rolled in and stood on end"},
+   {"role": "sack", "count": [1, 3, 5], "home": "edge", "relations": {"near": {"role": "crate", "gap_m": [0.02, 0.5]}}, "why": "set down against the crates"},
+   {"role": "handcart", "count": [0, 1, 1], "relations": {"near": {"role": "crate", "gap_m": [0.6, 2.5]}}, "why": "half unloaded"}]},
+  "gate": {"zone": ["gate", "guard", "entrance", "gatehouse"], "where": "gate", "size_m": [6.5, 4.5], "near": ["gate"], "far": [], "from_m2": 140, "why": "who comes in stops here", "pieces": [
+   {"role": "cart", "count": [1, 1, 1], "strength": "should", "relations": {}, "why": "drawn out of the way of the gate"},
+   {"role": "rack_weapon", "count": [0, 1, 1], "home": "edge", "relations": {}, "why": "the guard's, in reach"},
+   {"role": "brazier", "count": [0, 1, 1], "relations": {"near": {"role": "rack_weapon", "gap_m": [1.0, 3.0]}}, "why": "the night watch is cold"},
+   {"role": "crate", "count": [0, 1, 2], "home": "edge", "relations": {"near": {"role": "cart", "gap_m": [0.6, 2]}}, "why": "the first of the load"}]},
+  "fuel": {"zone": ["fuel", "wood", "firewood", "kitchen", "kitchen_yard"], "where": "wall", "size_m": [5, 3.2], "near": ["door"], "far": ["smith"], "from_m2": 160, "why": "the kitchen burns a tree a day", "pieces": [
+   {"role": "woodpile", "count": [1, 2, 2], "strength": "should", "relations": {}, "why": "split and dry against the wall"},
+   {"role": "chopping_block", "count": [1, 1, 1], "relations": {"near": {"role": "woodpile", "gap_m": [0.8, 1.8]}}, "why": "where it is split"},
+   {"role": "basket", "count": [0, 1, 2], "home": "edge", "relations": {"near": {"role": "woodpile", "gap_m": [0.02, 0.8]}}, "why": "kindling for the house"}]},
+  "garden": {"zone": ["garden", "kitchen_garden", "herb_garden", "beds", "orchard"], "where": "sun", "size_m": [7.5, 5], "near": ["door"], "far": ["stable", "smith"], "from_m2": 260, "why": "herbs and greens, on the sunny side, near the cook", "pieces": [
+   {"role": "vegetable_bed", "count": [1, 1, 2], "strength": "should", "relations": {}, "with": [{"relation": "ahead", "role": "physic_bed", "count": 1, "gap_m": 0.6}, {"relation": "beside", "role": "vegetable_bed", "count": 1, "gap_m": 0.6}], "why": "a bed as wide as an arm reaches, a path between"},
+   {"role": "water_tub", "count": [0, 1, 1], "home": "edge", "relations": {"near": {"role": "vegetable_bed", "gap_m": [0.3, 0.6]}}, "why": "water stands in the sun before it is poured"},
+   {"role": "beehive", "count": [0, 1, 2], "home": "edge", "relations": {}, "why": "honey, and the beds bear more"}]},
+  "flowers": {"zone": ["flowers", "flower_garden", "garden", "parterre", "beds"], "where": "sun", "size_m": [8, 5], "near": ["door"], "far": [], "from_m2": 130, "why": "looked at from the house", "pieces": [
+   {"role": "flower_bed", "count": [1, 1, 2], "strength": "should", "relations": {}, "with": [{"relation": "beside", "role": "clipped_cone", "count": 2, "gap_m": 0.35}, {"relation": "ahead", "role": "flower_bed", "count": 1, "gap_m": 1.0}], "why": "colour between two clipped yews"},
+   {"role": "urn", "count": [0, 1, 2], "relations": {}, "why": "marks the corner of the beds"}]},
+  "trees": {"zone": ["trees", "tree", "shade", "grove"], "where": "edge", "size_m": [5.5, 5], "near": [], "far": ["smith", "gate"], "from_m2": 150, "repeat": true, "why": "shade to sit in, and green against the stone", "pieces": [
+   {"role": "tree", "count": [1, 1, 2], "strength": "should", "relations": {}, "why": "old enough to sit under"},
+   {"role": "garden_bench", "count": [0, 1, 1], "relations": {"near": {"role": "tree", "gap_m": [0.3, 2]}}, "why": "in its shade, the wall behind"},
+   {"role": "bush", "count": [1, 2, 3], "relations": {}, "why": "the corner nobody sweeps"},
+   {"role": "tall_grass", "count": [2, 4, 6], "relations": {}, "why": "long under the branches, where no cart goes"}]},
+  "drill": {"zone": ["drill", "training", "practice", "barracks"], "where": "wall", "size_m": [7, 5], "near": ["gate"], "far": ["door"], "from_m2": 520, "why": "the garrison has to practise somewhere", "pieces": [
+   {"role": "target", "count": [1, 2, 3], "strength": "should", "relations": {}, "why": "straw, with the wall behind it to stop what misses"},
+   {"role": "rack_weapon", "count": [1, 1, 1], "home": "edge", "relations": {}, "why": "blunt ones, for practice"},
+   {"role": "saw_horse", "count": [0, 1, 1], "relations": {}, "why": "to hang a coat on, or to vault"}]},
+  "market": {"zone": ["market", "stalls", "trade"], "where": "wall", "size_m": [8, 4.5], "near": ["gate"], "far": ["smith", "stable"], "from_m2": 700, "why": "on market days the village comes in", "pieces": [
+   {"role": "stall", "count": [1, 2, 2], "strength": "should", "relations": {}, "why": "front to the yard"},
+   {"role": "crate", "count": [1, 1, 2], "home": "edge", "relations": {"near": {"role": "stall", "gap_m": [0.6, 1.6]}}, "why": "behind the seller"},
+   {"role": "basket", "count": [1, 2, 3], "home": "edge", "relations": {"near": {"role": "stall", "gap_m": [0.6, 1.8]}}, "why": "what is sold today"}]},
+  "cook": {"zone": ["cook", "fire", "kitchen", "mess"], "where": "middle", "size_m": [6.5, 6], "near": [], "far": [], "from_m2": 300, "why": "a hundred men eat from here", "pieces": [
+   {"role": "campfire", "count": [1, 1, 1], "strength": "should", "relations": {"apart": {"role": "tent", "gap_m": 4.6}}, "why": "the big one, for the pots"},
+   {"role": "fallen_log", "count": [1, 2, 2], "relations": {"near": {"role": "campfire", "gap_m": [0.9, 1.6]}, "faces": {"role": "campfire"}}, "why": "seats"},
+   {"role": "chopping_block", "count": [0, 1, 1], "relations": {"near": {"role": "campfire", "gap_m": [1.6, 3]}}, "why": "wood is split as it is needed"}]},
+  "horses": {"zone": ["horses", "animals", "pen", "stable", "picket"], "where": "edge", "size_m": [7, 5], "near": ["gate"], "far": ["cook"], "from_m2": 220, "why": "the beasts at the edge, down wind", "pieces": [
+   {"role": "picket_line", "count": [1, 1, 2], "strength": "should", "relations": {}, "why": "a rope at chest height, a halter each"},
+   {"role": "trough", "count": [0, 1, 1], "relations": {"near": {"role": "picket_line", "gap_m": [1.3, 3]}}, "why": "water carried to them"},
+   {"role": "hay_stack", "count": [0, 1, 1], "relations": {"near": {"role": "picket_line", "gap_m": [1.3, 4]}}, "why": "far from every fire"}]},
+  "wagons": {"zone": ["wagons", "wagon", "baggage", "train"], "where": "edge", "size_m": [9, 6], "near": ["gate"], "far": [], "from_m2": 500, "why": "the train that feeds the army", "pieces": [
+   {"role": "wagon", "count": [1, 1, 2], "strength": "should", "relations": {}, "why": "drawn up side by side"},
+   {"role": "cart", "count": [0, 1, 1], "relations": {}, "why": "for the short ways"},
+   {"role": "crate", "count": [1, 2, 4], "home": "edge", "relations": {"near": {"role": "wagon", "gap_m": [0.6, 2]}}, "why": "unloaded where they stopped"}]}
+ },
+ "time": {
+  "about": "What years without people do to a role: ruin from 0 to 1. gone, fallen, swap: [from this ruin it begins, at this one the share is full, the share]. A swap takes the other role's size where it fits.",
+  "sack": {"gone": [0.2, 0.55, 1]}, "hay_stack": {"gone": [0.3, 0.65, 1]}, "basket": {"gone": [0.2, 0.7, 0.9], "fallen": [0, 0.3, 0.6]}, "bale": {"gone": [0.3, 0.7, 1]}, "cloth_heap": {"gone": [0.2, 0.5, 1]},
+  "barrel": {"fallen": [0.1, 0.7, 0.65], "gone": [0.5, 1, 0.35]}, "crate": {"fallen": [0.2, 0.8, 0.35], "gone": [0.5, 1, 0.35]}, "bucket": {"fallen": [0.05, 0.4, 0.9]}, "handcart": {"fallen": [0.3, 0.9, 0.7]},
+  "pot_large": {"swap": ["broken_pot", 0.2, 0.9, 0.7]}, "planter": {"swap": ["broken_pot", 0.3, 0.9, 0.7]}, "urn": {"fallen": [0.3, 0.9, 0.7]}, "cart": {"swap": ["wreck", 0.3, 0.7, 1]}, "wagon": {"swap": ["wreck", 0.3, 0.7, 1]},
+  "stable_shed": {"swap": ["shed_wreck", 0.35, 0.7, 1]}, "stall": {"swap": ["fallen_beam", 0.3, 0.6, 1]}, "rack_weapon": {"fallen": [0.3, 0.9, 0.6], "gone": [0.6, 1, 0.5]}, "target": {"fallen": [0.2, 0.6, 1]}, "tool_lean": {"gone": [0.3, 0.7, 1]},
+  "brazier": {"fallen": [0.3, 0.8, 0.8]}, "garden_bench": {"fallen": [0.5, 1, 0.5]}, "grindstone": {"fallen": [0.5, 1, 0.4]}, "beehive": {"fallen": [0.3, 0.8, 1]}, "picket_line": {"gone": [0.3, 0.7, 1]}, "woodpile": {"gone": [0.5, 1, 0.6]},
+  "tent": {"swap": ["cloth_heap", 0.3, 0.7, 1]}, "vegetable_bed": {"swap": ["overgrown_bed", 0.15, 0.5, 1]}, "physic_bed": {"swap": ["overgrown_bed", 0.15, 0.5, 1]}, "flower_bed": {"swap": ["overgrown_bed", 0.15, 0.5, 1]}, "dung_heap": {"gone": [0.3, 0.6, 1]}, "clipped_cone": {"swap": ["bush", 0.2, 0.6, 1]},
+  "statue": {"swap": ["broken_statue", 0.4, 0.9, 0.8]}
+ },
+ "weeds": {"roles": ["tall_grass", "fern", "herb_clump"], "at_a_thing": 1.6, "at_a_wall_m": 0.16, "most": 90}
+}

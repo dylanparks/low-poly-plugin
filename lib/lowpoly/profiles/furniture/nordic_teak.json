@@ -1,0 +1,26 @@
+{
+ "style_version": 1,
+ "name": "nordic_teak",
+ "about": "Fifties craft from the north: oiled red-brown wood turned and shaped to a swelling, arms like paddle blades, round tapered legs, thin wool cushions with a line of piping, woven cord.",
+ "sits": "chair",
+ "woods": {"teak": {"motif": "wood_walnut", "tint": {"wood": "#8a5a38"}}, "oak": {"motif": "wood_oak", "tint": {"wood": "#a88a5e"}}, "beech": {"motif": "wood_ash", "tint": {"wood": "#b89a6e"}}, "rosewood": {"motif": "wood_dark", "tint": {"wood": "#5e3a2a"}}},
+ "fabrics": {"wool": {"motif": "plain_weave", "tile_m": 0.35, "params": {"threads": 28, "uneven": 0.4}}, "basket": {"motif": "basket_weave"}, "leather": {"motif": "leather"}, "linen": {"motif": "linen"}},
+ "metals": {"brass": {"motif": "brass"}, "black": {"motif": "iron", "tint": {"metal": "#4a4846"}}},
+ "colours": {"oatmeal": "#aea28b", "moss": "#6b6e52", "rust": "#8e5f48", "blue": "#5e7080", "charcoal": "#5a5852"},
+ "default": {"wood": "teak", "fabric": "wool", "colour": "oatmeal", "metal": "brass", "accent": "rust"},
+ "parts": {"leg": ["raked"], "arm": ["paddle"], "back": ["loose"], "seat": ["boxed"], "stretcher": ["none"], "top": ["soft", "round"], "head": ["slats"]},
+ "types": {
+  "lounge_chair": {"cushion_m": 0.115, "back_m": 0.1, "back_h_m": 0.52, "seat_h_m": 0.41, "lean_deg": 22, "tilt_deg": 7},
+  "sofa": {"cushion_m": 0.115, "back_m": 0.1, "back_h_m": 0.48, "seat_h_m": 0.42, "lean_deg": 20, "tilt_deg": 6, "seats": 3, "seat_w_m": 0.6},
+  "dining_chair": {"parts": {"arm": "none", "back": "yoke", "seat": "cane", "leg": "raked"}, "back_h_m": 0.33, "lean_deg": 13},
+  "stool": {"parts": {"arm": "none", "back": "none", "seat": "cane"}, "seat_h_m": 0.42},
+  "bench": {"parts": {"arm": "none", "back": "none", "seat": "cane"}, "seat_h_m": 0.42},
+  "side_table": {"parts": {"top": "round"}},
+  "coffee_table": {"parts": {"top": "soft"}, "width_m": 1.25, "depth_m": 0.5, "height_m": 0.45, "look": {"shelf": 1}},
+  "dining_table": {"parts": {"top": "soft"}, "width_m": 1.7},
+  "desk": {"parts": {"leg": "raked", "top": "soft"}},
+  "cabinet": {"width_m": 1.7, "height_m": 0.76},
+  "bed": {}},
+ "look": {"section": "soft", "leg_m": 0.044, "leg_foot": 0.58, "splay_deg": 8, "rail_m": [0.044, 0.03], "board_m": 0.03, "seam": "line", "crown_m": 0.022, "bulge_m": 0.01, "corner_m": 0.04, "uneven_m": 0, "under": true, "wrap_deg": 0, "arch_m": 0, "light": "stem", "lamp": "wood", "candle": "stick", "pull": "none", "chest_legs": true, "stand": "legs", "straps": false, "lid": "flat", "rug_m": 0.02},
+ "more": {"cane": {"motif": "basket_weave", "tile_m": 0.3, "tint": {"fabric": "#a98f63"}}, "rug": {"motif": "rug", "params": {"pattern": 2, "worn": 0.2}, "tint": {"fabric": "#a0937a", "accent": "#6e6a4c", "third": "#8a5a40"}}, "linen": {"motif": "linen", "tint": {"fabric": "#c4baa4"}}}
+}

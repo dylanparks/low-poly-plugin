@@ -263,7 +263,7 @@ and the hold. Nothing goes down all at once except an instant kill (below). **[c
 - **Not found in any source read:** how dragonflies glide or crash, and any abdomen curling or pumping at death. Treat
   both as style.
 
-**Length by role, not by speed.** No studio publishes death lengths for horde games; these are starting points to tune.
+**Length by role, not by speed.** No studio publishes death lengths for games with large crowds; these are starting points to tune.
 
 | Role | Death clip | Note |
 |---|---|---|

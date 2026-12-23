@@ -1,0 +1,45 @@
+{
+ "about": "floor strips and flat boards: calm. Not measured on old pictures: what ten seeds give, a fifth of room each way; its spread stays under a third of that of rough boards",
+ "ranges": {
+  "contrast": [
+   0,
+   0.13
+  ],
+  "saturation": [
+   0.28,
+   0.45
+  ],
+  "value": [
+   0.45,
+   0.68
+  ],
+  "spread": [
+   0.055,
+   0.1
+  ],
+  "dark": [
+   0,
+   0.01
+  ],
+  "repeat": [
+   0,
+   0.04
+  ],
+  "mark": [
+   0,
+   0.09
+  ],
+  "px_m": [
+   45,
+   130
+  ]
+ },
+ "motifs": {
+  "flush_boards": {
+   "hue": [
+    28,
+    44
+   ]
+  }
+ }
+}

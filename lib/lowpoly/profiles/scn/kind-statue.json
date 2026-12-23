@@ -1,0 +1,54 @@
+{
+ "about": "Figures, beasts, monuments and grave stones of one material. Provisional ranges.",
+ "set": {
+  "camera": {
+   "blocks_camera": false,
+   "fade_alpha": 255
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    1,
+    1
+   ],
+   "width": [
+    1,
+    1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0.3,
+   20
+  ],
+  "triangles": [
+   12,
+   2500
+  ],
+  "texture_px": [
+   64,
+   512
+  ],
+  "mat_texel": [
+   60,
+   200
+  ],
+  "small_texel": [
+   60,
+   260
+  ],
+  "saturation": [
+   0,
+   0.45
+  ],
+  "value": [
+   0.12,
+   0.8
+  ]
+ },
+ "rules": [
+  "One mass, one stone; the pose says who it is, not the detail."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

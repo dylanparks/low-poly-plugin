@@ -1,0 +1,35 @@
+{
+ "card_version": 1,
+ "id": "market",
+ "name": "Market",
+ "setting": "outdoor",
+ "also_called": ["bazaar", "fair", "trading square"],
+ "size_m2": [300.0, 800.0, 2000.0],
+ "main_pieces": [9, 25, 65],
+ "all_things_dense": [110, 290, 720],
+ "free_floor_min": 0.45,
+ "order": "aisles by trade",
+ "activities": ["arrive", "look", "bargain", "eat", "carry off"],
+ "zones": [
+  {"name": "aisle", "where": "6 main, 3.5 side"},
+  {"name": "trades", "where": "grouped"},
+  {"name": "food", "where": "by seats"}],
+ "pieces": [
+  {"role": "stone_cross", "count": [1, 1, 1], "zone": "anchor", "strength": "must", "with": [], "relations": {}, "why": "the place's licence and meeting point"},
+  {"role": "stall", "count": [6, 18, 48], "zone": "trades", "strength": "must", "with": [], "relations": {"rows": true}, "why": "back to back, fronts to the aisle"},
+  {"role": "cart", "count": [1, 3, 8], "zone": "rim", "strength": "should", "with": [], "relations": {}, "why": "the goods came on it"},
+  {"role": "wall_bench", "count": [1, 3, 8], "zone": "food", "strength": "should", "with": [], "relations": {}, "why": "eat here"}],
+ "fill": [
+  {"role": "crate", "count": [6, 16, 40]},
+  {"role": "basket", "count": [8, 20, 50]},
+  {"role": "barrel", "count": [4, 10, 24]},
+  {"role": "sack", "count": [6, 16, 40]}],
+ "surface_sets": [
+  {"set": "shelf_goods", "on": "stall", "share": 1.0}],
+ "light": {"general": "sun through awnings", "task": "none", "accent": "colour by trade"},
+ "must_not": ["stalls facing a wall", "trades mixed at random", "aisles under 3.5"],
+ "event_variants": {"night": "awnings down, crates stacked, dog", "fled": "trampled fruit toward the gates"},
+ "paths": {"width_m": [3.5, 6.0], "entries": [2, 6], "line": "grid"},
+ "closure": [0.6, 0.85],
+ "spacing": "planted",
+ "edge": ["shop_front", "cart"]}

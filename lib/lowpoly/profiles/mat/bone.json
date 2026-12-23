@@ -1,0 +1,16 @@
+{
+ "about": "measured: hue 31 to 61, saturation .11 to .34, value .60 to .76",
+ "ranges": {
+  "contrast": [0.098, 0.176],
+  "saturation": [0.186, 0.316],
+  "value": [0.566, 0.91],
+  "spread": [0.074, 0.14],
+  "dark": [0.0, 0.03],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "bone": {
+   "hue": [33.0, 49.9]
+  }
+ }
+}

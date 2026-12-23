@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "office_modern",
+ "name": "Office (modern)",
+ "setting": "indoor",
+ "also_called": ["open office", "studio", "startup"],
+ "size_m2": [20.0, 60.0, 150.0],
+ "main_pieces": [11, 23, 54],
+ "all_things_dense": [24, 70, 170],
+ "free_floor_min": 0.4,
+ "order": "bays of desks",
+ "activities": ["work", "meet", "print", "drink coffee"],
+ "zones": [
+  {"name": "work", "where": "by the windows"},
+  {"name": "meet", "where": "near the door"},
+  {"name": "support", "where": "inner wall"}],
+ "pieces": [
+  {"role": "desk", "count": [2, 6, 16], "zone": "work", "strength": "must", "with": [{"relation": "front", "role": "chair", "count": 1, "gap_m": 0.0}], "relations": {"by_window": true}, "why": "one person, one chair, one screen"},
+  {"role": "low_cabinet", "count": [1, 3, 6], "zone": "support", "strength": "should", "with": [], "relations": {}, "why": "shared files"},
+  {"role": "round_table", "count": [1, 1, 2], "zone": "meet", "strength": "should", "with": [{"relation": "around", "role": "chair", "count": 4}], "relations": {"by_door": true}, "why": "talk without booking a room"},
+  {"role": "planter", "count": [1, 2, 4], "zone": "support", "strength": "like", "with": [], "relations": {}, "why": "softens the grid"},
+  {"role": "sideboard", "count": [0, 1, 2], "zone": "support", "strength": "should", "with": [], "relations": {}, "why": "coffee, printer"}],
+ "fill": [
+  {"role": "basket", "count": [1, 3, 6]}],
+ "surface_sets": [
+  {"set": "desk", "on": "desk", "share": 1.0},
+  {"set": "serving", "on": "sideboard", "share": 1.0}],
+ "light": {"general": "even general", "task": "a task light each", "accent": "none"},
+ "must_not": ["screens facing the window", "candles", "one desk in the lane"],
+ "event_variants": {},
+ "period": [1950, null],
+ "hung": [
+  {"role": "picture", "count": [0, 1, 2], "why": "one accent on a wall that is quiet otherwise"}]}

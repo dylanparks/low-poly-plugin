@@ -1,0 +1,34 @@
+{
+ "ter_version": 1,
+ "name": "Thornbeck Glen",
+ "about": "A track climbs from a ford to a shelf under the woods: two levels, a ramp, a stream, a pond, a yard for a hut. A snow set on the same mesh.",
+ "size_m": [48, 48],
+ "seed": 11,
+ "materials": {
+  "turf": {"motif": "turf"},
+  "gravel": {"motif": "gravel"},
+  "soil": {"motif": "soil"},
+  "rock": {"motif": "rock_face"}},
+ "sets": {
+  "snow": {"materials": {"turf": {"motif": "snow"}, "soil": {"motif": "mud_wet"}}}},
+ "layers": ["turf", "gravel", "soil", "rock"],
+ "levels": [
+  {"id": "shelf", "height_m": 4, "area": [[-8, -8], [56, -8], [56, 12], [40, 12], [36, 16], [20, 16], [12, 8], [-8, 8]]}],
+ "ramps": [
+  {"id": "climb", "at": [28, 18]}],
+ "paths": [
+  {"id": "track", "layer": "soil", "points": [[14, 52], [15, 44], [20, 37], [26, 30], [28, 22], [28, 13], [33, 6], [36, -4]], "width_m": 3},
+  {"id": "to_hut", "layer": "soil", "points": [[26, 30], [33, 28], [37, 27]], "width_m": 2.5}],
+ "water": [
+  {"id": "beck", "kind": "stream", "points": [[-4, 33], [6, 36], [14, 40], [23, 39], [32, 42], [41, 39], [52, 41]], "bed": "gravel"},
+  {"id": "tarn", "kind": "pond", "points": [[5, 18], [10, 17], [13, 21], [11, 26], [6, 26], [3, 22]], "bed": "gravel"}],
+ "mounds": [
+  {"at": [43, 22], "radius_m": 5, "height_m": 1.1}],
+ "rolling": {"height_m": 0.25},
+ "stands": [
+  {"id": "hut", "at": [40, 30], "yaw_deg": -90, "size_m": [6, 5], "layer": "soil"}],
+ "scatter": {
+  "trees": {"on": {"turf": 0.9}, "slope_deg": 15, "gap_m": 5, "path_m": 2.5, "water_m": 1, "cliff_m": [1.5, 99], "share": 0.3, "species": ["../../lowpoly-scenery/examples/paleshank-birch.json"]},
+  "cliff_foot": {"cliff_m": [0, 1.2], "levels": ["base"], "slope_deg": 12, "gap_m": 1.6, "path_m": 0.5, "share": 0.7, "species": ["../../lowpoly-scenery/examples/lanternwort.json"]},
+  "reeds": {"near_water_m": 1, "water_m": 0, "slope_deg": 30, "gap_m": 1.4, "path_m": 1, "share": 0.6}}
+}

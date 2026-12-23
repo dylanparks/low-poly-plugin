@@ -1,0 +1,16 @@
+{"scn_version": 1, "name": "Wash-stand", "kind": "furniture", "class": "cabinet",
+ "about": "A thing lp furnish has no word for, drawn by hand: legs, board, shelf, basin, a towel on a rail. Pieces overlap by a centimetre where they meet, so nothing floats.",
+ "materials": {
+  "wood": {"motif": "wood_oak", "params": {"worn": 0.5}, "tint": {"wood": "#7e6a4e"}},
+  "clay": {"motif": "clay", "tint": {"clay": "#9a7a5e"}},
+  "linen": {"motif": "linen", "tint": {"fabric": "#b0a288"}}},
+ "bases": {"main": {"pieces": [
+  {"id": "leg_fl", "shape": "leg", "material": "wood", "at": [-0.27, 0, 0.17], "form": "post", "section": "square", "height_m": 0.71, "top_m": 0.055, "foot_m": 0.045},
+  {"id": "leg_fr", "shape": "leg", "material": "wood", "at": [0.27, 0, 0.17], "form": "post", "section": "square", "height_m": 0.71, "top_m": 0.055, "foot_m": 0.045},
+  {"id": "leg_bl", "shape": "leg", "material": "wood", "at": [-0.27, 0, -0.17], "form": "post", "section": "square", "height_m": 0.71, "top_m": 0.055, "foot_m": 0.045},
+  {"id": "leg_br", "shape": "leg", "material": "wood", "at": [0.27, 0, -0.17], "form": "post", "section": "square", "height_m": 0.71, "top_m": 0.055, "foot_m": 0.045},
+  {"id": "shelf", "shape": "crate", "material": "wood", "at": [0, 0.2, 0], "size_m": [0.58, 0.035, 0.38], "batten_m": 0},
+  {"id": "board", "shape": "crate", "material": "wood", "at": [0, 0.7, 0], "size_m": [0.68, 0.045, 0.46], "batten_m": 0},
+  {"id": "basin", "shape": "vessel", "material": "clay", "at": [0, 0.735, 0.02], "form": "bowl", "size_m": [0.38, 0.13], "wall_m": 0.03},
+  {"id": "rail", "shape": "bent_rod", "material": "wood", "points": [[0.28, 0.64, -0.17], [0.42, 0.64, -0.17], [0.42, 0.64, 0.17], [0.28, 0.64, 0.17]], "size_m": [0.03, 0.03], "bend_m": 0.03},
+  {"id": "towel", "shape": "cloth", "material": "linen", "at": [0.437, 0.655, 0], "rot_deg": [0, 90, 0], "form": "hang", "size_m": [0.26, 0.36], "cells": [3, 3], "fold_m": 0.02}]}}}

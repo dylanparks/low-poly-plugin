@@ -1,0 +1,28 @@
+{
+ "card_version": 1,
+ "id": "crypt",
+ "name": "Crypt",
+ "setting": "indoor",
+ "also_called": ["burial vault", "tomb", "catacomb"],
+ "size_m2": [15.0, 40.0, 120.0],
+ "main_pieces": [2, 5, 13],
+ "all_things_dense": [5, 12, 32],
+ "free_floor_min": 0.55,
+ "order": "axis or niches",
+ "activities": ["lay down the dead", "remember"],
+ "zones": [
+  {"name": "tomb", "where": "on the axis"},
+  {"name": "niches", "where": "walls, repeated"}],
+ "pieces": [
+  {"role": "sarcophagus", "count": [1, 1, 1], "zone": "tomb", "strength": "must", "with": [], "relations": {"on_view": true}, "why": "one main dead"},
+  {"role": "wall_tomb", "count": [1, 3, 8], "zone": "niches", "strength": "should", "with": [], "relations": {}, "why": "the family"},
+  {"role": "candle_stand", "count": [0, 1, 2], "zone": "tomb", "strength": "should", "with": [], "relations": {"near": {"role": "sarcophagus", "gap_m": [0.4, 1.5]}}, "why": "someone still comes"},
+  {"role": "statue", "count": [0, 0, 2], "zone": "niches", "strength": "like", "with": [], "relations": {}, "why": "pairs at the entrance or corners"}],
+ "fill": [
+  {"role": "pot_large", "count": [1, 1, 3]}],
+ "surface_sets": [],
+ "light": {"general": "near dark", "task": "none", "accent": "pool at the tomb"},
+ "must_not": ["loot piles", "food", "beds", "bones everywhere without a cause"],
+ "event_variants": {"looted": "lid pushed aside, no gold", "neglected": "roots through the vault, water on the floor"},
+ "hung": [
+  {"role": "wall_light", "count": [1, 2, 4], "why": "light for those who walk along the wall"}]}

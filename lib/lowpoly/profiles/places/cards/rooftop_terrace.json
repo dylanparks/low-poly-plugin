@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "rooftop_terrace",
+ "name": "Terrace with outdoor furniture (modern)",
+ "setting": "outdoor",
+ "also_called": ["patio", "deck", "balcony", "poolside"],
+ "size_m2": [25.0, 60.0, 150.0],
+ "main_pieces": [5, 13, 27],
+ "all_things_dense": [14, 32, 70],
+ "free_floor_min": 0.45,
+ "order": "one lounge, one table",
+ "activities": ["lounge", "eat", "grow"],
+ "zones": [
+  {"name": "lounge", "where": "view side"},
+  {"name": "eat", "where": "by the door"},
+  {"name": "plants", "where": "rim"}],
+ "pieces": [
+  {"role": "sofa", "count": [1, 1, 2], "zone": "lounge", "strength": "must", "with": [{"relation": "front", "role": "coffee_table", "count": 1, "gap_m": 0.43}, {"relation": "flank", "role": "armchair", "count": [1, 2, 3], "gap_m": 0.5, "why": "closes the circle"}], "relations": {}, "why": "faces the view, not the wall"},
+  {"role": "table", "count": [0, 1, 2], "zone": "eat", "strength": "should", "with": [{"relation": "around", "role": "chair", "count": 4}], "relations": {"by_door": true}, "why": "carried from the kitchen"},
+  {"role": "planter", "count": [2, 4, 10], "zone": "rim", "strength": "should", "with": [], "relations": {}, "why": "privacy and shade"}],
+ "fill": [
+  {"role": "flower_clump", "count": [2, 4, 10]}],
+ "surface_sets": [
+  {"set": "coffee", "on": "coffee_table", "share": 1.0}],
+ "light": {"general": "sun, evening strings", "task": "candle", "accent": "none"},
+ "must_not": ["indoor rugs and lamps in the rain", "seats with backs to the view"],
+ "event_variants": {},
+ "paths": {"width_m": [0.9, 1.5], "entries": [1, 1], "line": "door to view"},
+ "closure": [0.5, 0.9],
+ "spacing": "planted",
+ "edge": ["rail", "house_wall"],
+ "period": [1950, null]}

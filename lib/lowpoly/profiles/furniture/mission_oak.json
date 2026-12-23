@@ -1,0 +1,25 @@
+{
+ "style_version": 1,
+ "name": "mission_oak",
+ "about": "Honest joinery: fumed oak in straight boards, upright slats, an arm wide enough for a cup, the joint for its only ornament, brown leather.",
+ "sits": "chair",
+ "woods": {"fumed": {"motif": "wood_oak", "params": {"worn": 0.3}, "tint": {"wood": "#6b4a2e"}}, "natural": {"motif": "wood_oak", "params": {"worn": 0.3}, "tint": {"wood": "#94703f"}}},
+ "fabrics": {"leather": {"motif": "leather", "params": {"worn": 0.4}}, "linen": {"motif": "linen"}, "weave": {"motif": "plain_weave", "tile_m": 0.35}},
+ "metals": {"copper": {"motif": "brass", "tint": {"metal": "#83593c"}}, "iron": {"motif": "iron"}},
+ "colours": {"brown": "#5e4230", "green": "#535a42", "linen": "#988a66", "ochre": "#97773f"},
+ "default": {"wood": "fumed", "fabric": "leather", "colour": "brown", "metal": "copper", "accent": "green"},
+ "parts": {"leg": ["square"], "arm": ["flat"], "back": ["loose"], "seat": ["boxed"], "stretcher": ["box"], "top": ["rect"], "head": ["slats"]},
+ "types": {
+  "lounge_chair": {"cushion_m": 0.12, "lean_deg": 20, "back_h_m": 0.56, "back_m": 0.1, "tilt_deg": 5, "arm_m": 0.2, "seat_h_m": 0.42},
+  "sofa": {"cushion_m": 0.12, "lean_deg": 14, "back_h_m": 0.46, "back_m": 0.1, "seats": 3, "seat_w_m": 0.6, "arm_m": 0.2, "tilt_deg": 3, "look": {"arm_slats": 5}},
+  "dining_chair": {"parts": {"arm": "none", "back": "slats", "seat": "pad"}, "back_h_m": 0.5, "lean_deg": 8},
+  "stool": {"parts": {"arm": "none", "back": "none", "seat": "pad"}},
+  "bench": {"parts": {"arm": "none", "back": "slats", "seat": "plank"}, "back_h_m": 0.42},
+  "side_table": {"parts": {"stretcher": "box"}},
+  "coffee_table": {"parts": {"stretcher": "none"}},
+  "dining_table": {"parts": {"leg": "slab", "stretcher": "beam"}},
+  "cabinet": {"height_m": 0.9, "width_m": 1.3},
+  "chest": {"look": {"straps": false}}},
+ "look": {"section": "square", "leg_m": 0.06, "leg_foot": 1.0, "splay_deg": 0, "rail_m": [0.06, 0.032], "board_m": 0.036, "seam": "none", "crown_m": 0.026, "bulge_m": 0.01, "corner_m": 0.035, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "arm_m": 0.14, "arm_slats": 4, "light": "paper", "candle": "lantern", "face": "framed", "pull": "knob", "stand": "plinth", "lid": "flat", "straps": false, "rug_m": 0.014},
+ "more": {"rug": {"motif": "rug", "params": {"pattern": 0, "worn": 0.3}, "tint": {"fabric": "#6e6a48", "accent": "#6b4530", "third": "#a08a58"}}, "linen": {"motif": "linen", "tint": {"fabric": "#b5a88a"}}}
+}

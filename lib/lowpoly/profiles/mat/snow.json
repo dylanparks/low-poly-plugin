@@ -1,0 +1,17 @@
+{
+ "about": "measured: saturation under .05, value .9, standard deviation 8 to 12 of 255",
+ "turns": true,
+ "ranges": {
+  "contrast": [0.076, 0.149],
+  "saturation": [0, 0.069],
+  "value": [0.708, 1.073],
+  "spread": [0.034, 0.068],
+  "dark": [0.0, 0.03],
+  "repeat": [0, 0.05],
+  "mark": [0, 0.1],
+  "px_m": [32, 130]
+ },
+ "motifs": {
+
+ }
+}

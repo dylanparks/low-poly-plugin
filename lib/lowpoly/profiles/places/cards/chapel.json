@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "chapel",
+ "name": "Chapel, church",
+ "setting": "indoor",
+ "also_called": ["church", "prayer hall"],
+ "size_m2": [40.0, 100.0, 250.0],
+ "main_pieces": [14, 17, 21],
+ "all_things_dense": [14, 26, 60],
+ "free_floor_min": 0.55,
+ "order": "axis",
+ "activities": ["enter", "gather", "rite", "private prayer"],
+ "zones": [
+  {"name": "rite", "where": "far end, raised"},
+  {"name": "gather", "where": "middle, one way"},
+  {"name": "side", "where": "small shrines"},
+  {"name": "door", "where": "font"}],
+ "pieces": [
+  {"role": "altar", "count": [1, 1, 1], "zone": "rite", "strength": "must", "with": [{"relation": "ranks", "role": "pew", "count": 10, "gap_m": 2.2, "columns": 2}], "relations": {"on_view": true}, "why": "the point the whole room faces"},
+  {"role": "lectern", "count": [1, 1, 1], "zone": "rite", "strength": "should", "with": [], "relations": {"near": {"role": "altar", "gap_m": [0.8, 3.0]}}, "why": "the reader, off the axis"},
+  {"role": "font", "count": [0, 1, 1], "zone": "door", "strength": "should", "with": [], "relations": {"by_door": true}, "why": "you enter by it"},
+  {"role": "candle_stand", "count": [2, 2, 4], "zone": "rite", "strength": "should", "with": [], "relations": {"near": {"role": "altar", "gap_m": [0.3, 1.8]}}, "why": "in pairs"},
+  {"role": "statue", "count": [0, 2, 4], "zone": "side", "strength": "like", "with": [], "relations": {}, "why": "small places to stop"}],
+ "fill": [],
+ "surface_sets": [
+  {"set": "altar", "on": "altar", "share": 1.0}],
+ "light": {"general": "high and from one side", "task": "none", "accent": "pool at the altar"},
+ "must_not": ["tavern seats", "loose clutter", "skulls as decor in a living church", "altar as a store"],
+ "event_variants": {"neglected": "birds, wet books, one candle fresh", "ruin": "rows broken from the door in"},
+ "care": "early churches: people stood; leave the pews out before about 1300",
+ "hung": [
+  {"role": "ceiling_light", "count": [1, 1, 2], "why": "light where people sit"}]}

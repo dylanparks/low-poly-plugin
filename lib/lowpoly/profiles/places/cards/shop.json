@@ -1,0 +1,38 @@
+{
+ "card_version": 1,
+ "id": "shop",
+ "name": "Shop",
+ "setting": "indoor",
+ "also_called": ["store", "merchant", "general store", "apothecary"],
+ "size_m2": [12.0, 25.0, 60.0],
+ "main_pieces": [6, 10, 21],
+ "all_things_dense": [30, 65, 140],
+ "free_floor_min": 0.45,
+ "order": "counter rules",
+ "activities": ["draw in", "show", "sell", "pay", "stock"],
+ "zones": [
+  {"name": "sell", "where": "sees the door"},
+  {"name": "show", "where": "walls in customer reach"},
+  {"name": "stock", "where": "behind the seller"},
+  {"name": "free", "where": "first 1.5 inside the door"}],
+ "pieces": [
+  {"role": "rack_goods", "count": [1, 1, 2], "zone": "stock", "strength": "must", "with": [{"relation": "ahead", "role": "serving_board", "count": 1, "gap_m": 0.95}], "relations": {"sees_door": true}, "why": "goods behind, money in front"},
+  {"role": "shelf", "count": [2, 4, 8], "zone": "show", "strength": "must", "with": [], "relations": {}, "why": "one trade, many variants"},
+  {"role": "display_table", "count": [0, 1, 2], "zone": "show", "strength": "should", "with": [], "relations": {}, "why": "the thing to touch first"},
+  {"role": "stool", "count": [1, 1, 2], "zone": "sell", "strength": "like", "with": [], "relations": {"by_door": true}, "why": "the waiting customer"},
+  {"role": "chest", "count": [0, 1, 1], "zone": "stock", "strength": "should", "with": [], "relations": {"far_door": true}, "why": "takings, out of sight"},
+  {"role": "crate", "count": [1, 1, 4], "zone": "stock", "strength": "should", "with": [], "relations": {"far_door": true}, "why": "just arrived"}],
+ "fill": [
+  {"role": "basket", "count": [0, 2, 4]},
+  {"role": "sack", "count": [0, 1, 3]}],
+ "surface_sets": [
+  {"set": "shop", "on": "serving_board", "share": 1.0},
+  {"set": "shelf_goods", "on": "shelf", "share": 1.0},
+  {"set": "shelf_goods", "on": "rack_goods", "share": 1.0},
+  {"set": "shelf_goods", "on": "display_table", "share": 1.0}],
+ "light": {"general": "front window", "task": "light on the goods", "accent": "the counter"},
+ "must_not": ["goods in the first 1.5 to 2 m behind the door", "ten trades mixed", "seller with no way out"],
+ "event_variants": {"looted": "counter forced, shelves swept, heavy goods left", "moved_out": "pale squares where shelves stood"},
+ "hung": [
+  {"role": "wall_shelf", "count": [1, 1, 2], "why": "daily things in reach, no floor lost"},
+  {"role": "ceiling_light", "count": [0, 1, 2], "why": "light where people sit"}]}

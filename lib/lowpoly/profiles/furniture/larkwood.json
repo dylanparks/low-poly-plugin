@@ -1,0 +1,17 @@
+{
+ "style_version": 1, "name": "larkwood",
+ "about": "Mid-century in manner: slim bent wood with a flat, soft-edged section, legs that lean, thick foam with a crown and one seam. Its own design: the arm runs past its leg, turns down in one bend and comes back under the seat; the rear legs stand apart from it; the back is low, wide and lightly wrapped.",
+ "woods": {"walnut": {"motif": "wood_walnut"}, "oak": {"motif": "wood_oak"}, "ash": {"motif": "wood_ash"}, "black": {"motif": "wood_dark"}, "painted": {"motif": "wood_painted"}},
+ "fabrics": {"weave": {"motif": "plain_weave", "tile_m": 0.45, "params": {"threads": 32, "uneven": 0.3}}, "basket": {"motif": "basket_weave"}, "boucle": {"motif": "boucle"}, "velvet": {"motif": "velvet"}, "leather": {"motif": "leather"}, "linen": {"motif": "linen"}},
+ "metals": {"brass": {"motif": "brass"}, "iron": {"motif": "iron"}},
+ "colours": {"oatmeal": "#c9bda8", "slate": "#787d80", "ink": "#4d596a", "rust": "#94644c", "forest": "#5f7365", "ochre": "#a48a58"},
+ "default": {"wood": "walnut", "fabric": "linen", "colour": "forest", "metal": "brass"},
+ "parts": {"leg": ["raked", "blade"], "arm": ["swept", "track"], "back": ["wrapped", "loose"], "seat": ["boxed"], "stretcher": ["none"], "top": ["round", "soft"], "head": ["pads"]},
+ "types": {
+  "lounge_chair": {"parts": {"arm": "swept", "back": "wrapped"}}, "sofa": {"parts": {"arm": "swept", "back": "wrapped"}},
+  "dining_chair": {"parts": {"arm": "none", "back": "yoke", "seat": "pad", "leg": "raked"}, "seat_h_m": 0.45}, "stool": {"parts": {"seat": "pad", "leg": "raked", "back": "none", "arm": "none"}},
+  "bench": {"parts": {"seat": "pad", "leg": "raked", "back": "none", "arm": "none"}},
+  "side_table": {"parts": {"leg": "pedestal", "top": "round"}}, "coffee_table": {"parts": {"leg": "raked", "top": "soft"}}, "dining_table": {"parts": {"leg": "raked", "top": "soft"}},
+  "bed": {}, "shelf": {}, "cabinet": {}, "floor_lamp": {}},
+ "look": {"section": "soft", "leg_m": 0.040, "leg_foot": 0.66, "splay_deg": 9, "rail_m": [0.046, 0.027], "board_m": 0.026, "seam": "line", "crown_m": 0.034, "bulge_m": 0.014, "corner_m": 0.07, "uneven_m": 0, "under": true, "wrap_deg": 26, "arch_m": 0.02}
+}

@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "precinct",
+ "name": "Temple or shrine precinct",
+ "setting": "outdoor",
+ "also_called": ["temple court", "sacred grove"],
+ "size_m2": [400.0, 1000.0, 3000.0],
+ "main_pieces": [12, 24, 70],
+ "all_things_dense": [18, 46, 132],
+ "free_floor_min": 0.75,
+ "order": "axis or slow bend",
+ "activities": ["approach", "cleanse", "give", "look but do not enter"],
+ "zones": [
+  {"name": "approach", "where": "pairs"},
+  {"name": "forecourt", "where": "open"},
+  {"name": "inner", "where": "fenced"}],
+ "pieces": [
+  {"role": "shrine", "count": [1, 1, 1], "zone": "inner", "strength": "must", "with": [], "relations": {"on_view": true}, "why": "the end of the way"},
+  {"role": "basin", "count": [1, 1, 1], "zone": "approach", "strength": "must", "with": [], "relations": {"by_door": true}, "why": "wash first"},
+  {"role": "stone_lantern", "count": [4, 8, 24], "zone": "approach", "strength": "should", "with": [], "relations": {"mirror": true}, "why": "pairs count the steps"},
+  {"role": "statue", "count": [2, 2, 4], "zone": "approach", "strength": "should", "with": [], "relations": {"mirror": true}, "why": "guardians in a pair"},
+  {"role": "tree", "count": [4, 12, 40], "zone": "grove", "strength": "must", "with": [], "relations": {}, "why": "the grove is part of the holy place"}],
+ "fill": [
+  {"role": "stone_group", "count": [2, 5, 15]}],
+ "surface_sets": [],
+ "light": {"general": "shade, then light", "task": "lanterns", "accent": "the inner hall"},
+ "must_not": ["household clutter", "a way straight into the sanctuary", "mixing faiths"],
+ "event_variants": {},
+ "paths": {"width_m": [3.0, 6.0], "entries": [1, 1], "line": "axis"},
+ "closure": [0.7, 0.95],
+ "spacing": "planted",
+ "edge": ["grove", "fence"],
+ "care": "a living faith: have it checked"}

@@ -1,0 +1,21 @@
+{
+ "about": "boards of floors and walls. Measured: spread .25 to .35, hue 35, saturation .25, value .37",
+ "ranges": {
+  "contrast": [0.26, 0.44],
+  "saturation": [0.253, 0.458],
+  "value": [0.29, 0.512],
+  "spread": [0.281, 0.49],
+  "dark": [0.0, 0.172],
+  "repeat": [0, 0.129],
+  "mark": [0, 0.393],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "boards": {
+   "hue": [25.3, 42.4],
+   "value": [0.322, 0.491],
+   "contrast": [0.26, 0.435],
+   "spread": [0.281, 0.483]
+  }
+ }
+}

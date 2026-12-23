@@ -1,0 +1,38 @@
+{
+ "card_version": 1,
+ "id": "laboratory",
+ "name": "Alchemist's laboratory",
+ "setting": "indoor",
+ "also_called": ["wizard's lab", "still room"],
+ "size_m2": [12.0, 25.0, 60.0],
+ "main_pieces": [7, 10, 18],
+ "all_things_dense": [28, 60, 130],
+ "free_floor_min": 0.4,
+ "order": "work chain",
+ "activities": ["heat", "distil", "weigh", "record", "store"],
+ "zones": [
+  {"name": "heat", "where": "outer wall under a hood"},
+  {"name": "work", "where": "table with water"},
+  {"name": "record", "where": "away from heat"}],
+ "pieces": [
+  {"role": "furnace", "count": [1, 1, 2], "zone": "heat", "strength": "must", "with": [], "relations": {}, "why": "it is a kitchen for metals"},
+  {"role": "workbench", "count": [1, 2, 3], "zone": "work", "strength": "must", "with": [], "relations": {"near": {"role": "furnace", "gap_m": [0.8, 3.0]}}, "why": "carry hot things two steps"},
+  {"role": "shelf", "count": [1, 2, 4], "zone": "store", "strength": "must", "with": [], "relations": {}, "why": "mostly clay pots"},
+  {"role": "desk", "count": [1, 1, 1], "zone": "record", "strength": "should", "with": [{"relation": "front", "role": "chair", "count": 1, "gap_m": 0.0}], "relations": {"apart": {"role": "furnace", "gap_m": 1.5}}, "why": "paper away from fire"},
+  {"role": "water_tub", "count": [1, 1, 2], "zone": "work", "strength": "should", "with": [], "relations": {"near": {"role": "workbench", "gap_m": [0.0, 2.0]}}, "why": "cooling and washing"},
+  {"role": "still", "count": [0, 1, 2], "zone": "heat", "strength": "should", "with": [], "relations": {"near": {"role": "furnace", "gap_m": [0.0, 2.0]}}, "why": "the slow job"},
+  {"role": "coal_bin", "count": [1, 1, 1], "zone": "heat", "strength": "should", "with": [], "relations": {"near": {"role": "furnace", "gap_m": [0.5, 3.0]}}, "why": "charcoal"},
+  {"role": "chest", "count": [0, 0, 2], "zone": "store", "strength": "like", "with": [], "relations": {}, "why": "metals, letters"}],
+ "fill": [
+  {"role": "pot_large", "count": [2, 3, 5]},
+  {"role": "basket", "count": [1, 2, 3]}],
+ "surface_sets": [
+  {"set": "lab", "on": "workbench", "share": 1.0},
+  {"set": "desk", "on": "desk", "share": 1.0},
+  {"set": "shelf_pots", "on": "shelf", "share": 1.0}],
+ "light": {"general": "furnace", "task": "window at the scales", "accent": "one glow at most"},
+ "must_not": ["glowing bottles everywhere", "books on the furnace", "heaps of skulls"],
+ "event_variants": {"fire": "one burst flask, soot fan above it", "fled": "trial still warm"},
+ "hung": [
+  {"role": "wall_shelf", "count": [1, 2, 3], "why": "daily things in reach, no floor lost"},
+  {"role": "herb_bunch", "count": [1, 2, 2], "why": "dries in the warm air under the ceiling"}]}

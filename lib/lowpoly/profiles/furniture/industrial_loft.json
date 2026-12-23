@@ -1,0 +1,27 @@
+{
+ "style_version": 1,
+ "name": "industrial_loft",
+ "about": "A workshop turned into a flat: black iron tube and bar, old thick planks with the saw marks left in, brown leather, a bare bulb.",
+ "sits": "chair",
+ "woods": {"old_plank": {"motif": "wood_oak", "params": {"worn": 0.6}, "tint": {"wood": "#795a3c"}}, "light_plank": {"motif": "wood_pine", "params": {"worn": 0.5}, "tint": {"wood": "#94754f"}}, "dark": {"motif": "wood_dark", "params": {"worn": 0.4}, "tint": {"wood": "#5a4030"}}},
+ "fabrics": {"leather": {"motif": "leather", "params": {"worn": 0.5}}, "canvas": {"motif": "plain_weave", "tile_m": 0.3}, "linen": {"motif": "linen"}},
+ "metals": {"iron": {"motif": "iron", "tint": {"metal": "#4c4844"}}, "galvanised": {"motif": "steel", "tint": {"metal": "#8b8f8f"}}},
+ "colours": {"cognac": "#6a452f", "tan": "#96704a", "black": "#4a4541", "olive": "#62624a"},
+ "default": {"wood": "old_plank", "fabric": "leather", "colour": "cognac", "metal": "iron", "accent": "olive"},
+ "parts": {"leg": ["frame"], "arm": ["track"], "back": ["loose"], "seat": ["boxed"], "stretcher": ["brace"], "top": ["rect"], "head": ["slats"]},
+ "types": {
+  "lounge_chair": {"parts": {"arm": "track", "back": "loose", "leg": "square"}, "cushion_m": 0.15, "back_h_m": 0.46, "back_m": 0.13},
+  "sofa": {"parts": {"arm": "track", "back": "loose", "leg": "square"}, "seats": 3, "cushion_m": 0.16, "back_h_m": 0.44, "back_m": 0.14},
+  "dining_chair": {"parts": {"arm": "none", "back": "hoop", "seat": "steel", "stretcher": "none"}, "back_h_m": 0.4, "seat_w_m": 0.42, "seat_d_m": 0.4, "lean_deg": 11},
+  "stool": {"parts": {"arm": "none", "back": "none", "seat": "plank", "stretcher": "foot"}, "seat_h_m": 0.68, "seat_w_m": 0.36, "seat_d_m": 0.34},
+  "bench": {"parts": {"arm": "none", "back": "none", "seat": "plank", "stretcher": "none"}, "seat_w_m": 0.7},
+  "side_table": {"width_m": 0.48},
+  "coffee_table": {"width_m": 1.15, "depth_m": 0.62, "height_m": 0.4},
+  "dining_table": {"width_m": 1.9, "depth_m": 0.88},
+  "cabinet": {"width_m": 1.4, "height_m": 0.8},
+  "shelf": {"width_m": 1.0, "height_m": 1.9},
+  "bed": {"parts": {"head": "slats"}}},
+ "look": {"section": "square", "leg_m": 0.042, "leg_foot": 0.9, "splay_deg": 2, "rail_m": [0.045, 0.032], "board_m": 0.05, "seam": "line", "crown_m": 0.034, "bulge_m": 0.014, "corner_m": 0.05, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "metal_frame": true, "open": "posts", "light": "pipe", "candle": "dish", "pull": "bar", "face": "flat", "stand": "legs", "lid": "flat", "straps": true, "rug_m": 0.014},
+ "more": {"rug": {"motif": "rug", "params": {"pattern": 3, "worn": 0.6}, "tint": {"fabric": "#5c5a56", "accent": "#7a6a58", "third": "#8a7c68"}}, "linen": {"motif": "linen", "tint": {"fabric": "#b3ab99"}}},
+ "fold": [["linen", "fabric"]]
+}

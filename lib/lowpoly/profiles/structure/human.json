@@ -1,0 +1,18 @@
+{
+ "about": "Furniture that fits a 1.8 m figure, in metres and degrees. p: right; s: still usable. A class is the one in \"class\". The sizes win over any style: a chair gets wider and thicker, not higher.",
+ "seat": {
+  "chair": {"height": {"p": [0.40, 0.48], "s": [0.36, 0.53]}, "depth": {"p": [0.36, 0.56], "s": [0.32, 0.68]}, "width": {"p": [0.40, 0.95], "s": [0.36, 1.4]}, "arm": {"p": [0.17, 0.28], "s": [0.12, 0.34]}, "lean": {"p": [0, 20], "s": [-2, 30]}},
+  "stool": {"height": {"p": [0.38, 0.52], "s": [0.32, 0.82]}, "depth": {"p": [0.26, 0.60], "s": [0.22, 0.75]}, "width": {"p": [0.26, 0.75], "s": [0.22, 1.0]}},
+  "bench": {"height": {"p": [0.40, 0.50], "s": [0.36, 0.60]}, "depth": {"p": [0.28, 0.82], "s": [0.22, 0.95]}, "width": {"p": [0.9, 4.0], "s": [0.7, 6.0]}, "arm": {"p": [0.17, 0.30], "s": [0.12, 0.36]}, "lean": {"p": [0, 20], "s": [-2, 30]}},
+  "lounge": {"height": {"p": [0.38, 0.46], "s": [0.33, 0.50]}, "depth": {"p": [0.48, 0.66], "s": [0.42, 0.80]}, "width": {"p": [0.48, 0.95], "s": [0.44, 1.2]}, "arm": {"p": [0.14, 0.28], "s": [0.08, 0.34]}, "lean": {"p": [5, 28], "s": [0, 38]}},
+  "sofa": {"height": {"p": [0.40, 0.50], "s": [0.34, 0.54]}, "depth": {"p": [0.48, 0.70], "s": [0.42, 0.95]}, "width": {"p": [1.0, 3.2], "s": [0.9, 4.5]}, "arm": {"p": [0.14, 0.28], "s": [0.08, 0.34]}, "lean": {"p": [3, 28], "s": [0, 38]}}
+ },
+ "top": {
+  "table": {"height": {"p": [[0.70, 0.80], [0.35, 0.60]], "s": [[0.64, 0.95], [0.28, 0.64], [0.95, 1.12]]}, "about": "eating or working 0.70 to 0.80, a low table 0.35 to 0.60, a bar 0.95 to 1.12", "knees": {"min": 0.60, "from": 0.64}},
+  "bed": {"height": {"p": [[0.35, 0.65]], "s": [[0.20, 0.90]]}, "length": {"p": 1.9, "s": 1.75}}
+ },
+ "thick": {"p": 0.025, "s": 0.015, "about": "the thinnest board or leg: for a camera overhead, where a real 2 cm board is a pixel or two; settings.py has the other views"},
+ "stands": {"p": 10, "s": 5, "about": "degrees it can be tipped before it falls: the angle from its weight's middle to the nearest edge of its feet"},
+ "door": {"width": 1.2, "height": 2.1}, "storey": 2.6, "step": {"max": 0.30, "grand": 0.40, "grand_classes": ["hall"]},
+ "walker": {"radius": 0.35, "height": 1.8, "step": 0.35, "stairs": 0.45}
+}

@@ -29,7 +29,9 @@
   "value": [
    0.15,
    0.75
-  ]
+  ],
+  "mat_texel": [60, 300],
+  "small_texel": [60, 400]
  },
  "rules": [
   "Boxes and turned forms, worn by a small warp; parts repeat inside one mesh."

@@ -1,0 +1,18 @@
+{
+ "about": "measured: spread .37 to .43, hue 47, saturation .28 to .49, value .33 to .43",
+ "ranges": {
+  "contrast": [0.272, 0.434],
+  "saturation": [0.31, 0.504],
+  "value": [0.27, 0.441],
+  "spread": [0.331, 0.534],
+  "dark": [0.0, 0.174],
+  "repeat": [0, 0.12],
+  "mark": [0, 0.305],
+  "px_m": [45, 130]
+ },
+ "motifs": {
+  "thatch": {
+   "hue": [33.7, 50.2]
+  }
+ }
+}

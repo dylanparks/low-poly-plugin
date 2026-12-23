@@ -1,0 +1,38 @@
+{
+ "card_version": 1,
+ "id": "smithy",
+ "name": "Smithy",
+ "setting": "indoor",
+ "also_called": ["forge", "blacksmith", "armourer"],
+ "size_m2": [15.0, 35.0, 80.0],
+ "main_pieces": [7, 9, 19],
+ "all_things_dense": [12, 20, 34],
+ "free_floor_min": 0.45,
+ "order": "work chain",
+ "activities": ["heat", "strike", "cool", "finish", "store", "wait"],
+ "zones": [
+  {"name": "heat", "where": "outer wall, away from straw"},
+  {"name": "strike", "where": "one step from the fire"},
+  {"name": "finish", "where": "by the window"},
+  {"name": "wait", "where": "at the door"}],
+ "pieces": [
+  {"role": "forge", "count": [1, 1, 2], "zone": "heat", "strength": "must", "with": [], "relations": {}, "why": "the hood is the outline that names the room"},
+  {"role": "anvil", "count": [1, 1, 2], "zone": "strike", "strength": "must", "with": [], "relations": {"near": {"role": "forge", "gap_m": [0.7, 1.2]}}, "why": "hot iron cools in seconds"},
+  {"role": "water_tub", "count": [1, 1, 2], "zone": "strike", "strength": "must", "with": [], "relations": {"near": {"role": "forge", "gap_m": [0.4, 1.8]}}, "why": "quench without a walk"},
+  {"role": "bellows", "count": [1, 1, 2], "zone": "heat", "strength": "must", "with": [], "relations": {"near": {"role": "forge", "gap_m": [0.0, 0.5]}}, "why": "air to the fire"},
+  {"role": "workbench", "count": [1, 1, 2], "zone": "finish", "strength": "must", "with": [], "relations": {"apart": {"role": "forge", "gap_m": 1.0}}, "why": "cold work and the vice"},
+  {"role": "coal_bin", "count": [1, 1, 2], "zone": "heat", "strength": "should", "with": [], "relations": {"near": {"role": "forge", "gap_m": [0.5, 3.0]}}, "why": "fuel, out of the sparks"},
+  {"role": "grindstone", "count": [0, 1, 1], "zone": "finish", "strength": "should", "with": [], "relations": {}, "why": "the edge"},
+  {"role": "rack_weapon", "count": [0, 1, 2], "zone": "store", "strength": "should", "with": [], "relations": {"by_door": true}, "why": "finished work, seen from the street"},
+  {"role": "rack_wood", "count": [0, 0, 1], "zone": "store", "strength": "like", "with": [], "relations": {"apart": {"role": "forge", "gap_m": 3.0}}, "why": "bar iron and handles"},
+  {"role": "barrel", "count": [1, 1, 3], "zone": "store", "strength": "like", "with": [], "relations": {}, "why": "scrap, nails"}],
+ "fill": [
+  {"role": "crate", "count": [0, 1, 2]},
+  {"role": "bucket", "count": [1, 1, 2]}],
+ "surface_sets": [
+  {"set": "bench_work", "on": "workbench", "share": 1.0}],
+ "light": {"general": "forge glow and the wide door, dim on purpose", "task": "none", "accent": "the anvil in the glow"},
+ "must_not": ["straw, cloth, books or a rug near the fire", "anvil across the room", "finished swords in every corner"],
+ "event_variants": {"night": "fire banked, tools hung", "looted": "rack and tools gone, forge left"},
+ "hung": [
+  {"role": "tool_rack", "count": [1, 1, 2], "why": "tools hang where they are used"}]}

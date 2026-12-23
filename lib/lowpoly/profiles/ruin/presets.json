@@ -1,0 +1,43 @@
+{
+ "about": "The ruin control (ruin.py): what one number between 0 and 1 means for its three parts, the mixes that tell a story, and what the parts do. Working judgement after what stands and what lies on real sites; the order of loss is fixed in ruin.py, the numbers are here.",
+ "curves": {
+  "about": "part against the one number: wear comes first, growth next, things fall in steps",
+  "collapse": [[0, 0], [0.08, 0], [0.2, 0.18], [0.4, 0.4], [1, 1]],
+  "wear": [[0, 0], [0.15, 0.22], [0.3, 0.42], [0.5, 0.62], [0.7, 0.78], [1, 1]],
+  "growth": [[0, 0], [0.15, 0.12], [0.3, 0.28], [0.5, 0.5], [0.7, 0.7], [1, 1]]
+ },
+ "steps": {
+  "about": "what a building comes to at each amount (ruin.measure): walls, share of the wall faces that still stands; tallest, the highest part of a wall against what it was; rubble, share of the ground (its box and 4 m round it) under heaps. Lowest and highest over castle walls, gates, towers and halls, cottages, huts and timber houses of three storeys, with a little room. Timber houses go down fastest, long walls slowest. A timber storey that juts out over the one below may lose its infill as a whole from 0.3 on, so that the bare frame stands. Not for what is hardly wall: a pavilion on columns, a house of posts and screens (their thin infill goes sooner), a fence",
+  "0.2": {"walls": [0.97, 1], "tallest": [0.97, 1], "rubble": [0, 0.02], "looks": "worn: a few battlements, a hole in a roof"},
+  "0.4": {"walls": [0.5, 0.99], "tallest": [0.95, 1], "rubble": [0, 0.42], "looks": "a first breach, the core shows, part of a roof gone"},
+  "0.5": {"walls": [0.4, 0.95], "tallest": [0.95, 1], "rubble": [0, 0.42], "looks": "broken runs, stepped ends, one tower open"},
+  "0.6": {"walls": [0.22, 0.92], "tallest": [0.72, 1], "rubble": [0, 0.45], "looks": "the same, wider; clear ground between the heaps"},
+  "0.8": {"walls": [0.2, 0.72], "tallest": [0.6, 1], "rubble": [0, 0.5], "looks": "stumps and corners, a gate or a tower shell"},
+  "0.9": {"walls": [0.07, 0.55], "tallest": [0.28, 0.85], "rubble": [0, 0.52], "looks": "what still tells the plan"},
+  "1": {"walls": [0, 0.15], "tallest": [0, 0.2], "rubble": [0, 0.45], "looks": "footings"},
+  "even": {"about": "the most that a share of walls may change over 0.05 of amount: up to 0.85, and over the last steps to the ground", "walls": 0.25, "last": 0.4},
+  "cost": {"about": "triangles against the sound building: at most this many times, or this many more on a small house, where rafters come into sight that the sound roof hides", "times": 1.3, "more": 900}
+ },
+ "presets": {
+  "kept": {"about": "a kept monument: a ruin that somebody looks after; the stones are carted off, the wall tops made safe, the grass cut", "collapse": 0.6, "wear": 0.5, "growth": 0.12, "soot": 0, "kept": 0.05, "angle_deg": 20},
+  "siege": {"about": "stormed last week: walls down, the rubble where it fell, soot, hardly a weed", "collapse": 0.7, "wear": 0.25, "growth": 0.05, "soot": 0.65, "kept": 0.9, "angle_deg": 37},
+  "abandoned": {"about": "left long ago and still sound: it stands, green to the eaves", "collapse": 0.1, "wear": 0.5, "growth": 0.85, "soot": 0, "kept": 0.7, "angle_deg": 25},
+  "old": {"about": "an old ruin: stepped walls, soft heaps, ivy, a young tree on a ledge", "collapse": 0.72, "wear": 0.8, "growth": 0.7, "soot": 0, "kept": 0.42, "angle_deg": 28},
+  "overgrown": {"about": "the wood has it back: half of it stands, ivy up the shaded walls, moss and ferns on the ledges and heaps, trees in the breaches; bare stone still between", "collapse": 0.5, "wear": 0.7, "growth": 1, "soot": 0, "kept": 0.45, "angle_deg": 28},
+  "robbed": {"about": "used as a quarry: walls down and the good stone gone, low heaps of what nobody wanted", "collapse": 0.82, "wear": 0.6, "growth": 0.4, "soot": 0, "kept": 0.3, "angle_deg": 20}
+ },
+ "wear": {
+  "about": "what a motif's own numbers go to at wear 1, and at growth 1; fade: how far colours go to grey at wear 1; soot: how dark at soot 1",
+  "worn": 0.95, "bare": 0.42, "cracks": 0.9, "stain": 1.0, "straw": 1.0, "moss": 0.34, "fade": 0.38, "soot": 0.45
+ },
+ "growth": {
+  "about": "how thickly things grow in a place, over that of a temperate wood; which file of plants",
+  "temperate": {"dense": 1.0, "plants": "plants-temperate.json"},
+  "swamp": {"dense": 1.25, "plants": "plants-temperate.json", "palette": {"from": "swamp"}},
+  "jungle": {"dense": 1.45, "plants": "plants-temperate.json", "palette": {"from": "jungle"}},
+  "autumn": {"dense": 0.9, "plants": "plants-temperate.json", "palette": {"from": "autumn"}},
+  "desert": {"dense": 0.3, "plants": "plants-temperate.json", "palette": {"from": "desert"}},
+  "snow": {"dense": 0.45, "plants": "plants-temperate.json", "palette": {"from": "frost"}},
+  "cave": {"dense": 0.25, "plants": "plants-temperate.json", "palette": {"from": "swamp"}}
+ }
+}

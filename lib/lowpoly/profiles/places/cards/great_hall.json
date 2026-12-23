@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "great_hall",
+ "name": "Great hall",
+ "setting": "indoor",
+ "also_called": ["banquet hall", "feast hall", "mead hall"],
+ "size_m2": [60.0, 140.0, 300.0],
+ "main_pieces": [10, 17, 32],
+ "all_things_dense": [14, 28, 55],
+ "free_floor_min": 0.6,
+ "order": "axis, rank",
+ "activities": ["enter", "eat by rank", "meet", "judge", "sleep"],
+ "zones": [
+  {"name": "high", "where": "far end, raised"},
+  {"name": "body", "where": "along the room"},
+  {"name": "low", "where": "screen and service by the door"}],
+ "pieces": [
+  {"role": "high_table", "count": [1, 1, 1], "zone": "high", "strength": "must", "with": [{"relation": "back", "role": "throne", "count": 1, "gap_m": 0.0}], "relations": {"on_view": true}, "why": "rank sits at the far end and faces the room"},
+  {"role": "long_table", "count": [2, 4, 8], "zone": "body", "strength": "must", "with": [{"relation": "long", "role": "bench", "count": 2}], "relations": {}, "why": "rows along the hall leave the middle for service"},
+  {"role": "floor_hearth", "count": [1, 1, 2], "zone": "body", "strength": "should", "with": [], "relations": {}, "why": "smoke and warmth in the middle; swap for a wall hearth after about 1400"},
+  {"role": "cupboard", "count": [0, 1, 2], "zone": "low", "strength": "should", "with": [], "relations": {"by_door": true}, "why": "cups on show, food passes here"},
+  {"role": "chest", "count": [1, 1, 2], "zone": "high", "strength": "like", "with": [], "relations": {}, "why": "linen, arms, court papers"}],
+ "fill": [],
+ "surface_sets": [
+  {"set": "feast_table", "on": "high_table", "share": 1.0},
+  {"set": "meal", "on": "long_table", "share": 0.4}],
+ "light": {"general": "high windows, fire", "task": "hanging lights", "accent": "the high table"},
+ "must_not": ["round tables", "a chair for everyone", "clutter in the middle lane"],
+ "event_variants": {"feast": "every table laid, boards doubled", "night": "tables cleared, pallets along the walls", "ruin": "roof gone, hearth stone and dais left"},
+ "period": [900, 1650],
+ "hung": [
+  {"role": "hanging", "count": [2, 4, 6], "why": "cloth keeps the cold off and shows rank"},
+  {"role": "ceiling_light", "count": [1, 2, 3], "over": "long_table", "why": "light where people sit"}]}

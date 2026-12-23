@@ -1,0 +1,37 @@
+{
+ "card_version": 1,
+ "id": "kitchen_house",
+ "name": "House kitchen",
+ "setting": "indoor",
+ "also_called": ["kitchen", "cook's room"],
+ "size_m2": [8.0, 15.0, 30.0],
+ "main_pieces": [4, 6, 10],
+ "all_things_dense": [14, 24, 40],
+ "free_floor_min": 0.4,
+ "order": "triangle",
+ "activities": ["store", "wash", "prepare", "cook", "serve"],
+ "zones": [
+  {"name": "cook", "where": "outer wall"},
+  {"name": "prepare", "where": "1 to 3 steps from fire and water"},
+  {"name": "store", "where": "cool side, by the door"}],
+ "pieces": [
+  {"role": "hearth", "count": [1, 1, 1], "zone": "cook", "strength": "must", "with": [], "relations": {}, "why": "the heat; swap for a stove or cooker by date"},
+  {"role": "table", "count": [1, 1, 1], "zone": "prepare", "strength": "must", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [1.2, 2.7]}}, "why": "work and landing place between fire and water"},
+  {"role": "water_tub", "count": [1, 1, 1], "zone": "wash", "strength": "must", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [1.2, 2.7]}}, "why": "water in reach, never beside the flame; swap for a sink by date"},
+  {"role": "larder", "count": [1, 1, 2], "zone": "store", "strength": "must", "with": [], "relations": {"apart": {"role": "hearth", "gap_m": 1.2}}, "why": "food kept cool"},
+  {"role": "shelf", "count": [0, 1, 1], "zone": "store", "strength": "should", "with": [], "relations": {"near": {"role": "table", "gap_m": [0.6, 2.0]}}, "why": "daily pots at hand height"},
+  {"role": "fuel_stack", "count": [0, 1, 1], "zone": "cook", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [0.6, 2.0]}}, "why": "what burns, in arm's reach of the cook but not of sparks"},
+  {"role": "stool", "count": [0, 0, 2], "zone": "prepare", "strength": "like", "with": [], "relations": {"near": {"role": "table", "gap_m": [0.0, 0.4]}, "faces": {"role": "table"}}, "why": "the helper"},
+  {"role": "barrel", "count": [0, 0, 1], "zone": "store", "strength": "like", "with": [], "relations": {}, "why": "flour or ale"}],
+ "fill": [
+  {"role": "basket", "count": [1, 2, 3]},
+  {"role": "sack", "count": [0, 1, 2]}],
+ "surface_sets": [
+  {"set": "cook", "on": "table", "share": 1.0},
+  {"set": "shelf_pots", "on": "shelf", "share": 1.0}],
+ "light": {"general": "strongest at table and fire", "task": "the board", "accent": "none"},
+ "must_not": ["rug at the fire", "books", "bed, except in a one-room home", "wall cupboards before 1900"],
+ "event_variants": {"feast": "every surface full, second board on trestles", "fled": "pot boiled dry"},
+ "hung": [
+  {"role": "wall_shelf", "count": [1, 1, 2], "why": "daily things in reach, no floor lost"},
+  {"role": "herb_bunch", "count": [1, 2, 2], "why": "dries in the warm air under the ceiling"}]}

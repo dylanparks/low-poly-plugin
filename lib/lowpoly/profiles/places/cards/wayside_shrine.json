@@ -1,0 +1,33 @@
+{
+ "card_version": 1,
+ "id": "wayside_shrine",
+ "name": "Wayside shrine",
+ "setting": "outdoor",
+ "also_called": ["roadside shrine", "cross at the crossroads"],
+ "size_m2": [60.0, 100.0, 150.0],
+ "main_pieces": [3, 5, 7],
+ "all_things_dense": [8, 13, 20],
+ "free_floor_min": 0.7,
+ "order": "one thing by the road",
+ "activities": ["pause", "thank", "find the way"],
+ "zones": [
+  {"name": "shrine", "where": "1 to 3 back from the road"},
+  {"name": "seat", "where": ""},
+  {"name": "offerings", "where": ""}],
+ "pieces": [
+  {"role": "shrine", "count": [1, 1, 1], "zone": "anchor", "strength": "must", "with": [], "relations": {}, "why": "marks a crossing, bridge or danger"},
+  {"role": "tree", "count": [1, 1, 1], "zone": "anchor", "strength": "should", "with": [], "relations": {"near": {"role": "shrine", "gap_m": [0.6, 3.0]}}, "why": "its back"},
+  {"role": "garden_bench", "count": [0, 1, 1], "zone": "seat", "strength": "should", "with": [], "relations": {"near": {"role": "shrine", "gap_m": [1.0, 3.5]}}, "why": "travellers rest"},
+  {"role": "stone_group", "count": [1, 2, 4], "zone": "anchor", "strength": "like", "with": [], "relations": {}, "why": "left by hands"}],
+ "fill": [
+  {"role": "flower_clump", "count": [2, 4, 7]},
+  {"role": "tall_grass", "count": [2, 3, 4]}],
+ "surface_sets": [
+  {"set": "offerings", "on": "shrine", "share": 1.0}],
+ "light": {"general": "sun", "task": "one lamp", "accent": "none"},
+ "must_not": ["crowd of statues", "chests of loot"],
+ "event_variants": {},
+ "paths": {"width_m": [1.0, 2.0], "entries": [2, 2], "line": "bend"},
+ "closure": [0.2, 0.5],
+ "spacing": "wild",
+ "edge": ["road", "bank"]}

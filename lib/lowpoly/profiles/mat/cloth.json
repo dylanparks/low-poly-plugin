@@ -1,0 +1,49 @@
+{
+ "about": "woven cloth. Measured: coarse weave of 1 to 2 px, value .25 to .63. Linen is not measured; its first picture (.13) glittered on a whole chair, ten seeds now give .083 to .087. Boucle neither: at .30 its loops read as wicker or stone chips on a chair, three seeds now give .145 to .149",
+ "ranges": {
+  "contrast": [0.152, 0.674],
+  "saturation": [0.142, 0.439],
+  "value": [0.365, 0.794],
+  "spread": [0.07, 0.585],
+  "dark": [0.0, 0.235],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "plain_weave": {
+   "hue": [30.4, 46.5],
+   "value": [0.447, 0.63],
+   "contrast": [0.278, 0.456],
+   "spread": [0.203, 0.334]
+  },
+  "basket_weave": {
+   "hue": [30.7, 46.8],
+   "value": [0.458, 0.646],
+   "contrast": [0.249, 0.403],
+   "spread": [0.184, 0.297]
+  },
+  "linen": {
+   "hue": [35.0, 51.3],
+   "value": [0.524, 0.73],
+   "contrast": [0.1, 0.17],
+   "spread": [0.07, 0.12]
+  },
+  "boucle": {
+   "hue": [31.1, 47.2],
+   "value": [0.533, 0.749],
+   "contrast": [0.11, 0.185],
+   "spread": [0.06, 0.12]
+  },
+  "stripe": {
+   "hue": [13.2, 29.6],
+   "value": [0.428, 0.601],
+   "contrast": [0.379, 0.628],
+   "spread": [0.318, 0.535]
+  },
+  "check": {
+   "hue": [16.6, 33.2],
+   "value": [0.452, 0.635],
+   "contrast": [0.367, 0.622],
+   "spread": [0.29, 0.493]
+  }
+ }
+}

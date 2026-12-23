@@ -1,11 +1,11 @@
 ---
 name: lowpoly-scenery
-description: Make or critique low-poly scenery (trees, bushes, grass, plants, mushrooms, rocks, crystals, logs, stumps, simple props such as a cart, fence, barrel or chest) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use when asked for foliage, a forest, a rock set, undergrowth or environment props for a low-poly game, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats, or hides the player. For a whole scene or map, or a picture with several kinds of thing in it, start at lowpoly-scene.
+description: Make or critique low-poly plants and stones (trees, bushes, grass, flowers, mushrooms, rocks, crystals, logs, stumps) in the style of late-90s/early-2000s RPGs, as species that a seed grows into many different instances for an engine such as Unity. Use for foliage, a forest, a rock set or undergrowth, for leaf cards and cut-out textures, for randomized variants of one plant, or when scenery looks like green blobs, floats, repeats or hides the player. Not furniture, barrels or carts (lowpoly-objects), buildings, or the ground itself.
 ---
 
 # Low-poly scenery (late-90s RPG style)
 
-Complete in itself: it needs no other skill. Buildings, ground, still water, fog and light are in `lowpoly-scene` §4.
+Complete in itself: it needs no other skill. The format is shared: buildings (`lowpoly-structures`) and objects (`lowpoly-objects`) are species too, with rules of their own there.
 
 A **species** is a JSON descriptor: hand-shaped **bases** (a trunk with limbs, a stump, a rock) with named **sockets**, a pool of
 **parts** (leaf fans, sprays, blades, caps, shards) and ranges. A seed picks and poses the parts; the same seed always gives the
@@ -15,8 +15,8 @@ two shipped RPGs of the era; only the measurements are used. Every species is an
 | Read | For |
 |---|---|
 | `references/families.md` | each kind: the jobs its parts must do, budgets, cards, texel density, palette, heights |
-| `references/formats.md` | regions and motifs, the export folder, the sidecar, what an importer and a shader must do |
-| `examples/*.json` | seven finished species in the `rich` look (palm, birch, snag, log, crystals, toadstools, flowers): read one for how the parts fit, then design your own |
+| `references/formats.md` | regions and motifs, the export folder, the sidecar, what a shader must do; every exported file of every kind: `references/export-files.md` |
+| `examples/*.json` | seven finished species in the `rich` look (palm, autumn birch, snag, log, crystals, toadstools, flowers): read one for how the parts fit, then design your own |
 | `references/example-species.json` | the smallest worked example, in the `classic` look |
 | `lp scn schema` | every key, its type, default and meaning, every shape and socket layout |
 | the docstring of `lib/lowpoly/scenery.py` | the assembly contract, for a port |

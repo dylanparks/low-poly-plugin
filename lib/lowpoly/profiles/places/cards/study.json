@@ -1,0 +1,32 @@
+{
+ "card_version": 1,
+ "id": "study",
+ "name": "Study",
+ "setting": "indoor",
+ "also_called": ["office at home", "scholar's room", "den"],
+ "size_m2": [6.0, 12.0, 25.0],
+ "main_pieces": [4, 6, 10],
+ "all_things_dense": [15, 28, 55],
+ "free_floor_min": 0.4,
+ "order": "desk rules",
+ "activities": ["write", "read", "keep", "receive one guest"],
+ "zones": [
+  {"name": "write", "where": "sees the door, window at the side"},
+  {"name": "keep", "where": "walls in reach"}],
+ "pieces": [
+  {"role": "desk", "count": [1, 1, 1], "zone": "write", "strength": "must", "with": [{"relation": "front", "role": "chair", "count": 1, "gap_m": 0.0}], "relations": {"by_window": true}, "why": "light from the side of the hand that does not write"},
+  {"role": "bookcase", "count": [1, 2, 4], "zone": "keep", "strength": "must", "with": [], "relations": {"near": {"role": "desk", "gap_m": [0.6, 3.0]}}, "why": "what is in use stands near"},
+  {"role": "chest", "count": [0, 1, 1], "zone": "keep", "strength": "should", "with": [], "relations": {}, "why": "letters and money"},
+  {"role": "armchair", "count": [0, 1, 1], "zone": "receive", "strength": "should", "with": [], "relations": {"near": {"role": "desk", "gap_m": [0.9, 2.4]}, "faces": {"role": "desk"}}, "why": "one guest"},
+  {"role": "globe", "count": [0, 0, 1], "zone": "keep", "strength": "like", "with": [], "relations": {}, "why": "one odd personal thing"},
+  {"role": "candle_stand", "count": [1, 0, 1], "zone": "write", "strength": "should", "with": [], "relations": {"near": {"role": "desk", "gap_m": [0.1, 0.8]}}, "why": "evening work"}],
+ "fill": [
+  {"role": "basket", "count": [0, 1, 1]}],
+ "surface_sets": [
+  {"set": "desk", "on": "desk", "share": 1.0},
+  {"set": "shelf_books", "on": "bookcase", "share": 1.0}],
+ "light": {"general": "side window", "task": "one desk light", "accent": "none"},
+ "must_not": ["desk facing a blank corner unless humble", "table laid for six", "ten globes"],
+ "event_variants": {"fled": "drawer out, papers burnt in the grate", "looted": "books on the floor below their shelf"},
+ "hung": [
+  {"role": "picture", "count": [0, 1, 1], "why": "one accent on a wall that is quiet otherwise"}]}

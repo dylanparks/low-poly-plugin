@@ -1,0 +1,17 @@
+{
+ "style_version": 1, "name": "alehouse",
+ "about": "Rustic: thick boards cut by hand, square posts, trestles, ladder backs. Nothing bends, nothing is quite even; cushions are thin and tied on, if there are any.",
+ "woods": {"oak": {"motif": "wood_oak", "tint": {"wood": "#7a6850"}, "params": {"worn": 0.6}}, "pine": {"motif": "wood_pine", "tint": {"wood": "#937d5e"}, "params": {"worn": 0.5}}, "black": {"motif": "wood_dark", "params": {"worn": 0.6}}},
+ "fabrics": {"linen": {"motif": "linen"}, "weave": {"motif": "plain_weave"}, "leather": {"motif": "leather", "params": {"worn": 0.7}}},
+ "metals": {"iron": {"motif": "iron"}},
+ "colours": {"undyed": "#a3967c", "madder": "#80483a", "woad": "#4a5a6c", "moss": "#5f6746"},
+ "default": {"wood": "oak", "fabric": "linen", "colour": "madder", "metal": "iron"},
+ "parts": {"leg": ["square", "turned"], "arm": ["post"], "back": ["ladder", "slats"], "seat": ["plank"], "stretcher": ["box"], "top": ["plank"], "head": ["boards"]},
+ "types": {
+  "lounge_chair": {"parts": {"seat": "boxed", "back": "ladder", "arm": "post"}, "cushion_m": 0.09, "lean_deg": 14}, "sofa": {"parts": {"seat": "boxed", "back": "ladder", "arm": "post"}, "cushion_m": 0.09, "lean_deg": 12},
+  "dining_chair": {"parts": {"arm": "none"}, "seat_h_m": 0.46, "seat_w_m": 0.44, "back_h_m": 0.5}, "stool": {"parts": {"back": "none", "arm": "none"}},
+  "bench": {"parts": {"leg": "slab", "back": "none", "arm": "none", "stretcher": "beam"}},
+  "side_table": {"parts": {"leg": "square"}}, "coffee_table": {"parts": {"leg": "square"}}, "dining_table": {"parts": {"leg": "trestle", "stretcher": "beam"}, "width_m": 1.8, "depth_m": 0.82, "height_m": 0.76},
+  "bed": {}, "shelf": {}, "cabinet": {}, "floor_lamp": {}},
+ "look": {"section": "square", "leg_m": 0.062, "leg_foot": 0.94, "splay_deg": 2, "rail_m": [0.055, 0.04], "board_m": 0.045, "seam": "none", "crown_m": 0.02, "bulge_m": 0.012, "corner_m": 0.04, "uneven_m": 0.006, "under": false, "wrap_deg": 0, "arch_m": 0}
+}

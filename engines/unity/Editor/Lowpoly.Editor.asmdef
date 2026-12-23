@@ -1,0 +1,1 @@
+{ "name": "Lowpoly.Editor", "rootNamespace": "Lowpoly", "references": [ "Lowpoly.Runtime" ], "includePlatforms": [ "Editor" ] }

@@ -1,0 +1,25 @@
+{
+ "style_version": 1,
+ "name": "fantasy_tavern",
+ "about": "The inn everybody remembers, not a historical one: wood a hand too thick, pegged and iron-strapped, a heart cut in every chair back, red and green cloth, candle light.",
+ "sits": "chair",
+ "woods": {"oak": {"motif": "wood_oak", "params": {"worn": 0.55}, "tint": {"wood": "#7a5532"}}, "dark": {"motif": "wood_dark", "params": {"worn": 0.6}, "tint": {"wood": "#5e3d26"}}, "honey": {"motif": "wood_pine", "params": {"worn": 0.5}, "tint": {"wood": "#94683a"}}},
+ "fabrics": {"weave": {"motif": "plain_weave", "tile_m": 0.4}, "check": {"motif": "check"}, "leather": {"motif": "leather", "params": {"worn": 0.6}}, "linen": {"motif": "linen"}},
+ "metals": {"iron": {"motif": "iron", "tint": {"metal": "#55534f"}}, "brass": {"motif": "brass", "tint": {"metal": "#8c7440"}}},
+ "colours": {"red": "#74302a", "green": "#475a40", "ochre": "#957a45", "brown": "#6b4a30", "cream": "#b3a582"},
+ "default": {"wood": "oak", "fabric": "weave", "colour": "red", "metal": "iron", "accent": "green"},
+ "parts": {"leg": ["square", "pillar"], "arm": ["flat"], "back": ["panel"], "seat": ["plank"], "stretcher": ["box"], "top": ["plank"], "head": ["boards"]},
+ "types": {
+  "lounge_chair": {"parts": {"leg": "square", "seat": "boxed", "arm": "flat", "back": "panel"}, "cushion_m": 0.1, "lean_deg": 12, "back_h_m": 0.66, "seat_h_m": 0.44, "seat_d_m": 0.52, "arm_m": 0.21, "look": {"arm_slats": 0, "arm_m": 0.12}},
+  "sofa": {"parts": {"leg": "square", "seat": "boxed", "arm": "flat", "back": "panel"}, "cushion_m": 0.1, "lean_deg": 10, "back_h_m": 0.6, "seat_d_m": 0.52, "arm_m": 0.21, "look": {"arm_slats": 0, "arm_m": 0.12}},
+  "dining_chair": {"parts": {"arm": "none"}, "back_h_m": 0.5, "lean_deg": 9, "seat_w_m": 0.46},
+  "stool": {"parts": {"leg": "staked", "back": "none", "arm": "none", "stretcher": "none"}, "seat_w_m": 0.38},
+  "bench": {"parts": {"leg": "slab", "back": "none", "arm": "none", "stretcher": "beam"}, "seat_w_m": 0.7},
+  "side_table": {"parts": {"leg": "pillar", "stretcher": "box"}},
+  "coffee_table": {"parts": {"leg": "pillar", "stretcher": "none"}},
+  "dining_table": {"parts": {"leg": "trestle", "stretcher": "beam"}, "width_m": 1.9, "depth_m": 0.85, "height_m": 0.76},
+  "desk": {"parts": {"leg": "pillar"}},
+  "candle_holder": {"height_m": 0.2}},
+ "look": {"section": "square", "leg_m": 0.075, "leg_foot": 0.95, "splay_deg": 9, "rail_m": [0.06, 0.045], "board_m": 0.056, "seam": "none", "crown_m": 0.028, "bulge_m": 0.012, "corner_m": 0.04, "uneven_m": 0.006, "under": false, "wrap_deg": 0, "arch_m": 0, "cut": "heart", "lid": "vault", "light": "candles", "candle": "dish", "crown": "cornice", "stand": "feet", "carve": 0, "fringe_m": 0.08},
+ "more": {"rug": {"motif": "rug", "params": {"pattern": 0, "worn": 0.5}, "tint": {"fabric": "#6f2f28", "accent": "#3e4a3a", "third": "#a98a4c"}}, "pillow": "fabric"}
+}

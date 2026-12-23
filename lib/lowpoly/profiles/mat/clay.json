@@ -1,0 +1,16 @@
+{
+ "about": "from the accepted pictures",
+ "ranges": {
+  "contrast": [0.105, 0.191],
+  "saturation": [0.43, 0.689],
+  "value": [0.422, 0.701],
+  "spread": [0.102, 0.188],
+  "dark": [0.0, 0.03],
+  "px_m": [60, 400]
+ },
+ "motifs": {
+  "clay": {
+   "hue": [15.0, 31.1]
+  }
+ }
+}

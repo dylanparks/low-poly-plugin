@@ -1,0 +1,55 @@
+{
+ "about": "Pieces that join on a grid: walls, corners, arches, floors, stairs, pillars. Each base is a piece. Provisional ranges.",
+ "set": {
+  "camera": {
+   "blocks_camera": true,
+   "fade_alpha": 90
+  },
+  "detail_min": 0.0,
+  "instance": {
+   "scale": [
+    1,
+    1
+   ],
+   "width": [
+    1,
+    1
+   ]
+  }
+ },
+ "ranges": {
+  "height": [
+   0,
+   10
+  ],
+  "triangles": [
+   2,
+   240
+  ],
+  "texture_px": [
+   64,
+   512
+  ],
+  "mat_texel": [
+   45,
+   85
+  ],
+  "small_texel": [
+   45,
+   130
+  ],
+  "saturation": [
+   0.03,
+   0.6
+  ],
+  "value": [
+   0.12,
+   0.8
+  ]
+ },
+ "rules": [
+  "The pivot on the corner at floor level, quarter turns, scale 1; tile_m divides the grid, so the picture runs on into the next piece.",
+  "A low piece (floor, step, kerb) needs no fading."
+ ],
+ "ref": "lowpoly-scenery/references/families.md"
+}

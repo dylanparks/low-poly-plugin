@@ -1,0 +1,35 @@
+{
+ "card_version": 1,
+ "id": "great_bedchamber",
+ "name": "Great bedchamber (old, rich)",
+ "setting": "indoor",
+ "also_called": ["solar", "royal bedroom", "lord's room"],
+ "size_m2": [20.0, 35.0, 60.0],
+ "main_pieces": [5, 7, 10],
+ "all_things_dense": [9, 14, 20],
+ "free_floor_min": 0.55,
+ "order": "axis on the bed",
+ "activities": ["sleep", "dress", "receive a few", "pray", "wash"],
+ "zones": [
+  {"name": "sleep", "where": "head to the wall, both sides free"},
+  {"name": "receive", "where": "by the hearth"},
+  {"name": "pray", "where": "quiet corner"}],
+ "pieces": [
+  {"role": "bed_curtained", "count": [1, 1, 1], "zone": "sleep", "strength": "must", "with": [], "relations": {"sees_door": true}, "why": "the biggest cloth in the house is the show of rank"},
+  {"role": "hearth", "count": [1, 1, 1], "zone": "receive", "strength": "must", "with": [], "relations": {}, "why": "warmth for one room only: a luxury"},
+  {"role": "chest", "count": [1, 2, 2], "zone": "sleep", "strength": "must", "with": [], "relations": {}, "why": "linen and valuables"},
+  {"role": "settle", "count": [0, 1, 1], "zone": "receive", "strength": "should", "with": [], "relations": {"near": {"role": "hearth", "gap_m": [1.0, 2.5]}, "faces": {"role": "hearth"}}, "why": "talk by the fire"},
+  {"role": "small_table", "count": [1, 1, 2], "zone": "receive", "strength": "should", "with": [], "relations": {}, "why": "basin, jug, casket"},
+  {"role": "candle_stand", "count": [1, 1, 2], "zone": "receive", "strength": "should", "with": [], "relations": {"near": {"role": "bed_curtained", "gap_m": [0.3, 1.5]}}, "why": "light carried to the bed"},
+  {"role": "lectern", "count": [0, 0, 1], "zone": "pray", "strength": "like", "with": [], "relations": {}, "why": "private prayer, if the time and faith fit"}],
+ "fill": [
+  {"role": "basket", "count": [0, 0, 1]}],
+ "surface_sets": [
+  {"set": "bedside", "on": "small_table", "share": 1.0}],
+ "light": {"general": "hearth and one or two stands", "task": "candle at bed", "accent": "cloth lit by the fire"},
+ "must_not": ["rows of wardrobes", "kitchen goods", "clutter as a sign of wealth"],
+ "event_variants": {"night": "truckle bed drawn out for a servant", "looted": "curtains cut down, chests open"},
+ "period": [1200, 1750],
+ "hung": [
+  {"role": "hanging", "count": [1, 2, 3], "why": "cloth keeps the cold off and shows rank"},
+  {"role": "wall_light", "count": [0, 1, 2], "why": "light for those who walk along the wall"}]}

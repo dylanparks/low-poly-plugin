@@ -1,0 +1,35 @@
+{
+ "card_version": 1,
+ "id": "workshop",
+ "name": "Workshop (weaver, potter, tailor, cobbler)",
+ "setting": "indoor",
+ "also_called": ["craft room", "studio"],
+ "size_m2": [12.0, 30.0, 70.0],
+ "main_pieces": [5, 10, 18],
+ "all_things_dense": [12, 26, 55],
+ "free_floor_min": 0.45,
+ "order": "the machine rules",
+ "activities": ["raw stock in", "work", "dry or wait", "out"],
+ "zones": [
+  {"name": "work", "where": "at the window"},
+  {"name": "raw", "where": "one side"},
+  {"name": "finished", "where": "the other"}],
+ "pieces": [
+  {"role": "work_machine", "count": [1, 2, 4], "zone": "work", "strength": "must", "with": [{"relation": "behind", "role": "stool", "count": 1, "gap_m": 0.05}], "relations": {"by_window": true}, "why": "wheel, loom or cutting table: one craft"},
+  {"role": "shelf", "count": [1, 2, 4], "zone": "finished", "strength": "must", "with": [], "relations": {}, "why": "the same product at each step"},
+  {"role": "rack_goods", "count": [1, 1, 2], "zone": "raw", "strength": "must", "with": [], "relations": {}, "why": "the raw stock"},
+  {"role": "table", "count": [1, 1, 2], "zone": "work", "strength": "should", "with": [], "relations": {"near": {"role": "work_machine", "gap_m": [0.8, 3.0]}}, "why": "the hand part of the job"},
+  {"role": "chest", "count": [0, 1, 1], "zone": "finished", "strength": "should", "with": [], "relations": {}, "why": "paid work waits here"},
+  {"role": "barrel", "count": [0, 1, 1], "zone": "raw", "strength": "like", "with": [], "relations": {}, "why": "water or dye if the craft needs it"}],
+ "fill": [
+  {"role": "basket", "count": [2, 3, 6]},
+  {"role": "sack", "count": [0, 1, 3]}],
+ "surface_sets": [
+  {"set": "bench_work", "on": "table", "share": 1.0},
+  {"set": "shelf_goods", "on": "shelf", "share": 1.0}],
+ "light": {"general": "window at the work", "task": "lamp at the machine", "accent": "none"},
+ "must_not": ["tools of every craft at once"],
+ "event_variants": {},
+ "hung": [
+  {"role": "tool_rack", "count": [1, 1, 2], "why": "tools hang where they are used"},
+  {"role": "wall_shelf", "count": [0, 1, 2], "why": "daily things in reach, no floor lost"}]}

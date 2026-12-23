@@ -1,0 +1,24 @@
+{
+ "card_version": 1,
+ "id": "prison_cell",
+ "name": "Prison cell",
+ "setting": "indoor",
+ "also_called": ["cell", "lock-up", "dungeon cell"],
+ "size_m2": [4.0, 6.0, 12.0],
+ "main_pieces": [2, 2, 3],
+ "all_things_dense": [3, 5, 8],
+ "free_floor_min": 0.6,
+ "order": "nothing chosen",
+ "activities": ["hold"],
+ "zones": [
+  {"name": "sleep", "where": "far wall"},
+  {"name": "door", "where": "seen from outside"}],
+ "pieces": [
+  {"role": "sleeping_bench", "count": [1, 1, 2], "zone": "sleep", "strength": "must", "with": [], "relations": {"far_door": true}, "why": "what they are given"},
+  {"role": "bucket", "count": [1, 1, 1], "zone": "waste", "strength": "must", "with": [], "relations": {"apart": {"role": "sleeping_bench", "gap_m": 0.8}}, "why": "opposite the bed"}],
+ "fill": [
+  {"role": "bucket", "count": [0, 0, 1]}],
+ "surface_sets": [],
+ "light": {"general": "tiny high opening", "task": "light from the passage", "accent": "none"},
+ "must_not": ["anything that helps escape", "skeletons as standard", "tools of torture"],
+ "event_variants": {"fled": "loose bar, rope of cloth", "long_use": "scratched marks, worn floor"}}

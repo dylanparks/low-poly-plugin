@@ -1,0 +1,28 @@
+{
+ "style_version": 1,
+ "name": "ming_scholar",
+ "about": "A scholar's study: golden-red hardwood, round posts under a bowed yoke, one curved board for the back, mitred frames, hoof feet, a bar for the feet, brass plates and calm faces.",
+ "sits": "chair",
+ "woods": {"hardwood": {"motif": "wood_walnut", "tint": {"wood": "#8a5230"}}, "elm": {"motif": "wood_oak", "tint": {"wood": "#86684a"}}, "black_lacquer": {"motif": "wood_painted", "params": {"knots": 0, "worn": 0.1}, "tint": {"wood": "#3e3430"}}, "red_lacquer": {"motif": "wood_painted", "params": {"knots": 0, "worn": 0.1}, "tint": {"wood": "#74423a"}}},
+ "fabrics": {"silk": {"motif": "velvet"}, "linen": {"motif": "linen"}},
+ "metals": {"brass": {"motif": "brass", "tint": {"metal": "#948a58"}}},
+ "colours": {"indigo": "#4d586a", "sand": "#a99a78", "jade": "#6a7a66", "plum": "#6a464c"},
+ "default": {"wood": "hardwood", "fabric": "silk", "colour": "indigo", "metal": "brass", "accent": "sand"},
+ "parts": {"leg": ["hoof"], "arm": ["round"], "back": ["splat"], "seat": ["cane"], "stretcher": ["foot"], "top": ["framed"], "head": ["rails"]},
+ "types": {
+  "lounge_chair": {"seat_w_m": 0.6, "seat_d_m": 0.48, "seat_h_m": 0.49, "back_h_m": 0.66, "lean_deg": 7, "tilt_deg": 0, "arm_m": 0.22},
+  "sofa": {"seat_w_m": 0.6, "seat_d_m": 0.52, "seat_h_m": 0.48, "back_h_m": 0.48, "lean_deg": 6, "tilt_deg": 0, "arm_m": 0.22, "seats": 3},
+  "dining_chair": {"parts": {"arm": "none", "leg": "square"}, "seat_h_m": 0.48, "back_h_m": 0.62, "lean_deg": 7, "tilt_deg": 0},
+  "stool": {"parts": {"arm": "none", "back": "none", "stretcher": "none"}, "seat_h_m": 0.48, "seat_w_m": 0.44, "seat_d_m": 0.42},
+  "bench": {"parts": {"arm": "none", "back": "none", "stretcher": "none"}, "seat_h_m": 0.48},
+  "side_table": {"height_m": 0.8, "width_m": 0.48, "depth_m": 0.48},
+  "coffee_table": {"height_m": 0.36, "width_m": 0.95, "depth_m": 0.55},
+  "dining_table": {"height_m": 0.82, "width_m": 1.2, "depth_m": 1.05},
+  "desk": {"height_m": 0.82, "width_m": 1.5},
+  "bed": {"back_h_m": 0.6, "height_m": 0.52},
+  "cabinet": {"height_m": 1.55, "width_m": 0.95, "depth_m": 0.45},
+  "shelf": {"height_m": 1.65, "width_m": 0.95, "shelves": 4},
+  "chest": {"height_m": 0.5}},
+ "look": {"section": "square", "leg_m": 0.044, "leg_foot": 1.0, "splay_deg": 0, "rail_m": [0.042, 0.032], "board_m": 0.03, "seam": "none", "crown_m": 0.02, "bulge_m": 0.006, "corner_m": 0.03, "uneven_m": 0, "under": false, "wrap_deg": 0, "arch_m": 0, "light": "paper", "candle": "paper", "open": "posts", "face": "flat", "pull": "knob", "stand": "legs", "lid": "flat", "straps": false, "panel": 0, "rug_m": 0.012},
+ "more": {"cane": {"motif": "basket_weave", "tile_m": 0.22, "tint": {"fabric": "#a08a58"}}, "rug": {"motif": "rug", "params": {"pattern": 0, "worn": 0.3}, "tint": {"fabric": "#8c7c5e", "accent": "#4a5260", "third": "#6a4438"}}, "linen": {"motif": "linen", "tint": {"fabric": "#c2b698"}}}
+}

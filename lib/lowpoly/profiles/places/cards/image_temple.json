@@ -1,0 +1,30 @@
+{
+ "card_version": 1,
+ "id": "image_temple",
+ "name": "Temple with an image",
+ "setting": "indoor",
+ "also_called": ["shrine room", "cult hall"],
+ "size_m2": [30.0, 80.0, 200.0],
+ "main_pieces": [5, 10, 19],
+ "all_things_dense": [9, 20, 42],
+ "free_floor_min": 0.65,
+ "order": "axis",
+ "activities": ["threshold", "purify", "hall", "inner room"],
+ "zones": [
+  {"name": "inner", "where": "far end"},
+  {"name": "hall", "where": "open"},
+  {"name": "threshold", "where": "basin"}],
+ "pieces": [
+  {"role": "image", "count": [1, 1, 1], "zone": "inner", "strength": "must", "with": [{"relation": "front", "role": "offering_table", "count": 1, "gap_m": 0.9}], "relations": {"on_view": true}, "why": "the image alone, in one light"},
+  {"role": "candle_stand", "count": [2, 2, 4], "zone": "inner", "strength": "should", "with": [], "relations": {"near": {"role": "image", "gap_m": [0.8, 2.0]}}, "why": "pairs"},
+  {"role": "font", "count": [1, 1, 1], "zone": "threshold", "strength": "should", "with": [], "relations": {"by_door": true}, "why": "wash before you go on"},
+  {"role": "wall_bench", "count": [0, 2, 4], "zone": "hall", "strength": "like", "with": [], "relations": {}, "why": "those who wait"},
+  {"role": "statue", "count": [0, 2, 4], "zone": "hall", "strength": "like", "with": [], "relations": {}, "why": "guardians in pairs"},
+  {"role": "urn", "count": [0, 1, 4], "zone": "hall", "strength": "like", "with": [], "relations": {}, "why": "gifts"}],
+ "fill": [],
+ "surface_sets": [
+  {"set": "offerings", "on": "offering_table", "share": 1.0}],
+ "light": {"general": "dark inner room", "task": "none", "accent": "one pool on the image"},
+ "must_not": ["mixing faiths", "seats with their backs to the image", "altar as a shelf"],
+ "event_variants": {},
+ "care": "a living faith: have someone who knows it check the room; never use its things as loot"}

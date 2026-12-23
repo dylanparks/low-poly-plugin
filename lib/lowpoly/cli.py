@@ -1,5 +1,9 @@
 """lp: the low-poly pipeline's command line. Standard library only.
 
+  lp --settings <file.json> <any command below>
+      With a game's own view, scale of doors and storeys, clear way and detail for buildings, rooms and yards (settings.py; the
+      defaults: profiles/settings.json). LOWPOLY_SETTINGS=<file.json> does the same.
+
   lp check <model.gltf|.glb> [--spec spec.json] [--stage mesh|rig|texture|motion|all] [--out dir]
       Measures the model with the tools in lowpoly/tools and judges every measurement against targets.json. Writes
       report.json and report.md to --out (default: <model>_report beside the model) and exits 1 if any check at the "fail"
@@ -43,10 +47,24 @@
   lp export-viewer <viewer dir> <model id> <out.gltf>
       Writes a model from a viewer project (animals.js and its kin) as glTF 2.0 with its texture beside it.
 
-  lp scn validate|build|render|grove|metrics|check|export|view|schema ...   lp scn-textures <out>
-      Scenery as data (lowpoly/scenery.py): trees, bushes, grass, mushrooms, rocks, crystals, logs, props. A seed picks and poses hand-shaped
+  lp scn validate|build|render|grove|scene|metrics|check|export|materials|vary|view|kit|bundle|schema ...   lp scn-textures <out>
+      Scenery, buildings, kits, furniture, props and items as data (lowpoly/scenery.py). A seed picks and poses hand-shaped
       parts on a base's sockets; each instance is one mesh and one texture. lp scn --help has each command. Needs Pillow. A model whose spec
       has body_plan "scenery" (or that lp scn wrote) goes from lp check to these checks, never to the creatures'.
+  lp furnish <request.json> [species.json | folder]        lp furnish --styles | --types | --parts
+      Furniture (18 types) and common things (29: barrel, pot, tool, sword, statue ...) in a named style: {"furnish": "sofa", "style": "larkwood", "seats": 2,
+      "fabric": "velvet"}, a list of them, a matching set {"furnish": "set", "set": "lounge", "style": "elven"}, or one style that borrows from a "guest". Ordinary
+      species for lp scn. --styles says which are built well, --types and --parts what a request may choose. lp furnish --help has every key.
+  lp build <request.json> [out.json | folder] [--check]        lp build --styles [words]
+      Buildings from a style (134 described, about half built well; --styles says which), from a mix of styles, or a whole palace, camp or street:
+      {"style": "viking_hall", "build": "hall", "seed": 4}. Ordinary species for lp scn. lp build --help has each form of request.
+  lp ruin <species.json> <out.json> | <site/scene.json> <new folder>  [--amount 0..1] [--preset siege] [--collapse x] [--wear x] [--growth x] [--soot x] [--seed n] ...        lp ruin presets
+      Ages a sound species, or everything of a scene: one number, a preset, or collapse, wear, growth and soot each alone. Standing but overgrown: --collapse 0 --growth 0.9. lp ruin --help has every key.
+  lp ter validate|render|check|export|schema ...
+      Ground as data (lowpoly/terrain.py): levels, cliffs, ramps, paths, water and stands for buildings, or the kit of edge pieces. lp ter --help has each command. Needs Pillow.
+  lp compose places|draft|solve|again|lock|unlock|add|disturb|check|shop|sheet|scene|export ...
+      What belongs in a place and where: rooms, yards, gardens, camps from 56 cards, laid out, judged, and handed on as
+      placements. lp compose --help has each command. Needs Pillow for sheet and for making models.
   lp fx validate|render|metrics|check|export|view|schema ...        lp fx-textures <out>
       Effects as data (lowpoly/fx.py): spells, particles, dust, explosions, auras, weather. Checks a descriptor, draws it over three
       grounds, measures it, judges it against its family's ranges and writes it for an engine. lp fx --help has each command. Needs
@@ -94,7 +112,7 @@ import math, json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, 'tools')
 sys.path.insert(0, os.path.dirname(HERE))
-from lowpoly import clip_kinds, gltf_io, contract  # noqa: E402
+from lowpoly import clip_kinds, gltf_io, contract, settings  # noqa: E402
 
 class UsageError(Exception):
     """a mistake in the command line or the inputs: reported as one line, exit code 2"""
@@ -883,8 +901,8 @@ def main(argv):
     if not argv or argv[0] in ('-h', '--help', 'help'):
         print(__doc__); return 0
     try:
-        return run(argv)
-    except UsageError as e:
+        return run(settings.take(argv))
+    except (UsageError, settings.SettingsError) as e:
         sys.stderr.write('lp: %s\n' % e); return 2
 
 
@@ -927,9 +945,21 @@ def run(argv):
     if cmd == 'height' and rest[:1] in (['-h'], ['--help']):
         from lowpoly import stature; print(stature.__doc__); return 0
     if cmd in ('scn', 'scn-textures'): return subprocess.run([sys.executable, os.path.join(HERE, 'scn_cli.py')] + (rest if cmd == 'scn' else argv)).returncode
+    if cmd == 'furnish':
+        from lowpoly import obj_furniture
+        if not rest or rest[0] in ('-h', '--help'): print(obj_furniture.__doc__); return 0
+        return obj_furniture.main(rest)
+    if cmd == 'ruin':
+        from lowpoly import ruin
+        return ruin.main(rest)
+    if cmd == 'build':
+        from lowpoly import str_cli
+        return str_cli.main(rest)
+    if cmd == 'compose': return subprocess.run([sys.executable, os.path.join(HERE, 'compose_cli.py')] + rest).returncode
+    if cmd == 'ter': return subprocess.run([sys.executable, os.path.join(HERE, 'ter_cli.py')] + rest).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, build, ruin, ter, compose, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):

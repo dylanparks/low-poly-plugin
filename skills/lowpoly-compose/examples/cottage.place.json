@@ -1,0 +1,30 @@
+{
+ "compose_version": 1,
+ "name": "cottage",
+ "place": "cottage",
+ "setting": "indoor",
+ "style": "alehouse",
+ "mix": [],
+ "assets": [],
+ "space": {"from": "cottage.scn.json"},
+ "people": {"number": null, "wealth": 2},
+ "density": "normal",
+ "state": {"use": 0.5, "event": null},
+ "camera": {"pitch_deg": 50, "heading_deg": 0},
+ "limits": {"lane_m": 0.9, "pieces": null, "forbid": [], "loop": null, "lane_to": [], "year": null},
+ "pieces": [
+  {"id": "hearth", "role": "hearth", "relations": {"far_door": true}, "with": [], "strength": "must", "zone": "cook", "why": "heat, light and food: everything turns to it"},
+  {"id": "trestle_table", "role": "trestle_table", "relations": {"near": {"role": "hearth", "gap_m": [1.2, 2.6]}}, "with": [{"relation": "long", "role": "bench", "count": 1}], "strength": "must", "zone": "eat", "why": "the one table does every job"},
+  {"id": "pallet1", "role": "pallet", "relations": {"far_door": true}, "with": [], "strength": "must", "zone": "sleep", "why": "warm corner, out of the draught"},
+  {"id": "pallet2", "role": "pallet", "relations": {"far_door": true}, "with": [], "strength": "must", "zone": "sleep", "why": "warm corner, out of the draught"},
+  {"id": "chest", "role": "chest", "relations": {"near": {"role": "pallet", "gap_m": [0.0, 1.0]}}, "with": [], "strength": "must", "zone": "sleep", "why": "seat, store and table in one"},
+  {"id": "stool", "role": "stool", "relations": {"near": {"role": "hearth", "gap_m": [0.6, 1.2]}, "faces": {"role": "hearth"}}, "with": [], "strength": "should", "zone": "cook", "why": "someone minds the pot"},
+  {"id": "water_tub", "role": "water_tub", "relations": {"by_door": true}, "with": [], "strength": "must", "zone": "cook", "why": "carried in from outside"},
+  {"id": "shelf_low", "role": "shelf_low", "relations": {"near": {"role": "hearth", "gap_m": [0.3, 2.0]}}, "with": [], "strength": "should", "zone": "cook", "why": "the few pots"},
+  {"id": "fuel_stack", "role": "fuel_stack", "relations": {"near": {"role": "hearth", "gap_m": [0.6, 2.0]}}, "with": [], "strength": "should", "zone": "cook", "why": "a fire needs fuel; not in the sparks"}],
+ "fill": [{"role": "basket", "count": 1}, {"role": "sack", "count": 1}],
+ "tops": [{"set": "meal", "on": "trestle_table", "share": 1.0}, {"set": "shelf_pots", "on": "shelf_low", "share": 1.0}],
+ "hung": [
+  {"role": "herb_bunch", "why": "dries in the warm air under the ceiling", "count": 2},
+  {"role": "wall_shelf", "why": "daily things in reach, no floor lost", "count": 1}]
+}

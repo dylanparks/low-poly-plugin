@@ -1,0 +1,19 @@
+{
+ "about": "sand. Measured: standard deviation 8 (dune) to 24 (beach) of 255, hue 26 to 42, saturation .16 to .33, value .70",
+ "turns": true,
+ "ranges": {
+  "contrast": [0.111, 0.18],
+  "saturation": [0.295, 0.468],
+  "value": [0.523, 0.823],
+  "spread": [0.076, 0.124],
+  "dark": [0.0, 0.03],
+  "repeat": [0, 0.05],
+  "mark": [0, 0.12],
+  "px_m": [32, 130]
+ },
+ "motifs": {
+  "sand": {
+   "hue": [26.1, 42.3]
+  }
+ }
+}

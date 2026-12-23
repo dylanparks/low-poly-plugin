@@ -1,0 +1,29 @@
+{
+ "card_version": 1,
+ "id": "inn_room",
+ "name": "Inn guest room",
+ "setting": "indoor",
+ "also_called": ["guest chamber", "travellers' room"],
+ "size_m2": [8.0, 14.0, 25.0],
+ "main_pieces": [3, 5, 8],
+ "all_things_dense": [7, 11, 17],
+ "free_floor_min": 0.45,
+ "order": "beds on one wall",
+ "activities": ["sleep", "keep a bag safe", "wash"],
+ "zones": [
+  {"name": "sleep", "where": "one wall"},
+  {"name": "keep", "where": "foot of the bed"}],
+ "pieces": [
+  {"role": "bed", "count": [1, 2, 3], "zone": "sleep", "strength": "must", "with": [], "relations": {"sees_door": true}, "why": "strangers may share the room"},
+  {"role": "coffer", "count": [1, 1, 2], "zone": "keep", "strength": "must", "with": [], "relations": {"near": {"role": "bed", "gap_m": [0.0, 1.2]}}, "why": "a lock for the traveller"},
+  {"role": "stool", "count": [1, 1, 2], "zone": "wash", "strength": "should", "with": [], "relations": {"near": {"role": "bed", "gap_m": [0.1, 0.6]}}, "why": "seat and bedside in one"},
+  {"role": "small_table", "count": [0, 1, 1], "zone": "wash", "strength": "should", "with": [], "relations": {}, "why": "basin and candle"}],
+ "fill": [
+  {"role": "basket", "count": [0, 1, 1]}],
+ "surface_sets": [
+  {"set": "bedside", "on": "small_table", "share": 1.0}],
+ "light": {"general": "small window", "task": "one candle", "accent": "none"},
+ "must_not": ["private bath", "wardrobe set", "family portraits"],
+ "event_variants": {"fled": "saddlebag half packed, window open", "night": "boots at the bed, coat on the peg"},
+ "hung": [
+  {"role": "wall_shelf", "count": [0, 1, 1], "why": "daily things in reach, no floor lost"}]}

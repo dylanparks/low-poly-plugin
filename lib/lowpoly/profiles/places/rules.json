@@ -1,0 +1,9 @@
+{
+ "about": "words, densities and the numbers of the composer. A card gives counts for dense; density scales them.",
+ "density": {
+  "dense": {"main": 1.0, "small": 1.0},
+  "normal": {"main": 0.8, "small": 0.5},
+  "sparse": {"main": 0.6, "small": 0.25}},
+ "strength": {"must": "the place is wrong without it", "should": "left out only for space, wealth, period or budget", "like": "first to go"},
+ "relation_words": {"front": "companion stands before the anchor and faces it", "ahead": "stands before the anchor, same heading", "back": "stands behind it, same heading", "behind": "as back", "beside": "left and right, same heading", "around": "on all sides, facing in", "long": "along the long sides, facing in", "under": "flat below the group", "flank": "in a talking circle: at both ends of the low table that stands before the anchor, facing in, the third across it", "ranks": "rows before it, facing it, an aisle between the columns", "near": "gap to another role", "faces": "front turned to another role", "apart": "at least this gap", "sees_door": "front within 75 degrees of the main door", "by_door": "within 2.5 m of the main door landing", "far_door": "in the far half", "by_window": "within 1.2 m of a window", "on_view": "on the wall seen first from the main door", "on_axis": "on the middle line", "mirror": "in pairs across the middle line", "rows": "on parallel lines", "bays": "one repeated unit along the long walls, backs to the wall", "one_heading": "all share one heading", "grid": "on a square grid", "spacing": "even distance along the edge"},
+ "gaps_m": {"body": 0.25, "closed_under": 0.1, "open_over": 0.55, "behind_seat": 0.5, "lane_indoor": 0.9, "lane_small": 0.75, "lane_outdoor": 1.6, "landing_indoor": 1.0, "landing_outdoor": 1.6}}

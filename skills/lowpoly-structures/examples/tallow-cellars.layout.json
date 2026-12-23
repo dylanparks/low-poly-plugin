@@ -1,0 +1,6 @@
+{"levels": [["+-+-+-+",
+             "|A A|B|",
+             "+ + +O+",
+             "|A a|C|",
+             "+-+D+-+"]],
+ "rooms": {"B": {"floor_m": 1}, "C": {"floor_m": 1}}, "seed": 4, "roofs": "none"}

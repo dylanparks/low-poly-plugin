@@ -1,0 +1,34 @@
+{
+ "scn_version": 1,
+ "name": "Harrow End Cottage",
+ "kind": "building",
+ "class": "house",
+ "materials": {
+  "stone": {"motif": "rubble_wall", "tile_m": 4.0},
+  "lime": {"motif": "plaster", "tile_m": 4.0},
+  "oak": {"motif": "trim_timber", "size": [256, 128], "bands": {"beam": [0, 0.188], "post": [0.188, 0.344], "board": [0.344, 0.562], "rail": [0.562, 0.656], "edge": [0.656, 0.719], "carved": [0.719, 0.875], "ends": [0.875, 1]}, "tile_m": 4.0},
+  "boards": {"motif": "boards", "tile_m": 4.0},
+  "thatch": {"motif": "thatch", "tile_m": 4.0},
+  "glass": {"motif": "window_glass"},
+  "paint": {"motif": "boards", "tint": {"wood": "#6f8a86"}, "tile_m": 4.0}},
+ "nodes": {
+  "roof": {"hide": true, "about": "over the player"},
+  "over_door": {"hide": true},
+  "door": {"move": "turn", "pivot": [0.41, 0.25, 2.67], "range": [0, 100], "motion": {"open_s": 0.7}}},
+ "bases": {"house": {"pieces": [
+  {"id": "shell", "shape": "wall", "material": "stone", "inside": "lime", "reveal": "oak/board", "top_material": "oak/board", "path": [[-4.0, -3.0], [4.0, -3.0], [4.0, 3.0], [-4.0, 3.0]], "height_m": 2.8, "thick_m": 0.42, "foot_m": -0.3, "openings": [{"id": "door", "side": 2, "at_m": 2.2, "size_m": [1.4, 2.35], "sill_m": 0.25, "over": "over_door"}, {"id": "win", "side": 2, "at_m": 5.4, "sill_m": 1.15, "size_m": [0.95, 1.15]}, {"id": "win", "side": 0, "count": 2, "sill_m": 1.15, "size_m": [0.95, 1.15]}, {"id": "win", "side": 1, "at_m": 3.6, "sill_m": 1.15, "size_m": [0.95, 1.15]}]},
+  {"id": "foot", "shape": "foundation", "material": "stone", "over": "shell", "height_m": 0.3, "flare_m": 0.16},
+  {"id": "floor", "shape": "slab", "material": "boards", "inside": "shell", "level_m": 0.25},
+  {"id": "frames", "shape": "frame", "material": "oak/rail", "of": "shell", "opening": "win", "width_m": 0.13, "lip_m": 0.03},
+  {"id": "panes", "shape": "leaf", "material": "glass", "of": "shell", "opening": "win", "back_m": 0.08, "edges": false, "panes": [2, 3]},
+  {"id": "jambs", "shape": "frame", "material": "oak/post", "of": "shell", "opening": "door", "width_m": 0.2, "out_m": 0.07},
+  {"id": "gate", "shape": "leaf", "material": "boards", "of": "shell", "opening": "door", "back_m": 0.3, "node": "door"},
+  {"id": "step", "shape": "beam", "material": "stone", "from": [0.1, 0.04, 3.35], "to": [2.1, 0.04, 3.35], "size_m": [0.6, 0.3]},
+  {"id": "thatch", "shape": "roof", "material": "thatch", "gable": "lime", "over": "shell", "node": "roof", "pitch_deg": 48, "thick_m": 0.3, "eave_m": 0.5, "verge_m": 0.4, "rolls": 4, "sag_m": 0.14, "lift_m": 0.16, "columns": 4, "gable_openings": [{"side": 1, "size_m": [0.6, 0.7], "sill_m": 1.1}], "gable_pane": "glass", "ridge_m": 0.2, "ridge_material": "oak/post", "clear": ["win"]},
+  {"id": "stack", "shape": "wall", "material": "stone", "path": [[-5.0, -1.4], [-3.8, -1.4], [-3.8, -0.2], [-5.0, -0.2]], "height_m": 2.83, "thick_m": 0.32, "foot_m": -0.3},
+  {"id": "stack_up", "shape": "wall", "material": "stone", "over": "stack", "height_m": 5.17, "thick_m": 0.32, "node": "roof"},
+  {"id": "shut", "shape": "shutters", "of": "shell", "opening": "win", "material": "paint"},
+  {"id": "porch", "shape": "porch", "part": "frame", "of": "shell", "opening": "door", "material": "oak/post", "side_m": 0.36},
+  {"id": "porch_roof", "shape": "porch", "of": "shell", "opening": "door", "side_m": 0.36, "material": "thatch", "gable": "lime", "node": "roof", "thick_m": 0.2}]}},
+ "after": {"gloom": {}}
+}
