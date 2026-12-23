@@ -3,7 +3,7 @@ import copy, functools, json, math, os, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'lib'))
-from lowpoly import ruin, scenery, scn_cli, str_support  # noqa: E402
+from lowpoly import ruin, scenery, scn_cli, str_build, str_support  # noqa: E402
 
 GATE = {'scn_version': 1, 'name': 'Test Gate', 'kind': 'building', 'materials': {'stone': {'motif': 'ashlar', 'tile_m': 4.0}, 'boards': {'motif': 'boards', 'tile_m': 4.0}},
         'nodes': {'gate': {'move': 'turn', 'pivot': [-1.4, 0, 0.47], 'axis': [0, 1, 0], 'range': [0, 95]}},
@@ -126,6 +126,36 @@ class WithTheWall(unittest.TestCase):
             if not z: n += 1; continue
             W = [p[1] for y in i.pieces if y.role == 'wall' and y.id != 'pier' for p in y.mesh.P if abs(p[0]) < 1.3 and p[2] < -3.4]; self.assertLessEqual(z.box()[1][1], max(W or [0]) + .1, k); n += z.box()[1][1] < 4.4
         self.assertGreater(n, 0)
+
+
+class WholeStyles(unittest.TestCase):
+    """buildings as lp build makes them, not only the small ones above"""
+    def ruined(self, style, use, amount, seed=1):
+        d = str_build.build({'style': style, 'build': use, 'seed': 1}); a = scenery.assemble(scenery.Species(d), seed); b = scenery.assemble(scenery.Species(ruin.dress(d, amount=amount)), seed)
+        return {p.name: p for p in a.pieces if p.owner == 'base'}, {p.name: p for p in b.pieces if p.owner == 'base'}, b
+
+    def test_little_ruin_takes_little(self):
+        """what lies a hand's width from its support in the sound building is not lost for it"""
+        for style, use in (('chinese_hall', 'hall'), ('greek_temple', 'temple'), ('mughal', 'tomb_hall'), ('international', 'house')):
+            a, b, i = self.ruined(style, use, .15); self.assertGreater(len(set(a) & set(b)), .9 * len(a), '%s: %s' % (style, i.ruin['fallen'])); self.assertIn('roof' if 'roof' in a else 'dome', b, style)
+
+    def test_steps_and_terraces_stay(self):
+        """what is solid down to the ground has nothing to fall into; what stands on it falls, and is held"""
+        for style, use, keep in (('neoclassical', 'hall', 'step5'), ('ziggurat', 'temple', 'terrace3'), ('maya', 'temple', 'tier4'), ('chinese_hall', 'hall', 'platform')):
+            for amount in (.5, .9):
+                a, b, i = self.ruined(style, use, amount)
+                self.assertTrue(all(abs(p - q) < .1 for x, y in zip(a[keep].box(), b[keep].box()) for p, q in zip(x, y)), style); self.assertNotEqual(i.ruin['support'], 'impossible', style); self.assertFalse(i.ruin['left'], style); self.assertTrue(i.ruin['fallen'], style)
+
+    def test_a_crown_stands_on_its_tower(self):
+        d = str_build.build({'style': 'stone_castle', 'build': 'tower', 'seed': 1}); a = scenery.assemble(scenery.Species(d), 0); b = scenery.assemble(scenery.Species(ruin.dress(d, amount=.2)), 0)
+        self.assertFalse(scenery.floating(a)); self.assertFalse([k for k, v in b.ruin['fallen'].items() if v == 'nothing held it'])
+
+    def test_a_stair_goes_down_with_its_wall(self):
+        d = {'scn_version': 1, 'name': 'Test Stair', 'kind': 'building', 'materials': GATE['materials'], 'bases': {'a': {'pieces': [GATE['bases']['a']['pieces'][0],
+            {'id': 'steps', 'shape': 'stairs', 'material': 'stone', 'rise_m': 5.0, 'width_m': 1.4, 'step_m': [.25, .28], 'at': [5.0, 0, -6.2], 'rot_deg': [0, 180, 0]}]}}}; self.assertFalse(scenery.validate(d)); low = []
+        for amount in (0, .9, 1):
+            i = scenery.assemble(scenery.Species(ruin.dress(d, collapse=amount) if amount else d), 0); low.append((max([p.box()[1][1] for p in i.pieces if p.name == 'steps'] or [0]), max([q[1] for p in i.pieces if p.role == 'wall' for q in p.mesh.P if 3.5 < q[0] < 6.5] or [0])))
+        self.assertGreater(low[0][0], 4.9); self.assertLess(low[1][0], 4.0); self.assertLess(low[2][0], 2.0); self.assertLess(low[1][0], low[1][1] + .3, low)
 
 
 class Falling(unittest.TestCase):

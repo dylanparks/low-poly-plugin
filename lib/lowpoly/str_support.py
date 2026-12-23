@@ -20,7 +20,7 @@ Sag and lean of a finished look are drawn in the mesh: GAP and "rests_on" allow 
 KNOWN LIMITS. A joint is taken as good when it is drawn as touching. Hidden trusses, joists and footings are believed (roof: a truss; a plank floor: joists, strained at most). Nothing here knows wind."""
 import fnmatch, json, math, os
 
-from lowpoly import anchor, fx, scenery
+from lowpoly import anchor, fx, scenery, str_geom
 from lowpoly.fx import _add, _cross, _dot, _len, _lerp, _mul, _norm, _sub, qrot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -136,6 +136,11 @@ class Solid:
             if _len(n) < 1e-6: continue
             n = _norm(n); up = max(p[1] for p in self.P) - max(p[1] for p in Q)
             if max(abs(_dot(_sub(p, c), n)) for p in Q) > .02 or self.role in ('roof', 'arch') and abs(n[1]) > .9 and up > .6 and (lambda r: r[2] * r[3])(tight([(p[0], p[2]) for p in Q])) > .5 * self.plan: self.open += 1; continue
+            fan = [_dot(_cross(_sub(p, c), _sub(q, c)), n) for p, q in zip(Q, Q[1:] + Q[:1])]
+            if min(fan) < -1e-6:                                 # a corner of walls: its middle lies outside it, a fan from there would shut the yard as well
+                u = _norm(_cross(n, (0.0, 0.0, 1.0) if abs(n[2]) < .9 else (1.0, 0.0, 0.0))); v = _cross(n, u)
+                try: self.T += [(loop[a], loop[d], loop[b]) for a, b, d in str_geom.triangulate([(_dot(p, u), _dot(p, v)) for p in Q], list(range(len(Q))), [])]; continue
+                except ValueError: pass
             self.P.append(c); k = len(self.P) - 1; self.T += [(k, b, a) for a, b in zip(loop, loop[1:] + loop[:1])]
 
     def ray(self, x, z):
@@ -158,7 +163,7 @@ class Solid:
                 deep -= 1
                 if not deep: out.append((y, top))
             else: out.append((y, y + self.sheet * steep))
-        if deep: out.append((y - self.sheet * steep, top))
+        if deep: y -= self.sheet * steep; out.append((max(y, min(self.lo[1], top)) if self.role == 'wall' else y, top))          # a wall with a hole in its foot reaches no lower than its foot
         out.sort(); r = []
         for a, b in out:
             if b - a < 1e-3: continue                            # the foot of a ring, shut twice

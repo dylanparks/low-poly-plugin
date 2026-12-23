@@ -547,10 +547,12 @@ class Ruin:
     # -------------------------------------------------------------- collapse
     def collapse(self, c, w):
         inst = self.inst; keep = list(inst.pieces); self._was = was = [(z, z.mesh, z.data, z.C) for z in keep]
+        self.trust = {}; self.redone = set()
+        if c: self._loose_parts(True)
         for turn in range(5):
             inst.pieces[:] = keep
             for z, m, d, C in was: z.mesh, z.data, z.C = m, d, C
-            self.info.update(lost_m3=0.0, heap_m3=0.0, heap_m2=0.0, fallen={}); self.bits = []; self.own = {}; self.fall(c, w)
+            self.info.update(lost_m3=0.0, heap_m3=0.0, heap_m2=0.0, fallen={}); self.bits = []; self.own = {}; self.redone = set(); self.c = c; self.fall(c, w)
             if not c: return
             self.loose()
             if self.settle(turn == 4): break
@@ -569,6 +571,7 @@ class Ruin:
         for z in mine:
             if wall(z): self.doors += [dict(o, piece=z.name, thick=z.data['W']['T'], room=z.data['closed']) for o in z.data['openings'] if o['height_m'] >= 1.5 and o['width_m'] >= .6 and o['at'][1] < .8]
         turns = [math.tau * (i + R('weak', 1)) / 16 for i in range(16)]; ok = [a for a in turns if all(math.cos(a) * o['out'][0] + math.sin(a) * o['out'][2] < .35 for o in self.doors)] or turns; a = math.radians(self.s['weak_deg']) if self.s['weak_deg'] is not None else ok[int(R('weak', 2) * len(ok))]; self.weak = (math.cos(a), 0.0, math.sin(a))
+        self.mass = self.masses(mine)
         roofs = [z for z in mine if z.role == 'roof' and isinstance(z.data, dict) and z.data.get('part') in ('roof', 'dome')]; plans = {}
         for z in mine:
             if wall(z) and not z.k.get('over'): S.append(Stack(z, [y for y in mine if y is not z and wall(y) and y.k.get('over') and self._root(y, I) is z], R))
@@ -594,8 +597,9 @@ class Ruin:
             for j, L in enumerate(s.cells):
                 for i, x in enumerate(L): x.cut = self.cuts.get((s.z.name, j, i), 1.0)
             s.more = self.wider.get(s.z.name, 0)
-            s.fall(c)
-            for z in [s.z] + s.over: self.wall(z, s, c, w)
+            s.fall(0 if s.z.name in self.mass else c)
+            for z in [s.z] + s.over:
+                if z.name not in self.mass: self.wall(z, s, c, w)
         if not c: return
         keep_ = [z for z in mine if z in inst.pieces]
         for z in mine:
@@ -603,6 +607,7 @@ class Ruin:
             D = z.data if isinstance(z.data, dict) else {}; s = next((s for s in S if s.z is self._root(z, I)), None) if z.k.get('over') else None
             if z.id in self.out: self.lose(z, 'nothing held it'); continue
             if z.shape == 'buttress': self.pier(z); continue
+            if c and z.role in ('stair', 'body') and not wall(z) and z.k.get('below') != 'open' and z.box()[0][1] < .3 and z.box()[1][1] > 1.2 and (z.shape == 'stairs' or 'ground' in (z.k.get('rests_on') or ())) and pieces_of(z.mesh)[1:] == []: self.steps(z); continue
             if not wall(z) and not z.k.get('of') and self.unhung(z): self.lose(z, 'what held it fell'); continue
             if z.name in plans: self.roof(z, plans[z.name], c)
             elif D.get('part') == 'slab' or z.role == 'roof' and D.get('path'): self.floor(z, c)
@@ -618,6 +623,18 @@ class Ruin:
                 for x in L:
                     if x.lost > 0: v = x.lost * (x.s1 - x.s0) * T * .92; self.info['lost_m3'] += v
         self.heaps(c)
+
+    def masses(self, L):
+        """names of what is solid down to the ground: the steps of a temple, a stepped tower, a terrace on them. It has nothing to fall into, so it stays; what stands on it falls"""
+        out = {}
+        for z in sorted((z for z in L if z.mesh.T and (z.role in ('floor', 'foot') and isinstance(z.data, dict) and z.data.get('part') == 'slab' or z.role == 'wall' and isinstance(z.data, dict) and z.data.get('W'))), key=lambda z: z.box()[1][1]):
+            lo, hi = z.box(); W = z.data.get('W')
+            if W:
+                short = min(hi[0] - lo[0], hi[2] - lo[2]); full = 2 * W['T'] > .8 * short and hi[1] - lo[1] < short; plinth = hi[1] < 1.8 and not z.data.get('openings') and any(y.mesh.T and isinstance(y.data, dict) and y.data.get('part') == 'slab' and abs(y.box()[0][1] - hi[1]) < .15 and all(abs(p - q) < .4 for a, b in zip(y.box(), (lo, hi)) for p, q in ((a[0], b[0]), (a[2], b[2]))) for y in L)      # a ring of stone, filled, with a pavement on it
+                if not W['closed'] or not (full or plinth): continue
+            X = [(lo[0] + (hi[0] - lo[0]) * a, lo[2] + (hi[2] - lo[2]) * b) for a, b in ((.5, .5), (.2, .2), (.8, .2), (.2, .8), (.8, .8), (.5, .1), (.5, .9), (.1, .5), (.9, .5))]
+            if lo[1] < .15 or all(any(a[0] <= x <= b[0] and a[2] <= w <= b[2] and lo[1] - .15 < b[1] < hi[1] + .15 for a, b in out.values()) for x, w in X): out[z.name] = (lo, hi)
+        return out
 
     def apart(self, z):
         """what hangs together no longer is no longer one piece: each part is judged by itself"""
@@ -727,6 +744,19 @@ class Ruin:
         y, top, _ = s.at(x, w); y -= .1 + .3 * self.R(z.name + '/pier')
         if y >= min(hi[1], top - .45): return
         if y < s.foot + .55: self.lose(z, 'fell with the wall'); return
+        self.crop(z, y)
+
+    def steps(self, z):
+        """a solid stair up to a wall, and its landing, goes down with that wall: what led to the walk ends where the wall does now, and the lowest steps stay"""
+        lo, hi = z.box(); m = z.mesh; up = [p for p in m.P if p[1] > lo[1] + .6 * (hi[1] - lo[1])]; x, w = (sum(p[i] for p in up) / len(up) for i in (0, 2)); s = min(self.S, key=lambda s: s.find(x, w)[0], default=None)
+        if not s or s.find(x, w)[0] > s.T + 1.6: return
+        a, b = min(up, key=lambda p: (p[0], p[2])), max(up, key=lambda p: (p[0], p[2])); H = [s.at(a[0] + (b[0] - a[0]) * k / 4, a[2] + (b[2] - a[2]) * k / 4)[:2] for k in range(5)]
+        if all(y > t - .5 for y, t in H): return
+        y = max(sum(y for y, _ in H) / 5 - .5 + .6 * self.R(z.name + '/steps'), .7 + .6 * self.R(z.name + '/low'))
+        if y < hi[1] - .3: self.crop(z, y); self.info['fallen'].setdefault(z.name, 'down to %.1f m with its wall' % y)
+
+    def crop(self, z, y):
+        """cut level and closed"""
         out = Sink(); m = z.mesh
         for t, cut, ink in zip(m.T, m.cut, m.ink):
             q = _split([_corner(m, i) for i in t], lambda p: p[1] - y)[0]
@@ -754,11 +784,14 @@ class Ruin:
         elif n: z.mesh = some(m, sorted(stay)); self.info['fallen'][z.name] = '%d of %d fell' % (n, len(all_))
 
     def stands(self, x, z, y, far=.5):
-        """is there a wall under this place that still reaches so high?"""
+        """is there a wall under this place that still reaches so high? Where none ever did, posts carry it, and they stand longer"""
+        never = True
         for s in self.S:
-            d = s.find(x, z)[0]
-            if d < s.T + far and s.at(x, z)[0] > y: return True
-        return False
+            if s.find(x, z)[0] < s.T + far:
+                now, was, _ = s.at(x, z)
+                if now > y: return True
+                never = never and was <= y
+        return never and self.c < .46 + .2 * self.R('posts', round(x * 3) * 911 + round(z * 3))
 
     def plan_roof(self, z, S):
         """the covering without its gables and ridge caps, its bays, and the gables as walls"""
@@ -790,12 +823,12 @@ class Ruin:
         if not p['box']:
             hi, lo = max([q[0][1] for f in p['Q'] for q in f] or [0]), min([q[0][1] for f in p['Q'] for q in f] or [0]); g = [i * 1.8 + .4 for i in range(-16, 16)]; wide = max((math.dist(q[i][0], q[i - 1][0]) for q in p['Q'] for i in range(len(q))), default=0); Q = grid(p['Q'], [((1, 0), g), ((0, 1), g)]) if wide > 2.6 else p['Q']; keep = []      # the faces of a dome are small enough as they are
             for f in Q:
-                m = _mul(tuple(map(sum, zip(*(v[0] for v in f)))), 1.0 / len(f)); a, b = math.floor((m[0] - .4) / 1.8), math.floor((m[2] - .4) / 1.8); t = .24 + .3 * R(name + '/c', a * 911 + b) + .25 * R.field(name + '/f', m[0] / 2, m[2] / 2) - .12 * (m[1] - lo) / max(.1, hi - lo); wall = min((s.at(m[0], m[2]) for s in self.S), key=lambda x: x[2], default=(9e9, 0, 0)); keep.append(c < t and (wall[2] > 2.2 or wall[0] > lo - .4))
+                m = _mul(tuple(map(sum, zip(*(v[0] for v in f)))), 1.0 / len(f)); a, b = math.floor((m[0] - .4) / 1.8), math.floor((m[2] - .4) / 1.8); t = .24 + .3 * R(name + '/c', a * 911 + b) + .25 * R.field(name + '/f', m[0] / 2, m[2] / 2) - .12 * (m[1] - lo) / max(.1, hi - lo); wall = min((s.at(m[0], m[2]) for s in self.S), key=lambda x: x[2], default=(9e9, 0, 0)); keep.append(c < t and (wall[2] > 2.2 or wall[0] > min(lo - .4, wall[1] - .1)))
             if all(keep): return
             for f, y in zip(Q, keep):
                 if not y: m = _mul(tuple(map(sum, zip(*(v[0] for v in f)))), 1.0 / len(f)); self.bits.append((m[0], m[2], abs(_plan(f)) * p['tv'] * .5))
             if not any(keep): self.lose(z, 'fell in'); return
-            z.mesh = G.crease(shell(Q, keep, lambda q, n: _sub(q, _mul(n, p['tv'])), tuple(next(x for x in (y, cover, tim, self.inst.skin(self.core)) if x.band is None) for y in (tim, cover)) + ((None, None),), R), 40.0); self.apart(z); return
+            self.redone.add(name); z.mesh = G.crease(shell(Q, keep, lambda q, n: _sub(q, _mul(n, p['tv'])), tuple(next(x for x in (y, cover, tim, self.inst.skin(self.core)) if x.band is None) for y in (tim, cover)) + ((None, None),), R), 40.0); self.apart(z); return
         U, V, hw, tv = p['U'], p['V'], p['hw'], p['tv']; at = p['where']; uv = lambda q: ((q[0] - p['mid'][0]) * p['ax'][0] + (q[2] - p['mid'][1]) * p['ax'][1], (q[0] - p['mid'][0]) * p['bz'][0] + (q[2] - p['mid'][1]) * p['bz'][1]); n = len(U)
         foot = [[any(self.stands(*at(max(-p['hl'], min(p['hl'], u + e)), v), p['y0'] - .35) for e in (0.0, -1.3, 1.3)) for v in (-hw + .1, hw - .1)] for u in U]       # the plate on the wall bridges a small gap
         pair = [all(foot[i]) and c < .50 + .32 * R(name + '/pair', i) + .06 * (i in (0, n - 1)) and '%s/%d' % (z.id, i) not in self.out for i in range(n)]
@@ -848,16 +881,17 @@ class Ruin:
     def floor(self, z, c):
         """an upper floor: droops, opens in the middle, hangs on at the walls"""
         D = z.data; y0 = D['top_m']; R = self.R; name = z.name
-        if y0 < .9: return
+        if y0 < .9 or name in self.mass: return
         th = z.thick_m or .2; Q = polys(z.mesh, lambda n, t: n[1] > .9 and _mid(z.mesh, t)[1] > y0 - .03); lo, hi = z.box(); wide = min(hi[0] - lo[0], hi[2] - lo[2]); g = max(1.1, min(1.7, wide / 5))
         X, Z = [[a[i] + (b - a[i]) * f / max(2, round((b - a[i]) / g)) for f in range(1, int(max(2, round((b - a[i]) / g))))] for i, a, b in ((0, lo, hi[0]), (2, lo, hi[2]))]; cell = lambda p: (sum(p[0] > x for x in X), sum(p[2] > x for x in Z)); mid = lambda i, L, a, b: (([a] + L + [b])[i] + ([a] + L + [b])[i + 1]) / 2; keep = {}; under = any(y.role == 'beam' and y.mesh.P and y.box()[1][1] > y0 - th - .15 and y.box()[1][1] < y0 for y in self.inst.pieces)
+        rim = max(.75, .25 + .5 * max((b - a) / (len(L) + 1) for L, a, b in ((X, lo[0], hi[0]), (Z, lo[2], hi[2])))); lies = max(.1, th / 2)          # the cells along the walls, however wide a cell is; a deck laid on a wall's top is held by it too
         def near(x, w):
             best = (1e9, 1e9, 0)
             for s in [s for s in self.S if s.foot < y0 - .3 and s.top > y0 - .7] or self.S: h, t, d = s.at(x, w); best = min(best, (max(0.0, d - s.T), h, t))
             return best
         for i in range(len(X) + 1):
             for j in range(len(Z) + 1):
-                x, w = mid(i, X, lo[0], hi[0]), mid(j, Z, lo[2], hi[2]); d, h, _ = near(x, w); e = min(1.0, d / max(.6, wide / 2 - .3)); t = (.32 if z.role == 'roof' else .38) + .22 * R(name + '/fl', i * 64 + j) + .20 * R.field(name + '/ff', i / 1.7, j / 1.7) + .16 * (1 - e); firm = d < 1.0 and h > y0 - .6 and any(abs(s.foot - y0) < .5 for s in self.S if s.below); keep[i, j] = [firm or c < t and (d > .8 or h > y0 - .1) and (c < .66 or d < .75), firm or d < .75 and h > y0 - .1, d]      # a storey that stands on it keeps its edge there
+                x, w = mid(i, X, lo[0], hi[0]), mid(j, Z, lo[2], hi[2]); d, h, was = near(x, w); y1 = min(y0, was); e = min(1.0, d / max(.6, wide / 2 - .3)); t = (.32 if z.role == 'roof' else .38) + .22 * R(name + '/fl', i * 64 + j) + .20 * R.field(name + '/ff', i / 1.7, j / 1.7) + .16 * (1 - e); firm = d < 1.0 and h > y0 - .6 and any(abs(s.foot - y0) < .5 and (s.below or s.foot > .5) for s in self.S); keep[i, j] = [firm or c < t and (d > rim + .05 or h > y1 - lies) and (c < .66 or d < rim), firm or d < rim and h > y1 - lies, d]      # a storey that stands on it keeps its edge there
                
         todo = [k for k, v in keep.items() if v[0] and v[1]]; held = set(todo)
         while todo:
@@ -870,8 +904,9 @@ class Ruin:
         for f, k in zip(Q, K):
             if not k: m = _mul(tuple(map(sum, zip(*(v[0] for v in f)))), 1.0 / len(f)); self.bits.append((m[0], m[2], abs(_plan(f)) * th * .2))
         if not any(K): self.lose(z, 'fell through'); return
+        self.redone.add(name)
         if sag: Q = [[((p[0], p[1] - sag * _smooth(near(p[0], p[2])[0] / max(.8, wide / 2)), p[2]), n, uv) for p, n, uv in f] for f in Q]
-        k = z.k; top = self.inst.skin(k['material']) if k.get('material') else self.inst.skin(self.core); b = self.inst.skin(k['under']) if k.get('under') else top; z.mesh = G.crease(shell(Q, K, lambda p, n: (p[0], p[1] - th, p[2]), (b if b.band is None else top, top if top.band is None else self.inst.skin(self.core), (None, None)), R, .16), 25.0); z.C = None; z.data = dict(z.data, open=[]); self.info['fallen'][name] = '%d of %d parts left' % (len(held), len(keep)); self.apart(z)
+        k = z.k; top = self.inst.skin(k['material']) if k.get('material') else self.inst.skin(self.core); b = self.inst.skin(k['under']) if k.get('under') not in (None, 'soffit', 'full', 'none') else top; z.mesh = G.crease(shell(Q, K, lambda p, n: (p[0], p[1] - th, p[2]), (b if b.band is None else top, top if top.band is None else self.inst.skin(self.core), (None, None)), R, .16), 25.0); z.C = None; z.data = dict(z.data, open=[]); self.info['fallen'][name] = '%d of %d parts left' % (len(held), len(keep)); self.apart(z)
 
     # -------------------------------------------------------------- what lies there
     def ground_at(self, x, z):
@@ -963,16 +998,34 @@ class Ruin:
         if m.T: y = inst.add('ruin_timbers', G.crease(m, 30.0), 'loose', self.timber, 'body', .15, {'part': 'timbers'}); y.k = {'id': 'ruin_timbers'}; y.rests = ['ground']
 
     # -------------------------------------------------------------- does it stand
-    def loose(self):
-        """takes away every loose part that touches nothing that is held"""
+    def _loose_parts(self, learn=False):
+        """[(piece, its triangles)] that nothing holds. A piece may lie a hand's width from what it rests on in the sound building already (a terrace with "rests_on", a tie before its wall, a hat over a lantern):
+        learn finds how far, once, before anything falls, and it is held for as long as something is as near as that"""
         from lowpoly import anchor
-        P, T, parts = [], [], []; comp = {}; wide = 60.0
-        for i, z in enumerate(self.inst.pieces):
+        P, T, comp = [], [], []; wide = 60.0; trust = self.trust
+        for z in self.inst.pieces:
             if z.role == 'growth' or not z.mesh.T: continue
             o = len(P); P += z.mesh.P
-            for j, K in enumerate(pieces_of(z.mesh)): n = '%d:%d' % (i, j); comp[n] = (z, K); a = len(T); T += [tuple(v + o for v in z.mesh.T[k]) for k in K]; parts.append((n, list(range(a, len(T)))))
-        o = len(P); P += [(-wide, 0.0, -wide), (wide, 0.0, -wide), (wide, 0.0, wide), (-wide, 0.0, wide)]; g = [len(T), len(T) + 1]; T += [(o, o + 1, o + 2), (o, o + 2, o + 3)]; bad = {}
-        for n, _, _ in anchor.find_floating(P, T, parts, g, min(.02, .8 * anchor.size_gap(P))): z, K = comp[n]; bad.setdefault(id(z), (z, set()))[1].update(K)
+            for K in pieces_of(z.mesh): a = len(T); T += [tuple(v + o for v in z.mesh.T[k]) for k in K]; comp.append((z, K, list(range(a, len(T)))))
+        o = len(P); P += [(-wide, 0.0, -wide), (wide, 0.0, -wide), (wide, 0.0, wide), (-wide, 0.0, wide)]; g = [len(T), len(T) + 1]; T += [(o, o + 1, o + 2), (o, o + 2, o + 3)]; fine = min(.02, .8 * anchor.size_gap(P)); held = list(g)
+        def look(L): got = {int(n.split(':')[0]) for n, _, _ in anchor.find_floating(P, T, [('%d:' % i, comp[i][2]) for i in L], held, fine)}; held.extend(t for i in L if i not in got for t in comp[i][2]); return [i for i in L if i in got]
+        left = look(range(len(comp))); bx = anchor._boxes(P, T, range(len(T))) if left and (learn or trust or self.redone) else None
+        own = lambda z: z.name if z.name in trust or z.name in self.redone else z.name.rsplit('_', 1)[0]          # hat_2 is what is left of hat
+        def slack(z): n = own(z); r = trust.get(n, 0); return r if r is None or n not in self.redone or self.c > .5 else r + (z.thick_m or .2)      # drawn anew with a ragged rim: it lies a little off, while most of it is there
+        for far in (.05, .1, .2, .35, .6, 1.0, None) if learn else (0,):
+            while left:
+                reach = {i: far if learn else slack(comp[i][0]) for i in left if learn or own(comp[i][0]) in trust or own(comp[i][0]) in self.redone}; near = [i for i, r in reach.items() if r is None or anchor._held(P, T, comp[i][2], held, bx, bx, r + .01)]
+                if not near: break
+                if learn:
+                    for i in near: n = comp[i][0].name; trust[n] = None if far is None or n in trust and trust[n] is None else max(far, trust.get(n, 0))
+                for i in near: held.extend(comp[i][2])
+                left = look([i for i in left if i not in near])
+        return [comp[i][:2] for i in left]
+
+    def loose(self):
+        """takes away every loose part that touches nothing that is held"""
+        bad = {}
+        for z, K in self._loose_parts(): bad.setdefault(id(z), (z, set()))[1].update(K)
         for z, K in bad.values():
             if z.k.get('of') and z.role in ('trim', 'panel') and len(K) < len(z.mesh.T) or z.shape == 'leaf': continue
             stay = [k for k in range(len(z.mesh.T)) if k not in K]
@@ -993,7 +1046,7 @@ class Ruin:
         for _ in range(6):
             if not any(z.owner == 'base' and z.mesh.T for z in self.inst.pieces): bad = []; break
             r = U.judge(self.inst); I = {z.name: z for z in self.inst.pieces}; cut = lambda n: n in I and isinstance(I[n].data, dict) and I[n].data.get('broken')
-            F = [f for f in r.findings if not (f.test == 'lean' and cut(f.piece))]; F = [f for f in F if not (f.test == 'wall' and self.low(I.get(f.piece), f))]; bad = [f for f in F if f.grade == U.GRADES[2]]; self.info['support'] = U.GRADES[max([U.GRADES.index(f.grade) for f in F] or [0])]                    # a round wall with one side down has its middle elsewhere: it has not leaned
+            F = [f for f in r.findings if not (f.test in ('lean', 'openings') and cut(f.piece.split(' side ')[0]))]; F = [f for f in F if not (f.test == 'wall' and self.low(I.get(f.piece), f))]; bad = [f for f in F if f.grade == U.GRADES[2]]; self.info['support'] = U.GRADES[max([U.GRADES.index(f.grade) for f in F] or [0])]                    # a round wall with one side down has its middle elsewhere: it has not leaned
             redo = False; hit = False; seen = set()
             for f in bad:
                 z = I.get(f.piece); s = self.own.get(z and z.name)

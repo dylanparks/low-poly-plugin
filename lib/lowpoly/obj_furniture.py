@@ -691,7 +691,7 @@ def main(argv):
         for s in ('built', 'roughly', 'not_yet'): print(s); [print('  %-22s %s' % (r['id'], {'built': r['recognise'], 'roughly': 'from %s. %s' % (r.get('style'), r['recognise']), 'not_yet': r.get('why')}[s])) for r in P['styles'] if r['status'] == s]
         print('files with no row above: %s' % ', '.join(sorted(set(styles()) - own))); print('loose words: %s' % ', '.join('%s = %s' % x for x in sorted(P['words'].items()))); return 0
     if argv[:1] == ['--types']:
-        print('furniture: %s' % ', '.join(sorted(set(TYPES) - set(KIND)))); print('sets: %s' % ', '.join('%s (%s)' % (k, ' '.join(v)) for k, v in SETS.items() if k != 'all')); [print('  %-12s %-5s %s%s' % (t, KIND[t][0], ABOUT[t], '; form: ' + ', '.join(FORMS[t]) if t in FORMS else '')) for t in KIND]; return 0
+        print('furniture: %s' % ', '.join(sorted(set(TYPES) - set(KIND)))); print('sets: %s' % ', '.join('%s (%s)' % (k, ' '.join(x if isinstance(x, str) else x['furnish'] for x in v)) for k, v in SETS.items() if k != 'all')); [print('  %-12s %-5s %s%s' % (t, KIND[t][0], ABOUT[t], '; form: ' + ', '.join(FORMS[t]) if t in FORMS else '')) for t in KIND]; return 0
     if not 1 <= len(argv) <= 2: print(__doc__); return 2
     req = json.load(open(argv[0], encoding='utf-8')); many = isinstance(req, list) or req.get('furnish') == 'set'; at = os.path.dirname(os.path.abspath(argv[0]))
     try: S = [s for r in (req if isinstance(req, list) else [req]) for s in furnish_all(r, at=at)]
