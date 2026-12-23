@@ -1,0 +1,30 @@
+{
+ "about": "The ruin control (ruin.py): what one number between 0 and 1 means for its three parts, the mixes that tell a story, and what the parts do. Working judgement after what stands and what lies on real sites; the order of loss is fixed in ruin.py, the numbers are here.",
+ "curves": {
+  "about": "part against the one number: wear comes first, growth next, things fall in steps",
+  "collapse": [[0, 0], [0.15, 0], [0.2, 0.12], [0.3, 0.28], [0.5, 0.5], [0.7, 0.7], [1, 1]],
+  "wear": [[0, 0], [0.15, 0.22], [0.3, 0.42], [0.5, 0.62], [0.7, 0.78], [1, 1]],
+  "growth": [[0, 0], [0.15, 0.12], [0.3, 0.28], [0.5, 0.5], [0.7, 0.7], [1, 1]]
+ },
+ "presets": {
+  "kept": {"about": "a kept monument: a ruin that somebody looks after; the stones are carted off, the wall tops made safe, the grass cut", "collapse": 0.6, "wear": 0.5, "growth": 0.12, "soot": 0, "kept": 0.05, "angle_deg": 20},
+  "siege": {"about": "stormed last week: walls down, the rubble where it fell, soot, hardly a weed", "collapse": 0.7, "wear": 0.25, "growth": 0.05, "soot": 0.85, "kept": 0.9, "angle_deg": 37},
+  "abandoned": {"about": "left long ago and still sound: it stands, green to the eaves", "collapse": 0.1, "wear": 0.5, "growth": 0.85, "soot": 0, "kept": 0.7, "angle_deg": 25},
+  "old": {"about": "an old ruin: stepped walls, soft heaps, ivy, a young tree on a ledge", "collapse": 0.72, "wear": 0.8, "growth": 0.7, "soot": 0, "kept": 0.6, "angle_deg": 24},
+  "robbed": {"about": "used as a quarry: walls down and the good stone gone, low heaps of what nobody wanted", "collapse": 0.82, "wear": 0.6, "growth": 0.4, "soot": 0, "kept": 0.3, "angle_deg": 20}
+ },
+ "wear": {
+  "about": "what a motif's own numbers go to at wear 1, and at growth 1; fade: how far colours go to grey at wear 1; soot: how dark at soot 1",
+  "worn": 0.95, "bare": 0.42, "cracks": 0.9, "stain": 1.0, "straw": 1.0, "moss": 0.5, "fade": 0.38, "soot": 0.45
+ },
+ "growth": {
+  "about": "how thickly things grow in a place, over that of a temperate wood; which file of plants",
+  "temperate": {"dense": 1.0, "plants": "plants-temperate.json"},
+  "swamp": {"dense": 1.25, "plants": "plants-temperate.json", "palette": {"from": "swamp"}},
+  "jungle": {"dense": 1.45, "plants": "plants-temperate.json", "palette": {"from": "jungle"}},
+  "autumn": {"dense": 0.9, "plants": "plants-temperate.json", "palette": {"from": "autumn"}},
+  "desert": {"dense": 0.3, "plants": "plants-temperate.json", "palette": {"from": "desert"}},
+  "snow": {"dense": 0.45, "plants": "plants-temperate.json", "palette": {"from": "frost"}},
+  "cave": {"dense": 0.25, "plants": "plants-temperate.json", "palette": {"from": "swamp"}}
+ }
+}

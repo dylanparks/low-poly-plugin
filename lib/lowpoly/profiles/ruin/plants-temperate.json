@@ -1,0 +1,66 @@
+{
+ "scn_version": 1,
+ "name": "Wallgreen",
+ "about": "What grows on a ruin: moss, ivy, grass, ferns, a young tree, its roots. A species like any other (lp scn view shows it); ruin.py takes its regions, parts and groups. Another file with groups of the same names takes its place: \"plants\".",
+ "kind": "plant",
+ "style": "rich",
+ "textures": {
+  "size": [256, 256],
+  "palette": {"from": "green"},
+  "regions": {
+   "ruin_ivy": {"rect": [0, 0, 0.5, 0.5], "motif": "ivy", "args": {"runners": 26, "leaf": 0.07}},
+   "ruin_moss": {"rect": [0, 0.5, 0.5, 1], "motif": "moss", "palette": {"moss": "#4d5a31", "leaf_light": "#717d49"}},
+   "ruin_vine": {"rect": [0.5, 0, 0.6875, 0.5], "motif": "vine"},
+   "ruin_fern": {"rect": [0.6875, 0, 0.875, 0.5], "motif": "frond"},
+   "ruin_grass": {"rect": [0.5, 0.5, 0.875, 0.75], "motif": "blades"},
+   "ruin_twig": {"rect": [0.5, 0.75, 0.75, 1], "motif": "cluster"},
+   "ruin_bark": {"rect": [0.875, 0, 1, 1], "motif": "bark", "args": {"moss": 0.2}}
+  }
+ },
+ "bases": {
+  "bed": {
+   "sockets": {
+    "ruin_moss": {"layout": "points", "points": [{"at": [-1.6, 0, 0], "ground": true}]},
+    "ruin_ivy": {"layout": "points", "points": [{"at": [-0.8, 0, 0], "growth": [0, 1, 0], "up": [0, 0, 1], "ground": true}]},
+    "ruin_tuft": {"layout": "points", "points": [{"at": [0, 0, 0], "ground": true}, {"at": [0.6, 0, 0.2], "ground": true}]},
+    "ruin_tree": {"layout": "points", "points": [{"at": [1.6, 0, 0], "ground": true}]},
+    "ruin_root": {"layout": "points", "points": [{"at": [2.4, 0.9, 0], "growth": [0, 1, 0], "up": [0, 0, 1], "ground": true}]}
+   }
+  }
+ },
+ "parts": {
+  "ruin_cushion": {"shape": "fan", "region": "ruin_moss", "radius_m": 0.7, "sides": 4, "slope_deg": 5, "ragged": 0, "up": 0.6, "about": "moss on a level top"},
+  "ruin_mat": {"shape": "strip", "region": "ruin_ivy", "length_m": 1.5, "width_m": 1.5, "up": 0.15, "about": "ivy flat on a wall; the pivot its lower edge"},
+  "ruin_strand": {"shape": "strip", "region": "ruin_vine", "length_m": 1.25, "width_m": 0.5, "up": 0.15, "about": "a strand of ivy that goes ahead"},
+  "ruin_grass_low": {"shape": "cross", "region": "ruin_grass", "length_m": 0.45, "width_m": 0.7, "planes": 2, "up": 0.75},
+  "ruin_grass_tall": {"shape": "cross", "region": "ruin_grass", "length_m": 0.75, "width_m": 0.8, "planes": 2, "up": 0.75},
+  "ruin_fern_clump": {"shape": "tuft", "region": "ruin_fern", "count": 4, "length_m": [0.5, 0.75], "width_m": 0.26, "segments": 1, "lean_deg": [35, 60], "bend_deg": 45, "radius_m": 0.04, "tip": "square", "up": 0.7},
+  "ruin_sapling": {
+   "up": 0.8,
+   "pieces": [
+    {"id": "stem", "shape": "tube", "region": "ruin_bark", "length_m": 2.3, "radius_m": 0.055, "tip": 0.25, "sides": 3, "rings": 2, "bend_deg": 16, "wobble_m": 0.04, "flare": 1.5, "flare_m": 0.3},
+    {"id": "b0", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.48, "azimuth_deg": 20, "angle_deg": 62, "radius_m": 0.62, "sides": 4, "slope_deg": 24, "ragged": 0},
+    {"id": "b1", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.6, "azimuth_deg": 165, "angle_deg": 58, "radius_m": 0.66, "sides": 4, "slope_deg": 24, "ragged": 0},
+    {"id": "b2", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.72, "azimuth_deg": 280, "angle_deg": 52, "radius_m": 0.62, "sides": 4, "slope_deg": 24, "ragged": 0},
+    {"id": "b3", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.82, "azimuth_deg": 80, "angle_deg": 46, "radius_m": 0.6, "sides": 4, "slope_deg": 24, "ragged": 0},
+    {"id": "b4", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.92, "azimuth_deg": 200, "angle_deg": 34, "radius_m": 0.56, "sides": 4, "slope_deg": 24, "ragged": 0},
+    {"id": "b5", "shape": "fan", "region": "ruin_twig", "on": "stem", "t": 0.99, "azimuth_deg": 330, "angle_deg": 12, "radius_m": 0.5, "sides": 4, "slope_deg": 24, "ragged": 0}
+   ]
+  },
+  "ruin_root_run": {
+   "up": 0.1,
+   "pieces": [
+    {"id": "a", "shape": "tube", "region": "ruin_bark", "points": [[0, 0.08, 0.02, 0.07], [0.06, -0.5, 0.05, 0.06], [-0.05, -1.1, 0.04, 0.045], [0.08, -1.7, 0.02, 0.02]], "sides": 3},
+    {"id": "b", "shape": "tube", "region": "ruin_bark", "points": [[0.05, -0.4, 0.04, 0.045], [0.35, -0.8, 0.05, 0.035], [0.42, -1.35, 0.02, 0.015]], "sides": 3}
+   ]
+  }
+ },
+ "groups": {
+  "ruin_moss": {"pool": [{"part": "ruin_cushion"}], "lod_drop": 2, "size": [0.85, 1.15], "roll_deg": [0, 360]},
+  "ruin_ivy": {"pool": [{"part": "ruin_mat", "weight": 3}, {"part": "ruin_strand", "weight": 0.35}], "size": [0.9, 1.15], "swing_deg": [-22, 22], "mirror": 0.5},
+  "ruin_tuft": {"lod_drop": 1, "pool": [{"part": "ruin_grass_low", "weight": 3}, {"part": "ruin_grass_tall", "weight": 1.5}, {"part": "ruin_fern_clump", "weight": 0.9}], "size": [0.75, 1.2], "roll_deg": [0, 360], "lod_drop": 2},
+  "ruin_tree": {"pool": [{"part": "ruin_sapling"}], "size": [0.7, 1.25], "roll_deg": [0, 360]},
+  "ruin_root": {"pool": [{"part": "ruin_root_run"}], "size": [0.8, 1.2], "mirror": 0.5}
+ },
+ "instance": {"scale": [1, 1], "width": [1, 1]}
+}
