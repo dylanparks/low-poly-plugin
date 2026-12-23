@@ -36,7 +36,9 @@ THING = {
 class SceneError(scenery.ScnError): pass
 
 
-def load(path): return fx.load(path)
+def load(path):
+    try: return fx.load(path)
+    except fx.FxError as e: raise SceneError([x.replace('effect not found', 'scene not found') for x in e.errors])
 
 
 def faults(s):

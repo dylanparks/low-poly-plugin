@@ -124,8 +124,10 @@ def run(argv):
             name = os.path.basename(pos[0]).replace('.place.json', '').replace('.json', '')
         elif pos[0].endswith('.json'): raise UsageError('not found: %s' % pos[0])
         else: r = {'compose_version': 1, 'place': pos[0], 'space': {'size_m': _size(o['size'], 2) if 'size' in o else C._shape(C.card(pos[0]))}, **({'style': o['style']} if 'style' in o else {})}; folder = '.'; name = pos[0]
-        r = C.request(r, folder); out = o.get('out') or (folder if folder != '.' else '.'); os.makedirs(out, exist_ok=True); bad = 0; n = num('show', 1, 1, 6, True); seed = num('seed', r.get('seed', 1), 0, 10 ** 9, True)
-        for k, L in enumerate(V.several(r, seed, n, judge) if n > 1 else [V.solve(r, seed, judge)]):
+        r = C.request(r, folder); out = o.get('out') or (folder if folder != '.' else '.'); os.makedirs(out, exist_ok=True); bad = 0; n = num('show', 1, 1, 6, True); seed = num('seed', r.get('seed', 1), 0, 10 ** 9, True); r['_cat'] = C.Catalogue(r.get('assets') or [], r.get('style')); S = V.several(r, seed, n, judge) if n > 1 else [V.solve(r, seed, judge)]
+        for a, why in sorted(r['_cat'].broken.items()): print('  model left out: %s: %s' % (a, why))
+        if len(S) < n: print('  %d of %d: no other sound layout differed enough from these' % (len(S), n))
+        for k, L in enumerate(S):
             p = os.path.join(out, name + ('.%d' % (k + 1) if k else '') + '.layout.json'); bad |= _save(L, p)
             if o.get('sheet', 'no') in ('yes', 'true', '1'): from lowpoly import compose_sheet; print('wrote', compose_sheet.sheet(L, out, _base(p)))
         return bad
@@ -166,6 +168,7 @@ def run(argv):
         w = num('size', 900, 200, 1800, True); print('wrote', compose_sheet.sheet(L, o.get('out') or folder, b, (w, w * 3 // 4), o.get('close'))); return 0
     if cmd == 'scene':
         if 'into' in o and not os.path.isfile(o['into']): raise UsageError('--into: not found: %s' % o['into'])
+        if 'into' in o and 'ter_version' in C.read(o['into']): raise UsageError('--into: %s is ground: write the scene without --into, then lp ter place %s %s <out.ter.json> --at x,z' % (o['into'], pos[1], o['into']))
         S, miss = C.scene(L, pos[1], o.get('into'), [h for h in o['hide'].split(',') if h and h != 'none'] if 'hide' in o else C.overhead(L)); print('wrote %s: %d things%s; lp scn scene %s shows it' % (pos[1], len(S['things']), ', left out (no model yet): ' + ', '.join(miss) if miss else '', pos[1])); return 0
     if o.get('origin', 'corner') not in ('corner', 'middle'): raise UsageError('--origin takes corner or middle')
     E = C.export(L, middle=o.get('origin') == 'middle'); C.write(pos[1], E); print('wrote %s: %d placements%s' % (pos[1], len(E['things']), '; no model yet for %s' % ', '.join(E['missing']) if E['missing'] else '')); return 0

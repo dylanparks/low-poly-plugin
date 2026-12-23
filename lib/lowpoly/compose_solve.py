@@ -404,7 +404,7 @@ class Solver:
             x, z = rot(0, .6, d['turn']); b = (d['at'][0] + x, d['at'][1] + z, .2, .2, 0)
             if not hit(F.spots(None, 0, b, r)): bad.append((None, d['id'], 'door'))
             if not hit(F.spots(None, 0, b, r), G):
-                if getattr(self, 'wide', None) is None: self.wide = F.flood([], R.lane / 2)[0]                 # beside a stair well the house itself may be narrower than a lane: no thing is to blame
+                if getattr(self, 'wide', None) is None: self.wide = F.flood([w for w in W if any(w['hull'][0] - .3 < h['at'][0] < w['hull'][2] + .3 and w['hull'][1] - .3 < h['at'][1] < w['hull'][3] + .3 and m.role.endswith('hearth') for h in R.d.get('hearths') or [] for m in self.M if self.S.get(m.id) is w)], R.lane / 2)[0]                 # beside a stair well or its fire the house itself may be narrower than a lane: no thing is to blame
                 if hit(F.spots(None, 0, b, r), self.wide): lanes.append(d['id'])
         for t in R.lane_to:
             if t in self.S and not hit(F.spots(self.S[t], 'lane', self.S[t]['boxes'][0], R.lane / 2 + .5), G): lanes.append(t)
@@ -594,7 +594,12 @@ def patterns(r, size_of, held=()):
     done = []
     for (role, k), L in by.items():
         m = Mover(L[0], size_of); e = m.ext; wide, deep = e[2] - e[0], e[3] - e[1]; n = len(L); P = []; w, d, _ = m.size
-        if k == 'grid': g = min(8.5, max(6.0, math.sqrt(W * D / n) * .95)); a, b = int((W - 2) / g) + 1, int((D - 2) / g) + 1; P = [((W - (a - 1) * g) / 2 + i * g, (D - (b - 1) * g) / 2 + j * g, 0) for j in range(b) for i in range(a)]
+        if k == 'grid' and not R.out:                                    # indoors: ranks and files with a lane between, as even as the room lets them
+            px, pz = wide + .9, deep + .9; a0, b0 = max(1, int((W - .4 + .9) / px)), max(1, int((D - .4 + .9) / pz)); full = [(a, b) for a in range(1, a0 + 1) for b in range(1, b0 + 1) if a * b >= n] or [(a0, b0)]
+            for a, b in sorted(full, key=lambda q: (q[0] * q[1], abs(W / q[0] - D / q[1]))):
+                sx, sz = max(px, W / a) if a * px <= W else px, max(pz, D / b) if b * pz <= D else pz; Q = [(W / 2 + (i - (a - 1) / 2) * sx - (e[0] + e[2]) / 2, D / 2 + (j - (b - 1) / 2) * sz - (e[1] + e[3]) / 2, 0) for j in range(b) for i in range(a)]
+                if len(_fitting(m, Q, keep, R, air=air)) > (len(_fitting(m, P, keep, R, air=air)) if P else 0): P = Q
+        elif k == 'grid': g = min(8.5, max(6.0, math.sqrt(W * D / n) * .95)); a, b = int((W - 2) / g) + 1, int((D - 2) / g) + 1; P = [((W - (a - 1) * g) / 2 + i * g, (D - (b - 1) * g) / 2 + j * g, 0) for j in range(b) for i in range(a)]
         elif k in ('rows', 'one_heading'):
             px, pz, aisle = max(wide + .5, 1.3), deep + (1.4 if k == 'one_heading' else 2.6), 2.6; a = int((W / 2 - aisle / 2 - .8) / px)
             fit = max(1, int((D - 2) / pz)); few = min(max(a, 1), max(1, math.ceil(n / (2 * max(1, round(fit * .6)))))) if k == 'one_heading' else max(a, 1); rows = min(fit, math.ceil(n / (2 * few))); z0 = 1.4 + deep / 2

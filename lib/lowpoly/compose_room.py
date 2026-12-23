@@ -62,7 +62,7 @@ class Shell:
         fires = d.get('hearths')
         if isinstance(fires, dict): fires = [dict(h, id=k) for k, h in fires.items()]
         if fires is None: fires = [{'role': m.get('role') or 'hearth', 'at': m['at'], 'turn': round(2 * math.degrees(math.atan2(m['q'][1], m['q'][3])) / 90) % 4 * 90, 'width_m': m['size'][0], 'drawn': bool(m.get('drawn'))} for m in marks if m['name'] == 'hearth'] or None
-        self.fires = fires; self.storeys = d.get('storeys') or {}; self.stairs = [dict(w, id=n) for n, w in d['stairs'].items()] if isinstance(d.get('stairs'), dict) else None
+        self.basins = [(p['at'][0], p['at'][2]) for b in (d['bases'].values() if isinstance(d.get('bases'), dict) else ()) for p in b.get('pieces') or () if p.get('id') == 'basin' and p.get('at')]; self.fires = fires; self.storeys = d.get('storeys') or {}; self.stairs = [dict(w, id=n) for n, w in d['stairs'].items()] if isinstance(d.get('stairs'), dict) else None
         if self.stairs is None:                                  # an older file: from the ramps of its flights, those that are no steps up to a door
             self.stairs = []
             for n in sorted({r[3] for r in self.ramps}, key=str):
@@ -297,7 +297,7 @@ def room(path, room_at=None, storey=None, given=None):
     windows = [w for w in windows if not any(COMP[w['wall']] == h['turn'] and abs(w['at_m'] - h['at'][w['wall'] in 'EW']) < .45 for h in hot or [] if h['drawn'])]              # the mouth of a fireplace is no window
     N = S.nodes; over = (S.storeys.get(str(storey + 1)) or {}).get('node'); above = [n for n in ('roof', over or ('upper' if storey == 0 else None)) if n and (n in N or not N)]; k = 0; out = []
     for s in sorted(solid, key=lambda s: (s['id'] is None, s['r'], s['h'])):
-        a, b_, c, e = s['r']; k += s['id'] is None; out.append(dict({'id': s['id'] or 'fixed%d' % k, 'rect': [C.near(a - x0, 3), C.near(b_ - z0, 3), C.near(c - a, 3), C.near(e - b_, 3)], 'turn': 0, 'height_m': C.near(s['h'], 3)}, **({'open': True} if s['id'] else {})))
+        a, b_, c, e = s['r']; k += s['id'] is None; out.append(dict({'id': s['id'] or ('basin' if any(a <= x <= c and b_ <= z <= e for x, z in S.basins) and max(c - a, e - b_) < 5 else 'fixed%d' % k), 'rect': [C.near(a - x0, 3), C.near(b_ - z0, 3), C.near(c - a, 3), C.near(e - b_, 3)], 'turn': 0, 'height_m': C.near(s['h'], 3)}, **({'open': True} if s['id'] else {})))
     return dict({'hearths': hot, 'size_m': [C.near(W, 3), C.near(D, 3)], 'height_m': C.near(high - low, 3), 'doors': doors, 'windows': windows, 'origin': {'at': [C.near(x0, 3), C.near(low, 3), C.near(z0, 3)], 'turn': 0}, 'solid': out, 'storey': storey, 'above': above}, **({'low': [[C.near(r[0] - x0, 3), C.near(r[1] - z0, 3), C.near(r[2], 3), C.near(r[3], 3)] for r in low_over]} if low_over else {}))
 
 

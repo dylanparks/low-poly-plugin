@@ -1,8 +1,8 @@
 """Furniture from one style: furnish(request, style) gives an ordinary species (lp scn builds, checks and exports it), put together from the shapes in obj_shapes.py. Standard library only.
 
   python -I obj_furniture.py <request.json> [species.json]     a request, or a list of them: then the second is a folder
-  python -I obj_furniture.py --parts | --styles | --types       every part there is, by where it fits; every style with its status; every thing and set
-  furnish({"furnish": "sofa", "style": "larkwood", "seats": 2, "fabric": "velvet", "colour": "ink", "wood": "oak", "seed": 3})
+  python -I obj_furniture.py --parts | --styles [name] | --types       every part there is, by where it fits; every style with its status; every thing and set
+  furnish({"furnish": "sofa", "style": "warm_retro", "seats": 2, "fabric": "velvet", "colour": "ink", "wood": "oak", "seed": 3})
 
 A STYLE is a file (profiles/furniture/<name>.json, or a path): its woods, fabrics, metals and colours; the look every part takes its thicknesses, sections and leans from; the pool of parts for each fit;
 and, for each type, what differs. One style file so gives a whole set. THE REQUEST may say:
@@ -662,7 +662,10 @@ def furnish(req, style=None, at='.'):
     if not isinstance(req, dict): raise ValueError('a request is an object: {"furnish": "stool", ...}, not %s' % json.dumps(req)[:40])
     req = dict(req, furnish=ALIAS.get(req.get('furnish'), req.get('furnish'))); err = faults(req)
     if err: raise ValueError('; '.join(err))
-    named = req.get('style') or 'larkwood'; st = load(style or named, at); st = _guest(st, req['guest'], at) if req.get('guest') else st; K = Kit(req, st); err = faults(req, K)
+    named = req.get('style') or 'larkwood'; st = load(style or named, at); st = _guest(st, req['guest'], at) if req.get('guest') else st
+    for k, pool in (('wood', 'woods'), ('fabric', 'fabrics'), ('metal', 'metals'), ('top', 'woods')):          # also where this piece has no use for it: a misspelt word is told, never passed over
+        if isinstance(req.get(k), str) and req[k] not in (st.get(pool) or {}): raise ValueError('%s: %r is not one of %s' % (k, req[k], ', '.join(sorted(st.get(pool) or {}))))
+    K = Kit(req, st); err = faults(req, K)
     if err: raise ValueError('; '.join(err))
     MAKE[req['furnish']](K)
     if req.get('guest') and set(req['guest']['take']) & set(FITS):                  # a joint that the host's own parts would cover is open to the eye beside a guest's
@@ -702,6 +705,12 @@ def main(argv):
     if argv[:1] == ['--parts']:
         for f in FITS: print(f); [print('  %-9s %s' % (n, a)) for n, (_, a) in PARTS.get(f, {}).items()]
         return 0
+    if argv[:1] == ['--styles'] and argv[1:]:
+        try: r, _ = resolve(argv[1]); st = load(argv[1], '.')
+        except (ValueError, fx.FxError) as e: print('error: %s' % e); return 1
+        print('%s (%s): %s' % (r['id'], r['status'], r['recognise']))
+        for k in ('woods', 'fabrics', 'metals'): print('  %-8s %s' % (k, ', '.join(sorted(st.get(k) or {})) or 'none'))
+        print('  %-8s %s' % ('colours', ', '.join('%s %s' % x for x in sorted((st.get('colours') or {}).items())))); print('  %-8s %s' % ('usual', ', '.join('%s %s' % x for x in sorted((st.get('default') or {}).items())))); return 0
     if argv[:1] == ['--styles']:
         P = presets(); own = {r['style'] for r in P['styles'] if r['status'] == 'built'}
         for s in ('built', 'roughly', 'not_yet'): print(s); [print('  %-22s %s' % (r['id'], {'built': r['recognise'], 'roughly': 'from %s. %s' % (r.get('style'), r['recognise']), 'not_yet': r.get('why')}[s])) for r in P['styles'] if r['status'] == s]

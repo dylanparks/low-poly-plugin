@@ -239,11 +239,18 @@ def draft(place, size=None, style=None, density='normal', name=None, space=None)
     if c.get('ruin') is not None or S.get('site'): r['state']['ruin'] = S['site']['ruin'] if S.get('site') else c['ruin']
     if c.get('stations'):                                                                                # the corners of a yard, each with its job
         from lowpoly import compose_yard as Y
-        zones, _ = Y.set_out(space_(S, out), Y.names(c, A), r['limits'], density); have = {p['role'] for p in P}; own = Y.pieces(zones); r['pieces'] = P + [p for p in own if not (p['role'] in ('well', 'basin', 'campfire') and p['role'] in have)]
+        zones, _ = Y.set_out(space_(S, out), Y.names(c, A), r['limits'], density); have = {p['role'] for p in P}; own = Y.pieces(zones, {Y.station(n) for n in Y.names(c, 1e9)}); r['pieces'] = P + [p for p in own if not (p['role'] in ('well', 'basin', 'campfire') and p['role'] in have)]
         for s in own:                                                                                   # the card's own well or fire stands on the station's ground, what belongs to it finds it there
             p = next((p for p in P if p['role'] == s['role'] in ('well', 'basin', 'campfire')), None)
             if p and p.get('zone') not in {z['name'] for z in zones}: p['zone'] = s['zone']
+    if out and any(s.get('id') == 'basin' for s in S.get('solid') or []): _own_basin(r)
     return r
+
+
+def _own_basin(r):
+    """the building has water in its court: none beside it, and what looked at the card's basin looks where it likes"""
+    gone = {'basin', 'well'}; r['pieces'] = [p for p in r['pieces'] if p['role'] not in gone]
+    for p in r['pieces']: p['relations'] = {k: v for k, v in p['relations'].items() if not (isinstance(v, dict) and v.get('role') in gone)}
 
 
 def _shape(c): A = c['size_m2'][0] * 1.2; w = round(math.sqrt(A * 1.35), 1); d = round(A / w, 1); return [d, w] if 'axis' in c['order'] else [w, d]
@@ -263,7 +270,7 @@ SHAPE = {'compose_version': _ANY, 'name': _T, 'place': _T, 'setting': ('indoor o
                    'hearths': [_ANY], 'zones': [_ANY], 'ways': [_ANY], 'site': _ANY, 'above': [_T], 'low': [_l(4)]},
          'state': {'use': _n(0, 1), 'wear': _n(0, 1), 'neglect': _n(0, 4), 'event': _T, 'ruin': _n(0, 1)}, 'camera': {'pitch_deg': _n(0, 90), 'heading_deg': _n(), 'free': _B},
          'limits': {'lane_m': _n(.3, 20), 'pieces': _n(1), 'forbid': [_T], 'loop': {'width_m': _n(.5, 50), 'island_m2': _n(.1, 1e5)}, 'lane_to': [_T], 'year': _n()},
-         'pieces': [{'id': _T, 'role': _T, 'relations': {'~': 1}, 'with': [_WITH], 'strength': ('must, should or like', lambda v: v in ('must', 'should', 'like')), 'zone': _T, 'why': _T, 'home': _T, 'at': ('[x, z], or [x, y, z]', lambda v: isinstance(v, (list, tuple)) and len(v) in (2, 3) and all(map(_num, v))), 'turn': _TURN, 'at_hint': _l(3), 'size': _SIZE, 'asset': _T, 'variant': _COUNT, 'tint': _ANY,
+         'pieces': [{'id': _T, 'role': _T, 'count': ('a whole number, 1 to 100', lambda v: isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 100), 'relations': {'~': 1}, 'with': [_WITH], 'strength': ('must, should or like', lambda v: v in ('must', 'should', 'like')), 'zone': _T, 'why': _T, 'home': _T, 'at': ('[x, z], or [x, y, z]', lambda v: isinstance(v, (list, tuple)) and len(v) in (2, 3) and all(map(_num, v))), 'turn': _TURN, 'at_hint': _l(3), 'size': _SIZE, 'asset': _T, 'variant': _COUNT, 'tint': _ANY,
                      'by_solid': _B, 'off_wall_m': _n(0, 20), 'focus': _B, 'pattern': _T, 'stage': _COUNT, 'flue': _ANY}],
          'fill': [{'role': _T, 'count': _COUNT, 'size': _SIZE, 'asset': _T, 'why': _T}], 'hung': [{'role': _T, 'count': _COUNT, 'size': _SIZE, 'asset': _T, 'why': _T, 'over': _T}], 'tops': [{'set': _T, 'on': _T, 'share': _n(0, 1), 'why': _T}]}
 
@@ -308,6 +315,12 @@ def request(r, folder='.'):
     if S.get('site') and 'ruin' not in (r.get('state') or {}): q['state']['ruin'] = S['site']['ruin']                    # the walls tell how long nobody was here
     q['name'] = q.get('name') or q.get('place') or 'place'; q['setting'] = 'outdoor' if out else 'indoor'; q['assets'] = [a if os.path.isabs(a) else os.path.normpath(os.path.join(folder, a)) for a in q.get('assets') or []]
     if q['state']['event'] not in (None,) + tuple(events()['events']): err.append('state.event: one of %s' % ', '.join(events()['events']))
+    many = []                                                                                            # "count": as many pieces of the same words, each to be placed by itself
+    for p in q['pieces']:
+        n = p.pop('count', 1) if isinstance(p, dict) else 1
+        if n > 1 and 'at' in p: err.append('pieces: %s with "at" is one thing in one place, so not count %d' % (p.get('id') or p.get('role'), n)); n = 1
+        many += [dict(json.loads(json.dumps(p)), **({'id': p['id'] + str(k + 1)} if k and p.get('id') else {})) for k in range(n)]
+    q['pieces'] = many
     C = classes(); seen = set(); have = {p.get('role') for p in q['pieces']} | {w.get('role') for p in q['pieces'] for w in p.get('with') or []} | {f.get('role') for f in q.get('fill') or []}
     for i, p in enumerate(q['pieces']):
         w = 'pieces[%d]' % i
@@ -339,6 +352,7 @@ def request(r, folder='.'):
         t['share'] = 1 if t.get('share') is None else t['share']
     for f in q['limits']['forbid']:
         if f not in C and f not in small(): err.append('limits.forbid: %r is not a role%s' % (f, _guess(f, C)))
+    if not err: err += _tints(q)
     if err: raise ComposeError(err)
     q['space'] = space(q['space'], out, folder); q['_notes'] = _known_style(q['style']) + _fires(q) + (_houses(q) + _zones(q) if out else []); q['pieces'] = [dict(p) for p in q['pieces'] if p['role'] not in q['limits']['forbid']]; q['_folder'] = folder
     for k in ('fill', 'tops', 'hung'): q[k] = [f for f in q.get(k) or [] if f.get('role') not in q['limits']['forbid']]
@@ -352,6 +366,22 @@ def _assets(q, kept={}):
     k = tuple(q.get('assets') or ())
     if k not in kept: kept[k] = {a['asset'] for a in Catalogue(k, q.get('style')).all}
     return kept[k]
+
+
+def _tints(q):
+    """a colour for a slot its thing has not is refused here, not when the scene is written"""
+    err = []; L = [(i, p) for i, p in enumerate(q['pieces']) if p.get('tint') is not None]
+    if not L: return err
+    from lowpoly import fx, scenery, scn_materials
+    cat = Catalogue(q.get('assets') or [], q.get('style'))
+    for i, p in L:
+        w, t = 'pieces[%d].tint' % i, p['tint']
+        if not isinstance(t, dict) or not all(fx._iscol(v) for v in t.values()): err.append('%s: {slot: "#rrggbb"}' % w); continue
+        e = cat.look(p['role'], p.get('size'), p.get('asset'))
+        if not e or not e.species or 'materials' not in e.species: continue
+        S = scn_materials.slots(scenery.resolve(e.species)[0]); bad = [k for k in t if k not in S]
+        if bad: err.append('%s: %s has no %s to colour; it has %s' % (w, p['role'].replace('_', ' '), ', '.join(map(repr, bad)), ', '.join(S) or 'none'))
+    return err
 
 
 def _known_style(s):

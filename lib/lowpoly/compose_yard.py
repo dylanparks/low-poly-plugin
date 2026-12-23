@@ -143,12 +143,12 @@ def names(card, area):
     return out
 
 
-def pieces(zones):
-    """the things of each zone, by its size against the station's own"""
+def pieces(zones, own=None):
+    """the things of each zone, by its size against the station's own; own: the stations the card has, so that a pleasure court gets no smithy because its site keeps ground for one"""
     out = []; S = data()['stations']
     for z in zones:
         n = station(z['name'])
-        if not n or z.get('from') and z['from'] == z['name'] and n != base(z['name']): continue
+        if not n or own is not None and n not in own or z.get('from') and z['from'] == z['name'] and n != base(z['name']): continue
         s = S[n]; k = z['rect'][2] * z['rect'][3] / (s['size_m'][0] * s['size_m'][1])
         for p in s['pieces']:
             a, b, c = p['count']; m = int((a if k <= .55 else a + (b - a) * (k - .55) / .45 if k < 1 else b + (c - b) * min(1, (k - 1) / .5) if k < 1.5 else c * min(3, k / 1.5)) + .5)

@@ -102,4 +102,33 @@ class Words(unittest.TestCase):
         for i in up: a = V.aabb(V.item_box(i)); self.assertTrue(a[0] >= 1.95 and a[2] <= 10.05, i['id'])
 
 
-if __name__ == '__main__': unittest.main()
+class Asked(unittest.TestCase):
+    """words of a request that did nothing, or less than they said"""
+    ROOM = {'compose_version': 1, 'space': {'size_m': [10, 8]}, 'place': 'barracks'}
+
+    def solved(self, pieces): return V.solve(C.request(dict(self.ROOM, pieces=pieces), '.'), 1)
+
+    def test_a_count_makes_as_many_pieces(self):
+        L = self.solved([{'role': 'bed', 'id': 'b', 'count': 4}]); self.assertEqual(sorted(i['id'] for i in L['items'] if i['role'] == 'bed'), ['b', 'b2', 'b3', 'b4'])
+        with self.assertRaisesRegex(C.ComposeError, 'one place'): C.request(dict(self.ROOM, pieces=[{'role': 'bed', 'at': [2, 2], 'count': 2}]), '.')
+
+    def test_a_grid_indoors_holds_its_beds(self):
+        L = self.solved([{'role': 'bed', 'count': 6, 'relations': {'grid': True}}]); self.assertEqual(sum(i['role'] == 'bed' for i in L['items']), 6); self.assertFalse(L['stats']['faults'])
+
+    def test_a_stair_beside_the_houses_own_fire_is_no_fault_of_the_things(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, 'h.json')
+            with open(p, 'w', encoding='utf-8') as f: json.dump(str_build.build({'style': 'jettied_town_house', 'storeys': 2, 'seed': 3}), f)
+            S = {'from': p}; L = V.solve(C.request(C.draft('cottage', space=dict(C.inside(S), **S)), tmp), 1); self.assertEqual(L['stats']['faults'], []); self.assertGreater(len(L['items']), 20)
+
+    def test_a_colour_for_nothing_is_refused(self):
+        with self.assertRaisesRegex(C.ComposeError, 'it has '): C.request(dict(self.ROOM, pieces=[{'role': 'bed', 'tint': {'nope': '#aabbcc'}}]), '.')
+
+    def test_a_court_with_water_gets_no_second_basin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, 'h.json')
+            with open(p, 'w', encoding='utf-8') as f: json.dump(str_build.build({'style': 'courtyard_medina', 'build': 'house'}), f)
+            S = {'from': p}; q = C.draft('courtyard', space=dict(C.inside(S), **S)); self.assertNotIn('basin', [x['role'] for x in q['pieces']]); self.assertGreater(len(q['pieces']), 5)
+
+
+if __name__== '__main__': unittest.main()

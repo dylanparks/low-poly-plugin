@@ -700,7 +700,7 @@ class Judge:
             wish = {p.get('id') for p in self.wants if (p.get('relations') or {}).get('on_view') or (p.get('relations') or {}).get('on_axis')} ; A.sort(key=lambda t: -self.weight(t) * (1.3 if t.id in wish else 1)); a = A[0]; b = next((t for t in A if t.role != a.role), None)
             eye = tuple(self.main['at']); rise = lambda t: (t.top - EYE) / max(.1, math.dist(eye, (t.x, t.z))); block = [t.id for t in self.sol if t is not a and t.group != a.group and rise(t) > max(0, rise(a)) and 'fades' not in t.tags and gap(t.out, [eye, (a.x, a.z)]) == 0]; k = self.weight(a) / self.weight(b) if b else 9.0
             twins = [t.id for t in A if t.role == a.role and t is not a]
-            self.measure('focus', min(k, 9.0), ('min', 1.15), [a.id] + ([b.id] if b else []), '%s: %s%s%s' % (MEASURES['focus'], a.id, ', hidden from the door by ' + block[0] if block else ', seen from the door', ', and %d more of its kind' % len(twins) if twins else ''))
+            self.measure('focus', 0.0 if block else min(k, 9.0), ('min', 1.15), [a.id] + ([b.id] if b else []), '%s: %s%s%s' % (MEASURES['focus'], a.id, ', hidden from the door by ' + block[0] if block else ', seen from the door', ', and %d more of its kind' % len(twins) if twins else ''))
         Q = Counter((t.x > self.W / 2, t.z > self.D / 2) for t in self.T); n = len(self.T)
         if n >= 12: self.measure('calm', 4 * min(Q[(a, b)] for a in (0, 1) for b in (0, 1)) / n, None if self.card and any(k in self.card['order'] for k in ('axis', 'axes', 'mirror', 'grid', 'rows', 'bay')) else ('max', .65))
         rule = {p.get('role') for p in self.wants + (self.card or {}).get('pieces', []) if {'grid', 'rows', 'bays', 'one_heading', 'mirror'} & set(p.get('relations') or {})}
