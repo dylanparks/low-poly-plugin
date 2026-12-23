@@ -758,6 +758,7 @@ def _shaft(K, w, n, u):
 # ------------------------------------------------------------------ long low modern houses
 @form('modern', 'flat or barely sloping planes on thin posts, whole walls of glass, one heavy chimney or core')
 def _modern(K, w, n, u):
+    # the carport is a frame of its own, posts, beam and ties into the wall: roof off, it still stands for something
     W, D = w; S = K.storey(3.0); lv = .15; bw = K.g('structure', 'bay', 2.4); nx = max(3, int(round(W / bw))); X = [-W / 2 + W * i / nx for i in range(nx + 1)]; t = .24; e = K.g('roof', 'eave', 1.2); flat = K.g('roof', 'type') == 'flat'; sol = max(1, int(round(nx * K.g('openings', 'solid', .34)))); y = lv; id_ = None
     K.add('pad', 'slab', 'paving', size_m=[W + 2 * e * .8, D + 2 * e * .8], at=[0, lv - .012, 0], thick_m=.4, bottom=False, rests_on=['ground'], role='floor', rim='paving')
     for i in range(n):
@@ -772,20 +773,20 @@ def _modern(K, w, n, u):
             if k >= nx - sol or K.g('openings', 'back', True) is False: g(0, a + .2, b - .2, 1.7, .4) if k % 2 == 0 else None
             else: g(0, a, b)
         g(1 if K.seed % 2 else 3, .35, D * .55)
-        v = K.add('walls', 'wall', 'wall', path=P, at=[0, y, 0], height_m=S, thick_m=t, inside='inside', openings=ops, node=node, foot_m=-.08, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False, reveal=('timber', 'board')); K.add('glass', 'leaf', 'pane', of=v, opening='glass', back_m=.12, edges=False, node=node, panes=[1, 1] if K.stuff_of('pane') == 'window' else None); K.dress(v, [o for o in ops if o['id'] == 'door'], node, P, y, t); K.add('boards', 'slab', 'floor', inside=v, level_m=.02, thick_m=.06, node=node, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False); y += S
+        v = K.add('walls', 'wall', 'wall', path=P, at=[0, y, 0], height_m=S, thick_m=t, inside='inside', openings=ops, node=node, foot_m=-.08, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False, reveal=('timber', 'board')); K.add('glass', 'leaf', 'pane', of=v, opening='glass', back_m=.12, edges=False, node=node, panes=[1, 1] if K.stuff_of('pane') in ('window', 'clear') else None); K.dress(v, [o for o in ops if o['id'] == 'door'], node, P, y, t); K.add('boards', 'slab', 'floor', inside=v, level_m=.02, thick_m=.06, node=node, rests_on=['pad'] if i == 0 else [K.last('slab')], bottom=False); y += S
         if i < n - 1: K.add('slab', 'slab', 'upper', size_m=[W + .9 + abs(K.g('structure', 'shift', 0)) * 2, D + 1.4], at=[0, y + .28, 0], thick_m=.28, node='upper', bottom=True, rests_on=[v], role='floor', rim='upper'); y += .28
     ov = [(-W / 2 - e, W / 2 + e)]; m = nx + 1; car = K.g('small', 'carport')
     cx = W / 2 + car if car else W / 2
     if flat:
-        x0, x1 = -W / 2 - e, cx + e; K.add('roof', 'slab', 'roof', size_m=[x1 - x0, D + 2 * e], at=[(x0 + x1) / 2, y + .34, 0], thick_m=.32, rim=('timber', 'board') if K.g('roof', 'edge') != 'none' else 'upper', under='boards', bottom=True, node='roof', rests_on=[v], role='roof')
-        if K.g('ornament', 'beams', True): K.add('beams', 'beam', 'timber', 'post', end_material=('timber', 'ends'), **{'from': [X[0] + .1, y - .02, -D / 2 - e - .25], 'to': [X[0] + .1, y - .02, D / 2 + e + .25]}, size_m=[.14, .28], count=m, step_m=[(W - .2) / nx, 0, 0], node='roof', rests_on=[v], role='beam')
+        x0, x1 = -W / 2 - e + dx, cx + e + dx; K.add('roof', 'slab', 'roof', size_m=[x1 - x0, D + 2 * e], at=[(x0 + x1) / 2, y + .34, dx * .3], thick_m=.32, rim=('timber', 'board') if K.g('roof', 'edge') != 'none' else 'upper', under='boards', bottom=True, node='roof', rests_on=[v], role='roof')
+        if K.g('ornament', 'beams', True): K.add('beams', 'beam', 'timber', 'post', end_material=('timber', 'ends'), **{'from': [X[0] + .1 + dx, y - .02, -D / 2 - e - .25 + dx * .3], 'to': [X[0] + .1 + dx, y - .02, D / 2 + e + .25 + dx * .3]}, size_m=[.14, .28], count=m, step_m=[(W - .2) / nx, 0, 0], node='roof', rests_on=[v], role='beam')
     else:
         x0, x1 = -W / 2, cx
         p = K.pitch(); K.roof(rec=[x0, -D / 2, x1, D / 2], y=y, ridge='x', rests_on=[v], ends=['open', 'gable'], under='full', soffit='boards', gable='pane', gable_openings=None)
         for sx in range(nx + 1):
             for s in (-1, 1): xx = X[sx] * .985; K.add('rafter', 'beam', 'timber', 'post', end_material=('timber', 'ends'), **{'from': [xx, y - .16 - math.tan(math.radians(p)) * (e + .08), s * (D / 2 + e + .08)], 'to': [xx, y - .16 + math.tan(math.radians(p)) * D / 2, 0]}, size_m=[.13, .26], node='roof', rests_on=[v], role='beam')
     if car: K.add('carport', 'post', 'timber', 'post', points=[[cx - .1, lv - .1, z] for z in (-D / 2 + .15, 0, D / 2 - .15)], size_m=.16, height_m=y - lv + (.0 if flat else -.06) + .08, rests_on=['ground'])
-    if car: K.add('carbeam', 'beam', 'timber', 'post', **{'from': [cx - .1, y - .13, -D / 2 - .3], 'to': [cx - .1, y - .13, D / 2 + .3]}, size_m=[.16, .24], rests_on=['carport'], node='roof'); K.add('drive', 'slab', 'paving', size_m=[car + e, D + .6], at=[W / 2 + e * .8 + (car + e) / 2 - .02, .1, 0], thick_m=.35, bottom=False, rests_on=['ground'], role='floor')
+    if car: K.add('carbeam', 'beam', 'timber', 'post', **{'from': [cx - .1, y - .13, -D / 2 - .3], 'to': [cx - .1, y - .13, D / 2 + .3]}, size_m=[.16, .24], rests_on=['carport']); [K.add('cartie', 'beam', 'timber', 'post', **{'from': [W / 2 - .12, y - .13, z], 'to': [cx - .1, y - .13, z]}, size_m=[.12, .2], rests_on=[K.last('carbeam'), v]) for z in (-D / 2 + .15, 0, D / 2 - .15)]; K.add('drive', 'slab', 'paving', size_m=[car + e, D + .6], at=[W / 2 + e * .8 + (car + e) / 2 - .02, .1, 0], thick_m=.35, bottom=False, rests_on=['ground'], role='floor')
     if K.g('small', 'chimney'):                              # a broad breast in the front wall, its fireplace toward the room
         cw, cd = K.g('small', 'chimney_size', [2.2, .9]); cx_, cz_ = W / 2 - W * sol / nx * .5, D / 2 - .1; top = y + .03 + (1.47 if flat else 1.87); K.add('stack', 'wall', K.g('small', 'chimney_of', 'foot'), path=rect(cw, cd, cx_, cz_), height_m=y + .03, thick_m=.28, foot_m=-.3, openings=[{'id': 'fire', 'side': 0, 'at_m': cw / 2 - .6, 'size_m': [1.2, .75], 'sill_m': lv + .3, 'socket': 'hearth'}])
         K.hearth('S', [cx_, lv + .02, cz_ - cd / 2], cw, ('stack', cx_, cz_, cw, cd, top), True); K.add('stack_up', 'wall', K.g('small', 'chimney_of', 'foot'), over=K.last('stack'), thick_m=.28, height_m=1.47 if flat else 1.87, node='roof')

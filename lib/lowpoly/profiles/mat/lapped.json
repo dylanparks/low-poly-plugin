@@ -1,0 +1,45 @@
+{
+ "about": "painted lapped boards: the lines under the boards are all that is seen. From ten seeds, a fifth of room each way",
+ "ranges": {
+  "contrast": [
+   0,
+   0.2
+  ],
+  "saturation": [
+   0.09,
+   0.18
+  ],
+  "value": [
+   0.6,
+   0.88
+  ],
+  "spread": [
+   0.1,
+   0.17
+  ],
+  "dark": [
+   0,
+   0.02
+  ],
+  "repeat": [
+   0,
+   0.04
+  ],
+  "mark": [
+   0,
+   0.08
+  ],
+  "px_m": [
+   45,
+   130
+  ]
+ },
+ "motifs": {
+  "lap_boards": {
+   "hue": [
+    34,
+    54
+   ]
+  }
+ }
+}

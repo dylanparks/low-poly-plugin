@@ -1093,10 +1093,11 @@ def _leaf(k, R, job):
             parts = [cut(-1), cut(1)]
         for i, q in enumerate(parts):
             m._pen = (None, k['node2'] if i else None); g = (lambda a, b, c, at=at: at(-a, b, c)) if f else at; q = [(-a, b) for a, b in q][::-1] if f else q
-            _prism(m, q, g, -k['back_m'], -k['back_m'] - k['thick_m'], skin, edge, R, skip=() if k['edges'] else set(range(len(q))), ends=(not k['panes'],) * 2)
+            thin = skin.m['alpha'] == 'blend' and not k['edges'] and k['panes']               # clear glass is one sheet, seen from both sides: two would tint twice
+            if not thin: _prism(m, q, g, -k['back_m'], -k['back_m'] - k['thick_m'], skin, edge, R, skip=() if k['edges'] else set(range(len(q))), ends=(not k['panes'],) * 2)
             if k['panes']:
                 cx, cy = (max(1, int((skin.m['params'] or {}).get(x) or 1)) for x in ('cols', 'rows')); a0, b0, a1, b1 = min(p[0] for p in q), min(p[1] for p in q), max(p[0] for p in q), max(p[1] for p in q); u0, v0 = int(R(0, cx)), int(R(0, cy)); T = G.triangulate(q, list(range(len(q))))
-                for z_, flip in ((-k['back_m'], False), (-k['back_m'] - k['thick_m'], True)): _poly(m, skin, [g(a, b, z_) for a, b in q], T, lambda p, i: ((u0 + (q[i][0] - a0) / (a1 - a0) * k['panes'][0]) / cx, -(v0 + (q[i][1] - b0) / (b1 - b0) * k['panes'][1]) / cy), flip)
+                for z_, flip in ((-k['back_m'], False), (-k['back_m'] - k['thick_m'], True))[:1 if thin else 2]: _poly(m, skin, [g(a, b, z_) for a, b in q], T, lambda p, i: ((u0 + (q[i][0] - a0) / (a1 - a0) * k['panes'][0]) / cx, -(v0 + (q[i][1] - b0) / (b1 - b0) * k['panes'][1]) / cy), flip)
         m._pen = (None, None); y = o['sill']; H.append([list(job.place(at(x, y, -k['back_m'] - k['thick_m'] / 2))) for x in (o['x'], o['x'] + o['w'])]); got.append(o['id'])
     job.solid(thick_m=k['thick_m'], rests_on=[k['of']], data=dict(part='infill', fills=got, hinges=H, open=[] if k['edges'] else ['edges'])); return G.crease(m, 20.0)
 

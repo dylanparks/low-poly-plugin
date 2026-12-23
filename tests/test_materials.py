@@ -15,7 +15,8 @@ WANTED = {
     'terrain': 'turf turf_dry rough_grass forest_floor soil gravel sand snow mud_wet cobble rock_face path_edge',
     'objects': 'wood_walnut wood_oak wood_ash wood_pine wood_dark wood_painted plain_weave basket_weave velvet leather boucle stripe check iron brass gold clay glass bone wicker coin_pile'}
 ALL = [n for v in WANTED.values() for n in v.split()]
-OWN = ALL + ['linen', 'steel', 'window_glass']
+HOUSE = ['flush_boards', 'lap_boards', 'smooth_plaster', 'concrete', 'clear_glass']
+OWN = ALL + ['linen', 'steel', 'window_glass'] + HOUSE
 TINTED = {'plaster': ('paint',), 'thatch': ('roof',), 'sheet_metal': ('metal',), 'glazed_tile': None, 'glazed_bands': ('glaze', 'glaze2'), 'paper_screen': ('paper', 'wood'), 'velvet': ('fabric',), 'leather': None, 'boucle': ('fabric',),
           'stripe': ('fabric', 'accent'), 'check': ('fabric', 'accent'), 'basket_weave': ('fabric',), 'iron': ('metal',), 'brass': ('metal',), 'gold': ('metal',), 'wood_oak': ('wood',), 'wood_painted': ('wood',), 'plain_weave': None}
 GROUND = [n for n in mat_ground.GROUNDS] if Image else []
@@ -134,8 +135,16 @@ class Materials(unittest.TestCase):
             B = sorted(materials.bands(n).values()); self.assertEqual((B[0][0], B[-1][1]), (0, 1)); self.assertTrue(all(a[1] == b[0] for a, b in zip(B, B[1:])), n)
 
     def test_params_do_something(self):
-        for n, k, v in (('plaster', 'bare', .4), ('plaster', 'cracks', 1), ('logs', 'chink', 1), ('sheet_metal', 'green', 1), ('cobble', 'buried', .8), ('turf', 'decor', 1), ('iron', 'tarnish', 1), ('lattice', 'star', 0)):
+        for n, k, v in (('plaster', 'bare', .4), ('plaster', 'cracks', 1), ('logs', 'chink', 1), ('sheet_metal', 'green', 1), ('cobble', 'buried', .8), ('turf', 'decor', 1), ('iron', 'tarnish', 1), ('lattice', 'star', 0), ('concrete', 'planks', 1), ('concrete', 'holes', 0), ('lap_boards', 'worn', .8), ('smooth_plaster', 'worn', 1), ('clear_glass', 'cols', 2)):
             self.assertIn(k, registry.MOTIFS[n]['params'], n); self.assertNotEqual(paint(n).image.tobytes(), paint(n, params={k: v}).image.tobytes(), (n, k))
+
+    def test_glass_is_seen_through(self):
+        """its frame is solid, its panes let more than half through, the sheen too"""
+        a = paint('clear_glass').image.getchannel('A'); w, h = a.size; self.assertEqual(a.getpixel((0, h // 2)), 255); self.assertLess(sorted(a.getdata())[w * h // 2], 100); self.assertLess(max(a.crop((8, 8, w - 8, h - 8)).getdata()), 160)
+
+    def test_new_houses_are_calm(self):
+        """painted plaster has no blotch, floor strips no knot: half or less of what the old ones have"""
+        L = {k[0]: d for k, d in R['look'].items()}; self.assertLess(L['smooth_plaster']['spread'], .5 * L['plaster']['spread']); self.assertLess(L['flush_boards']['spread'], .33 * L['boards']['spread']); self.assertLess(L['concrete']['saturation'], .6 * L['plaster']['saturation'])
 
     def test_lattice_is_cut(self):
         a = paint('lattice').image.getchannel('A'); self.assertEqual(set(a.getextrema()), {0, 255})

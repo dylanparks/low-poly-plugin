@@ -138,6 +138,9 @@ class Kit:
         if p.get('node') and p['node'] not in self.nodes: self.nodes[p['node']] = dict(NODES.get(p['node'], {}))
         for o in p.get('openings', []):
             if o.get('over') and o['over'] not in self.nodes: self.nodes[o['over']] = dict(NODES.get(o['over'], {'hide': True}))
+        if shape == 'leaf' and p.get('panes') is None and PANES.get(self.used.get(p.get('material'), '').rpartition(':')[0]):
+            w = PANES[self.used[p['material']].rpartition(':')[0]]; o = next((o for q in self.pieces if q['id'] == p.get('of') for o in q.get('openings', []) if o['id'] == p.get('opening')), None)
+            if o and o.get('size_m'): p['panes'] = [max(1, int(round(o['size_m'][0] / w))), max(1, int(round(o['size_m'][1] / w / 1.15)))]
         self.pieces.append(p); return i
 
     def bear(self, p, by=.11):
@@ -365,6 +368,8 @@ class Kit:
         if because: sup['because'] = because
         if self.support: sup['parts'] = dict(self.support, **sup.get('parts', {}))
         if sup: d['support'] = sup
+        gloom = self.g('openings', 'gloom', {})
+        if gloom is not False: d['after'] = {'gloom': gloom}
         if self.hearths: d['hearths'] = self.hearths
         d['built'] = {k: v for k, v in self.req.items() if k not in ('texts',)}; return d
 
@@ -389,9 +394,10 @@ class Kit:
                     if x in MATS and isinstance(p[x], str) and p[x].split('/')[0] == a: p[x] = b + p[x][len(a):]
 
 
-STUFF = {'lead': 'lead', 'copper': 'copper', 'concrete': 'reinforced_concrete', 'sheet': 'iron_sheet', 'plank': 'softwood', 'boards': 'softwood', 'logs': 'softwood', 'lattice': 'softwood', 'paper': 'softwood', 'mud_brick': 'adobe'}
+STUFF = {'lead': 'lead', 'copper': 'copper', 'concrete': 'reinforced_concrete', 'formwork': 'reinforced_concrete', 'screed': 'reinforced_concrete', 'cast': 'reinforced_concrete', 'flush': 'softwood', 'siding': 'softwood', 'sheet': 'iron_sheet', 'plank': 'softwood', 'boards': 'softwood', 'logs': 'softwood', 'lattice': 'softwood', 'paper': 'softwood', 'mud_brick': 'adobe'}
 FAMILY = {'boards': 'wood', 'plank': 'wood', 'logs': 'wood', 'shingle': 'roof', 'slate': 'roof', 'tile': 'roof', 'thatch': 'roof', 'sheet': 'roof', 'turf': 'earth', 'soil': 'earth', 'ashlar': 'stone', 'sandstone': 'stone', 'rubble': 'stone', 'brick': 'stone', 'flags': 'stone', 'cobble': 'stone', 'rock': 'stone', 'plaster': 'plaster',
-          'concrete': 'plaster', 'mud_brick': 'plaster', 'pane': 'pane', 'paper': 'pane', 'glass': 'pane', 'lattice': 'pane', 'glow': 'pane', 'gold': 'metal', 'brass': 'metal', 'iron': 'metal', 'steel': 'metal'}
+          'concrete': 'plaster', 'formwork': 'plaster', 'screed': 'plaster', 'cast': 'plaster', 'render': 'plaster', 'flush': 'wood', 'siding': 'wood', 'leaded': 'pane', 'sash': 'pane', 'clear': 'pane', 'window': 'pane', 'mud_brick': 'plaster', 'pane': 'pane', 'paper': 'pane', 'glass': 'pane', 'lattice': 'pane', 'glow': 'pane', 'gold': 'metal', 'brass': 'metal', 'iron': 'metal', 'steel': 'metal'}
+PANES = {'leaded': .24, 'sash': .42, 'window': 1.2, 'clear': 1.2}                                # how wide a pane is in each kind of glass: the leaf gets as many whole ones as fit
 def SYSTEMS():
     from lowpoly import str_support
     return str_support.RULES['systems']

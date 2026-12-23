@@ -1,0 +1,45 @@
+{
+ "about": "new plaster, one even tone: its spread a fifth of that of old lime wash. From ten seeds, with room",
+ "ranges": {
+  "contrast": [
+   0,
+   0.05
+  ],
+  "saturation": [
+   0.09,
+   0.18
+  ],
+  "value": [
+   0.65,
+   0.92
+  ],
+  "spread": [
+   0.01,
+   0.03
+  ],
+  "dark": [
+   0,
+   0.005
+  ],
+  "repeat": [
+   0,
+   0.015
+  ],
+  "mark": [
+   0,
+   0.035
+  ],
+  "px_m": [
+   45,
+   130
+  ]
+ },
+ "motifs": {
+  "smooth_plaster": {
+   "hue": [
+    32,
+    52
+   ]
+  }
+ }
+}

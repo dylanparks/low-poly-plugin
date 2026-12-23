@@ -1,0 +1,33 @@
+{
+ "about": "clear glass: the colour of its tint, frame and sheen, before one sees through it. From ten seeds, with room",
+ "ranges": {
+  "contrast": [
+   0,
+   1
+  ],
+  "saturation": [
+   0.08,
+   0.25
+  ],
+  "value": [
+   0.22,
+   0.48
+  ],
+  "spread": [
+   0.25,
+   0.5
+  ],
+  "px_m": [
+   45,
+   260
+  ]
+ },
+ "motifs": {
+  "clear_glass": {
+   "hue": [
+    0,
+    360
+   ]
+  }
+ }
+}

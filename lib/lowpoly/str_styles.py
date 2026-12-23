@@ -122,7 +122,7 @@ def dull(h, top=.74, most=.62):
 
 MAIN = {'rubble_wall': 'stone', 'ashlar': 'stone', 'sandstone': 'sand_stone', 'brick': 'brick', 'mud_brick': 'mud', 'plaster': 'plaster', 'clay_tile': 'tile', 'shingle': 'shingle', 'slate': 'slate', 'thatch': 'thatch', 'sheet_metal': 'lead', 'boards': 'wood', 'logs': 'log',
         'flagstone': 'flag', 'cobble': 'cobble', 'trim_stone': 'stone', 'trim_timber': 'wood', 'lattice': 'wood', 'glazed_tile': 'glaze', 'glazed_bands': 'glaze', 'gold': 'metal', 'brass': 'metal', 'iron': 'metal', 'steel': 'metal', 'glass': 'glass', 'window_glass': 'glass', 'leather': 'leather', 'turf': 'turf', 'soil': 'soil', 'sand': 'sand',
-        'rock_face': 'rock', 'paper_screen': 'paper', 'bone': 'bone', 'plain_weave': 'cloth', 'linen': 'cloth', 'wicker': 'withy', 'snow': 'snow', 'gravel': 'pebble', 'wood_painted': 'paint', 'wood_dark': 'finish'}
+        'rock_face': 'rock', 'paper_screen': 'paper', 'bone': 'bone', 'plain_weave': 'cloth', 'linen': 'cloth', 'wicker': 'withy', 'snow': 'snow', 'gravel': 'pebble', 'wood_painted': 'paint', 'wood_dark': 'finish', 'flush_boards': 'wood', 'lap_boards': 'paint', 'smooth_plaster': 'plaster', 'concrete': 'concrete', 'clear_glass': 'glass'}
 
 
 def tone(motif, col):
@@ -152,5 +152,6 @@ def look(name, age=.5, palette=None):
     out = {'motif': how['motif'], 'tile_m': how.get('tile_m', 4.0), 'palette': dict(tone(how['motif'], col), **how.get('palette', {}))}; par = dict(how.get('params', {}), **(row[3] if len(row) > 3 and not kind else {}))
     if par: out['params'] = par
     if how['motif'] in ('trim_timber', 'trim_stone'): out['size'], out['bands'] = [256, 128], B if how['motif'] == 'trim_timber' else S
-    if how.get('roughness'): out['roughness'] = how['roughness']
+    for k in ('roughness', 'alpha'):
+        if how.get(k): out[k] = how[k]
     return out
