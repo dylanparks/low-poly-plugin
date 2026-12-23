@@ -64,7 +64,7 @@ same guidance contradict each other. The `lp` on the path must be this version t
 
 ## Tests
 
-`python3 -m unittest discover -s tests` from this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
+`python3 tests/run_all.py` runs every file at once, a process each (minutes instead of half an hour; name a file, such as `test_kit`, to run only that). `python3 -m unittest discover -s tests` runs the same one after another. From this folder: the glTF round trip (`gltf_io.py`), the clip kinds (`lib/lowpoly/clip_kinds.py`) and the death
 checks (motion.death_pin, motion.death_slide, motion.death_length with a game's levels file, a death's held end) on a
 box-built quadruped written to glTF on the fly; and the effects (`test_fx.py`: known random numbers, exact counts, closed-form motion,
 the blends, validation, and an export played back from its own files; the drawing tests need Pillow). Scenery, buildings, ruins, objects, ground and the composer each have suites of their own (`test_scn_*`, `test_str_*`, `test_ruin.py`, `test_obj_*`, `test_terrain.py`, `test_compose*.py`).
