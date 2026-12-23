@@ -108,7 +108,7 @@ import math, json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, 'tools')
 sys.path.insert(0, os.path.dirname(HERE))
-from lowpoly import clip_kinds, gltf_io, contract  # noqa: E402
+from lowpoly import clip_kinds, gltf_io, contract, settings  # noqa: E402
 
 class UsageError(Exception):
     """a mistake in the command line or the inputs: reported as one line, exit code 2"""
@@ -897,8 +897,8 @@ def main(argv):
     if not argv or argv[0] in ('-h', '--help', 'help'):
         print(__doc__); return 0
     try:
-        return run(argv)
-    except UsageError as e:
+        return run(settings.take(argv))
+    except (UsageError, settings.SettingsError) as e:
         sys.stderr.write('lp: %s\n' % e); return 2
 
 

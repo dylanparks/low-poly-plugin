@@ -53,7 +53,7 @@ import json, math, os, re, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 if sys.path and os.path.abspath(sys.path[0] or '.') == HERE: sys.path[0] = os.path.dirname(HERE)      # run as a script: its folder must not shadow packages
 else: sys.path.insert(0, os.path.dirname(HERE))
-from lowpoly import fx, gltf_io, scenery, scn_materials  # noqa: E402
+from lowpoly import fx, gltf_io, scenery, scn_materials, settings  # noqa: E402
 from lowpoly.cli import UsageError, judge, to_md  # noqa: E402
 from lowpoly.fx_cli import _plain, _write  # noqa: E402
 
@@ -362,8 +362,8 @@ def run(argv):
             try: at = [float(x) for x in o['at'].split(',')]
             except ValueError: at = []
             if len(at) != 2: raise UsageError('--at takes x,z in metres')
-            print('wrote', scn_scene.close(S, out, at, num('wide', 8.0, float, .5, 200), num('size', 960, int, 160, 1600), num('yaw', 35.0), num('pitch', 40.0, float, 5, 89), 'figure' not in o or flag('figure'))); return 0
-        print('wrote', scn_scene.sheet(S, out, num('size', 640, int, 160, 1600), num('yaw', 35.0), num('pitch', 40.0, float, 10, 80), num('zoom', 1.7, float, 1, 10), 'figure' not in o or flag('figure'))); p = os.path.join(out, 'places.json'); _write(p, json.dumps({'name': S.d['name'], 'units': 'metres, +Y up, right-handed; q is x y z w', 'places': S.places()}, indent=1)); print('wrote', p); return 0
+            print('wrote', scn_scene.close(S, out, at, num('wide', 8.0, float, .5, 200), num('size', 960, int, 160, 1600), num('yaw', 35.0), num('pitch', max(5.0, settings.active().pitch(40.0)), float, 5, 89), 'figure' not in o or flag('figure'))); return 0
+        print('wrote', scn_scene.sheet(S, out, num('size', 640, int, 160, 1600), num('yaw', 35.0), num('pitch', min(80.0, max(10.0, settings.active().pitch(40.0))), float, 10, 80), num('zoom', 1.7, float, 1, 10), 'figure' not in o or flag('figure'))); p = os.path.join(out, 'places.json'); _write(p, json.dumps({'name': S.d['name'], 'units': 'metres, +Y up, right-handed; q is x y z w', 'places': S.places()}, indent=1)); print('wrote', p); return 0
     def base(sp):
         if 'base' in o and o['base'] not in sp.bases: raise UsageError('--base: no base %r (have: %s)' % (o['base'], ', '.join(sp.bases)))
         return o.get('base')
@@ -399,7 +399,7 @@ def run(argv):
         for k, v in tint.items():
             if k not in scn_materials.slots(sp.d): raise UsageError('--tint: no slot %r (have: %s)' % (k, ', '.join(scn_materials.slots(sp.d)) or 'none'))
             if not fx._iscol(v): raise UsageError('--tint %s: "#rrggbb", got %r' % (k, v))
-        r = scn_render.sheet(sp, out, ints('seeds', [0, 1, 2, 3, 4, 5]), num('size', 300, int, 32, 1024), o.get('set'), src, num('yaw', 35.0), num('pitch', 40.0, float, 0, 89), flag('posed'), flag('flip'), hide=hide, state=state, tints=tint, base=b)
+        r = scn_render.sheet(sp, out, ints('seeds', [0, 1, 2, 3, 4, 5]), num('size', 300, int, 32, 1024), o.get('set'), src, num('yaw', 35.0), num('pitch', settings.active().pitch(40.0), float, 0, 89), flag('posed'), flag('flip'), hide=hide, state=state, tints=tint, base=b)
         print('wrote %s\n%s' % (r['sheet'], json.dumps(r['seeds'])))
         if sp.d['camera']['blocks_camera']: print('wrote', scn_render.fade_sheet(sp, out, ints('seeds', [0])[0], set=o.get('set'), folder=src, base=b, tints=tint)['fade'])
         return 0
@@ -410,7 +410,7 @@ def run(argv):
             m = re.match(r'(.*\.json):([0-9.]+)$', p); f = m.group(1) if m else p
             if m and (m.group(2).count('.') > 1 or not re.search('[1-9]', m.group(2))): raise UsageError('%s: the share is a number over 0' % p)
             L.append((scenery.Species(species(f)), float(m.group(2)) if m else 1.0)); F.append(os.path.dirname(os.path.abspath(f)))
-        r = scn_render.grove(L, pos[-1], num('count', 24, int, 1, 400), num('seed', 0, int, 0, scenery.M32), yaw=num('yaw', 35.0), pitch=num('pitch', 38.0, float, 0, 89), gap=num('gap', None, float, 0.01), sets={k: o['set'] for k in range(len(L))} if 'set' in o else None, folders=dict(enumerate(F)), zoom=num('zoom', 1.0, float, 0.1, 20))
+        r = scn_render.grove(L, pos[-1], num('count', 24, int, 1, 400), num('seed', 0, int, 0, scenery.M32), yaw=num('yaw', 35.0), pitch=num('pitch', settings.active().pitch(38.0), float, 0, 89), gap=num('gap', None, float, 0.01), sets={k: o['set'] for k in range(len(L))} if 'set' in o else None, folders=dict(enumerate(F)), zoom=num('zoom', 1.0, float, 0.1, 20))
         print('wrote %s: %d copies, %d triangles' % (r['grove'], r['copies'], r['triangles'])); return 0
     if cmd == 'vary':
         from lowpoly import scn_vary

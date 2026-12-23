@@ -14,6 +14,7 @@ A SIZE in a layout is the model's own box whenever a model, or a recipe for one,
 import ast, glob, json, math, os, random, hashlib, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lowpoly import settings  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles', 'places'); STYLES = os.path.join(os.path.dirname(DATA), 'furniture')
 FLAT = {'flat', 'soft'}; COMPASS = {'N': 0, 'W': 90, 'S': 180, 'E': 270}
@@ -277,7 +278,7 @@ def request(r, folder='.'):
     if isinstance(r, str): folder = os.path.dirname(os.path.abspath(r)); r = read(r)
     r = json.loads(json.dumps(r)); err = []
     if r.get('compose_version') != 1: raise ComposeError('compose_version: must be 1')
-    known = {'compose_version', 'name', 'place', 'setting', 'style', 'mix', 'assets', 'space', 'people', 'density', 'state', 'camera', 'limits', 'pieces', 'fill', 'tops', 'hung', 'path_m', 'about', 'seed'}; err += ['unknown key %r' % k for k in sorted(set(r) - known)]
+    known = {'compose_version', 'name', 'place', 'setting', 'style', 'mix', 'assets', 'space', 'people', 'density', 'state', 'camera', 'limits', 'pieces', 'fill', 'tops', 'hung', 'path_m', 'about', 'seed', 'settings'}; err += ['unknown key %r' % k for k in sorted(set(r) - known)] + settings.faults(r.get('settings'), folder)
     S = r.get('space') or {}
     if not S.get('size_m') and not S.get('from'): err.append('space.size_m: [width, depth], or "from": a building')
     if not r.get('place') and not r.get('pieces'): err.append('place: a card (lp compose places), or "pieces"')
@@ -289,6 +290,7 @@ def request(r, folder='.'):
     if 'pieces' in r: base.update(fill=[], tops=[], hung=[])
     q = dict(base, **{k: v for k, v in r.items() if k not in ('limits', 'state', 'camera', 'space')}); q['space'] = dict(base.get('space') or {}, **S) if c and 'doors' not in S else S
     for k in ('limits', 'state', 'camera'): q[k] = dict(base[k], **{a: b for a, b in (r.get(k) or {}).items()})
+    settings.of(r, folder).place(q, out)
     q['state'] = dict({'use': .5, 'wear': 0, 'neglect': 0, 'event': None, 'ruin': 0}, **q['state'])
     if S.get('site') and 'ruin' not in (r.get('state') or {}): q['state']['ruin'] = S['site']['ruin']                    # the walls tell how long nobody was here
     q['name'] = q.get('name') or q.get('place') or 'place'; q['setting'] = 'outdoor' if out else 'indoor'; q['assets'] = [a if os.path.isabs(a) else os.path.normpath(os.path.join(folder, a)) for a in q.get('assets') or []]

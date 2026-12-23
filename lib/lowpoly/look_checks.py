@@ -1,6 +1,7 @@
 """Can one see from the game camera where a building is entered and where its windows are? The interface is scn_registry.py, 3; the rule with its numbers is in the docstring of str_shapes.py."""
 import math
 
+from lowpoly import settings
 from lowpoly.fx import _cross, _dot, _mul, _add, _norm, _sub
 from lowpoly.scn_registry import check
 
@@ -46,7 +47,7 @@ def _front(q):
     if q.kind != 'building': return None
     worst = None
     for i in q.instances[:1]:
-        for w, o, door, share, by in seen(i):
+        for w, o, door, share, by in seen(i, *settings.of(i.sp.d).eye()):
             v = share / (DOOR if door else WINDOW); worst = v if worst is None else min(worst, v)
             if v < 1: q.note('%s %s of %s: %.0f%% in sight from the game camera, %s hides the rest' % ('door' if door else 'window', o, w, 100 * share, by))
     return None if worst is None else round(worst, 3)

@@ -11,7 +11,7 @@
 
 MASSING. A form (FORMS) sets out blocks, bays, storeys, wings, towers and courts, and calls the same few makers for walls, frames, openings, roofs and trim. Five JOBS, each a table of the recipe, say how
 they are made: structure (what holds it up), roof, openings, ornament, small (kiosks, chimneys, finials). In a mix each job belongs to a style of its own, so a part is always whole and from one style.
-PLAY SCALE. Doors 1.4 m wide, storeys 2.7 m and more: larger than life, for a camera above. Real sizes are in the facts.
+PLAY SCALE. Doors 1.4 m wide, storeys 2.7 m and more: larger than life, for a camera above. Real sizes are in the facts. "settings" (settings.py) says otherwise for another view.
 FIRE. A chimney stands behind a hearth: K.hearth() says where one belongs, keeps that stretch of wall free of windows on every storey and hands it on as the species field "hearths" (arch_fields.py has its
        words): lp compose puts its fireplace there, under the stack. The recipe's small.hearth "open": a fire on the floor in the middle, as in old halls and round houses; no stack.
 NODES. roof hides; upper (floors over the player, and what stands on them) hides; door turns. One can walk in through "door" unless the form is solid (says so in the note).
@@ -19,13 +19,13 @@ NODES. roof hides; upper (floors over the player, and what stands on them) hides
   K = Kit(req, {job: Style}, folder)   .add(id, shape, role, **keys)   .wall .frame .roof ...   finished by K.species()"""
 import math, random, re
 
-from lowpoly import str_far, str_styles as A
+from lowpoly import settings, str_far, str_styles as A
 
 JOBS = ('structure', 'roof', 'openings', 'ornament', 'small')
 JOB_OF = {'wall': 'structure', 'upper': 'structure', 'inside': 'structure', 'foot': 'structure', 'timber': 'structure', 'post': 'structure', 'boards': 'structure', 'floor': 'structure', 'paving': 'structure', 'gable': 'structure',
           'roof': 'roof', 'dome': 'roof', 'hat': 'small', 'door': 'openings', 'pane': 'openings', 'screen': 'openings', 'trim': 'ornament', 'band': 'ornament', 'metal': 'small'}
 CLIMATES = ('temperate_wet', 'temperate_dry', 'warm_dry', 'hot_dry', 'hot_wet', 'cold_wet', 'cold_dry', 'cold_snow', 'mountain_snow', 'mountain_cool', 'windy_coast', 'arctic', 'any')
-SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair', 'detail'}
+SAYS = {'build', 'style', 'mix', 'size', 'storeys', 'wealth', 'climate', 'seed', 'name', 'set', 'looks', 'age', 'palette', 'save', 'door', 'texts', 'stair', 'detail', 'settings'}
 FORMS = {}
 BANDS = {'timber': 'post', 'trim': 'course', 'band': None}
 MOST = 8                                                                                       # materials a building may use (targets.json, scn_materials)
@@ -93,7 +93,7 @@ def r4(v): return [r4(x) for x in v] if isinstance(v, (list, tuple)) else round(
 class Kit:
     def __init__(self, req, by, folder='.'):
         self.req, self.by, self.folder = req, by, folder; self.lead = by['structure']; self.seed = int(req.get('seed', 0)); self.R = random.Random('build/%s/%d' % (self.lead.id, self.seed)); self.pieces, self.nodes, self.notes = [], {}, []
-        self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}
+        self.ids, self.used, self.support, self.because = set(), {}, {}, {}; self.wealth = req.get('wealth', self.main('wealth', 3)); self.climate = req.get('climate') or self.lead.facts.get('climate', 'any'); self.age = req.get('age', .5); self.cls = None; self.hearths = {}; self.settings = settings.of(req, folder)
 
     # ---------------------------------------------------------- reading the recipe
     def main(self, k, d=None): v = self.by['structure'].recipe.get(k); return d if v is None else v
@@ -150,16 +150,16 @@ class Kit:
         else: p['path'] = r4(inset(w['path'], d))
 
     # ---------------------------------------------------------- parts
-    def storey(self, d=2.9): return max(2.65, self.g('structure', 'storey', d))
+    def storey(self, d=2.9): return self.settings.storey(max(2.65, self.g('structure', 'storey', d)))
 
     def bays(self, L, want=None):
         n = max(1, int(round(L / (want or self.g('structure', 'bay', 2.6))))); return n, L / n
 
     def window(self):
         w = dict({'size': [.9, 1.2], 'head': 'flat', 'sill': 1.0}, **self.g('openings', 'win', {})); k = {'hot_dry': .8, 'cold_snow': .85, 'mountain_snow': .85, 'arctic': .7, 'cold_dry': .85, 'cold_wet': .9}.get(self.climate, 1.0) if self.climate != self.lead.facts.get('climate') else 1.0
-        w['size'] = [w['size'][0] * k, w['size'][1] * k]; return w
+        w['size'] = [w['size'][0] * k, w['size'][1] * k]; return self.settings.window(w)
 
-    def door_size(self): d = dict({'size': [1.4, 2.35], 'head': 'flat'}, **self.g('openings', 'door', {})); d['size'] = [max(1.3, d['size'][0]), max(2.2, d['size'][1])]; return d
+    def door_size(self): d = dict({'size': [1.4, 2.35], 'head': 'flat'}, **self.g('openings', 'door', {})); d['size'] = self.settings.door([max(1.3, d['size'][0]), max(2.2, d['size'][1])]); return d
 
     def openings(self, P, level, h, sides, fill=None, door=None, skip=(), over=None, win=None, t=.4, margin=0.0):
         """windows bay by bay, one table for a storey. door: (side, bay or None for the middle)"""
@@ -249,6 +249,7 @@ class Kit:
         for a, b in (('sag', 'sag_m'), ('lift', 'lift_m'), ('rolls', 'rolls'), ('roll', 'roll_m'), ('curve', 'curve_deg'), ('curl', 'curl_m'), ('skirt', 'skirt_m'), ('skirt_deg', 'skirt_deg'), ('break', 'break_at'), ('end_at', 'end_at'), ('ridge', 'ridge_m'), ('bands', 'bands'), ('columns', 'columns'), ('caps', 'caps')):
             v = self.g('roof', a)
             if v is not None: q[b] = v
+        if self.settings.under() != 'soffit' and (q.get('curve_deg') or 0) <= 0: q['under'] = self.settings.under()
         if q.get('ridge_m'): q['ridge_material'] = self.g('roof', 'ridge_of', 'timber')
         if self.climate in ('cold_snow', 'mountain_snow') and th < .2 and self.by['roof'].facts.get('climate') != self.climate: q['thick_m'] = .2
         q.update(k)
@@ -379,7 +380,7 @@ class Kit:
         if self.support: sup['parts'] = dict(self.support, **sup.get('parts', {}))
         if sup: d['support'] = sup
         gloom = self.g('openings', 'gloom', {})
-        if gloom is not False: d['after'] = {'gloom': gloom}
+        if gloom is not False: d['after'] = {'gloom': self.settings.gloom(gloom)}
         if self.hearths: d['hearths'] = self.hearths
         d['built'] = {k: v for k, v in self.req.items() if k not in ('texts',)}; return d
 
@@ -419,13 +420,14 @@ SIZES = {'s': .8, 'm': 1.0, 'l': 1.3}
 
 
 # ------------------------------------------------------------------ reading a request
-def _faults(req):
+def _faults(req, folder='.'):
     err = ['%s: not a word of a request; it takes %s' % (k, ', '.join(sorted(SAYS - {'texts'}))) for k in sorted(set(req) - SAYS)]
     if not req.get('style') and not req.get('mix'): err.append('style: an id (lp build --styles), or "mix"')
     z = req.get('size', 'm')
     if not (isinstance(z, str) and z in SIZES or isinstance(z, list) and len(z) == 2 and all(isinstance(x, (int, float)) and 2 <= x <= 60 for x in z)): err.append('size: s, m, l or [width, depth], 2 to 60 m')
     for k, a, b in (('wealth', 1, 5), ('storeys', 1, 8), ('seed', 0, 10 ** 9)):
         if k in req and (not isinstance(req[k], int) or isinstance(req[k], bool) or not a <= req[k] <= b): err.append('%s: whole, %d to %d' % (k, a, b))
+    err += settings.faults(req.get('settings'), folder)
     if 'climate' in req and req['climate'] not in CLIMATES: err.append('climate: one of %s' % ', '.join(CLIMATES))
     if req.get('detail', 'full') not in ('full', 'far'): err.append('detail: full, or far for a building seen from over 45 m (str_far.py)')
     if not 0 <= req.get('age', .5) <= 1: err.append('age: 0 fresh to 1 weathered')
@@ -472,7 +474,7 @@ def make(req, by, folder='.'):
     K = Kit(req, by, folder); u = lead.p('uses', {}).get(use, {}); K.form = u.get('form') or lead.p('form', 'house')
     if u.get('set') or u.get('looks'): K.req = dict(req, set=A._join(u.get('set', {}), req.get('set') or {}), looks=dict(u.get('looks', {}), **(req.get('looks') or {})))
     if K.form not in FORMS: raise BuildError('%s: no form %r' % (lead.id, K.form))
-    w, n, u = plan(K, use); K.use = use; FORMS[K.form]['make'](K, w, n, u); K.req = req; d = K.species(use); d['built'].setdefault('build', use); d['class'] = u.get('class') or lead.p('class') or K.cls or 'house'; K.d = str_far.thin(d) if K.req.get('detail') == 'far' else d; return K
+    w, n, u = plan(K, use); K.use = use; FORMS[K.form]['make'](K, w, n, u); K.req = req; d = K.species(use); d['built'].setdefault('build', use); d['built'].update(K.settings.mark()); d['class'] = u.get('class') or lead.p('class') or K.cls or 'house'; K.d = str_far.thin(d) if K.req.get('detail') == 'far' else d; return K
 
 
 def budget(inst):
@@ -491,7 +493,7 @@ def build(req, folder='.'):
 
 def kit(req, folder='.'):
     from lowpoly import str_mix
-    err = _faults(req)
+    err = _faults(req, folder)
     if err: raise BuildError('; '.join(err))
     s = req.get('style')
     if req.get('mix'): return str_mix.build(req, folder)

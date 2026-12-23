@@ -54,7 +54,7 @@ class Room:
     def __init__(self, r):
         s = self.d = r['space']; self.W, self.D = s['size_m']; self.out = r['setting'] == 'outdoor'; L = r['limits']; self.lane, self.lane_to, self.loop = L['lane_m'], L.get('lane_to') or [], L.get('loop'); A = self.W * self.D; self.q = .1 if A < 150 else .2 if A < 1300 else .4; self.high = s.get('height_m') or 1e9
         self.solids = [dict(b, box=(b['rect'][0] + b['rect'][2] / 2, b['rect'][1] + b['rect'][3] / 2, b['rect'][2] / 2, b['rect'][3] / 2, b['turn'])) for b in s['solid']]; self.SA = [aabb(b['box']) for b in self.solids]; self.doors, self.windows = s['doors'], s['windows']; self.main = next(d for d in self.doors if d['main'])
-        self.keep = [self.landing(d) for d in self.doors] + [(x + w / 2, z + d / 2, w / 2, d / 2, 0) for x, z, w, d in s['keep_clear']]; self.KA = [aabb(k) for k in self.keep]; h = math.radians(r['camera'].get('heading_deg', 0)); self.cam = (math.sin(h), math.cos(h)); self.ground = s['ground']; self.path, self.ways, self.G = set(), [], r['_gaps'] if '_gaps' in r else C.rules()['gaps_m']
+        self.keep = [self.landing(d) for d in self.doors] + [(x + w / 2, z + d / 2, w / 2, d / 2, 0) for x, z, w, d in s['keep_clear']]; self.KA = [aabb(k) for k in self.keep]; h = math.radians(r['camera'].get('heading_deg', 0)); self.cam = (0.0, 0.0) if r['camera'].get('free') else (math.sin(h), math.cos(h)); self.ground = s['ground']; self.path, self.ways, self.G = set(), [], r['_gaps'] if '_gaps' in r else C.rules()['gaps_m']
         for y in s.get('ways') or []:                                                                    # the ways a site has laid out
             for p, q in zip(y['points'], y['points'][1:]): n = math.dist(p, q); self.keep.append(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, y['width_m'] / 2, n / 2, math.degrees(math.atan2(q[0] - p[0], q[1] - p[1])) % 360))
         self.KA = [aabb(k) for k in self.keep]; self.bad = set(); self.zones = {z['name']: (tuple(z['rect']), z.get('turn')) for z in s.get('zones') or [] if z.get('name')}; m = self.main; l = min(1.8, .5 * (self.D if m['turn'] % 180 == 0 else self.W)); x, z = rot(0, l / 2, m['turn']); self.entry = None if self.out else (m['at'][0] + x, m['at'][1] + z, min(.7, m['width_m']) / 2, l / 2, m['turn'])
@@ -356,7 +356,7 @@ class Solver:
         if m.d.get('at_hint'): a, b, e = m.d['at_hint']; c += 1.5 * max(0, math.hypot(a - x, b - z) - e)
         if m.tall > 1.0 and 'fades' not in m.tags and not R.out:
             near = max((px * R.cam[0] + pz * R.cam[1]) for px, pz in ((H[0], H[1]), (H[2], H[3]), (H[0], H[3]), (H[2], H[1]))); edge = max(px * R.cam[0] + pz * R.cam[1] for px in (0, R.W) for pz in (0, R.D))
-            if edge - near < 1.0: c += 2.5                                                             # it would hide the room from the camera
+            if edge - near < 1.0 and any(R.cam): c += 2.5                                                             # it would hide the room from the camera
         for o, b, a in R.panes:                                                                           # never a tall thing, or a fire, before the glass; a low one may stand under the sill
             for p, b2 in zip(m.parts, w['boxes']):
                 if p['size'][2] > o['sill_m'] + .1 and depth(b2, b) > .04: c += 2 if LIGHT & tags(p['role']) - {'fire'} or p['role'] == 'planter' else 8 if p['size'][2] > 1.2 or 'fire' in tags(p['role']) else 4.5

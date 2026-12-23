@@ -23,7 +23,7 @@ import functools, math, os, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageMath  # noqa: E402
-from lowpoly import fx, fx_render, scenery, scn_materials, scn_textures  # noqa: E402
+from lowpoly import fx, fx_render, scenery, scn_materials, scn_textures, settings  # noqa: E402
 from lowpoly.fx import _add, _sub, _mul, _dot, _cross, _norm, _lerp  # noqa: E402
 from lowpoly.fx_render import Camera  # noqa: E402
 
@@ -177,7 +177,7 @@ def _figure():
     for a, b, r in fx_render.FIGURE:
         d = _norm(_sub(b, a)); a, b = _sub(a, _mul(d, r * 0.95)), _add(b, _mul(d, r * 0.95)); L = math.dist(a, b); s = min(0.45, r * 0.6 / L)
         m.add(scenery._tube(dict(k, points=[(*_lerp(a, b, t), r * w) for t, w in ((0, .5), (s, 1), (1 - s, 1), (1, .5))]), None, rg, {})[0])
-    return {'P': m.P, 'N': m.N, 'UV': m.UV, 'C': None, 'T': m.T}, Tex(Image.new('RGBA', (8, 8), (150, 146, 142, 255)), surface='opaque')
+    k = settings.active().size; return {'P': m.P if k == 1 else [_mul(p, k) for p in m.P], 'N': m.N, 'UV': m.UV, 'C': None, 'T': m.T}, Tex(Image.new('RGBA', (8, 8), (150, 146, 142, 255)), surface='opaque')
 
 
 def _moved(m, at): return dict(m, P=[_add(p, at) for p in m['P']])

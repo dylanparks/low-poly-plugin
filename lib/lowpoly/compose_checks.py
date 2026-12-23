@@ -662,7 +662,9 @@ class Judge:
 
     # -------------------------------------------------------------- how it reads
     def camera(self):
-        cam = self.L.get('camera') or {}; pitch = cam.get('pitch_deg') if _num(cam.get('pitch_deg')) else 50; h = head(cam.get('heading_deg') or 0); tan = math.tan(math.radians(max(5, min(89, pitch)))); q, nx = self.q, self.nx
+        cam = self.L.get('camera') or {}
+        if cam.get('free'): return                                                             # it goes everywhere (settings.py): nothing is behind anything for good
+        pitch = cam.get('pitch_deg') if _num(cam.get('pitch_deg')) else 50; h = head(cam.get('heading_deg') or 0); tan = math.tan(math.radians(max(5, min(89, pitch)))); q, nx = self.q, self.nx
         tall = [(t.out, t.top - self.height(t.x, t.z), t.id) for t in self.sol if 'fades' not in t.tags and t.h > EYE] + [(s[1], s[2], s[0]) for s in self.solids if s[2] > EYE]; high = {}
         for P, top, i in tall:
             for c in self.cells(P): high[c] = max(high.get(c, (0, '')), (top, str(i)))

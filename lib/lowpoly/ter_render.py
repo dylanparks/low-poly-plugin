@@ -12,7 +12,7 @@ import math, os, sys
 
 if __name__ == '__main__' or 'lowpoly' not in sys.modules: sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageChops, ImageDraw, ImageMath  # noqa: E402
-from lowpoly import scn_materials, scn_render, terrain  # noqa: E402
+from lowpoly import scn_materials, scn_render, settings, terrain  # noqa: E402
 from lowpoly.fx import _add, _cross, _dot, _mul, _norm, _sub  # noqa: E402
 from lowpoly.scn_render import Tex, _plane, _warp, light  # noqa: E402
 
@@ -190,7 +190,7 @@ def stand(patch, x, z): g = patch.at(x, z); return (x, g['y'], z) if g else None
 
 def sheet(patch, out, set=None, folder=None, size=(960, 600), at=None, dist=17.0, things=(), name='sheet.png', fov=60.0):
     W = patch.world; pics = pictures(patch.d, set, folder); x, z = at or (W.x0 + W.X / 2, W.z0 + W.Z / 2); f = stand(patch, x, z); cells = []; mid = (W.x0 + W.X / 2, f[1], W.z0 + W.Z / 2)
-    look = [('all of it', Eye(mid, 0, 60, max(W.X, W.Z) * 0.95, 60, size)), ('straight down', Eye(mid, 0, 89.9, max(W.X * size[1] / size[0], W.Z) * 0.92, 60, size))] + [('game camera, turned %d' % y, Eye(_add(f, (0, 1, 0)), y, 48, dist, fov, size)) for y in (0, 90, 180, 270)] + [('low, turned %d' % y, Eye(_add(f, (0, 1.2, 0)), y, 12, 7, 60, size)) for y in (20, 200)]
+    look = [('all of it', Eye(mid, 0, 60, max(W.X, W.Z) * 0.95, 60, size)), ('straight down', Eye(mid, 0, 89.9, max(W.X * size[1] / size[0], W.Z) * 0.92, 60, size))] + [('game camera, turned %d' % y, Eye(_add(f, (0, 1, 0)), y, settings.active().pitch(48), dist, fov, size)) for y in (0, 90, 180, 270)] + [('low, turned %d' % y, Eye(_add(f, (0, 1.2, 0)), y, 12, 7, 60, size)) for y in (20, 200)]
     for label, e in look: cells.append(scn_render._label(shot(patch, e, pics, patch.d, things, f), label))
     im = scn_render._grid(cells, 2); os.makedirs(out, exist_ok=True); p = os.path.join(out, name); im.save(p); return p
 

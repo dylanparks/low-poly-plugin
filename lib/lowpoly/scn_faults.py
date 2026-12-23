@@ -10,7 +10,7 @@ Plain functions over an assembled scenery.Instance; str_checks.py turns them int
 """
 import json, math, os
 
-from lowpoly import str_support
+from lowpoly import settings, str_support
 from lowpoly.fx import _cross, _dot, _len, _mul, _sub
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles', 'structure', 'human.json'), encoding='utf-8') as _f: HUMAN = json.load(_f)
@@ -183,7 +183,7 @@ def _buried(L, o, d, gap):
 class Ground:
     """where a person 0.35 m in radius and 1.8 m high can stand and go, doors open, from outside in"""
     def __init__(self, inst, site=None):
-        w = HUMAN['walker']; skip = {i for i, n in enumerate(inst.nodes) if n.move}; S = [s for s in str_support.solids(inst, skip) if s.role not in ('growth', 'loose', 'trim')]
+        HUMAN = settings.of(inst.sp.d).human(); w = HUMAN['walker']; skip = {i for i, n in enumerate(inst.nodes) if n.move}; S = [s for s in str_support.solids(inst, skip) if s.role not in ('growth', 'loose', 'trim')]
         self.site = s = site or (str_support.Site(S, inst.sp.d['kind'], {}, cell=.085) if S else None); self.inside_m2 = self.reached_m2 = 0.0; self.doorway = None; self.stairs, self.heads = [], []
         if not S: return
         c = s.c; A = s.all; n = int(math.ceil(w['radius'] / c - .5)); disc = [(i, j) for i in range(-n, n + 1) for j in range(-n, n + 1) if math.hypot(i, j) * c <= w['radius'] and (abs(i) == n or abs(j) == n or (i + j) % 2 == 0)]
@@ -259,7 +259,7 @@ def _openings(z):
 
 
 def sizes(inst, ground=None):
-    H = HUMAN; d = inst.sp.d; out = []; cls = d['bases'][inst.base]['class'] or d.get('class') or ''; doors = [(w, h, '%s.%s' % (z.name, i or 'opening')) for z in inst.pieces for w, h, s, i in _openings(z) if s < .3 and h > 1.2]
+    H = settings.of(inst.sp.d).human(); d = inst.sp.d; out = []; cls = d['bases'][inst.base]['class'] or d.get('class') or ''; doors = [(w, h, '%s.%s' % (z.name, i or 'opening')) for z in inst.pieces for w, h, s, i in _openings(z) if s < .3 and h > 1.2]
     if not doors and ground and ground.doorway and ground.inside_m2 >= 2: doors = [(ground.doorway[0], ground.doorway[1], 'the doorway')]
     if doors:                                                # the widest is the way in; a cupboard door may be small
         w, h, n = max(doors, key=lambda x: min(x[0] / H['door']['width'], x[1] / H['door']['height'])); f = max(H['door']['width'] / w, H['door']['height'] / h); out.append((f, '%s is %.2f wide and %.2f m high; the widest way in wants %.1f x %.1f: the camera sees a small door as a slit' % (n, w, h, H['door']['width'], H['door']['height'])))
@@ -341,4 +341,4 @@ def fit(what, M):
         if isinstance(G.get(k), dict) and k in M: r = _rank(M[k], G[k]); out.append((r, '%s %.*f%s; right is %s, usable %s' % ({'arm': 'arms over the seat', 'lean': 'the back leans'}.get(k, 'the %s\'s %s' % ('seat' if what in HUMAN['seat'] else 'top', k)), *((0, M[k], ' degrees') if k == 'lean' else (2, M[k], ' m')), say(G[k]['p']), say(G[k]['s']))))
     if 'length' in G and 'length' in M: r = 0 if M['length'] >= G['length']['p'] else 1 if M['length'] >= G['length']['s'] else 2; out.append((r, 'it is %.2f m long; a sleeper wants %.1f' % (M['length'], G['length']['p'])))
     if 'knees' in G and 'knees' in M and M['height'] >= G['knees']['from']: out.append((0 if M['knees'] >= G['knees']['min'] else 1, 'knees have %.2f m under the top; %.2f and more' % (M['knees'], G['knees']['min'])))
-    t = HUMAN['thick']; out.append((0 if M['thick'] >= t['p'] - 5e-4 else 1 if M['thick'] >= t['s'] else 2, 'its thinnest part is %.3f m; %.3f and more, or it vanishes from the game camera' % (M['thick'], t['p']))); return sorted(out, reverse=True)
+    t = settings.active().human()['thick']; out.append((0 if M['thick'] >= t['p'] - 5e-4 else 1 if M['thick'] >= t['s'] else 2, 'its thinnest part is %.3f m; %.3f and more, or it vanishes from the game camera' % (M['thick'], t['p']))); return sorted(out, reverse=True)

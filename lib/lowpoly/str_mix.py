@@ -218,7 +218,7 @@ def build(req, folder='.', owner=None):
     """a Kit for a request with "mix": .d the species, .mix the Mix"""
     M = Mix(req['mix'], folder, int(req.get('seed', 0)), req.get('build'), owner); R = dict(req); R.setdefault('palette', M.palette); R.setdefault('name', '%s %s %d' % (' and '.join(s.facts['name'].split()[0] for s in M.main), (req.get('build') or M.use).replace('_', ' '), R.get('seed', 0)))
     if M.form: R.setdefault('size', [min(B.plan_of(M.by['structure'], M.use)) + .5] * 2)
-    K = B.make(R, M.by, folder); K.mix = M; K.notes += ['mix, ' + x for x in text(M.report)]; K.d['built'] = {k: v for k, v in req.items() if k != 'texts'}; K.d['built'].setdefault('build', M.use); K.d['built']['who'] = {j: p.id for j, p in M.by.items()}; return K
+    K = B.make(R, M.by, folder); K.mix = M; K.notes += ['mix, ' + x for x in text(M.report)]; K.d['built'] = {k: v for k, v in req.items() if k != 'texts'}; K.d['built'].setdefault('build', M.use); K.d['built'].update(K.settings.mark()); K.d['built']['who'] = {j: p.id for j, p in M.by.items()}; return K
 
 
 def save(req, name):

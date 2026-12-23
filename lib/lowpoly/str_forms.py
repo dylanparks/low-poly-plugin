@@ -738,7 +738,7 @@ def spikes(K, r):
 @form('shaft', 'a tall slender tower with a wider head and a hat or a lantern')
 def _shaft(K, w, n, u):
     r = min(w) / 2; S = K.storey(3.0); H = .3 + n * S; sq = K.g('structure', 'sides', 12); head = K.g('structure', 'head', 1.35); wv = K.window(); f = K.door_size(); t = min(.8, r * .34); tp = K.g('structure', 'taper', .82); tp = tp if r > 2.8 else max(tp, .88); t = min(.7, r * .28); q = {12: 4, 16: 5, 10: 3}.get(sq, 3); f_ = sq // q; spots = [360.0 / sq * f_ * k for k in ((0, 2, 1, 3) if q == 4 else (0, 2, 4, 1, 3) if q == 5 else (0, 1, 2))]
-    ops = [{'id': 'door', 'at_deg': 90, 'size_m': [1.3, 2.35], 'sill_m': .25, 'head': f['head'], 'arc': 4}] + [{'id': 'win', 'at_deg': round((90 + spots[i % len(spots)]) % 360, 2), 'size_m': [min(.8, wv['size'][0]), min(1.4, wv['size'][1])], 'sill_m': .3 + S * i + 1.0, 'head': wv['head'], 'arc': 4} for i in range(1, min(n, len(spots)))]
+    ops = [{'id': 'door', 'at_deg': 90, 'size_m': K.settings.door([1.3, 2.35]), 'sill_m': .25, 'head': f['head'], 'arc': 4}] + [{'id': 'win', 'at_deg': round((90 + spots[i % len(spots)]) % 360, 2), 'size_m': [min(.8, wv['size'][0]), min(1.4, wv['size'][1])], 'sill_m': .3 + S * i + 1.0, 'head': wv['head'], 'arc': 4} for i in range(1, min(n, len(spots)))]
     r1 = r * tp; v = K.add('shaft', 'wall', 'wall', round_m=r, sides=sq, height_m=H, thick_m=t + (r - r1), top_thick_m=t, foot_m=-.5, inside='inside', openings=ops); K.add('floor', 'slab', 'paving', inside=v, level_m=.25); K.footing(v, .6); K.add('ring', 'frame', 'trim', 'ledge', of=v, opening='door', width_m=.22, out_m=.07); K.add('panes', 'leaf', 'pane', of=v, opening='win', back_m=.2, edges=False) if n > 1 else None
     if K.g('ornament', 'string'): [K.add('string', 'profile', 'trim', 'cap', over=v, section=[[-(r - r1) * y / H - .06, y - .15], [-(r - r1) * y / H + .08, y], [-(r - r1) * y / H + .08, y + .16], [-(r - r1) * y / H - .06, y + .24]]) for y in (H * .34, H * .67)]
     for i in range(1, n): K.add('storey', 'slab', 'boards', round_m=r - (r - r1) * (S * i / H) - t * .8 - (r - r1) * (1 - S * i / H) + .04, sides=sq, at=[0, .25 + S * i, 0], thick_m=.2, node='upper', bottom=True, rests_on=[v])
@@ -766,7 +766,7 @@ def _modern(K, w, n, u):
         for k in range(nx):
             a = W * k / nx + .09 + (.24 if k == 0 else 0); b = W * (k + 1) / nx - .09 - (.24 if k == nx - 1 else 0)
             if k < sol and i == 0: continue
-            if k == sol and i == 0: ops.append({'id': 'door', 'side': 2, 'at_m': (a + b) / 2 - .7, 'size_m': [1.4, 2.4], 'sill_m': .0}); continue
+            if k == sol and i == 0: ops.append({'id': 'door', 'side': 2, 'at_m': (a + b) / 2 - .7, 'size_m': K.settings.door([1.4, 2.4]), 'sill_m': .0}); continue
             g(2, a, b)
         for k in range(nx):
             a = W * k / nx + .09 + (.24 if k == 0 else 0); b = W * (k + 1) / nx - .09 - (.24 if k == nx - 1 else 0)
@@ -818,13 +818,13 @@ def _stepped(K, w, n, u):
 def _pods(K, w, n, u):
     r = min(w) / 2; S = K.storey(3.3); wv = K.window(); a = [(0, 0, r, n, None)] + [(r * 1.28, r * .5, r * .56, max(1, n - 1), 1), (-r * 1.2, -r * .55, r * .5, n + 1 if n < 3 else n, 2)][:2 if K.wealth > 2 else 1]; f = K.door_size(); A = K.arcade(5)[0]
     for i, (x, z, q, m, _) in enumerate(a):
-        H = .3 + m * S * (1.0 if i != 2 else .95); away = math.degrees(math.atan2(z, x)) if i else 90; ops = [] if i else [{'id': 'door', 'at_deg': 90, 'size_m': [1.5, 2.75], 'sill_m': .3, 'head': f['head'], 'arc': 6}]
+        H = .3 + m * S * (1.0 if i != 2 else .95); away = math.degrees(math.atan2(z, x)) if i else 90; ops = [] if i else [{'id': 'door', 'at_deg': 90, 'size_m': K.settings.door([1.5, 2.75]), 'sill_m': .3, 'head': f['head'], 'arc': 6}]
         for lv in range(m):
             ww = min(wv['size'][0], q * .42 if q > 2.6 else q * .3)
             for k in (range(6) if i == 0 else (0, 2) if lv % 2 else (1,)):
                 d = 90 + 60 * k if i == 0 else away + 62 * (k - 1)
                 if i == 0 and (k == 0 and lv == 0 or lv < 2 and any(abs((d - math.degrees(math.atan2(b[1], b[0])) + 180) % 360 - 180) < 40 for b in a[1:])): continue
-                ops.append({'id': 'win', 'at_deg': d % 360, 'size_m': [ww, min(wv['size'][1], S - 1.1)], 'sill_m': .3 + lv * S + .75, 'head': wv['head'], 'arc': 6})
+                ops.append({'id': 'win', 'at_deg': d % 360, 'size_m': [ww, min(wv['size'][1], S - 1.1)], 'sill_m': .3 + lv * S + .75 * K.settings.up, 'head': wv['head'], 'arc': 6})
         v = K.add('pod', 'wall', 'wall', round_m=q, sides=16 if i == 0 else 12, height_m=H, thick_m=.4, top_thick_m=.28, foot_m=-.4, at=[x, 0, z], inside='inside', openings=ops, role=None if i == 0 else 'body'); K.add('pod_floor', 'slab', 'floor', inside=v, level_m=.3); K.add('pod_panes', 'leaf', 'pane', of=v, opening='win', back_m=.16, edges=False)
         K.add('pod_foot', 'profile', 'trim', 'step', over=v, section=[[.5, -.3], [.3, .12], [.12, .5], [-.02, 1.0]], gaps=True, role='foot', rests_on=['ground']) ; K.add('pod_frames', 'frame', 'trim', 'ledge', of=v, width_m=.15, out_m=.06, lip_m=.03, in_m=.06) if i == 0 else None
         if q > 4.2 and m > 1: [middle(K, 2 * q - .5, 6.0, x, z, .3 + S * lv, S - .2, 'pod_floor' if not lv else K.last('girder'), 'upper' if lv else None) for lv in range(m - 1)]
