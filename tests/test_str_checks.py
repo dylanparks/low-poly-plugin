@@ -3,6 +3,7 @@ import copy, json, os, pathlib, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'lib'), HERE]
 import str_cases as C  # noqa: E402
+import str_rules  # noqa: E402
 from lowpoly import scenery, scn_faults as F, scn_metrics, scn_registry as R, str_support as S  # noqa: E402
 
 R.load('checks')
@@ -173,6 +174,25 @@ class ThinThings(unittest.TestCase):
 
     def test_a_tie_bears_itself_but_not_a_load(self):
         self.assertEqual(self.refused(rail=.024), []); self.assertTrue([n for n in self.refused(rail=.016, load=True) if n.endswith(':tie')])
+
+
+class SparingRules(unittest.TestCase):
+    """every rule that spares a piece, against its sound case and its bad neighbour (str_rules.py)"""
+    def rule(self, k):
+        self.assertGreaterEqual(sum(h != 'ok' for h, _ in str_rules.CASES[k].values()), 2)
+        for n, (how, s) in str_rules.CASES[k].items():
+            with self.subTest((k, n)):
+                self.assertEqual(scenery.validate(s), []); r = judge(s); tips = s['kind'] == 'furniture' and r.verdict != 'impossible' and ask('scn.stands', s)[0] < 5
+                if how == 'ok': self.assertEqual((r.verdict, tips), ('plausible', False), r.text())
+                elif how == 'warn': self.assertNotEqual(r.verdict, 'plausible')
+                else: self.assertTrue(r.verdict == 'impossible' or tips, r.text())
+
+    def test_a_chest_lid_lies_on_its_rim(self):
+        from lowpoly import obj_furniture
+        for st in ('larkwood', 'dwarven'): self.assertEqual([f.name for f in judge(obj_furniture.furnish({'furnish': 'chest', 'style': st, 'seed': 2})).refused], [])
+
+
+for _k in str_rules.RULES: setattr(SparingRules, 'test_rule_' + _k, lambda self, k=_k: self.rule(k))
 
 
 class Whole(unittest.TestCase):
