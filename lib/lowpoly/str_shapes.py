@@ -360,8 +360,11 @@ def _tell(job, W, part, k, solid=True, **more):
         x = max(0.0, s['ka'] * T / 2) if s['ka'] < .2 else 0.0; lo = s['low'][0][1]; hi = min(W['H'], max(q[1] for q in s['top'])); q = _yaw(s['d'])
         def box(x0, x1, y0, y1):
             if x1 - x0 > .02 and y1 - y0 > .02: c = _pt(W, dict(s, ka=0, kb=0), None, (x0 + x1) / 2, (y0 + y1) / 2, False)[1]; job.mark('collide.box', _sub(c, _mul(n, T / 2)), q, (x1 - x0, y1 - y0, T))
-        for a, b, y, z in gaps: box(x, a, lo, hi); box(a, b, y, hi); z > max(0.0, W['foot']) + .35 and box(a, b, lo, z); x = b
-        box(x, s['L'], lo, hi)
+        cut = [x] + sorted({v for g in gaps for v in g[:2]}) + [s['L']]
+        for a, b in zip(cut, cut[1:]):                       # a door over a door leaves only the wall between them
+            top = hi
+            for _, _, y, z in sorted((g for g in gaps if g[0] < (a + b) / 2 < g[1]), key=lambda g: -g[3]): box(a, b, y, top); top = min(top, z) if z > max(0.0, W['foot']) + .35 else lo
+            box(a, b, lo, top)
     job.solid(thick_m=min(T, T - (W['lean'] + W['lean_in']) * W['H']), data=dict(more, part=part, path=[base((x, W['y'], z))[::2] for x, z in path], closed=W['closed'], foot_m=base((0, W['y'] + W['foot'], 0))[1], level_m=base((0, W['y'], 0))[1], top_m=base((0, W['y'] + W['H'], 0))[1], high_m=base((0, W['y'] + max(q[1] for s in W['sides'] for q in s['top']), 0))[1],
                           length_m=sum(s['L'] for s in W['sides']), openings=found, W=W, at=job.at, q=job.q))
 

@@ -1291,7 +1291,7 @@ def wall_boxes(z, step=.35):
             for i in range(n):
                 hi, lo = y0 + (y1 - y0) * (i + .5) / n, min(y for _, y in B); G_ = [(lo, hi)]
                 for a, b, sill, head in gaps:
-                    if a < p + (q - p) * (i + .5) / n < b: G_ = [(lo, min(hi, sill)), (max(lo, head), hi)]
+                    if a < p + (q - p) * (i + .5) / n < b: G_ = [h for u, v in G_ for h in ((u, min(v, sill)), (max(u, head), v))]
                 C.append([p + (q - p) * i / n, p + (q - p) * (i + 1) / n, [g for g in G_ if g[1] - g[0] > .1]])
         R_ = []
         for c in C:                                              # neighbours of nearly one height are one box
