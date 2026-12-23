@@ -47,6 +47,7 @@ RULES = {
  'lock': ('a locked or fixed thing has moved', 'start from its place')}
 MEASURES = {
  'free_floor': 'share of the floor with nothing standing on it (the card names the least)',
+ 'entry': 'free floor straight ahead of the main door, m: one should not walk in onto the end of a table',
  'density': 'things per 10 m2, small ones included (the card\'s own number for a dense place of that size)',
  'use_crowded': 'use sides more than a fifth taken by other things or walls',
  'hidden_ground': 'walkable floor where a person is wholly hidden from the game camera',
@@ -350,6 +351,9 @@ class Judge:
                 if t.id == w.get('to') or t.group == w.get('to'): continue
                 n = min([gap(t.out, [a, b]) for a, b in zip(Q, Q[1:]) if min(a[0], b[0]) - half - t.r < t.x < max(a[0], b[0]) + half + t.r and min(a[1], b[1]) - half - t.r < t.z < max(a[1], b[1]) + half + t.r] or [9])
                 if n < half - .05: self.fault('keep_clear', '%s stands %.2f m into the way "%s"' % (t.id, half - n, w.get('id')), [t.id], half - n, .05, (t.x, t.z))
+        if self.main and self.indoor:
+            o = self.main; f = head(o['turn']); full = abs(f[0]) * self.W + abs(f[1]) * self.D; way = lambda d: outline(o['at'][0] + f[0] * d / 2, o['at'][1] + f[1] * d / 2, min(.7, o['width_m']), d, o['turn'])
+            free = next((.1 * k for k in range(1, int(full * 10)) if any(shared(t.out, way(.1 * k)) > .01 for t in self.sol)), full); self.measure('entry', free, ('min', round(min(1.8, .5 * full), 2)), [t.id for t in self.sol if shared(t.out, way(free)) > .01])
         cov = []
         for o in self.windows:
             f = head(o['turn']); P = outline(o['at'][0] + f[0] * .2, o['at'][1] + f[1] * .2, o['width_m'] * .9, .4, o['turn']); sill = o.get('sill_m') or 0

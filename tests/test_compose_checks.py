@@ -181,6 +181,7 @@ class Bad(unittest.TestCase):
 # (what, from which, how, the measure that must pass its limit)
 DULL = [
  ('hearth and casks unseen: a tall case before the seats', tavern, put('case', 'cupboard', 5.4, 4.9, 180, [1.4, .5, 2.6]), 'hidden_ground tall_near'),
+ ('a chest straight before the way in', tavern, put('chest', 'chest', 3.0, 4.3, 180), 'entry'),
  ('a cupboard before the window', tavern, put('case', 'chest', 7.75, 4.76, 270, [.5, .4, 1.5]), 'window_covered'),
  ('cask rack 40 cm off its wall', tavern, both(move('casks', .8, 2.2), lambda L: move('casks.serving_board1', 2.4, 2.2)(L), drop('casks.serving_board1/jug1', 'casks.serving_board1/cup1')), 'off_wall'),
  ('a basket in the middle of nothing', yard, put('basket', 'basket', 3.6, 8.4), 'ownerless'),

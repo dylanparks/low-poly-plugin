@@ -44,6 +44,7 @@ Mend each one over its limit, or say why it stays. Some are often right to stay:
 | Measure | Meaning |
 |---|---|
 | `free_floor` | share of the floor with nothing standing on it (the card names the least) |
+| `entry` | free floor straight ahead of the main door, m: one should not walk in onto the end of a table |
 | `density` | things per 10 m2, small ones included (the card's own number for a dense place of that size) |
 | `use_crowded` | use sides more than a fifth taken by other things or walls |
 | `hidden_ground` | walkable floor where a person is wholly hidden from the game camera |
