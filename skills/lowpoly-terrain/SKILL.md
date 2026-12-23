@@ -76,11 +76,10 @@ Areas, paths and water that reach the border run **past it** by 4 m or more, so 
 - **Rules** (`scatter`) say where: on which layer, how far from path, water and cliff, how steep, on which level, how close together. For a band along the water give both
   `"near_water_m": 1` and `"water_m": 0`; without the second it also fills the water. A rule spreads evenly: groves with gaps come from two or three rules with
   different `species` and `levels`, or from the exported mask in the engine.
-- `path_m` over 6 or `water_m` over 8 finds no place at all, without a message.
-- What the plants are: `lowpoly-scenery`. The example birch is an autumn one, yellow; for a green wood copy it with the palette's `from` `green` and without its four `leaf` colours, or take the tree `lp compose scene` makes. Under 25 degrees for most plants, 15 for trees.
+- What the plants are: `lowpoly-scenery`. Under 25 degrees for most plants, 15 for trees. The example birch is an autumn one, yellow; for a green wood copy it with the palette's `from` `green` and without its four `leaf` colours, or take the tree `lp compose scene` makes.
 - **A building** gets a `stand`: its middle, its turn, its size, and `species` with its file. `"layer": "soil"` wears the ground round it. Its front (the door)
   looks down the page, +Z; `"yaw_deg": 90` turns it to the right, -90 to the left. Lead a path there.
-- **A whole castle, camp or furnished place** (a folder with `scene.json`) comes in thing by thing: `lowpoly-scene/references/recipes.md`, "On the ground". Add one plain `stand` of its size, so that the ground is level and no plant grows inside.
+- **A whole castle, camp or furnished place** (a folder with `scene.json`): `lp ter place site/scene.json ground.ter.json out.ter.json --at x,z`; it makes the level plot itself. Its limits: `lowpoly-scene/references/recipes.md`, "On the ground".
 - Cover in the engine (grass cards) takes its colour from the ground picture, or it looks laid on.
 
 ## Built, rough, not yet

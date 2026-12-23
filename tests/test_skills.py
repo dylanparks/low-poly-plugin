@@ -193,7 +193,8 @@ class Recipes(unittest.TestCase):
         self.assertNotIn('one armchair', self.run_page('A furnished house')); self.assertGreater(len(self.made('in/scene.json')['things']), 20)
 
     def test_a_village_green(self):
-        self.run_page('A village green'); self.assertGreater(len(self.made('market/scene.json')['things']), 20)
+        self.run_page('A village green'); n = len(self.made('market/scene.json')['things']); self.assertGreater(n, 20)
+        self.run_page('On the ground'); self.assertGreater(len(self.made('green-all.ter.json')['stands']), n)
 
 
 class Routing(unittest.TestCase):

@@ -25,6 +25,7 @@ layers-selftest`) and for the effects (`lp fx`). `lp --help` has the full usage.
 | `lp build <request.json> <out>`, `lp build --styles` | Houses, halls, towers, whole sites in a named style or a mix of up to three; prints whether it stands |
 | `lp furnish <request.json> [species.json \| folder]`, `lp furnish --styles \| --types \| --parts` | Furniture, matching sets and common things in a named style (`skills/lowpoly-objects/`) |
 | `lp ter validate\|render\|check\|export\|schema` | Ground (`skills/lowpoly-terrain/`): is the plan sound; pictures from the game camera and a map, with `--with yes` the plants and buildings on it; joins, cracks, slopes, budget and reach; chunks, collision, blend weights, masks and places for an engine; every key |
+| `lp ter place <scene.json \| building.json> <ground.ter.json> <out.ter.json>` | A site, a composed scene or one building set down on ground, on a level plot of its own |
 | `lp ruin <species.json> <out.json>`, `lp ruin <site/scene.json> <new folder>` | The same thing aged or broken: `--amount`, or `--collapse`, `--wear`, `--growth`, `--soot` apart; a whole scene at once |
 | `lp compose draft\|solve\|check\|sheet\|scene` | What belongs in a place and where (`skills/lowpoly-compose/`); `scene` sets it down as models, inside a building or a site |
 | `lp scn scene <scene.json> --out <dir> [--at x,z --wide 8]`, `lp scn kit`, `lp scn bundle` | Pictures of a whole scene, or one close up; building pieces that fit; one folder for an engine (`engines/README.md`) |

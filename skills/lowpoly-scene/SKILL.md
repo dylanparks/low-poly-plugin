@@ -70,7 +70,7 @@ the number of different materials: one atlas a species, one species reused. The 
 ## 4. How the parts come together
 
 All makers write the same kind of file (a species), so they stand in one another: build, let it fall, furnish, set on the ground. A single building stands on a patch by a `stand` that names its file; a castle or a
-furnished place, thing by thing. The commands for both: `references/recipes.md`.
+furnished place by `lp ter place`. The commands for both: `references/recipes.md`.
 
 **Many areas from a game's rules.** Every request is JSON with a `seed`, and the same request gives the same result. So the rules (sizes, lanes, what stands beside a way, what each kind of area holds) belong in the **game's own project**, as a script that writes
 requests: `lp build` (style, size, storeys), `lp compose` (`space`, `people`, `limits`), `lp ter` (levels, paths, scatter). Keep a result only when its check exits 0, and look at every tenth. This is generation while the game is made, not while it runs: the engine

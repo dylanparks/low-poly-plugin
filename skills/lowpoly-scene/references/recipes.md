@@ -84,20 +84,20 @@ lp compose scene green-market.layout.json market/scene.json
 
 ## On the ground
 
-A finished scene comes onto a patch thing by thing, each as a `stand`. `lowpoly-scene/examples/on_ground.py` writes them, moved by x and z metres:
+`lp ter place` sets a site, a composed scene or one building on a patch: a level plot under all of it, and a `stand` for every thing, goods on tables and colours included. The green:
 
 ```
-python on_ground.py market/scene.json green.ter.json green-all.ter.json
-python on_ground.py full/scene.json hill.ter.json hill-all.ter.json 48 40
+lp ter place market/scene.json green.ter.json green-all.ter.json --at 0,0
 lp ter validate green-all.ter.json
-lp ter render green-all.ter.json --out look --with yes --at 18,27
-lp ter check green-all.ter.json --out look
-lp scn bundle green-all.ter.json bundle
+lp ter render green-all.ter.json --out look --with yes --at 15,28
+lp scn bundle green-all.ter.json green_bundle
 ```
 
-- A place laid out with `space.ground`, such as the market, is already in the patch's metres: no move. A castle has its own middle at 0, 0: give the point of the patch where that shall lie.
-- **Make room first**: a level at least 6 m larger than the scene's `size_m` on every side, and one empty `stand` of that size there (it must stay clear of cliffs and ramps), which keeps the ground flat and the trees out. The path leads to the gate, which looks to +Z, down the page.
-- What lies on tables is left out, for a stand has no lift. In an engine nothing is lost: bundle the scene and the ground apart and put both at one origin; the scene's things carry their heights when it was laid out with `space.ground`.
+The castle: the same with `lp ter place full/scene.json hill.ter.json hill-all.ter.json --at 48,40`.
+
+- `--at` is the point of the patch for the scene's own 0, 0. A place laid out with `space.ground`, such as the market, is already in the patch's metres: `--at 0,0`. `--yaw` turns it, `--layer soil` wears the ground round it.
+- It needs one level, dry and clear of cliffs and ramps, about 3 m larger than what is built on every side; if there is none it says where there is room, or that a level must grow. A castle's gate looks to +Z, down the page: lead the path there.
+- **A place laid out with `space.ground` on a raised level floats**: its height is counted twice. Do not `ter place` it; bundle the scene and the ground apart and put both at one origin. Near height 0, as here, all is well.
 
 `hill.ter.json` for the castle: two steps with a ramp each, a path that climbs them to the gate. Woods round it: a `scatter` rule, as in the example grounds of `lowpoly-terrain`.
 
@@ -108,5 +108,5 @@ lp scn bundle green-all.ter.json bundle
             {"id": "crown", "height_m": 8, "area": [[16, 4], [80, 4], [84, 8], [84, 76], [80, 80], [16, 80], [12, 76], [12, 8]]}],
  "ramps": [{"id": "low", "at": [36, 96]}, {"id": "high", "at": [52, 80]}],
  "paths": [{"id": "way", "layer": "soil", "width_m": 3, "points": [[28, 118], [36, 108], [36, 96], [40, 91], [50, 90], [52, 81], [51, 72], [50, 63]]}],
- "rolling": {"height_m": 0.25}, "stands": [{"id": "castle", "at": [48, 40], "size_m": [52, 62]}]}
+ "rolling": {"height_m": 0.25}}
 ```
