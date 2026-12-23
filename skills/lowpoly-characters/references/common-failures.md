@@ -8,6 +8,10 @@ Each was found in a real build. Failures of any living model are in `lowpoly-cor
 | The knee bent in two places, a block between creases | the bend spread over three rings, as an animal's leg is weighted | one shared ring at the joint's line |
 | The thumb stood out like a thorn | a separate spike bending about the fingers' curl axis | a jointed tube grown from the palm, bending across the palm about its own axis |
 | The fist had a tunnel through it | the mitten's middle joint folded no further than one real finger joint | fold it past either real joint (126 degrees): it stands for two |
+| Clothes like body paint | no lip or shadow at the garment's ends; soft noise in place of folds; every material matt | `cloth.py`: edges, folds from where cloth is held, a material each (`references/clothing-and-skin.md`) |
+| A pale shirt burned out to white from the chest up | painted at 0.84 under a light of 1.9 to 2.7 | paint pale cloth near 0.6 and hold back what faces up |
+| Ink-blot shapes on a chest, camouflage on the legs | soft noise mirrored left to right | folds laid one by one; something real on the midline |
+| A belt cut into teeth | the hip's triangles lay over the belt's texels in the chart | move them to the leg's chart before painting |
 | The ears hung like fangs from the front | the lower ear stood furthest off the head | the upper back of the rim furthest out, the lobe tucked in |
 | The ear looked stuck on | its back fanned to one sunk point (a stalk); lit by its own faces | a broad root under the skin; normals blended with the head's |
 | A sawtooth of light and dark under the jaw | the jaw-to-neck strip split between the head's and body's charts, painted with two lights | the strip on one chart; the lights blended to agree at the seam |

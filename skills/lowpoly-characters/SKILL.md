@@ -29,6 +29,7 @@ same construction. `references/races.md` says what to change and what to keep fo
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
 | `references/hair.md` | hair of types 1 to 2b (straight to loose waves) from a reference: the type, reading a sheet or a photo, three ways to build it as one surface, waves, paint that holds on every hair colour, painted fades and hairlines, long ends resting on the body and moving, budgets and checks; what is still missing for types 2c to 4c |
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), a plain hair shell painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
+| `references/clothing-and-skin.md` | painted clothes that read as cloth and not body paint (`lib/lowpoly/cloth.py`): edges with a lip and a shadow, folds from where cloth is held, light that holds in motion, linen, wool, leather, hide, fur, cord and metal, bare skin and hands to match the face |
 | `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
 | `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
 | `references/common-failures.md` | faults by what you see (folds, thumb, ears, seams, hair, floating gear, hovering cloth), cause and fix |
@@ -54,7 +55,7 @@ The reference set and its views are lowpoly-core §1; for a character:
   or a humanoid race; `"biped"` is a two-legged animal (a theropod, an ostrich) and keeps the animal leg rules. `"feet"`
   is `"shod"` in boots or shoes; `"skin"` is what covers most of the body (`"cloth"` when dressed).
 - **`<model>.character.json`**, beside the model, lists what a player can change: tone options (a mask, the painted
-  colour and a ramp), a morph option for the body type, `"clip_blends"` for the clips that vary with it, a Height
+  colour and a ramp), color options (the same with swatches: a garment's dyes, apart from its design), a morph option for the body type, `"clip_blends"` for the clips that vary with it, a Height
   option (`lp height <model>` prints it, `lowpoly/stature.py height_option`; `references/body.md`, "Height": a `skeleton` option, each segment scaled by its allometric exponent, legs
   most and the head least, so one rig, its clips and every worn layer serve every height), and style
   options shown as picture cards (a face or a hairstyle: a whole model, or a morph target, a texture and masks, or an
@@ -83,7 +84,8 @@ triangles and 42 bones.
   (lowpoly-core §3, rule 1; `mesh.loose` reads 0 when an edge passes through). The hair is a separate piece too: one surface
   whose open edge lies on the skin, that edge declared as the spec's `"cards"` (`references/hair.md`). With several hairstyles
   the hair is a swappable attachment, so a hairstyle costs one piece whatever the number of faces.
-- **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer),
+- **Outfits are layers, never baked** when a player can change them: the base is bare (skin and one plain underlayer,
+  or the painted outfit a character wears with no armour equipped, which is never geometry),
   thin clothing is paint over its UVs, and only what leaves the silhouette is a mesh, fitted to the skin and seated where
   it attaches (`references/outfits-and-layers.md`). A hero outfit stays at or under about 2.2x the bare base's
   triangles.
@@ -169,7 +171,7 @@ In `references/head-and-face.md`. In brief:
 
 ## 6. Texture
 
-In `references/texture.md` (hair: `references/hair.md`). A character's texture is one chart per region, each unwrapped round its own axis and shared by
+In `references/texture.md` (hair: `references/hair.md`; clothes, bare limbs and hands: `references/clothing-and-skin.md`). A character's texture is one chart per region, each unwrapped round its own axis and shared by
 both sides (the head mirrored, the hair in cells of its own, one for each lock), the head and hair at twice the body's density. Every
 option a player can change (skin tone, hair colour) is a mask of the texels it recolours plus a tone ramp; shading stays
 in the paint, so the recolour keeps it. A strip that mixes two regions' vertices goes wholly to one chart, with the two
@@ -199,6 +201,7 @@ Run lowpoly-core's checklist first (§7 there); then:
 - [ ] Joints folded in every clip with nothing open where tissue meets: knees, elbows, armpits, the fist.
 - [ ] The face against its proportions and profile, the jaw's angle, the ears from the front, side and back.
 - [ ] Hair: every rule under "What every cut must do" and every line of "Checks" in `references/hair.md`, for each hairstyle.
+- [ ] Clothes read as cloth, not body paint: every line of "Checks" in `references/clothing-and-skin.md`.
 - [ ] No seam, sawtooth or stray line where two charts meet (the throat, the hairline, an ear's root); every option's
       mask checked at its extremes (the darkest skin, the palest hair), at the eyes and every skin-to-cloth edge.
 - [ ] With face and hairstyle options: every combination assembled in the viewer, each hairstyle's overlay checked
