@@ -1,0 +1,34 @@
+{
+ "compose_version": 1,
+ "name": "tavern",
+ "place": "tavern",
+ "setting": "indoor",
+ "style": "alehouse",
+ "mix": [],
+ "assets": [],
+ "space": {"from": "tavern.scn.json"},
+ "people": {"number": null, "wealth": 2},
+ "density": "normal",
+ "state": {"use": 0.5, "event": null},
+ "camera": {"pitch_deg": 50, "heading_deg": 0},
+ "limits": {"lane_m": 0.9, "pieces": null, "forbid": [], "loop": null, "lane_to": [], "year": null},
+ "pieces": [
+  {"id": "hearth", "role": "hearth", "relations": {}, "with": [], "strength": "must", "zone": "warm", "why": "the seat everyone wants"},
+  {"id": "cask_rack", "role": "cask_rack", "relations": {"sees_door": true}, "with": [{"relation": "ahead", "role": "serving_board", "count": 1, "gap_m": 0.9}], "strength": "must", "zone": "store", "why": "drink comes from the casks behind the server"},
+  {"id": "long_table1", "role": "long_table", "relations": {}, "with": [{"relation": "long", "role": "bench", "count": 2}], "strength": "must", "zone": "drink", "why": "strangers share it"},
+  {"id": "long_table2", "role": "long_table", "relations": {}, "with": [{"relation": "long", "role": "bench", "count": 2}], "strength": "must", "zone": "drink", "why": "strangers share it"},
+  {"id": "round_table1", "role": "round_table", "relations": {}, "with": [{"relation": "around", "role": "stool", "count": 4}], "strength": "must", "zone": "drink", "why": "groups of two to four"},
+  {"id": "round_table2", "role": "round_table", "relations": {}, "with": [{"relation": "around", "role": "stool", "count": 4}], "strength": "must", "zone": "drink", "why": "groups of two to four"},
+  {"id": "settle", "role": "settle", "relations": {"near": {"role": "hearth", "gap_m": [1.0, 2.5]}, "faces": {"role": "hearth"}}, "with": [], "strength": "should", "zone": "warm", "why": "the warm seat"},
+  {"id": "barrel1", "role": "barrel", "relations": {"near": {"role": "cask_rack", "gap_m": [0.0, 2.0]}}, "with": [], "strength": "should", "zone": "store", "why": "the next ones; empties at the back"},
+  {"id": "barrel2", "role": "barrel", "relations": {"near": {"role": "cask_rack", "gap_m": [0.0, 2.0]}}, "with": [], "strength": "should", "zone": "store", "why": "the next ones; empties at the back"},
+  {"id": "small_table", "role": "small_table", "relations": {}, "with": [{"relation": "front", "role": "stool", "count": 2, "gap_m": 0.05}], "strength": "like", "zone": "drink", "why": "a pair by the wall"}],
+ "fill": [{"role": "bucket_waste", "count": 1}, {"role": "crate", "count": 1}],
+ "tops": [
+  {"set": "meal", "on": "long_table", "share": 0.6},
+  {"set": "meal_left", "on": "round_table", "share": 0.5},
+  {"set": "serving", "on": "serving_board", "share": 1.0}],
+ "hung": [
+  {"role": "wall_light", "why": "light for those who walk along the wall", "count": 2},
+  {"role": "ceiling_light", "over": "long_table", "why": "light where people sit", "count": 1}]
+}

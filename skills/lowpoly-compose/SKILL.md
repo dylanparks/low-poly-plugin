@@ -17,6 +17,7 @@ Three jobs, kept apart:
 |---|---|
 | `references/places.md` | to find the card of a place: sizes, and what each cannot do without |
 | `references/rooms-and-yards.md` | a room has a sofa, a fire or much glass; the place stands in a building, a castle or a ruin you already have |
+| `examples/README.md` | to copy a whole place |
 | `references/numbers.md` | a size, gap or lane is in question, indoors, outdoors or for the camera |
 | `references/judging.md` | the report names something, or a picture looks wrong: every rule, every measure, common mistakes |
 | `references/life-and-style.md` | use, neglect, events, ruin; period, wealth, mixing styles, living cultures; add, reuse, make or leave out |
