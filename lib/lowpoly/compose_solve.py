@@ -1008,7 +1008,8 @@ def add(L, piece, seed=1, judge=None):
             for g in sorted(gone):                                                                            # the small things that are not in the way after all
                 v = floor[g]
                 if all(_rest(i, item_box(i), R, [o for o in items if o['on'] is None and not o['mount'] and not FLAT & tags(o['role'])]) for i in v if i['on'] is None): items += v; back.append(g)
-            out = dict(json.loads(json.dumps(C.public(L))), items=items); out['request']['pieces'].append({k: v for k, v in p.items()}); e = audit(out); j = judge(C.public(out)) if judge and not e else []; e += ['judge: ' + h for h in (j[0] if isinstance(j, tuple) else j)]; was = {g: v[0]['at'] for g, v in floor.items()}; now = {i['id']: i['at'] for i in items}
+            out = dict(json.loads(json.dumps(C.public(L))), items=items); out['request']['pieces'] = [o for o in out['request']['pieces'] if o['role'] != p['role'] or o['id'] in G] + [dict(p)]          # one of its kind that never fitted is what this one makes good
+            e = audit(out); j = judge(C.public(out)) if judge and not e else []; e += ['judge: ' + h for h in (j[0] if isinstance(j, tuple) else j)]; was = {g: v[0]['at'] for g, v in floor.items()}; now = {i['id']: i['at'] for i in items}
             out['stats'].update(faults=e, seconds=round(time.perf_counter() - t0, 2), moved=[g for g, v in floor.items() if v[0]['id'] in now and math.dist(now[v[0]['id']], v[0]['at']) > .02], dropped=[g for g in sorted(gone) if g not in back])
             if best is None or len(e) < len(best['stats']['faults']): best = out
             if not e: return out
