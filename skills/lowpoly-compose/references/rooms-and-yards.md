@@ -71,7 +71,7 @@ lp compose scene d/yard.layout.json full/scene.json --into site/scene.json
 - **Card:** `castle_yard` for a castle, `courtyard` for a house or a palace, `ruin_court` where nobody lives any more, `army_camp` or `travellers_camp` for tents.
 - **A palace** is not a castle: from a `courtyard` draft delete the pieces whose `zone` is `smith`, `stable`, `stores` or `fuel`, and see that the basin stands where one sees it from the gate.
 - **A house with a court of its own** may have its basin already; the report then says the second one is in a solid: delete it. There use `--hide roof,upper` to look in.
-- **Another ground**: the key `ground` in `scene.json`, `{"motif": "flagstone"}`.
+- **Another ground**: `"ground": "flagstone"` in the site's request.
 - **Ways first.** The site gives the cart way from gate to hall and the foot ways to the wall stairs. They stay free.
 - **Zones and stations.** A station is a corner with a job: water, stable, smith, stores, gate, fuel, garden, flowers, trees, drill, market, cook, horses, wagons. The site names zones for some; the solver finds
   free ground for the rest, in the order of the card. `lib/lowpoly/profiles/places/stations.json` says what stands in each, what it keeps near and far, and from what yard size it comes.

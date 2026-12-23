@@ -61,9 +61,9 @@ lp compose scene court.layout.json full/scene.json --into old/scene.json
 lp scn scene full/scene.json --out full
 ```
 
-"could not stand" for one tower: another `thick_m` or seed. Ruin the empty castle, then furnish: a court laid out first would stand in the rubble. `ruin_court` is for a place nobody uses; people who still live there: `castle_yard`. Then the hill, below under "On the ground".
+Ruin the empty castle, then furnish: a court laid out first would stand in the rubble. `ruin_court` is for a place nobody uses; people who still live there: `castle_yard`. Then the hill, below under "On the ground".
 
-- **Five different ones:** seeds, `--collapse` 0.55 to 0.85, and what changes the outline: `size`, `thick_m`, `parts`, the style.
+- **Five different ones:** `"plan"` `square`, `cut`, `long`, `cut_long` (seeds 1 to 5 give them all), then `size`, `--collapse` 0.55 to 0.85, the style.
 
 ## A village green
 

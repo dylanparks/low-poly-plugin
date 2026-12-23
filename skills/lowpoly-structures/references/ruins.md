@@ -42,7 +42,7 @@ The measured shares of wall, height and rubble at each step: "steps" in `lib/low
 | used as a quarry | `robbed` |
 | looked after, mown | `kept` |
 
-Take a preset for a story, the number for a slider in a game, parts for "standing but green" (`--collapse 0`). A part you give wins over the preset; **`--amount` beside a preset does nothing**, so for "mostly ruined and overgrown" say `--preset overgrown --collapse 0.75`. A part that you leave out next to other parts counts as 0; with nothing
+Take a preset for a story, the number for a slider in a game, parts for "standing but green" (`--collapse 0`). A part you give wins over the preset; `--amount` beside a preset is refused, so for "mostly ruined and overgrown" say `--preset overgrown --collapse 0.75`. A part that you leave out next to other parts counts as 0; with nothing
 given at all the amount is 0.4.
 
 More settings, all in `lp ruin --help` or the table `KEYS` in `lib/lowpoly/ruin.py`: `seed`; `biome` (temperate, swamp, jungle, autumn, desert, snow, cave); `weak_deg`, the side that goes first (0 is +X, 90 is +Z); `sides`, where the stones fell;
