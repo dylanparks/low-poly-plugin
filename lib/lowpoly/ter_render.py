@@ -172,7 +172,7 @@ def dress(patch, folder=None, set=None):
     things, count, tris, kept = [], {}, 0, {}
     for s in patch.d['stands']:
         g = s['species'] and patch.at(*s['at'])
-        if g: z = scn_scene.Thing({k: s[k] for k in ('id', 'species', 'at', 'yaw_deg', 'seed', 'base', 'set', 'hide', 'state')}, folder or '.', kept, (s['at'][0], g['y'], s['at'][1])); things.append((z.mesh, z.tex())); tris += len(z.mesh['T']); count[s['id']] = 1
+        if g: z = scn_scene.Thing({k: s[k] for k in ('id', 'species', 'at', 'yaw_deg', 'seed', 'base', 'set', 'hide', 'state', 'q', 'scale', 'tint')}, folder or '.', kept, (s['at'][0], g['y'] + s['lift_m'], s['at'][1])); things.append((z.mesh, z.tex())); tris += len(z.mesh['T']); count[s['id']] = 1
     for name, r in patch.d['scatter'].items():
         S = [(x, 1.0) if isinstance(x, str) else (x[0], x[1]) for x in r['species']]; P = patch.place(name); count[name] = len(P)
         if not S: continue
@@ -188,9 +188,13 @@ def dress(patch, folder=None, set=None):
 def stand(patch, x, z): g = patch.at(x, z); return (x, g['y'], z) if g else None
 
 
-def sheet(patch, out, set=None, folder=None, size=(960, 600), at=None, dist=17.0, things=(), name='sheet.png', fov=60.0):
+VIEWS = ('all', 'above', 'game', 'low')
+
+
+def sheet(patch, out, set=None, folder=None, size=(960, 600), at=None, dist=17.0, things=(), name='sheet.png', fov=60.0, views=VIEWS):
     W = patch.world; pics = pictures(patch.d, set, folder); x, z = at or (W.x0 + W.X / 2, W.z0 + W.Z / 2); f = stand(patch, x, z); cells = []; mid = (W.x0 + W.X / 2, f[1], W.z0 + W.Z / 2)
     look = [('all of it', Eye(mid, 0, 60, max(W.X, W.Z) * 0.95, 60, size)), ('straight down', Eye(mid, 0, 89.9, max(W.X * size[1] / size[0], W.Z) * 0.92, 60, size))] + [('game camera, turned %d' % y, Eye(_add(f, (0, 1, 0)), y, settings.active().pitch(48), dist, fov, size)) for y in (0, 90, 180, 270)] + [('low, turned %d' % y, Eye(_add(f, (0, 1.2, 0)), y, 12, 7, 60, size)) for y in (20, 200)]
+    look = [(l, e) for l, e in look if any({'all': 'all of', 'above': 'straight'}.get(v, v) in l for v in views)]
     for label, e in look: cells.append(scn_render._label(shot(patch, e, pics, patch.d, things, f), label))
     im = scn_render._grid(cells, 2); os.makedirs(out, exist_ok=True); p = os.path.join(out, name); im.save(p); return p
 

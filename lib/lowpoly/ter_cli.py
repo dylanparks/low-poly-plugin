@@ -2,9 +2,10 @@
 
   lp ter validate <ground.ter.json>
       Can it be built? Every fault with its place; exit 1 on any.
-  lp ter render <ground.ter.json> [--out dir] [--set name] [--size 960] [--at x,z] [--dist 17] [--with yes] [--fov 60]
+  lp ter render <ground.ter.json> [--out dir] [--set name] [--size 960] [--at x,z] [--dist 17] [--with yes] [--fov 60] [--views all,above,game,low]
       sheet.png: all of it, straight down, the game camera from four sides and two low views round --at (default the middle), with a 1.8 m figure; plan.png: a map with triangles,
       walkable ground (green), water, path lines and the places of the scatter rules. --set: another biome on the same mesh. --with yes puts the species of the stands and the scatter rules there.
+      --views: only these; a big patch with a castle and a wood on it takes about 15 s a picture.
       A kit: kit.png, every piece with its triangles.
   lp ter check <ground.ter.json> [--out dir]
       The ter.* checks: joins, cracks, outlines, weights, budget, stretch, paths, levels one can reach; report.json and report.md in --out; exit 1 on a "fail".
@@ -14,9 +15,12 @@
       and ter_drift.png. The shader's formula is in lowpoly/terrain.py. --plain yes also writes <name>.plain.gltf: every triangle with the one picture it shows most, for a
       viewer without that shader (borders follow triangles there). --height yes: <name>.height.r16 (16 bit, little-endian, 2 samples a metre) and <name>.shares.png, for an engine's own terrain.
       A kit: one <piece>.gltf each, its sides' outlines in the extras.
+  lp ter place <scene.json | building.json> <ground.ter.json> <out.ter.json> [--at x,z] [--yaw deg] [--layer soil]
+      A site, a composed scene or one building set down on the ground: a new ground with a level plot under all of it and a stand for every thing (lowpoly/ter_place.py), so that render --with yes
+      shows it and export lists it. --at: the ground's x,z for the scene's own 0,0 (default the middle). --layer: worn into the ground round it. Needs level ground of that size; says so when there is none.
   lp ter schema
       Every key of the descriptor, its type, default and meaning, as Markdown."""
-import json, os, struct, sys, types
+import json, math, os, struct, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if sys.path and os.path.abspath(sys.path[0] or '.') == HERE: sys.path[0] = os.path.dirname(HERE)      # run as a script: its folder must not shadow packages
@@ -24,8 +28,8 @@ else: sys.path.insert(0, os.path.dirname(HERE))
 from lowpoly import fx, gltf_io, scenery, terrain  # noqa: E402
 from lowpoly.cli import UsageError  # noqa: E402
 
-OPTIONS = {'validate': (), 'schema': (), 'render': ('out', 'set', 'size', 'at', 'dist', 'with', 'fov'), 'check': ('out',), 'export': ('set', 'glb', 'plain', 'masks', 'height')}
-ARGS = {'validate': 1, 'schema': 0, 'render': 1, 'check': 1, 'export': 2}
+OPTIONS = {'validate': (), 'schema': (), 'render': ('out', 'set', 'size', 'at', 'dist', 'with', 'fov', 'views'), 'check': ('out',), 'export': ('set', 'glb', 'plain', 'masks', 'height'), 'place': ('at', 'yaw', 'layer')}
+ARGS = {'validate': 1, 'schema': 0, 'render': 1, 'check': 1, 'export': 2, 'place': 3}
 
 
 def usage(cmd):
@@ -100,7 +104,7 @@ def export(path, folder, set=None, glb=False, plain=False, masks=2, height=False
         side.update(size_m=d['size_m'], origin_m=d['origin_m'], turns=d['turns'], levels=[{'id': 'base', 'height_m': d['base_m']}] + [{k: l[k] for k in ('id', 'height_m', 'area', 'closed')} for l in d['levels']], ramps=[{'id': k['id'], 'low_m': k['low'], 'rise_m': k['h'], 'width_m': k['wide'], 'turns': k['q'], 'at': list(k['at'])} for k in W.ramps if k['here'][0]],
                     paths=[{'id': p['id'], 'layer': p['layer'], 'width_m': p['width_m'], 'line': _round([list(q) for q in way.P], 2)} for p, way in W.paths],
                     water=[{'id': w.w['id'], 'kind': w.w['kind'], 'surface_m': round(w.y, 3), 'speed_m_s': w.w['speed_m_s'] if w.stream else 0, 'line': _round([list(q) for q in w.way.P], 2), 'banks': [_round([list(q) for q in l], 2) for l in w.lines[::2]], 'fords': [round(s, 2) for s, _ in w.fords]} for w in W.waters],
-                    stands=[dict({k: s[k] for k in ('id', 'species', 'yaw_deg', 'size_m', 'seed', 'base', 'set', 'hide', 'state')}, pos=[round(x, 4) for x in (s['at'][0], P.at(*s['at'])['y'], s['at'][1])]) for s in d['stands'] if W.has(*s['at'])],
+                    stands=[dict({k: s[k] for k in ('id', 'species', 'yaw_deg', 'size_m', 'seed', 'base', 'set', 'hide', 'state')}, **{k: s[k] for k in ('q', 'scale', 'tint') if s[k] not in (None, 1, {})}, pos=[round(x, 4) for x in (s['at'][0], P.at(*s['at'])['y'] + s['lift_m'], s['at'][1])]) for s in d['stands'] if W.has(*s['at'])],
                     pieces=P.pieces, walk={'steepest_deg': terrain.WALK, 'wade_m': d['wade_m']}, scatter={k: {'species': r['species'], 'places': _round(P.place(k))} for k, r in d['scatter'].items()})
         from PIL import Image
         if masks:
@@ -149,6 +153,15 @@ def run(argv):
         for x in e: print(x)
         if not e: print('ok: %s' % d['name'])
         return 1 if e else 0
+    if cmd == 'place':
+        from lowpoly import ter_place
+        try: at = [float(v) for v in o['at'].split(',')] if 'at' in o else None
+        except ValueError: at = []
+        if at is not None and (len(at) != 2 or not all(map(math.isfinite, at))): raise UsageError('--at takes x,z')
+        d, p, notes = ter_place.place(pos[0], pos[1], pos[2], at, num('yaw', 0, -360, 360), o.get('layer')); n = sum(not s.get('takes', True) for s in d['stands'])
+        print('wrote %s: a plot of %g x %g m at [%g, %g], %d things on the ground; lp ter render %s --with yes shows it' % (pos[2], p['size_m'][0], p['size_m'][1], p['at'][0], p['at'][1], n, pos[2]))
+        for x in notes: print('  ' + x)
+        return 0
     if cmd == 'check': ok, md = check(pos[0], o.get('out')); print(md, end=''); return 0 if ok else 1
     if cmd == 'export':
         for p in export(pos[0], pos[1], o.get('set'), yes('glb'), yes('plain'), int(num('masks', 2, 0, 8)), yes('height')): print('wrote', p)
@@ -162,8 +175,10 @@ def run(argv):
         try: at = tuple(float(v) for v in o['at'].split(','))
         except ValueError: at = ()
         if len(at) != 2 or not P.world.has(*at): raise UsageError('--at takes x,z inside the patch')
+    views = o['views'].split(',') if 'views' in o else ter_render.VIEWS; bad = [v for v in views if v not in ter_render.VIEWS]
+    if bad: raise UsageError('--views takes %s, not %s' % (', '.join(ter_render.VIEWS), ', '.join(bad)))
     things, count, tris = ter_render.dress(P, src) if yes('with') else ([], {}, 0)
-    print('wrote', ter_render.sheet(P, out, o.get('set'), src, (w, w * 5 // 8), at, num('dist', 17, 3, 80), things, fov=num('fov', 60, 15, 100))); p = os.path.join(out, 'plan.png'); ter_render.plan(P).save(p); print('wrote', p); print('%d triangles of ground, %d of water%s' % (len(P.mesh.T), sum(len(s.T) for _, s in P.water), ''.join(', %d %s' % (n, k) for k, n in count.items()) + (', %d triangles of scenery' % tris if tris else ''))); return 0
+    print('wrote', ter_render.sheet(P, out, o.get('set'), src, (w, w * 5 // 8), at, num('dist', 17, 3, 80), things, fov=num('fov', 60, 15, 100), views=views)); p = os.path.join(out, 'plan.png'); ter_render.plan(P).save(p); print('wrote', p); print('%d triangles of ground, %d of water%s' % (len(P.mesh.T), sum(len(s.T) for _, s in P.water), ''.join(', %d %s' % (n, k) for k, n in count.items()) + (', %d triangles of scenery' % tris if tris else ''))); return 0
 
 
 def main(argv):

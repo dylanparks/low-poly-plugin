@@ -1232,7 +1232,7 @@ class Ruin:
                 z, k, p, a, f = X[i]; put('ruin_tree', _add(p, (0.0, -.08, 0.0)), UP, (1.0, 0.0, 0.0), .75 if z.role == 'wall' else 1.0)
                 if z.role == 'wall':
                     s = self.own.get(z.name)
-                    if s and p[1] - self.ground_at(p[0], p[2]) > 2.0: d, j, x = s.find(p[0], p[2]); w = s.W['sides'][j]; q = s.F.on(w, x); o = s.F.way(w['n']); put('ruin_root', _add((q[0], p[1] - .05, q[2]), _mul(o, .02 - s.W['lean'] * p[1])), UP, o, 1.0)
+                    if s and p[1] - self.ground_at(p[0], p[2]) > 2.0: d, j, x = s.find(p[0], p[2]); w = s.W['sides'][j]; q = s.F.on(w, x); o = s.F.way(w['n']); e = s.F.way(w['d']); all(s.at(q[0] + a * e[0] - .05 * o[0], q[2] + a * e[2] - .05 * o[2])[0] > p[1] - .35 for a in (-.45, 0, .45)) and put('ruin_root', _add((q[0], p[1] - .05, q[2]), _mul(o, .02 - s.W['lean'] * p[1])), UP, o, 1.0)
         if self.built:                                           # a ruin may cost little more than the whole house: the best places first, as many as that leaves
             now = sum(len(z.mesh.T) for z in inst.pieces); room = max(.13 * self.sound, 130 * g, 1.3 * self.sound - now); share = {'ruin_tree': .4, 'ruin_root': 1.0, 'ruin_ivy': .62, 'ruin_moss': .55, 'ruin_tuft': 1.0}
             for k in ('ruin_tree', 'ruin_root', 'ruin_ivy', 'ruin_moss', 'ruin_tuft'):
@@ -1351,15 +1351,16 @@ def marks(inst):
 
 
 def broken_ways(inst):
-    """the ways up ("stairs", arch_fields.py) nobody climbs any more in this instance: the flight has lost steps, or there is no floor left at its head or its foot"""
-    from lowpoly import str_walk
+    """the ways up ("stairs", arch_fields.py) nobody climbs any more in this instance: the flight has lost steps, or something fell on it, or there is no floor left at its head or its foot"""
+    from lowpoly import scn_faults, str_walk
     S = inst.sp.d.get('stairs') or {}; R = getattr(inst, 'ruin', None); out = []
     if not S or not R or not R['parts']['collapse']: return out
     B = inst.sp.bases[inst.base].pieces; now = {}; W = str_walk.Walk(marks(inst), flood=False)
     for z in inst.pieces: now[_src(z)] = now.get(_src(z), 0) + len(z.mesh.T)
     def floor(at, turn, way): a = math.radians(turn); return any(abs(t - at[1]) < .3 for d in (.2, .45) for _, t in W.col.get(W.cell(at[0] + math.sin(a) * d * way, at[2] + math.cos(a) * d * way), ()))
+    shut = {n for n, y, top in scn_faults.Ground(inst).stairs if y < top - .4}
     for n, w in S.items():
-        if w['piece'] in B and now.get(w['piece'], 0) < len(B[w['piece']].mesh.T) or not floor(w['head'], w['head_turn'], 1) or w['from'] is not None and w['foot'][1] > .5 and not floor(w['foot'], w['foot_turn'], -1): out.append(n)
+        if w['piece'] in shut or w['piece'] in B and now.get(w['piece'], 0) < len(B[w['piece']].mesh.T) or not floor(w['head'], w['head_turn'], 1) or w['from'] is not None and w['foot'][1] > .5 and not floor(w['foot'], w['foot_turn'], -1): out.append(n)
     return out
 
 

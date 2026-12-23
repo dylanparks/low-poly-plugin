@@ -157,6 +157,7 @@ def _walk(q):
             any_ = True
             if g.reached_m2 < min(1.0, .2 * g.inside_m2): T.append(_where(q, i) + 'nobody gets in: %.0f m2 inside, %.1f reached through a doorway %.2f wide and %.2f high' % (g.inside_m2, g.reached_m2, g.doorway[0], g.doorway[1]))
         steep = {w.get('piece') for w in (i.sp.d.get('stairs') or {}).values() if not w.get('climbable', True)}          # drawn to be seen, and it says so: scn.way_up looks at those
+        if getattr(i, 'ruin', None) and g.stairs: from lowpoly import ruin; S = i.sp.d.get('stairs') or {}; steep |= {S[n]['piece'] for n in ruin.broken_ways(i)}          # fallen in this one, and its export says so (broken_ways)
         for n, y, top in g.stairs:
             any_ = True
             if n in steep: continue

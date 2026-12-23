@@ -114,6 +114,29 @@ class Patch(unittest.TestCase):
             for q in T_[:i]: self.assertGreaterEqual(math.dist((x, z), (q['pos'][0], q['pos'][2])), 5)
         F = P.place('foot'); self.assertGreater(len(F), 5); self.assertTrue(all(p['pos'][1] < 1 for p in F)); w, h, b = P.mask('tree', 1); self.assertEqual((w, h, len(b)), (48, 48, 2304)); self.assertTrue(200 < sum(v > 0 for v in b) < 2000)
 
+    def test_scatter_far_from_a_path_and_near_water(self):
+        P = t.Patch(t.resolve(with_(GLEN, scatter={'far': {'path_m': 12, 'gap_m': 3}, 'wet': {'near_water_m': 10, 'gap_m': 3}})), True); F = P.place('far'); self.assertGreater(len(F), 5)
+        for p in F: self.assertGreaterEqual(P.world.path_m(p['pos'][0], p['pos'][2], 30), 12)
+        W = P.place('wet'); self.assertGreater(len(W), 5); self.assertTrue(all(P.world.waters[0].d(p['pos'][0], p['pos'][2], 40)[0] <= 10 for p in W))
+
+
+class Place(unittest.TestCase):
+    """lp ter place: a scene on the ground"""
+    BOX = {'scn_version': 1, 'name': 'Block', 'kind': 'building', 'materials': {'s': {'motif': 'ashlar'}}, 'bases': {'a': {'pieces': [{'id': 'w', 'shape': 'wall', 'material': 's', 'path': [[-2, -1], [2, -1], [2, 1], [-2, 1]], 'height_m': 2, 'thick_m': .3, 'inside': 's'}]}}}
+
+    def test_a_scene_stands_where_it_was_told(self):
+        from lowpoly import ter_place
+        with tempfile.TemporaryDirectory() as tmp:
+            j = lambda *a: os.path.join(tmp, *a); os.makedirs(j('site')); dump(j('site', 'b.json'), self.BOX); dump(j('g.ter.json'), GLEN)
+            dump(j('site', 'scene.json'), {'scene_version': 1, 'name': 'Two', 'things': [{'id': 'a', 'species': 'b.json', 'at': [3, 0]}, {'id': 'b', 'species': 'b.json', 'at': [-3, 0], 'lift_m': .5, 'yaw_deg': 90, 'scale': .5}]})
+            with self.assertRaisesRegex(t.TerError, 'there is room with --at'): ter_place.place(j('site', 'scene.json'), j('g.ter.json'), j('o', 'x.ter.json'), [28, 18])
+            self.assertFalse(os.path.exists(j('o')))
+            d, plot, _ = ter_place.place(j('site', 'scene.json'), j('g.ter.json'), j('o', 'x.ter.json'), [40, 26], 90); S = {s['id']: s for s in d['stands']}
+            self.assertEqual(S['a']['at'], [40, 23]); self.assertEqual(S['b']['yaw_deg'], 180); self.assertEqual(S['b']['lift_m'], .5); self.assertEqual(S['a']['species'], '../site/b.json')
+            P = t.Patch(t.resolve(t.load(j('o', 'x.ter.json'))), True); hs = [P.at(*P.world._stand(plot, (a, b)))['y'] for a in (-4, 0, 4) for b in (-1, 0, 1)]; self.assertLess(max(hs) - min(hs), .02)
+            self.assertFalse([p for p in P.place('tree') if P.world.stand_m(p['pos'][0], p['pos'][2]) < 1])
+            if Image: T, n, _ = ter_render.dress(P, j('o')); self.assertEqual((n['a'], n['b']), (1, 1)); self.assertAlmostEqual(min(p[1] for p in T[-1][0]['P']), P.at(*S['b']['at'])['y'] + .5, places=2)
+
 
 class Tall(unittest.TestCase):
     def test_a_24_m_wall_leans_two_degrees_at_most_and_only_its_rock(self):
