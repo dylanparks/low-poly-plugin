@@ -23,7 +23,7 @@ Five things: **place, date, mood, use, state**. Place and date beat a mood word.
 
 Popular words get the popular version; a date or "accurate" gets the historical one. Say the difference in one line.
 
-**A second word changes one layer.** Snowy: roof, eaves, plinth. Rich: size, ornament, materials. Ruined: `lp ruin`. "Dwarven and steam": a mix.
+**A second word changes one layer.** Snowy: roof, eaves, plinth. Rich: size, ornament, materials. Ruined: `lp ruin`. "Dwarven and steam": a mix. `set.roof.type` takes only what `lp build --styles <id>` lists for that shape.
 
 ## What makes a style, in the order the eye takes it
 

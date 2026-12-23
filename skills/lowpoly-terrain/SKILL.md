@@ -34,7 +34,7 @@ measuring the ground of shipped games of the era; only the measurements are used
 5. `lp ter render <file> --at x,z` with the place a player stands. **Open `sheet.png` and `plan.png`.** Ask: where can I walk? Where does my eye go? Is there a straight line, a
    stripe or a repeated mark? Is a level only a green table?
 6. **Dress the edges.** Bare feet of cliffs, banks and walls are what makes ground look unfinished: a `scatter` rule for the first metre at the cliff's foot, one for the water's
-   edge, one for trees away from the path. Then `--with yes`, which sets the species down (one to three minutes; leave it out while you move things).
+   edge, one for trees away from the path. Then `--with yes`, which sets the species down (one to three minutes; while you move things leave it out, or draw only `--views game`).
 7. `lp ter check`: a "fail" is a crack or a broken join; answer each warning or mend it.
 8. `lp ter export`, or `lp scn bundle` for the ground with everything on it.
 

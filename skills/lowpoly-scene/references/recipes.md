@@ -8,7 +8,7 @@ The order is always: **build, let it fall, furnish, set on ground, look.** Look 
 | a house; a castle | 1 s; 15 s, and as much again to ruin it |
 | a room; a castle court | 3 to 10 s; up to 2 minutes |
 | pictures of a scene; of ground with `--with yes` | 20 to 40 s; 1 to 3 minutes: without `--with` while you move things |
-| `lp scn check` | 10 to 70 s a building, a whole ruined castle 10 minutes: in the background |
+| `lp scn check` | 10 to 70 s a building, 2 minutes a ruined one, a whole ruined castle 10: in the background |
 
 ## A furnished house
 
@@ -97,7 +97,7 @@ The castle: the same with `lp ter place full/scene.json hill.ter.json hill-all.t
 
 - `--at` is the point of the patch for the scene's own 0, 0. A place laid out with `space.ground`, such as the market, is already in the patch's metres: `--at 0,0`. `--yaw` turns it, `--layer soil` wears the ground round it.
 - It needs one level, dry and clear of cliffs and ramps, about 3 m larger than what is built on every side; if there is none it says where there is room, or that a level must grow. A castle's gate looks to +Z, down the page: lead the path there.
-- **A place laid out with `space.ground` on a raised level floats**: its height is counted twice. Do not `ter place` it; bundle the scene and the ground apart and put both at one origin. Near height 0, as here, all is well.
+- A place laid out with `space.ground` on a raised level: `lp ter place` takes that height off again and says so ("all of it stood 4.00 m up ..."); `--at 0,0` as before.
 
 `hill.ter.json` for the castle: two steps with a ramp each, a path that climbs them to the gate. Woods round it: a `scatter` rule, as in the example grounds of `lowpoly-terrain`.
 

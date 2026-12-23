@@ -40,7 +40,7 @@ architect's building gets that *kind* of building, on a plan of its own.
 4. **Build it** with `--check`. Read every line: what was refused, what was drawn as something else, what is strained.
 5. **Look**: `lp scn render <file> --seeds 0`, open `sheet.png`, the pictures without the roof as well. Is it this style and no other? Where is the door? Do the walls look as heavy as they are?
 6. **Try three seeds and keep the best**: cheaper than tuning, and often a strained house becomes a plausible one. If the triangle counts are equal (`mid_century`), the seed does nothing there: vary `size`, `looks`, `set.roof.type`.
-7. **Check**: `lp scn check <file>`, exit 1 on a fail. 10 to 70 s a building, 4 minutes for a ruined keep: check a castle's files in the background. Mend by the request, not by editing the file: the next build would undo it.
+7. **Check**: `lp scn check <file>`, exit 1 on a fail. 10 to 70 s a building, 2 minutes a ruined one: check a castle's files in the background. Mend by the request, not by editing the file: the next build would undo it.
 8. Then the state (`lp ruin`), the rooms and the yard (`lowpoly-compose`), the ground (`lowpoly-terrain`).
 
 ```

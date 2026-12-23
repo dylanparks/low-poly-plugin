@@ -60,7 +60,7 @@ Good signs from above: you can still say what it was; one tall broken piece is t
 
 ## Then
 
-- **Check** a building: `lp scn check` adds `ruin.stands`, `ruin.way` (doors one can no longer use; often right when a breach is the new way in), `ruin.clear`, and
+- **Check** a building: `lp scn check`, about 2 minutes for a ruined house, so in the background, adds `ruin.stands`, `ruin.way` (doors one can no longer use; often right when a breach is the new way in), `ruin.clear`, and
   `ruin.colliders`: a door open in the picture that the exported colliders close to a figure. `scn.orphans` (a piece nothing holds) turns up now and then: another seed, or report it.
 - **Furnish after the collapse, age the furniture after that.** The composer draws the court from the ruined scene, with what is gone, fallen and overgrown. Then age the things;
   the walls, a ruin already, are left alone: `lp ruin full/scene.json full_aged --collapse 0 --wear 0.9 --growth 0.8`.
@@ -73,6 +73,7 @@ Good signs from above: you can still say what it was; one tall broken piece is t
 - Other biomes change density and colour of the same temperate plants; there are no vines or strangling roots yet. Only temperate was looked at closely.
 - Checks of pictures (`mat.repeat`, `mat.mark`, `mat.levels`) warn on most ruins: stains and moss are marks. Judge them by eye.
 - A ruin keeps to 8 materials: the least seen are drawn as their nearest relation.
+- Ivy hides with the storey it climbs; a stump stands at least as high as its plinth.
 - Colliders follow what stands: boxes for walls, `collide.mesh` for rubble and broken floors. Stairs that broke are `climbable: false`; the floor above them may then have no way up.
 - `lp ruin` on a scene needs a folder other than the scene's own.
 - A far building (`"detail": "far"`) is refused: ruin the full one.

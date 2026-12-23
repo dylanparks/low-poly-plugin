@@ -30,7 +30,7 @@ overhead); keys at the head of `lib/lowpoly/settings.py`. **Scale never varies w
 | tower house | 0.6 to 1.1 |
 | castle: parapet; inner wall; outer wall with its walk | 0.5 to 0.75; 1.0; 4 to 5 at the middle, up to 7 |
 
-A wall with a walk is parapet, 1.2 m or more of walk, parapet: never under 2 m. `lp build` takes `"thick_m"` for a site's outer walls (1.8 to 8; without it 2.6, which is light for a great castle).
+A wall with a walk is parapet, 1.2 m or more of walk, parapet: never under 2 m. `lp build` takes `"thick_m"` for a site's outer walls (1.8 to 6.5; without it 2.6, which is light for a great castle).
 
 ## From the ground up
 
