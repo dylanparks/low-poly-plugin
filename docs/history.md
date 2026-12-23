@@ -51,8 +51,9 @@
 - **Clothes that read as cloth (2026-12-23):** the first character's outfit looked "quite flat like body paint". A linen shirt, wool
   trousers, leather belt and boots and the bare neck, arms and hands were painted again, after the chart under them was mended
   (shoulders stretched 23 to 1, a thumb folded to a line, hips over the belt). It drove `lib/lowpoly/cloth.py` and
-  `skills/lowpoly-characters/references/clothing-and-skin.md`. Then four tops and four bottoms to mix, each with its own row of dyes,
-  which drove the viewer's `color` option and the guide's section on designs and colours.
+  `skills/lowpoly-characters/references/clothing-and-skin.md`. Then six tops, six bottoms, seven kinds of shoes (sandals on a
+  boot-shaped foot among them) and five belts to mix, each slot with its own row of colours, which drove the viewer's `color` option,
+  its six masks, its phone layout and the guide's section on designs and colours.
 - **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
   chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
   reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.

@@ -185,7 +185,7 @@ def load_model(path):
 
 
 def tone_masks(G):
-    """the tone and color options' (id, mask path) in the character file's order (the viewer uses the first four)"""
+    """the tone and color options' (id, mask path) in the character file's order (the viewer uses the first six)"""
     d = os.path.dirname(G['path'])
     return [(o['id'], os.path.join(d, o['mask']) if o.get('mask') else None) for o in G['cfg']['options'] if o.get('type') in ('tone', 'color')]
 

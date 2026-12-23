@@ -68,4 +68,10 @@ class Dyes(unittest.TestCase):
         self.assertEqual(D['options'][2]['choices'], dyes); self.assertEqual(D['options'][2]['default'], 1)
 
 
+    def test_the_page_draws_every_mask_a_dressed_character_has(self):
+        """skin, hair, top, bottom, shoes, belt: six masks and the base, within the eight texture units every WebGL has"""
+        page = open(os.path.join(ROOT, 'lib', 'lowpoly', 'tools', 'character_page.html'), encoding='utf-8').read()
+        n = int(re.search(r'\bNT = (\d+)', page).group(1)); self.assertEqual(n, 6); self.assertLessEqual(n + 2, 8)
+
+
 if __name__ == '__main__': unittest.main()

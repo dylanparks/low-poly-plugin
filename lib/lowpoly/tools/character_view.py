@@ -21,7 +21,7 @@ Reads <model>.character.json beside the model (lowpoly-characters writes it): {"
    "texture" and "masks": the model's texture and tone masks replaced (a face's paint),
    "attach": {"model": a glTF with the same skeleton worn over the model (a hairstyle; its morph targets named as the
    model's follow them), "overlay": an RGBA PNG laid over the texture (what it paints on the skin, and its own texels),
-   "mask_overlays": RGBA PNGs over each tone mask, in the order of the tone and color options (four at most)}
+   "mask_overlays": RGBA PNGs over each tone mask, in the order of the tone and color options (six at most)}
   {"id", "label", "type": "skeleton", "min", "max", "default", "below": {bone or base name: [length, girth]} at the min,
    "above": the same at the max, optional "scale": [value at min, at 0, at max] and "unit", "digits" for the readout}: a
    slider that re-proportions the skeleton (a Height option, written by lowpoly/stature.py's height_option from the
@@ -70,7 +70,7 @@ def data_url(path):
     return 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
 
 
-masks = []                                                 # one per tone or color option, in order (the page takes the first four)
+masks = []                                                 # one per tone or color option, in order (the page takes the first six)
 for o in cfg['options']:
     if o.get('type') in ('tone', 'color'):
         masks.append(data_url(o['mask'] if os.path.isabs(o['mask']) else os.path.join(mdir, o['mask'])) if o.get('mask') else '')

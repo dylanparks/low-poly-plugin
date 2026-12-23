@@ -135,27 +135,45 @@ Equipped armour is laid over it as separate pieces (`outfits-and-layers.md`), so
 the armour and the skin it is fitted to. A sleeve that ends flush with the arm, seen edge-on, is right here: its depth comes from the
 lip, the shadow and the folds. If something has to leave the body's outline, it is a piece of armour or gear, not the base outfit.
 
-## Tops, bottoms and their colours, each picked on its own
+## Tops, bottoms, shoes and belts, each with its own colour
 
-A base outfit a player customizes is four choices: a top, a bottom, and a colour for each. The design is paint; the colour is
-not part of it.
+A base outfit a player customizes is four slots, each a design and a colour picked apart. The design is paint; the colour is not
+part of it.
 
-- **One colour for all the cloth of a kind.** Paint every top's cloth in one colour (unbleached linen) and every bottom's in one
-  (brown wool), so one `painted` value and one dye give the same colour on every design. The material still shows, in its folds,
-  grain and edges.
+- **One colour for all the cloth of a kind.** Paint every top's cloth in one colour (unbleached linen), every bottom's in one
+  (brown wool) and all shoes and belts in one leather, so one `painted` value and one dye give the same colour on every design.
+  The material still shows, in its folds, grain and edges.
 - **The colour is a `color` option** in the character file (`character_view.py`): a mask, the colour it was painted in, and
   swatches. Each design's `attach` carries its own share of that mask, so a dye holds when the design changes. The viewer takes
-  four such masks: skin, hair, top, bottom.
-- **Only the cloth takes the dye.** Leather, metal, laces, woven trim, leg wraps and a shirt under a jerkin keep their own colour:
-  they are what makes a design read when the dye is dark, and what keeps two pieces apart when their dyes match.
+  six such masks: skin, hair, top, bottom, shoes, belt.
+- **Only the cloth or the leather takes the dye.** Metal, laces, woven trim, leg wraps, wooden soles and a shirt under a jerkin
+  keep their own colour: they are what makes a design read when the dye is dark, and what keeps two pieces apart when their
+  dyes match.
 - **Take most of the hue out of the shade** (about 70%) where the colour is picked. Warm shade and cool light look right on undyed
   linen and turn grey cloth brown and blue in patches.
 - **Dyes darker than they should look.** The viewer lifts a front face 1.9 times: madder is painted (98, 33, 27) and seen as a
   red about (190, 64, 52). A little sheen (0.12) keeps folds on black.
-- **The belt is where they meet.** Split the texels at the middle of the belt: above it and the arms belong to the top, the rest
-  to the bottom. Both draw the same belt, so any top goes with any bottom, and neither needs texture space of its own.
-- **Shoes come with the bottom**, since its hem decides what is seen of them: trousers stack on a short boot, breeches need a tall
-  one, hose and leg wraps a low shoe.
+
+**Two slots divide the body, two lie over it.**
+
+- **Top and bottom split the texels at the waist**, and each covers its whole half: the arms' bare skin belongs to the top, the legs'
+  and feet's to the bottom. Every bottom ends in its own waistband, so no belt is a choice too.
+- **A bottom paints the whole leg**, down to a bare or stockinged foot, whatever shoe goes over it. Then a tall boot, a low shoe and a
+  sandal all work with every bottom, and nothing of an old shoe is left behind.
+- **Shoes and belt are overlays with soft edges**: opaque paint, and round it their shadow as black at part strength, so the shadow falls
+  on whatever is under it, in its colour. Each clears the masks below it (black, with the paint's coverage), or the trousers' dye
+  tints the boot.
+- **Folds start under the edge that holds them.** A gather that begins on the waist's own line leaves a row of dark dashes there: begin
+  it a centimetre inside the band.
+- **Average only a piece's own samples** in a texel that two pieces share, or the edge goes dark.
+
+**Bare arms and legs need the skin's depth.** Short sleeves and shorts show more skin than any other base outfit. Shade the
+inside of the elbow, the forearm, the kneecap and the hollow under it, the edge of the shin, both heads of the calf, the ankle bones; redden the knee,
+the elbow and the toes a little; and let the hem drop its shadow on it.
+
+**Sandals on a foot modelled as a boot.** A base foot is often one pointed wedge. Paint the toes as a rounded row set back from the
+tip, a small gap and a nail each, and paint what is in front of them as the sole, dark. It reads as a bare foot in a sandal; the
+sole's outline still ends in the wedge's point, which only the mesh can round. Keep straps at least two texels wide.
 
 **Make the designs differ in cut, not in texture.** At a game camera only four things are left: where the garment ends, a line down
 its front, the direction of its folds, and trim that keeps its own colour. Give each design a different set of them.
@@ -163,21 +181,27 @@ its front, the direction of its folds, and trim that keeps its own colour. Give 
 | Design | Ends | Front | Folds and construction |
 |---|---|---|---|
 | shirt | rolled below the elbow | a laced slit | gathers at the neck and belt, a back yoke |
+| short sleeves | halfway down the upper arm | none, a round bound neck | a few slack falls, creases at the armpit |
+| rolled sleeves | a thick roll above the elbow | an open slit with a collar | as the shirt; the roll in three turns |
 | tunic | the wrist | a keyhole slit with a band round it | long soft pulls; gores in the sides, a square under the arm |
 | jerkin over a shirt | no sleeve; the shirt's to the wrist | open, laced to the chest | few and stiff; back and side seams |
 | doublet | the wrist, a standing collar | a row of buttons | quilting: channels down the body and round the sleeve |
+| shorts | mid thigh | a drawstring | loose, fanned from the crotch; a narrow hem |
+| knee shorts | just above the knee, turned up | a fly | heavier, few folds |
 | trousers | a boot's top | a fly | crotch, knee, stacked at the ankle |
 | wrapped legs | below the knee, then wraps to the ankle | a fly | loose; each turn of the wrap lies over the one below |
-| hose | the ankle | a laced flap | tight, thin folds at the joints; a back seam, ties under the belt, a garter |
+| hose | the ankle | a laced flap | tight, thin folds at the joints; a back seam, ties under the waistband, a garter |
 | breeches | a buttoned band at the knee | none | deep pleats from the waist |
 
 - **Quilting is shape, not stripes.** Shade each channel round, from its middle to its stitches, and keep the stitched line itself
   faint. Dark lines alone read as a striped cloth. Round a sleeve, the upper side of each channel takes the light.
 - **Pleats fade in** over the first third of their length, or a row of bright dots shows under the belt.
+- **Shoes** differ in height first (ankle, calf, knee), then in what they show: laces, a cuff, a buckle, bare skin.
+- **Belts** differ in width and in what hangs: a buckle, a long studded end, a wide laced band, two turns of rope, a wound sash.
 
 ## Checks
 
-- [ ] Every top with every bottom, at the belt, on the slimmest and the heaviest body.
+- [ ] Every top with every belt and with none, and every bottom with every shoe, on the slimmest and the heaviest body.
 - [ ] Every design in the darkest and the palest dye, and in grey: grey shows a stray hue that the other dyes hide.
 
 - [ ] Old and new, same views, same light: front, back, side, each edge close up, and at the game camera's size. Look at them.
