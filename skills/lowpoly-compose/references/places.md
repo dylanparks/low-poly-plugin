@@ -72,5 +72,4 @@ Counts are our design targets, not measurements of real rooms. **No card fits?**
 | `travellers_camp` | 100 / 250 / 500 | ring round a fire | campfire, tent | campsite, bandit camp, caravan stop |
 | `wayside_shrine` | 60 / 100 / 150 | one thing by the road | shrine | roadside shrine, cross at the crossroads |
 
-One variant is asked for by name like a card: `castle_yard` (250 / 800 / 2200 m2), a kind of `courtyard`: a well, and work stations by the ground there is (stable, smith,
-stores, wood, garden, muster ground), taken from the site's own zones when it is drafted `--from` one.
+One variant is asked for by name like a card: `castle_yard` (250 / 800 / 2200 m2), a kind of `courtyard` with a garrison. How yards get their work corners: `references/rooms-and-yards.md`.

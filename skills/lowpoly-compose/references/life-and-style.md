@@ -34,15 +34,15 @@ General need: reach, passing width, light on the task, support, warmth, water, a
 
 ## Use, wear, neglect, event, ruin
 
-Five values from 0 to 1, applied to a **tidy** layout that has passed, in this order. Check and look again after them.
+Five values (0 to 1; neglect 0 to 4), applied to a **tidy** layout that has passed, in this order. Check and look again after them.
 
 | Value | Changes | Where |
 |---|---|---|
 | use | cups, an open book, a third of the loose seats turned 5 to 25 degrees and pulled 0.05 to 0.30 | tops, seats |
 | wear | the model's state, not its place: worn edges, faded cloth | seat fronts, steps, handles, the way from door to fire |
-| neglect | dust, webs, leaves, then damp, mould, fallen cloth | corners, under the leak, at openings |
-| event | things gone, turned, broken (`lp compose disturb <layout> fled`) | along one line, with a cause |
-| ruin | collapse, wear and growth, each its own | below |
+| neglect | 0 to 4: dust, then leaves, then damp and fallen cloth, then rot and plants | corners, under the leak, at openings |
+| event | things gone, turned, broken (`lp compose disturb <layout> fled`; `feast`, `looted`, `fight`, `fire`, `siege`, `moved_out`, `night`) | along one line, with a cause |
+| ruin | collapse, wear and growth, each its own; a yard reads it from its walls (`references/rooms-and-yards.md`) | below |
 
 - **Test of an event:** can a player say what happened, from where to where? Three clear marks beat thirty random ones.
 - **Fallen means fallen.** A tilted thing reads as an accident. A thing that can be broken must look different from one that is.

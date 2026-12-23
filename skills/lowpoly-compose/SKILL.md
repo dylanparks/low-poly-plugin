@@ -1,12 +1,12 @@
 ---
 name: lowpoly-compose
-description: Furnish or lay out one place for a game, such as a room, shop, tavern, hall, yard, garden, street, camp or ruin. Decides which objects belong there, how many, where, facing what, and what to reuse, make or leave out, then checks that people can walk, sit and see. Use when asked to fill, dress, furnish, arrange or design a space, or what a place should contain. Not for how one object looks, nor for a whole map (lowpoly-scene).
+description: Furnish or lay out one place for a game, such as a room, shop, tavern, hall, castle yard, garden, street, camp or ruin. Decides which things belong there, how many, where, facing what, and what to leave out, then checks that people can walk, sit and see. Use when asked to fill, dress, furnish or arrange a space. Not for how one object looks, nor for a whole map (lowpoly-scene).
 ---
 
 # One place: what belongs in it, and where
 
 You are the interior or landscape designer. You decide **what is there, how many, where, facing what, and what is missing**. Not how a chair looks
-(objects, scenery), how a wall stands (structures), or which places a map has (`lowpoly-scene`).
+(`lowpoly-objects`, `lowpoly-scenery`), how a wall stands (`lowpoly-structures`), or which places a map has (`lowpoly-scene`).
 
 Three jobs, kept apart:
 - **you** write purpose, contents and *relations* in a request;
@@ -15,7 +15,8 @@ Three jobs, kept apart:
 
 | Read | When |
 |---|---|
-| `references/places.md` | to find the card of a place: 56 of them, with sizes and what each cannot do without |
+| `references/places.md` | to find the card of a place: sizes, and what each cannot do without |
+| `references/rooms-and-yards.md` | a room has a sofa, a fire or much glass; the place stands in a building, a castle or a ruin you already have |
 | `references/numbers.md` | a size, gap or lane is in question, indoors, outdoors or for the camera |
 | `references/judging.md` | the report names something, or a picture looks wrong: every rule, every measure, common mistakes |
 | `references/life-and-style.md` | use, neglect, events, ruin; period, wealth, mixing styles, living cultures; add, reuse, make or leave out |
@@ -59,10 +60,8 @@ Three jobs, kept apart:
 - A role is the *job*; the model that fills it comes from the catalogue. No model yet: a grey box keeps its place and a line goes on the shopping list.
 - `limits` is where a game's own rules go: a fighting loop, a lane, forbidden things. They stay in that game's project, never in a card.
 
-**In a building or a yard you have already:** `lp compose draft <place> --from building.json | site/scene.json` takes the walls, doors, windows, hearth (and its
-chimney), posts, ways and work zones from it; `lp compose scene <layout> <out.json> --into <the same file>` sets the models down there, without roof and upper
-storeys. A castle, palace or camp yard uses `castle_yard`, `courtyard`, `ruin_court` or `army_camp`: work stations (stable, smith, stores, water, garden)
-stand in the zones the site names, and age with its walls.
+**In a building, castle or ruin you have already**, take the space from it: `lp compose draft <place> --from building.json | site/scene.json`. Walls, doors, windows, chimney, posts,
+ways and work zones come along; `lp compose scene ... --into` the same file puts the models back in. Never copy its measures by hand.
 
 ## Ten numbers
 
@@ -114,14 +113,15 @@ pieces with two jobs, not dirt; rich is few kinds, repeated, with much free floo
 | | |
 |---|---|
 | `lp compose places [words]` | find a card |
-| `lp compose draft <place> --size 8x6` | a request from the card, to edit |
-| `lp compose solve <request>` | the layout |
+| `lp compose draft <place> --size 8x6 --style tavern` | a request from the card, to edit |
+| `lp compose solve <request> --seed 1 --show 3 --out d` | the layout, or up to three that differ |
 | `lp compose check <layout>` | the judge; exit 1 on a hard fault |
-| `lp compose sheet <layout>` | plan and game view |
+| `lp compose sheet <layout>` | plan and game view; `--close <id>` |
 | `lp compose lock`, `again`, `add` | keep some, ask again; one more thing, the rest stays |
 | `lp compose disturb <layout> [event]` | what happened here, on a tidy layout; `--use`, `--neglect` |
 | `lp compose scene <layout> <out.json> --into <building or site>` | real models in their building, for `lp scn scene`, `lp ruin` and `lp scn bundle` |
-| `lp compose shop`, `export` | what must be made; the placement for the engine |
+| `lp compose shop <layout> --make <folder>` | what must be made, with first models; name the folder in `assets` |
+| `lp compose export <layout> <out.json>` | the placement for the engine |
 
 `lp compose --help` has every option. Several places at once: one `place-composer` agent each, one brief each.
 
