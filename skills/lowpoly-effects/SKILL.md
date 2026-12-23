@@ -57,7 +57,8 @@ the measurements are used. Every effect is an original design with its own name.
    leave one on purpose, say so in `about`.
 8. **On a model**: `lp fx render ... --model m.gltf --clip attack` uses its sockets and pose; put the event in the clip
    (`references/formats.md`) and check with `--model`.
-9. **`lp fx export <effect.json> <folder>`** for the engine: the resolved descriptor, its textures, and golden states.
+9. **`lp fx export <effect.json> <folder>`** for the engine: the resolved descriptor, its textures, and golden states. An effect on a model's
+   bones (`bone:<name>`, or the model's own sockets) exports with `--model m.gltf --clip <name>`: its golden states hold the model posed at the clip's start.
 
 ## Sockets
 
