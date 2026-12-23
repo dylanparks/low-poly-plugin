@@ -6,7 +6,7 @@
  "style": "rich",
  "textures": {
   "size": [256, 256],
-  "palette": {"from": "green"},
+  "palette": {"from": "green", "leaf": "#647449", "leaf_dark": "#333f2b", "leaf_light": "#98a872"},
   "regions": {
    "ruin_ivy": {"rect": [0, 0, 0.5, 0.5], "motif": "ivy", "args": {"runners": 26, "leaf": 0.07}},
    "ruin_moss": {"rect": [0, 0.5, 0.5, 1], "motif": "moss", "palette": {"moss": "#4d5a31", "leaf_light": "#717d49"}},
