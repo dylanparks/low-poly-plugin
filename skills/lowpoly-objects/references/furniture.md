@@ -31,6 +31,7 @@ This shows the words, not good measure: padded arms, piping and buttons together
 | unrelated pieces | a list of requests |
 
 - The second argument is then a **folder**. What is said for the set goes to every piece that has the word; a piece may say its own.
+- A style's own woods, cloths, metals and colours: `lp furnish --styles nordic_teak`. A word it has not is refused.
 - Files are named after style and type, or by `name`, cleaned; a repeat gets -2.
 - A set makes one of each. How many chairs stand at the table is the room's question.
 

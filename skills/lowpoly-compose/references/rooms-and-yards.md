@@ -57,7 +57,7 @@ Beds, graves, tents and desks stand by rule. Let a card write it, then change it
 ```
 
 and so on to `physic_bed12`: one piece each, all with the same word. `mirror` sets pairs on both sides of the middle line (even numbers), `rows` rows with an aisle, `one_heading` rows that all face one way, `bays` along the walls, `grid`
-trees 6 to 8.5 m apart. A pattern takes the whole place, not a zone: a clipped garden inside a yard is a place of its own.
+ranks and files: trees 6 to 8.5 m apart, indoors desks with a lane between. A pattern takes the whole place, not a zone: a clipped garden inside a yard is a place of its own.
 
 ## A yard in a site
 
@@ -69,8 +69,8 @@ lp compose scene d/yard.layout.json full/scene.json --into site/scene.json
 ```
 
 - **Card:** `castle_yard` for a castle, `courtyard` for a house or a palace, `ruin_court` where nobody lives any more, `army_camp` or `travellers_camp` for tents.
-- **A palace** is not a castle: from a `courtyard` draft delete the pieces whose `zone` is `smith`, `stable`, `stores` or `fuel`, and see that the basin stands where one sees it from the gate.
-- **A house with a court of its own** may have its basin already; the report then says the second one is in a solid: delete it. There use `--hide roof,upper` to look in.
+- **A palace** is not a castle: from a `courtyard` draft delete the pieces whose `zone` is `stores` or `fuel` if it is all for show, and see that the basin stands where one sees it from the gate.
+- **A house with a court of its own** may have its basin already; the draft then brings no second one. Its court is often too narrow for the card's tree: delete that piece when the check says it is outside. There use `--hide roof,upper` to look in.
 - **Another ground**: `"ground": "flagstone"` in the site's request.
 - **Ways first.** The site gives the cart way from gate to hall and the foot ways to the wall stairs. They stay free.
 - **Zones and stations.** A station is a corner with a job: water, stable, smith, stores, gate, fuel, garden, flowers, trees, drill, market, cook, horses, wagons. The site names zones for some; the solver finds

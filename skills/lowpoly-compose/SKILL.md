@@ -56,7 +56,7 @@ Three jobs, kept apart:
 - North is z = 0, the game camera stands in the south. `at_m` runs along the wall, from the west or the north end.
 - **Companions** (`with`) move with their anchor: `front` (before it, facing it), `ahead` (before it, same heading), `back`, `beside`, `flank` (armchairs of a sofa), `around`, `long`, `under`, `ranks`.
 - **Relations** between groups: `near`, `apart`, `faces`; `sees_door by_door far_door by_window on_view on_axis` as true.
-- **One piece is one thing.** `count` works only in `with`, `fill` and `hung`: four stalls are four pieces, each with an id.
+- **`count`** on a piece makes that many of the same words, each placed by itself: `stall`, `stall2` ... Not together with `at`.
 - **Patterns** are made by rule, never by chance: `"relations": {"mirror": true}` (or `grid rows one_heading bays`) on every piece of the role. An example: `references/rooms-and-yards.md`.
 - **Colour**: `"tint": {"fabric": "#a8762c"}` on a piece or a companion; slots `fabric`, `wood`, `accent`, `metal`, as far as the model has them.
 - **`style`** names a *furniture* style (`lp furnish --styles`), not a building's. One the composer has no file for is replaced: `gave up` says by what.
