@@ -24,7 +24,8 @@ lp scn bundle in/scene.json in_bundle
 ```
 
 - Another room: `lp compose places kitchen` finds the card, `lp compose draft <card> x.place.json --from living-room.scn.json` writes the request. Another floor: `--storey 1`.
-- Read "gave up" at solving. A lost armchair means that the room is too small or badly cut: 8 by 6.4 m over all keeps the whole seat group.
+- Read "gave up" at solving. A lost armchair means that the room is too small for these seats: from 8 by 6.4 m over all the group stays whole in `warm_retro`, `nordic_teak`, `nordic_pale` and `mission_oak`; the
+  broad seats of `organic_modern`, `industrial_loft` and `grand_baroque` do not fit even in 9 by 6.6 m.
 - **Five different ones:** the same six lines in a loop, one line of words for each. Let differ what one sees: size, wall, roof, the cloth of the sofa, the furniture style. The seed alone changes little.
 
 ```
@@ -39,8 +40,8 @@ done <<X
 [8.0,6.4] flat render:stucco_cream #a8762c warm_retro
 [9.0,6.6] gable cedar #9c5a35 nordic_teak
 [8.4,6.6] flat limestone #6d7a45 mission_oak
-[9.5,6.6] gable render:gypsum_white #3f6373 organic_modern
-[8.8,6.8] flat brick_buff #8c3f3a industrial_loft
+[9.5,6.6] gable render:gypsum_white #3f6373 nordic_pale
+[8.8,6.8] flat brick_buff #8c3f3a warm_retro
 X
 ```
 
