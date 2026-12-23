@@ -1,0 +1,93 @@
+"""Buildings from styles, mixes and sites (str_styles, str_build, str_forms, str_mix, str_site, str_cli): the data is whole, what is called built stands, what can't stand is refused with its reason."""
+import contextlib, io, json, os, random, sys, tempfile, unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+from lowpoly import scenery, str_build as B, str_cli, str_forms, str_mix as M, str_site, str_styles as A, str_support  # noqa: E402,F401
+
+
+def judged(d): return str_support.judge(scenery.assemble(scenery.Species(d), 0)).verdict
+
+
+class Data(unittest.TestCase):
+    def test_every_style_has_facts_a_recipe_and_a_grade(self):
+        S = A.styles(); self.assertEqual(len(S), 134)
+        for i in S:
+            s = A.get(i); self.assertIn(s.grade, A.GRADES)
+            if s.grade != 'built': self.assertTrue(s.lacks, '%s: says %s, and not what is missing' % (i, s.grade))
+            if s.grade == 'none': continue
+            for r in B.JOB_OF: k, _, m = s.look(r).rpartition(':'); self.assertIn(m, A.looks()['materials'], '%s %s' % (i, r)); self.assertTrue(not k or k in A.looks()['kinds'])
+            for u, v in s.p('uses', {'house': {}}).items(): self.assertIn(v.get('form') or s.p('form', 'house'), B.FORMS, '%s %s' % (i, u))
+        self.assertGreaterEqual(sum(A.get(i).grade == 'built' for i in S), 60)
+
+    def test_names(self):
+        self.assertEqual(A.get('norse longhouse').id, 'viking_hall'); self.assertIn('ottoman', A.find('turkish'))
+        with self.assertRaisesRegex(A.StyleError, 'no .*lp build --styles'): A.get('no such style')
+
+
+class Builds(unittest.TestCase):
+    def test_built_styles_stand(self):
+        for q in ({'style': 'wattle_cottage'}, {'style': 'jettied_town_house', 'storeys': 4, 'seed': 2}, {'style': 'viking_hall', 'build': 'hall'}, {'style': 'stone_castle', 'build': 'wall'}, {'style': 'stone_castle', 'build': 'gate'}, {'style': 'romanesque', 'build': 'chapel'},
+                  {'style': 'mediterranean_farm'}, {'style': 'shoin_teahouse', 'build': 'teahouse'}, {'style': 'pueblo'}, {'style': 'mid_century'}, {'style': 'dwarven', 'build': 'forge'}, {'style': 'orc_goblin'}, {'style': 'mughal', 'build': 'pavilion'}, {'style': 'nordic_turf'}):
+            with self.subTest(**q): d = B.build(q); self.assertEqual(scenery.validate(d), []); self.assertLessEqual(len(d['materials']), 8); self.assertNotEqual(judged(d), 'impossible')
+
+    def test_the_same_request_gives_the_same_building(self):
+        q = {'style': 'fantasy_village', 'seed': 5, 'wealth': 4}; a, b, c = B.build(q), B.build(q), B.build(dict(q, seed=6)); self.assertEqual(json.dumps(a), json.dumps(b)); self.assertNotEqual(a['bases'], c['bases'])
+
+    def test_parts_are_really_there(self):
+        ids = lambda **q: {p['id'].rstrip('0123456789') for p in B.build(q)['bases']['house']['pieces']}
+        self.assertLessEqual({'posts', 'brace', 'joists', 'rail'}, ids(style='jettied_town_house')); self.assertLessEqual({'buttress', 'flyer', 'vault'}, ids(style='gothic', build='hall')); self.assertLessEqual({'piers', 'pendentives', 'drum', 'dome'}, ids(style='mughal')); self.assertLessEqual({'stairs', 'stair_posts', 'storey'}, ids(style='tibetan'))
+
+    def test_refused_with_a_reason(self):
+        for q, why in (({'style': 'pueblo', 'climate': 'cold_snow'}, 'earth roof'), ({'style': 'viking_hall', 'storeys': 3}, 'storeys'), ({'style': 'viking_hall', 'build': 'mosque'}, 'it has'), ({'style': 'iglu'}, 'not yet'), ({'style': 'georgian', 'colour': 1}, 'not a word'), ({}, 'style'), ({'style': 'georgian', 'size': [1, 5]}, 'size')):
+            with self.subTest(**q), self.assertRaisesRegex(B.BuildError, why): B.build(q)
+
+
+PALACE = {'lead': 'ottoman', 'support': 'mughal', 'accent': 'courtyard_medina'}
+
+
+class Mixes(unittest.TestCase):
+    def test_jobs_and_shares(self):
+        m = M.plan(PALACE); self.assertEqual([m.by[j].id for j in B.JOBS], ['ottoman', 'ottoman', 'mughal', 'mughal', 'courtyard_medina']); r = m.report
+        self.assertGreaterEqual(r['share']['ottoman'], .5); self.assertTrue(any('climate' in x for x in r['shared'])); self.assertTrue(all(c['answer'] for c in r['clash'])); self.assertTrue(r['precedent'][0].startswith('courtyard_medina and ottoman')); self.assertEqual(set(r['accents']), {'mughal', 'courtyard_medina'})
+        self.assertTrue(M.plan({**PALACE, 'also': ['gothic']}).report['warnings'])
+
+    def test_a_ratio_shares_out_whole_things(self):
+        g = M.ratio([('a', 2), ('b', 1)], range(9), random.Random(1)); self.assertEqual(sorted(g.values()).count('a'), 6); g = M.ratio([('a', 2), ('b', 1)], 'xyz', random.Random(1), lambda who, n: who == 'a' or n == 'z'); self.assertEqual(g, {'x': 'a', 'y': 'a', 'z': 'b'})
+
+    def test_blend_takes_parts_whole(self):
+        q = {'lead': 'courtyard_medina', 'support': 'mughal', 'blend': {'ornament': {'mughal': 2, 'courtyard_medina': 1}}}; a = M.plan(q, seed=1).report['parts']['ornament']; n = list(a.values()); self.assertEqual((n.count('mughal'), n.count('courtyard_medina')), (3, 2) if len(n) == 5 else (4, 2)); self.assertGreater(len({json.dumps(M.plan(q, seed=s).report['parts']) for s in range(6)}), 1)
+
+    def test_a_distant_pair(self):
+        d = B.build({'build': 'hall', 'mix': {'lead': 'viking_hall', 'support': 'shoin_teahouse', 'jobs': {'roof': 'shoin_teahouse', 'openings': 'viking_hall'}}}); self.assertNotEqual(judged(d), 'impossible'); self.assertEqual(d['built']['who']['roof'], 'shoin_teahouse'); self.assertIn('cedar_grey', d['materials'])
+
+    def test_a_dome_gets_its_joining_piece(self):
+        m = M.plan({'lead': 'georgian', 'support': 'mughal', 'jobs': {'roof': 'mughal', 'openings': 'georgian'}}); self.assertEqual(m.form, 'domed'); self.assertTrue(any('pendentives' in x for x in m.report['joins']))
+
+    def test_what_cannot_stand_is_refused(self):
+        for q, why in (({'lead': 'viking_hall', 'support': 'mughal', 'jobs': {'roof': 'mughal', 'openings': 'viking_hall'}}, 'pushes outward'), ({'lead': 'viking_hall', 'support': 'pueblo', 'jobs': {'roof': 'pueblo', 'openings': 'viking_hall'}}, 'washes out'), ({'lead': 'roundhouse', 'support': 'georgian', 'jobs': {'roof': 'georgian', 'openings': 'roundhouse'}}, 'round wall'),
+                       ({'lead': 'georgian', 'support': 'gothic', 'jobs': {'structure': 'gothic', 'roof': 'gothic'}}, 'no style leads'), ({'lead': 'georgian'}, 'second style'), ({'lead': 'georgian', 'support': 'iglu'}, 'not built yet')):
+            with self.subTest(**q), self.assertRaisesRegex(M.MixError, why): M.plan(q)
+
+    def test_saved_and_used_again(self):
+        with tempfile.TemporaryDirectory() as t:
+            q = {'mix': {'lead': 'viking_hall', 'support': 'shoin_teahouse'}, 'seed': 2}
+            for n, d in (('q.json', q), ('r.json', {'style': 'north.arch.json', 'build': 'house'})):
+                with open(os.path.join(t, n), 'w', encoding='utf-8') as f: json.dump(d, f)
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                self.assertEqual(str_cli.main([os.path.join(t, 'q.json'), os.path.join(t, 'north.arch.json'), '--save']), 0); self.assertEqual(str_cli.main([os.path.join(t, 'r.json'), os.path.join(t, 'house.json'), '--check']), 0); self.assertEqual(str_cli.main(['--styles', 'mughal']), 0)
+            self.assertIn('support: plausible', o.getvalue()); self.assertEqual(scenery.load(os.path.join(t, 'house.json'))['built']['who']['structure'], 'viking_hall')
+
+
+class Sites(unittest.TestCase):
+    def test_a_camp(self):
+        from lowpoly import scn_scene
+        S = str_site.site({'site': 'camp', 'style': 'orc_goblin', 'seed': 3}); self.assertEqual(scn_scene.faults(S['scene']), []); self.assertEqual({t['species'] for t in S['scene']['things']}, set(S['species'])); self.assertGreater(len(S['scene']['things']), 12)
+
+    def test_a_street_keeps_the_ratio(self):
+        S = str_site.site({'site': 'street', 'count': 6, 'seed': 1, 'mix': {'lead': 'wattle_cottage', 'support': 'viking_hall', 'blend': {'site': {'wattle_cottage': 2, 'viking_hall': 1}}}}); who = [S['species'][t['species']]['built']['who']['structure'] for t in S['scene']['things']]; self.assertEqual((who.count('wattle_cottage'), who.count('viking_hall')), (4, 2))
+
+    def test_refused(self):
+        with self.assertRaisesRegex(B.BuildError, 'one of'): str_site.site({'site': 'moon', 'style': 'georgian'})
+
+
+if __name__ == '__main__': unittest.main()

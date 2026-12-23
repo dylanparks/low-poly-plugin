@@ -50,6 +50,9 @@
   lp furnish <request.json> [species.json | folder]        lp furnish --parts
       Furniture from one style file (lowpoly/obj_furniture.py): a request such as {"furnish": "sofa", "style": "larkwood", "seats": 2, "fabric": "velvet"}, or a list of
       them, into ordinary species for lp scn. --parts lists what a request may choose.
+  lp build <request.json> [out.json | folder] [--check]        lp build --styles [words]
+      Buildings from a style (134 described, about half built well; --styles says which), from a mix of styles, or a whole palace, camp or street:
+      {"style": "viking_hall", "build": "hall", "seed": 4}. Ordinary species for lp scn. lp build --help has each form of request.
   lp ter validate|render|check|export|schema ...
       Ground as data (lowpoly/terrain.py): levels, cliffs, ramps, paths, water and stands for buildings, or the kit of edge pieces. lp ter --help has each command. Needs Pillow.
   lp compose places|draft|solve|again|lock|unlock|add|disturb|check|shop|sheet|export ...
@@ -939,11 +942,14 @@ def run(argv):
         from lowpoly import obj_furniture
         if not rest or rest[0] in ('-h', '--help'): print(obj_furniture.__doc__); return 0
         return obj_furniture.main(rest)
+    if cmd == 'build':
+        from lowpoly import str_cli
+        return str_cli.main(rest)
     if cmd == 'compose': return subprocess.run([sys.executable, os.path.join(HERE, 'compose_cli.py')] + rest).returncode
     if cmd == 'ter': return subprocess.run([sys.executable, os.path.join(HERE, 'ter_cli.py')] + rest).returncode
     if cmd in ('fx', 'fx-textures'):                      # needs Pillow, which an isolated Python may not see
         return subprocess.run([sys.executable, os.path.join(HERE, 'fx_cli.py')] + (rest if cmd == 'fx' else argv)).returncode
-    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, ter, compose, bake-springs or export-viewer; lp --help for more)' % cmd)
+    if cmd not in OPTIONS: raise UsageError('unknown command %r (check, contract, waste, render, preview, overlay, anchors, height, foot-slide, layers-selftest, fx, fx-textures, scn, scn-textures, furnish, build, ter, compose, bake-springs or export-viewer; lp --help for more)' % cmd)
     if '-h' in rest or '--help' in rest: print(command_help(cmd)); return 0
     opts, pos, i = {}, [], 0
     while i < len(rest):
