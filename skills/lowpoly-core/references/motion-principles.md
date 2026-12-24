@@ -8,7 +8,10 @@ numbers for (a death, a hit reaction, a fall) is researched from the real event 
 motion before you build it").
 
 Tags on the numbers: **[measured]** from a study of people or animals; **[craft]** an animator's rule of thumb;
-**[ours]** a value from a build here. Frame counts in craft sources are at 24 fps; they are given here in seconds.
+**[ours]** a value from a build here; **[decided]** a decision of the reviewer the plugin was built with: theirs until they change it, and
+a default to offer in anyone else's game.
+
+**A two-legged enemy's gaits, idles and falls** have a guide of their own: `lowpoly-characters/references/enemy-motion.md`.  Frame counts in craft sources are at 24 fps; they are given here in seconds.
 
 ## What robotic looks like
 
@@ -132,8 +135,12 @@ sum two periods where a cycle would otherwise repeat exactly.
   about once a minute **[measured]**. The pelvis moves over a foot, tilts and turns a little, and the legs are solved
   to the planted feet.
 - **Asymmetry:** each arm, hand and finger group on its own phase and period.
-- **Loop** 2-4 s for a simple idle, 8-12 s for one with fidgets. **[craft]** A longer loop made of periods that divide
-  it (4 s breath in an 8 s shift) hides the repeat.
+- **Loop** 2-4 s only for a breath or a combat stance seen alone. An idle with a fidget in it, and any idle many copies play at once, runs
+  8 to 13 s with calm between: a short loop with twitches had enemies "constantly spazzing out". (Long and calm is **[decided]**, the seconds **[ours]**; enemies took 11 to 13.) Periods that divide the loop (a 4 s
+  breath in a 12 s shift) hide the repeat.
+- **A twitch moves at the limb's own weight.** Under a tenth of a second it is a glitch. Aim for a head that never turns faster than about 80
+  degrees a second and under two jerks past 60 in ten seconds; the rejected idles read 257 to 462 and 12 to 30. **[measured]** One slow glance, one
+  gesture of its own and a snarl say hostile better than many quick ones.
 - First humanoid: one breath per 4 s running belly, chest, shoulders 0.06 and 0.11 of the cycle apart; pelvis sway
   11 mm with roll and yaw. **[ours]**
 
@@ -153,6 +160,8 @@ sum two periods where a cycle would otherwise repeat exactly.
 | Contact time | about 0.29 s (duty about 0.4) | 0.26 s |
 
 - **The chest turns against the pelvis** (antiphase), and the arms swing with the chest: arm extremes with leg extremes.
+- **Liveliness has a window.** A head nodding 40 to 70 degrees a stride is a clown, elbows that hardly work are a robot. **[decided]** The numbers
+  for both, and how to land between: `lowpoly-characters/references/enemy-motion.md`, "Loose, but not a clown".
 - **Within the measured range, choose the lively end.** A run set at the middle of every measured range read as
   timid beside the style's own runs; at the top of the ranges (and with the elbows pumping, 40 degrees of open and
   close) it reads as a run. Past the ranges it bounds. **[ours]**
@@ -214,12 +223,16 @@ sum two periods where a cycle would otherwise repeat exactly.
 
 ### Death
 
-Researched for a quadruped (from dogs, deer and other mammals) and for winged insects; the rest of a study is the
-species' own (see "Research the motion before you build it").
+Researched for a quadruped (from dogs, deer and other mammals), for winged insects, and for two legs, which are in
+`lowpoly-characters/references/enemy-motion.md`, "Dying"; the rest of a study is the species' own (see "Research the motion before you
+build it").
 
 **Beats every death has:** the hit (a jolt away from the hit, 0.05-0.1 s), the part that fails first, the collapse running
 along the body from that part, the landing (a squash and one small rebound), the settle (involuntary movement that fades)
 and the hold. Nothing goes down all at once except an instant kill (below). **[craft, from the measured accounts]**
+
+**For every body plan:** a fall has a cause and a direction, and is never a row of poses; a heavy body leaves a thud, its contacts marked as clip
+events; nothing sinks into the ground at the end, a dropped weapon included. **[decided]**
 
 **Four-legged animals:**
 - **The hind end fails first.** In dogs with cataplexy the weakness "began with a weakening of the hind legs and
@@ -236,7 +249,8 @@ and the hold. Nothing goes down all at once except an instant kill (below). **[c
   tone. **[ours]**
 - **After landing,** weak kicking or paddling of the hind legs that fades, and a few deep breaths. **[measured]**
 
-**Planted feet stay planted while the body falls** (rule 10 applies to a death as to anything else):
+**Planted feet stay planted while the body falls** (rule 10 applies to a death as to anything else), except where the blow makes a
+two-legged body stagger: then it steps, and each foot is planted between its steps:
 - Keep each foot on the walk's IK, pinned where it stood, until its own leg's fold lifts it; only then blend that leg
   toward its limp pose. **[ours]**
 - Turn the body about the line where it touches the ground (on a quadruped, the downhill elbow to the downhill hip),
@@ -278,7 +292,7 @@ of its own (a defiant lift of the head before the forelegs go, a failed attempt 
 body left).
 
 **Every creature at one level dies in about the same time,** and the time steps up from one level to the next, so a
-player reads a creature's rank from how it dies. Give the game one levels file that every creature's spec points to, and
+player reads a creature's rank from how it dies. Bosses have a band of their own. **[decided]** Give the game one levels file that every creature's spec points to, and
 each creature its level:
 
 ```json

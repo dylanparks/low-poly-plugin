@@ -76,7 +76,12 @@ it. Judged on the average body, a thin idle's arms cut into the median hips that
   they align with the shoulders.
 - **The fingers** take the measured relaxed curl (`hands.md`).
 
+For an enemy, above all one of many, an idle is long and calm: `enemy-motion.md`, "Waiting".
+
 ## The run
+
+The player character's. An enemy's gait, its personality and how loose it may be: `enemy-motion.md`.
+
 
 - **The pelvis and chest work against each other.** The pelvis turns about 19 degrees and tilts about 11 (the swing
   side's hip drops); the chest turns the other way, about 31 degrees, and carries the arm swing; the body rises and
@@ -84,7 +89,7 @@ it. Judged on the average body, a thin idle's arms cut into the median hips that
   each run a little later than the chest.
 - **The arms pump.** The elbow closes to about 107 degrees as the fist comes up to the chest in front and opens to
   65 on the back swing. A first run swung the arms with the elbow nearly fixed (a 20 degree range) and the hands low:
-  accurate enough, and lifeless. A second pass took the turn and the pump to the top of what runners measure; the
+  accurate enough, and lifeless. (An enemy round with elbows opening 3 to 20 degrees came back as "too stiff", too.) A second pass took the turn and the pump to the top of what runners measure; the
   reference game's run goes further still (twice the bounce), which on these proportions would bound.
 - **Keep the bounce modest on a low run.** A crouched scuttle (a 1.19 m race, the pelvis 11 cm lower than standing,
   0.52 s a stride pair) with the pelvis bobbing 7.0 cm peak to peak (5.9% of the stature) and the trunk and head nodding

@@ -31,6 +31,8 @@ so; the weapon and the eyes can't be guessed.
 | `strength`, `duration` | camera shake: metres, seconds |
 | `note` | for people |
 
+Which creatures get effects, and where these files live: `creatures.md`.
+
 The effect starts at `t`. When its cast should fall on a frame, start it a charge earlier: `t = frame time - charge`.
 
 **Material curves**, `animations[i].extras.material`: a factor on the material over the clip, linear between keys, held outside.

@@ -55,3 +55,17 @@ tips, a tip point. The first build: 9.5 cm palm, 4.5 cm to the middle joint, 5 c
     That is contact (`joints-and-motion.md`). Steered clear of the fingers, the thumb stood off the fist.
   - **Thumb outside.** A thumb tucked inside the fingers breaks on a punch.
 - **The idle's curl comes from the measured relaxed posture.** At a quarter of it the hands hung nearly flat.
+
+## A filled hand
+
+For a crowd's version, or any hand that never lets go. **[decided]** by the reviewer: "filled in instead of hollow, but still preserving the thumb", the finger folds painted.
+
+| Hand | Triangles | For |
+|---|---|---|
+| the jointed mitten | 74 | a hand that opens, or that the camera comes near |
+| a filled fist | 33 | one that holds something in every clip: one closed block, rigid on the hand bone, the shaft running through it |
+| an open claw | 41 | a free hand: palm, one slab of fingers, claws at its edge |
+
+- **The thumb and the outline are real, the rest is paint:** the gaps between fingers, the knuckles, the nails, a crease across the palm.
+- Paint the gaps as soft shade that fades before the knuckles, not as black lines.
+- Rigid means no finger keys: check the clips for one that opens the hand, a death above all.

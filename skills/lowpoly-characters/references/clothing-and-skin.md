@@ -99,6 +99,9 @@ trousers) and keep the smallest, hardest highlight for metal.
   nails and two creases in the palm. The first character's hand had 270 texels a metre and no
   room for them; at 520, on charts of its own for its back and palm, they all fit.
 - **The garment shades the skin**: under a cuff, a collar and a hem.
+- **The body goes with the head.** When a head is repainted or replaced, the body's skin is too: "fix the skin detail on the goblin bodies to match the new heads". **[decided]** Use the face's own ramp, grain and
+  blotches on every bare part. Lay muscle, ribs, collarbones, knuckles, kneecaps and shins from the **bones**, so one painter fits every build, with a number a class for how much of each shows (an old
+  one's ribs, a brute's veins, a peon's dirt). Fade that relief out at the neck's ring, and touch only skin.
 
 ## With the layer library
 
@@ -125,7 +128,6 @@ def shadow(p, n, region):
 - With several clips, pass each point's averaged way up in place of `(0., 1., 0.)`: `bone_matrices` and `up_in_motion` give it per
   vertex, and the nearest vertex is close enough. A crouched creature needs it most.
 - `place(a, b)` gives a point and its normal on the skin: a ray from the limb's axis, degrees round and metres along.
-- The shadow goes in the layer too, as dark texels with a low alpha, so it falls on any skin tone and on the layer below.
 - A script that paints a whole chart passes arrays to the same functions (a 512 x 512 half at 4 x 4 samples takes about half a minute).
 
 ## The base outfit stays paint
@@ -134,6 +136,9 @@ What a character wears with no armour equipped is its base outfit, and it is **p
 Equipped armour is laid over it as separate pieces (`outfits-and-layers.md`), so a raised cuff, boot top or hem would stand between
 the armour and the skin it is fitted to. A sleeve that ends flush with the arm, seen edge-on, is right here: its depth comes from the
 lip, the shadow and the folds. If something has to leave the body's outline, it is a piece of armour or gear, not the base outfit.
+
+**Painted cloth gets this depth on everyone,** enemies too: the same method "for all models". **[decided]** What hangs or stands off a body (a robe's skirt, a flap, a mantle) stays a mesh and takes the same edges, folds
+and grain in its own paint. To give a finished enemy better cloth, repaint inside the outlines its garments already have, on the full and the light model alike.
 
 ## Tops, bottoms, shoes and belts, each with its own colour
 

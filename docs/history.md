@@ -68,3 +68,10 @@
   ground is not rolling, three quarters of it is exactly level, with sharp steps between, and its borders are hard and torn (`skills/lowpoly-terrain/`).
 - **The will-o'-wisp (2026-12-23):** the first creature whose effects (flame, burst, death) hang on its own bones. `lp fx export` could only
   pose effects on the standing figure, so it couldn't export them; it drove `lp fx export --model --clip`.
+- **Nine goblins (2026-12-20 to 24):** the five classes again, three elites and a boss, taken through new heads, bodies, feet, clothes, shoulder armour, light versions
+  and motion, with the reviewer turning rounds down on the way: folds like "an unintended harsh line", a pad like a coin, weapons cut at the fist, a run "like Goofy" and
+  then one "too stiff now", twitching idles, deaths "extremely unrealistic". They drove `skills/lowpoly-characters/references/enemy-motion.md` and `crowd-models.md` beside it, "Enemy
+  faces", "Nothing is outlined, and no fold is a line", "Shoulder armour", the filled hand and the clawed foot, and `skills/lowpoly-effects/references/creatures.md`. Three
+  older rules went: idles of 2 to 4 s with quick head turns, sharp dark lines round the eyes and mouth, and a mesh for every diagonal strap.
+- **The male face again (2026-12-22):** four faces that read as robotic, alike, old or drawn on, reworked with 20 sliders whose ends come from surveys. It drove "A man's face that is not a
+  robot, a twin or an old man" in `skills/lowpoly-characters/references/head-and-face.md` and the cap on a muscular neck.

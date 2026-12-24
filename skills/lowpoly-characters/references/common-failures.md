@@ -39,3 +39,16 @@ Each was found in a real build. Failures of any living model are in `lowpoly-cor
 | The mouth read as permanently gaping | the bind built open and the clips only opening it further | close the mouth in the bind (lips meeting at a seam), open it in the clips; never below 0 |
 | A glowing eye's socket smeared dark onto the brow | the socket drawn as tall above the glow as below | the socket's upper half tight (0.70 of the glow's depth), the brow shadow on the glow's top doing the work above |
 | A line round the neck where two builds meet | a strip textured across a chart gap, stretched | the strip on its own chart, one gradient |
+| Everyone runs like a cartoon dog: heads bob, arms flail | springs on neck and trunk left to ring; looseness used for personality | `enemy-motion.md`: head nod under 5 degrees a stride, personality from posture |
+| A run stiff as a toy soldier's | elbows held at one angle (3 to 20 degrees of work) | elbows open and close by 36 to 41, late; wrists later |
+| A stone club carried like a feather | the arms lifted to chest height | gear low by the hip, shoulders pulled down, each landing dragging it |
+| An enemy twitching without pause | a short loop with several fast jerks | 11 to 13 s, one gesture, the head under 80 degrees a second |
+| A death that kneels, freezes, then tips like a plank | keyed poses in a row, no cause | a blow, a direction, muscles failing in an order; `enemy-motion.md`, "Dying" |
+| A hand, a toe or a dropped club under the ground after a fall | the fall made on another foot, height or weapon | lift eased, the weapon laid flat, checked on the finished model |
+| Harsh lines on a face or at the jaw | folds drawn as lines; a tight seam in the mesh | shade soft on both sides and gone at its ends; the seam opened (`head-and-face.md`) |
+| Eyes or lips look drawn on | an outline round them | shade in the skin's own colour, no border |
+| Every face looks like the same man | the faces share one frame, 1 mm apart | move the bones too, about 4 mm apart, inside real men's range |
+| A shoulder pad like a coin on the shoulder | a small flat disc, a thread of a strap | one shell round all three delts, a folded rim, a wide painted strap (`outfits-and-layers.md`, "Shoulder armour") |
+| A shoulder plate wrung like a cloth | it took the skin's own weights | one share for each row, all the way round |
+| Braids or trinkets floating after a model was thinned | the surface under them moved | seat every piece again last; `lp anchors` |
+| An ink blot down the middle of a helm or a hood | blotches crossing a mirrored chart's midline | keep them off it; something real on it |

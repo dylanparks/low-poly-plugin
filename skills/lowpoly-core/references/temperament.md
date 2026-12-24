@@ -26,7 +26,7 @@ usually docile. The answer changes:
 | **Head shape** | Rounded cranium, smooth muzzle | Sharper planes: a heavier brow over the eyes, a blunt or snarling nose and wrinkles over the muzzle, ears set wide; follow the species (a vampire bat has a flat nose pad, no nose leaf, and upright pointed ears) |
 | **Skin and coat** | Soft, fuzzy fur; even tones; clean edges | Rougher, straggly fur at the edges; higher contrast; darker overall, with the eyes and mouth the brightest points. Darken by shifting the whole value range, keeping its layers (large masses, form shading, fine hair, tufts) and the flow field: re-run `lp check`'s coat checks after darkening. The giant bat's near-black pass flattened every layer to almost nothing and ran every stroke one way |
 | **Extremities** | Smooth curves | Longer, more hooked claws. Keep the real animal's outline otherwise: a ragged, torn wing edge was tried on the hostile giant bat and reverted, because the reviewer preferred a real bat's wing; the threat reads from the head, eyes, teeth and pose |
-| **Pose and motion** | Relaxed: head level or lowered, slow breathing | Forward-leaning and tense: head low and forward, shoulders up, quick head turns, a gape or snarl in the idle. The attack from the species' own hunting behaviour, each leg on its own timing (below, "The attack") |
+| **Pose and motion** | Relaxed: head level or lowered, slow breathing | Forward-leaning and tense: head low and forward, shoulders up, a slow glance and a snarl in a long, calm idle (never a string of twitches: `motion-principles.md`, "Idle"). The attack from the species' own hunting behaviour, each leg on its own timing (below, "The attack") |
 
 ## Eyes: front-facing, under a brow
 
@@ -80,7 +80,10 @@ slit pupil and a large almond read as a cartoon villain, not an elite enemy.
 | Humanoid | about 0.17 of the **face's** width | the goblin (25 mm on a 0.143 m face, 2026-12) | 0.11-0.13 (16-18 mm) read as amber dots at the 3/4 game camera |
 
 - **On a humanoid face** three more things carry it at that distance: a near-white centre in the yellow core, a faint
-  orange halo on the lids and socket round it, and the glow left out of the skin-tone mask and unshaded.
+  halo in the glow's own colour on the lids and socket round it, and the glow left out of the skin-tone mask and unshaded. Under a heavy brow or a helm's
+  rim, a little of that light painted on the cheek and the sides of the nose still shows from above when the eye itself doesn't.
+- **Let it light itself, and keep it subtle.** An emissive picture beside the texture keeps the eye bright in shade. "Keep it subtle": no larger glow to make up for a
+  far camera. (The reviewer's decision.) A scowl and a colour for each class: `lowpoly-characters/references/head-and-face.md`, "Enemy faces".
 - **A reptile takes the glow too** (the Komodo dragon's, approved by the user); keep a slit pupil only when the contract
   asks for it.
 - **The checks:** eye.size, eye.catchlight, eye.body and eye.rim are measured from pupil eyes, so `lp check` leaves them

@@ -1,5 +1,7 @@
 # The head and face
 
+**[decided]** marks the reviewer's own decisions (SKILL.md, "The tags"); **[measured]** and **[ours]** what the builds gave; **[goblin]** that build's own.
+
 ## Proportions
 
 | Check | Target | Source |
@@ -50,7 +52,7 @@ crossed the cheek as five thin strips that the light drew as a band. Local rows 
 with the profile unchanged.
 
 **Folds that should be soft.** The mouth's corner into the cheek, the nose's wing into the cheek, the chin's side into
-the cheek: under about 15 degrees. The nasolabial fold is painted, lightly; a dent for it in the mesh read as a gouge.
+the cheek: under about 15 degrees. The nasolabial fold is painted, lightly; a dent for it in the mesh read as a gouge, and a dark one makes the face old.
 
 ## The jaw and chin
 
@@ -117,7 +119,7 @@ the cheek: under about 15 degrees. The nasolabial fold is painted, lightly; a de
 - **Mask.** The brows are in the hair colour's mask, exactly as painted. A mask wider than the paint left a pale halo on
   dark skin.
 
-**Eyes.**
+**Eyes.** (Their edges: "Nothing is outlined".)
 - **Life size.** A person's eye is painted at its real size. The animal rule of painting an eye 1.5-2 times its size
   (`lowpoly-animals/references/eyes.md`) is for a side-facing eye read from far off, and doesn't apply to a face.
 - **The opening.** About 10 mm tall and 31 long. The iris (11.6 mm) sits a little high, so the upper lid covers its top:
@@ -141,8 +143,8 @@ as a beak. A long nose's front face (ridge to tip) can land on a UV sliver under
 underside's dark through bilinear sampling as a notch at the tip. Repaint such squashed UV triangles from their own
 surface (`lowpoly-core/references/texture-method.md`, "Supersample painted lines").
 
-**A hostile race's eyes** (a goblin, an orc mob): ask whether they glow (`races.md`, "Temperament"). If they do, the size on a
-humanoid face, the socket and the brow are in `lowpoly-core/references/temperament.md`.
+**A hostile race's eyes** (a goblin, an orc mob): ask whether they glow, unless the game has settled it (`races.md`, "Temperament"). If they do:
+"Enemy faces", below.
 
 **A snarling mouth: close it in the bind.** A mouth built open in the bind (3.7-4 cm at the midline) and only opened
 further by the clips read as permanently gaping. Build the bind with the lips meeting at a seam (the lower inner lip a
@@ -152,6 +154,47 @@ an idle at most about 1 degree at rest (lips parted under 1 mm) with twitchy sna
 No clip may go below 0: closing past the seam pressed the lips through each other (10 crossings at -1 degree). Check
 in code: the lip-against-lip crossings over the jaw's whole range, the teeth against the lips, and rays from each
 tooth's exposed half toward the camera's directions (how many teeth show at each angle).
+
+## Nothing is outlined, and no fold is a line
+
+Both are the reviewer's decisions, on two different builds. **[decided]**
+
+**Eyes and lips are never outlined.** Lids, lashes and the lips' borders are the skin's own colour in shade. Lashes fade before the outer corner. Lips differ from
+the skin by hue and by the light on them, with no border line. Brows are 70 to 150 single hairs, a shade darker than the hair. A nostril is a
+teardrop with depth, dark inside and soft at its outer edge.
+
+**A skin fold is shade, "blended in properly",** and never "an unintended harsh line". That goes for a wrinkle, a frown, the fold beside the mouth and the edge of a muscle:
+- soft on **both** sides, wider and narrower along its way, gone at both ends;
+- in the skin's own ramp, not black: 0.14 to 0.33 of the light taken off, 5 to 8 mm wide on a man-sized head **[measured on nine heads]**;
+- the swelling beside it gets a little of that light back;
+- press it into the mesh only where the outline needs it. A tight mesh seam draws its own line whatever the paint does: open the one under the jaw and at the temple.
+- Let the last 2 to 3 cm of the head's paint run into the body's colour, or the neck gets a ring.
+
+**Shade is warm.** Skin times light, with red falling slowest (light to the power 0.75, 1.04 and 1.27 for red, green and blue), and the light read off that face's own mesh. **[measured]**
+
+## Enemy faces
+
+From nine goblin heads, one for each class. **Every enemy scowls and has glowing eyes.** **[decided]** That settles it for the reviewer's own game; for anyone else's, ask once.
+
+- **Each class scowls its own way.** Build the scowl from five numbers: how low the brow drops, its tilt, the frown's depth, the knot between the brows, the lid's slant (17 to 25
+  degrees down toward the nose). One low blunt shelf is a shield bearer; thin, high and spiteful is small fodder; steep and sharp a scout; deep old creases a caster; the heaviest ridge
+  a brute. **[goblin]**
+- **The eye:** no pupil; a near-white middle, a bright body, the class's colour at its edge; a flat top falling to the nose; a dark socket hugging it; the brow's shadow on
+  the lid. A colour for each class lets a player sort a crowd. Size and socket: `lowpoly-core/references/temperament.md`, "Eyes".
+- **It lights itself** through an emissive picture (`<model>_emissive.png`), and throws a little light, painted, on the cheeks and the sides of the nose. "Keep it subtle." **[decided]**
+  The brow hides a deep eye from above: bring the glare a few millimetres forward before making it larger.
+- **Classes differ in the skull,** not only in the hat: jaw, nose, cheeks, ears and tusks as one row of numbers a class on one shared head.
+- **An elite reads as the bigger one of its kind.** Tone the common one down (jaw and nose a size smaller, 0.8 of the muscle) "so that the blood berserker looks more elite". **[decided]** Pushing the elite's face further instead ends in a caricature; its size and gear may grow.
+- **A boss is not a scaled-up common one.** **[decided]** Its own proportions: a broad square face, the lower jaw pushed forward, a short flat nose, big tusks in front of the lip, small deep eyes.
+- **The body's skin goes with the head:** the face's own ramp, grain and blotches on every bare part (`clothing-and-skin.md`, "Skin").
+- **Tusks ride the lip they grow from,** and the mouth's corner follows the jaw by half, so an open mouth neither swallows a tusk nor gapes at the side.
+
+## Triangles where they show
+
+"Trim the full ones": a head has one version, trimmed at its source, and none for crowds. **[decided]** Head and headgear came to 485 to 1,236 triangles on the nine. **[goblin]**
+- Round pieces have three to five sides. A feather is a flat leaf with its quill painted. Small teeth are three-sided. A skull's small holes are paint.
+- **Leave out what no camera reaches:** look from all round, with the mouth at every width the clips open it, and drop a triangle seen in under about 1% of the looks at its front. **[ours]**
+- Stop at the outline. A beast's skull worn as a helm went angular below about 90 triangles a side.
 
 ## The era's level of painted detail
 
@@ -169,8 +212,30 @@ context: our renderer also lights the mesh, so aim for the lighter end of each r
 | Mouth line | 0.35-0.55, red 1.25-1.65 times the cheek's | 2-3 texels: the colour sits in the line, not the lips |
 | Under the lower lip | 0.50-0.65 | |
 
-The style is small sharp lines inside broad soft shadows. A face with the lines but none of the soft shadows reads flat
+That game draws small sharp lines inside broad soft shadows. **Take its soft shadows, not its lines:** on our closer, smoother heads the lines read as
+"cartoonish" and "drawn on", and the reviewer turned them down ("Nothing is outlined", above). A face without the soft shadows reads flat
 round the eyes, and its whites glare.
+
+## A man's face that is not a robot, a twin or an old man
+
+From one reviewer's notes on the player character's four faces. The rules are theirs **[decided]**, the numbers what met them. **[measured]**
+
+| What they saw | Cause | What fixed it |
+|---|---|---|
+| "robotic", all alike | the four faces shared one frame, 1.1 mm apart on average | move the bones too (cheekbone, jaw, chin, brow): 3.7 mm apart, each inside the range of real men |
+| very old | the fold from nose to mouth had a dark, crisp core | no crisp core, a third as dark, the dent smoothed in the mesh. Age brings it back |
+| the far outline wrong in 3/4 view | corners between brow, eye, cheekbone and jaw | one curve down the far side; the sharpest corner went from 44 degrees to 23. Judge every face in 3/4, from both sides |
+| the eye on a divot | the eye's flat patch sank between the lids | one low dome cut into the skin along the painted lid lines, 6 to 8 points a side, lit with the lids as one broad curve (32 triangles). A separate eye piece cost 42 and showed its edge |
+| alien in 3/4 view | cheeks too thin, corners of eyes and mouth too far back | cheeks 7 to 9 mm fuller, both corners forward, a dip under the lip |
+| shade under the jaw off | normals averaged over face, side and underside | the shade starts on the jaw's edge: the face's side, the underside and the neck's ring each keep normals of their own |
+
+- **Left and right differ by 1 to 1.5 mm.** A perfect mirror reads as a mask.
+- **Keep every measure inside 5 to 95% of men** at every end of every slider, and test a hundred or more random mixes.
+- **Face sliders** (20 on that head): each end comes from surveys of men in eight groups, and **no slider is tied to a group.** The player picks from one row of whole faces, each only a
+  set of slider values; eye colour is a disc under the eye's shape, so the two are chosen apart.
+- **The shade moves with the slider:** a small grey map each (`texture.md`, "Paint that follows a slider").
+- **Muscle moves soft tissue only.** Skull, brow and nose stay; the masseter, the neck and the traps follow (`body.md`).
+- **Twice the body's texels on the head.** Pores of detail need room before they need paint.
 
 ## Faces of different populations
 

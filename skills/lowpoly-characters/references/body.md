@@ -79,6 +79,9 @@ What each region does, and what the first build found:
     Grown 32-40% at the front, the throat came 2 cm forward and the chin all but vanished from the side. Squared up
     (squareness 1.3), its front corners stood out under the jaw. Keep the neck's ring round, about as wide as the jaw's
     angle.
+  - **How thick.** At most 1.10 times the jaw's width. The first muscular neck, 52.6 cm round and 1.30 times the jaw, stood wider than the head on it; 47.8 cm holds (thin 32.7, median 39.1).
+    The skull and the face's bones don't follow the muscle slider; the jaw's angle, neck and traps do. **[measured]** The cap is **[ours]**, made when the reviewer asked for the neck to be trimmed. It holds for a person and a common enemy; it wins over the 0.25 of stature
+    below (about 44 cm on this man, inside the cap); a boss may break it by choice (`races.md`).
   - **Glutes.** They project, and the buttock's top rounds into the lower back. A pelvis ring left behind a large glute
     ring stepped 6 cm in 5.5 cm of height, a shelf from the side; spread the volume up into the pelvis ring.
   - **The back of the thigh** grows less, so the fold under the buttock shows.
@@ -162,6 +165,17 @@ the body (factor 1.03-1.04).
   ankle; a foot bone at the ankle and a toe bone at the ball, so the heel can rise over the ball in a stride. The ball's
   ring is split between the two; the toe's tip is on the toe bone alone. A boot adds to the survey's foot length and
   breadth, which is what body.past allows for.
+
+## A bare foot with claws
+
+For a goblin, an orc or anything two-legged and unshod (a person's bare foot is in `clothing-and-skin.md`). One wedge with claws painted on was sent back; this is what replaced it on nine
+builds, for about 80 triangles a pair more.
+- **Keep the old ankle ring.** Below it: a heel, the arch, the ball, four toes with gaps between them, a claw on each. **Toes, heel and outline are shape**; knuckles, creases, tendons, nails' edges and
+  the paler sole are paint.
+- **Same length, same width, same ground line as the foot it replaces,** or every clip has to be made again. Even so look at each death: a longer toe went 1 to 2 cm under.
+- Fold at the ball: toes on the toe bone, heel and arch on the foot, the ball's ring shared.
+- **In the spec it is `"feet": "long-toed"`.** `"clawed"` is an animal's foot, and a humanoid one fails feet.reach and feet.claw_tips under it. Expect warnings for contact points (19 to 22) and
+  corners (41 to 47): those ranges come from simpler animal feet. Say so in the notes.
 
 ## The armpit with the arm down
 
