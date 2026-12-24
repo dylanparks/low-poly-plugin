@@ -25,8 +25,8 @@ model, texture or file of that game is part of this skill. Where a rule rests on
 | `references/measuring.md` | turning the request into search subjects (colour words, fantasy parts), the overlay, `lp overlay`, using the reference set, filling gaps from the wider web, dead-on views measured densely, every view needing a reference, re-measuring after a change |
 | `references/texture-method.md` | continuity and seams, the engine's lights, texel density, faces the projection stretches, limb detail on large models, pale surfaces painted as form |
 | `references/temperament.md` | docile against hostile: what makes a model read as threatening (eyes, mouth, silhouette, motion) |
-| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), researching a clip's real motion before building it, the build order, numbers for idles, gaits, strikes and deaths, the liveliness checks |
-| `references/crowds.md` | many copies of one model at once: skin, cloth and height that differ per copy at no cost, a run made for its ground speed (`lp foot-slide`), spacing, baked movement |
+| `references/motion-principles.md` | clips that read as alive: the rules (overlap, force from the ground, weight before the feet, the head, twins), researching a clip's real motion before building it, the build order, numbers for idles, gaits, strikes and deaths, the liveliness checks. Two-legged enemies: `lowpoly-characters/references/enemy-motion.md` |
+| `references/crowds.md` | many copies of one model at once: skin, cloth and height that differ per copy at no cost, a run made for its ground speed (`lp foot-slide`), speed against the player's, spacing, baked movement, judging clips by the hundred. The light model itself: `lowpoly-characters/references/crowd-models.md` |
 | `references/common-failures.md` | failures that are not about one kind of model, and the habits that catch them |
 | `references/contracts.md` | style contracts: shared profiles (style, muzzle and eye kinds, species, colour), parts with budgets, `lp contract`, the parts.* checks |
 

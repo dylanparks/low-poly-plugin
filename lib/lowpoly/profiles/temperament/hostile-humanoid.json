@@ -4,7 +4,7 @@
   "temperament/hostile"
  ],
  "palette": {
-  "eyes": "a fierce glare: bulky half-moon glows, not slits, their flat tops sloping steeply down toward the nose; a near-white centre in a bright yellow core going to an orange edge, a hard one-texel border, no pupil, no catchlight; a faint orange halo on the lids and the dark socket round it, a heavy brow shadow on its top along the slope, the brow ridge lit above, frown creases between the brows leaning outward as they rise (a scowl, never a worried inverted V); the glow left out of the skin-tone mask and unshaded"
+  "eyes": "a fierce glare: bulky half-moon glows, not slits, their flat tops sloping steeply down toward the nose; a near-white centre in a bright core going to a deeper edge, both in the creature's own glow colour (yellow to orange unless its class has one), a hard one-texel border, no pupil, no catchlight; a faint halo of the same colour on the lids and the dark socket round it, a heavy brow shadow on its top along the slope, the brow ridge lit above, frown creases between the brows leaning outward as they rise (a scowl, never a worried inverted V); the glow left out of the skin-tone mask and unshaded"
  },
  "supersedes": [
   "The glow's size, by the head's width"

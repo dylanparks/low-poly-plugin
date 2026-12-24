@@ -171,7 +171,9 @@ lock that can be seen is built, and the parts fit together like tiles.
    middle of each tile, one every 19 to 26 mm. Triangulate so that every border stays an edge.
 6. **The relief.** Middles stand 1.6 mm out (2.3 to 2.6 on curls), borders lie in, tips lift a few millimetres. So nothing cuts
    through anything, no gap can open, and it is one piece whatever the locks do. 55 to 85 locks, 1,086 to 1,978 triangles.
-7. **Fill every open patch before step 5.** A spot without a lock counts as outside and pulls the surface down to the skin.
+7. **Fill every open patch before step 5.** A spot without a lock counts as outside and pulls the surface down to the skin. Which locks fill it is a draw: try several, and look at each from every side, since one
+   that closes a hole in front can leave a lump or a dark hole behind.
+8. **A centre part:** each side's locks start on their own side of it, and the scalp under the gap is painted dark. Locks that cross the part close it.
 
 **E. Ribbons from the crown.** Every curl or twist is a strip of its own, three points across and bowed, its root on a shared point of the
 surface, laid over the ones below. It shows single curls best and costs open edges underneath.
@@ -192,6 +194,7 @@ takes the small triangles in the valleys and leaves dark specks.
   sideburns. An edge that lands on bare skin reads as stuck on.
 - **Keep it out of the head gently.** The step that pushes faces out of the skull may move the hem 4 mm at most, then lay the hem back
   down. Unlimited, it lifted the back edge 9 mm.
+- **Drop triangles folded to a line** (two corners in one place): they show nothing and only count.
 - **Leave out triangles nobody sees:** draw the hair from cameras all round and drop the ones that never show (53 to 162 on the short
   cuts). Keep the root of any lock that shows, or the lock floats.
 - **Hair stands clear of the skull,** at least 1.6 mm, 2 on a long top. The skull's corners came through at the crown on the first
@@ -310,6 +313,8 @@ the colour under it last, so the shading holds from platinum to black.
 
 - **A fade** is full under the mesh and thins out over the ears and down to the real nape hairline. Don't stop where the head's chart
   stops: the strip under the jaw is often on another chart, and the fade ended 2.5 cm too high there. Paint it by position in space.
+- **Look at every hairstyle's nape again after any change to the face's or body's texture layout.** A fade is an overlay in that layout: six hairs lost the bottom of theirs when the face moved, and no check
+  said so. **[measured]**
 - **Meet the fade in its own colour.** Paint the last third of the side and back locks toward it, streak by streak.
 - **A crisp front hairline,** as cut by a barber: one level line across the forehead, a clean corner at each temple, then down into the
   side fade, at full strength within a millimetre. Strands thinning out over the forehead looked like streaks. Let the hair start
@@ -335,7 +340,8 @@ Short hair takes each face's and body's morph from the skin nearest to it.
 
 ## Hair in motion
 
-- **Short hair** is rigid on the head bone. Check it in every clip against the neck, shoulders and back all the same.
+- **Short hair** is rigid on the head bone. Check it in every clip against the neck, shoulders and back all the same. Then ship it **without clips of its own**: it rides the character's. On the six older hairs the clips were 78%
+  of the first one's data. **[measured]**
 - **Never pin long ends to the shoulders.** With the ends weighted to the skin they rest on, a guard that turns the head 60 degrees
   stretched the hair up to five times its length. All on the head bone, a quarter to two thirds of it went under the skin.
 - **What worked:** move the hair offline as real hair (fixed at the head, keeping its length and curl, with weight, pushed off the
@@ -407,9 +413,8 @@ is wider facets on the back, close up. Wavy ends lose their shape first: leave t
   (0.104, limit 0.1): locks with a light and a dark edge don't run on into their neighbours. The long waves and the short side part
   pass. Say so in the report; don't blur the locks to pass.
   All 24 tile, ribbon and clump hairs pass both (0.03 to 0.16 at worst): neighbours share their borders.
-- `mesh.loose` on long hair whose ends hang clear. On hair with more points than the body has, it takes the hair for the main skin and
-  reports how far the ears are from it (1 to 3% on 17 of the 24): a false reading. Measure the hair to the head instead (0.3 to 1.7
-  mm).
+- `mesh.loose` fails on long hair whose ends hang clear, by design. On short hair it can misread: the check takes the connected piece with the **most points** as the main skin, so on hair with more points than the body it measures the ears
+  from the hair (1 to 3% on 17 of the 24): a false reading. Don't wave it through: measure the hair to the head (0.3 to 1.7 mm), and check the body without its hair, which must pass.
 - Warnings to expect: mesh.mirror, mesh.sides, mesh.triangles, mesh.slivers, mesh.waste and, on long hair, mesh.bones.
 
 ## What went wrong

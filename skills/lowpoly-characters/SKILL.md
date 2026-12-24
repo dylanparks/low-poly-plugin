@@ -1,6 +1,6 @@
 ---
 name: lowpoly-characters
-description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, building hair from a photo or a sheet (straight to loose waves), texturing a face, skin or hair, rigging hands and joints, or animating an idle, run or attack, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
+description: Build or critique a low-poly, game-ready humanoid character (a human, or a humanoid race built on the human base such as an orc, ogre, troll, goblin, dwarf, elf or a walking skeleton) in the style of late-90s/early-2000s RPGs. Use when generating a person or humanoid mesh in code, adapting the human base to another race or body type, building hair from a photo or a sheet (straight, wavy, curly or coily), texturing a face, skin or hair, rigging hands and joints, or animating an idle, run, attack or death of a person or a two-legged enemy, or making a light version for a crowd, or when a character's face, jaw, ears, hands, armpits, elbows or knees look wrong. Also covers hands, hair, body types, outfits, armour, helmets and weapons as layers, recolour options and a Height option. Loads lowpoly-core for the shared method. For a scene with a person in it among other things, start at lowpoly-scene.
 ---
 
 # Low-poly humanoid characters (late-90s RPG style)
@@ -19,19 +19,27 @@ reviewer looking at it in the viewer from every side. The reference game's human
 sets (the ear, the thumb), so an orc, ogre, troll or goblin is a change of proportions and shapes on the
 same construction. `references/races.md` says what to change and what to keep for each.
 
+**An enemy or a creature on two legs** starts at `references/races.md` (its body), then "Enemy faces" in `references/head-and-face.md`, `references/outfits-and-layers.md`, and
+`references/enemy-motion.md`; seen by the hundred, also `references/crowd-models.md`.
+
+**The tags.** **[decided]**: a decision of the reviewer this plugin was built with. Working for them, keep it until they change it. Working for anyone else, it is the default to offer, in one question for
+the whole game (do enemies glow, is there metal, who gets effects), not one for each rule. **[measured]**: read off anatomy or a build. **[ours]**: it worked, others may.
+
 **Reference files** (read the one for the step you are on):
 
 | File | What it holds |
 |---|---|
-| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits, deltoids, lats and glutes, judged standing; body types as morph targets; the muscle cap from real girths; Height by per-segment allometry |
-| `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, the era's painted shading, and faces of different populations from measured means |
-| `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
-| `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
+| `references/body.md` | measuring a body against a survey; the torso's rings; limbs from muscle; the neck, shoulders, armpits, deltoids, lats and glutes, judged standing; body types as morph targets; the muscle cap from real girths; Height by per-segment allometry; a bare foot with toes, heel and claws |
+| `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, nothing outlined and folds that are shade and not lines, enemy faces (scowl, self-lit eyes, a class apart from a class, an elite from a common one), a man's face that is not robotic, old or drawn on, sliders, triangles where they show, and faces of different populations from measured means |
+| `references/hands.md` | the mitten hand, the thumb's anatomy and joints, the hand at rest, in a fist and on a grip, and the filled hand of a crowd model |
+| `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, a player character's idle, run and strikes, blend spaces |
+| `references/enemy-motion.md` | how two-legged enemies run, wait and die: a personality for each type, speed as a share of the player's, loose but not a clown (head and elbow in degrees), heavy gear carried low, calm long idles, falls from the body's own weight, two-weapon and heavy swings, judging a clip by the hundred |
+| `references/crowd-models.md` | a light version of a finished character at half its triangles for crowds: what to merge, flatten and paint, filled hands, nothing floating, comparing it with the full one |
 | `references/hair.md` | hair of types 1 to 4 (straight, wavy, curly, coily) from a reference: naming the type first ("low fade, 3a"), what changes with it, reading a sheet or a photo, six ways to build it as one surface, waves, curls and coils, light and dark that holds on every hair colour, painted fades and hairlines, long ends resting on the body and moving, budgets and checks; what no build has tried yet |
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), a plain hair shell painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
 | `references/clothing-and-skin.md` | painted clothes that read as cloth and not body paint (`lib/lowpoly/cloth.py`): edges with a lip and a shadow, folds from where cloth is held, light that holds in motion, linen, wool, leather, hide, fur, cord and metal, bare skin and hands to match the face |
-| `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
-| `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows |
+| `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), shoulder armour round the whole shoulder with its rim and strap, held weapons as one shape through the hand, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
+| `references/races.md` | adapting the base: ogres, trolls, orcs, goblins, dwarves, elves, from the real anatomy each borrows; what nine goblin classes settled, as a table to start from |
 | `references/common-failures.md` | faults by what you see (folds, thumb, ears, seams, hair, floating gear, hovering cloth), cause and fix |
 | `references/case-study-human-male.md` | the first character, round by round, and a second round grafting a head with face and hairstyle options onto it: every fault the reviewer found, its cause and the fix |
 
@@ -92,11 +100,13 @@ triangles and 42 bones.
 - **Where the triangles go.** On the first build the head's skin took 14% of the triangles at 2.5 times the body's
   density, and the hair, a separate piece, another 22%. Move triangles to where the outline turns (the jaw's angle, the cheekbone, a muscle's fullest point) and where
   joints fold; take them from flats hidden by the hair or the clothes (a scalp under hair can be a fan).
+- **A dressed, armed enemy goes over the tier,** and that was accepted: nine goblins stand at 1,769 to 3,684 triangles, their light versions at 978 to 1,589. The spec still says `"tier": "character"`; mesh.triangles warns, and the
+  notes say why. Hold the bare body to the tier.
 - **When the budget is spent,** spend paint before polygons: an ear's antihelix, the mouth's line and the eyes' sockets
   are painted; a rim's thickness or a finger's third joint is what the tier can't buy.
 
-**In the background.** A figure the camera never comes near (one in a scene, one of a crowd) is `"tier": "background-character"`: 160-400 vertices, 300-760 triangles
-(working judgement, not yet tested on a build). Say in the notes that it is one. These lines then override the rest of this skill, core and the race file:
+**In the background.** A figure the camera never comes near (one in a scene, one of a crowd far off) is `"tier": "background-character"`: 160-400 vertices, 300-760 triangles
+(working judgement, not yet tested on a build). Say in the notes that it is one. An enemy that comes at the player by the hundred is not one: it keeps its rig and clips (`references/crowd-models.md`). These lines then override the rest of this skill, core and the race file:
 - take look and build from the picture or the request, proportions from `references/races.md` or the survey's median; ask nothing, gather no plates. Hostile, with or without glowing eyes, only if the request says so;
 - mitten hands without finger joints, ears and mouth painted, hair, ears and clothes one skin with the body or painted on: nothing swaps. What it holds is one rigid piece on the hand's bone;
 - one idle, or the one pose the scene shows; no body types, options, finger, toe or helper bones, so 16 to 20 bones;
@@ -164,8 +174,9 @@ In `references/head-and-face.md`. In brief:
 - **Ears:** 64 x 36 mm, standing 23 mm off the head; the top at the brow's outer end, the lobe at the nose's tip, the tragus
   about an ear's length behind the eye socket's rim, tilted back about 20 degrees; seen from the front a C, widest in its
   upper half; joined along a broad root, lit with the head's normals.
-- **Paint at the era's level:** sharp dark lines a texel wide (lids, pupil, mouth) inside broad soft shadows (the eye's
-  socket, under the nose, under the lower lip); the eye's white never brighter than the cheek (0.65-0.87 of it).
+- **Paint soft shade, no outlines:** broad soft shadows (the eye's socket, under the nose, under the lower lip); lids, lashes and lips are the skin's own colour in shade, and a fold is soft on
+  both sides and gone at its ends **[decided]**; the eye's white never brighter than the cheek (0.65-0.87 of it).
+- **Enemies:** a scowl and eyes that light themselves, kept subtle; each class its own; the common one plainer than its elite.
 - **Faces of other populations:** from measured means (Farkas; Virdi), each within about one standard deviation of the
   base: vertex moves on the same rings plus paint parameters, so a face is a morph target and a texture.
 
@@ -182,7 +193,8 @@ hand-rubbed pigment, and every painter is supersampled (`references/texture.md`,
 
 The rules that make a clip read as alive, the order to build one in and the liveliness checks are in
 `lowpoly-core/references/motion-principles.md`: read it before writing a clip, and research the real motion first for
-any clip it has no numbers for (a death, a hit reaction, a fall: "Research the motion before you build it"). What is
+any clip it has no numbers for (a hit reaction, getting up: "Research the motion before you build it"). An enemy's gait, idle and death are in
+`references/enemy-motion.md`. What is
 particular to a character is in
 `references/joints-and-motion.md`. Every body type gets its own variants of the clips where mass changes the pose (the
 idle's arms, the run's arm swing and the calf), blended by the body-type option as a blend space; the checks judge each
@@ -208,6 +220,7 @@ Run lowpoly-core's checklist first (§7 there); then:
       against a full build, and the skin matched from the face to the body at light, mid and dark tones.
 - [ ] Every attached part (spikes, feathers, trinkets, clasps, straps) declared as an anchor and seated; `lp anchors` clean on
       every outfit and body: no anchor off its parent in any frame, no floating component.
+- [ ] An enemy: every line of "Checks" in `references/enemy-motion.md`; a crowd version: every line of "Compare" in `references/crowd-models.md`.
 - [ ] With outfits: every worn piece fitted (gap median <= 6 mm, p90 <= 12; fur and pads median <= 10) and passing the
       layer check on every body's own clips (no new crossings, stretch <= 1.35); nothing spans both thighs below the
       crotch; one physical object one mesh; the hair rule of every head layer checked on every hairstyle.

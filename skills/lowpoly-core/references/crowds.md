@@ -1,7 +1,8 @@
 # A crowd of one model: variety, movement and drawing
 
 For any model that stands or runs beside many copies of itself: a horde, a herd, a town. The model is built as usual; this is
-what it needs on top. **[measured]** numbers come from one engine test on a fast desktop card (goblins of 1,640 and 1,720 triangles with
+what it needs on top. Making a light model for a crowd is `lowpoly-characters/references/crowd-models.md`; how enemies run, wait and die is
+`lowpoly-characters/references/enemy-motion.md`. **[decided]** marks decisions of the reviewer the plugin was built with, a default to offer in another game. **[measured]** numbers come from one engine test on a fast desktop card (goblins of 1,640 and 1,720 triangles with
 shadows, 1920 x 1080): the ratios should carry over better than the milliseconds, so time it again on the weakest machine.
 
 ## 1. No two alike, at no cost
@@ -22,7 +23,9 @@ and sent with its position: no extra texture, mesh or draw call, and no change i
 - **Height.** Give a class its stature with `lp height --bake`, which changes the proportions. Then scale each copy evenly by a little: about 5% either
   way (two standard deviations of 2.7%), small enough that even scaling doesn't show. Two classes' ranges may meet but should not swap.
   Reach, spacing and stride follow the copy's scale.
-- **Phase.** Start each copy at its own point in the cycle.
+- **Phase, pace and heading.** Start each copy at its own point in the cycle, its pace within 8% and its heading a few degrees off. In step, five hundred good runs look like
+  "remote controlled robots". **[decided]**
+- **Clips.** Two runs for a type that comes in swarms, two or three deaths for every type, picked per copy: the death by the side the blow came from.
 - **Draw looks from the copy's id,** not from the random numbers that decide the game, so that looks never change an outcome.
 
 ## 2. A run made for the speed it is played at
@@ -30,6 +33,8 @@ and sent with its position: no extra texture, mesh or draw call, and no change i
 **A crowd's speed comes from the game, and the run must be made for it.** A crouched run made for 1.25 m/s, used at 4 to 5 m/s, skated about 3 m/s.
 Playing it faster is no cure: planted feet would need 3.4x.
 
+- **Set the speed as a share of the player's:** an everyday enemy clearly slower, close to it only in a swarm event, which takes a run of its own. **[decided]** Shares that were
+  picked: `enemy-motion.md`, "How fast".
 - **Measure:** `lp foot-slide <model> [clip] --speed <m/s>` prints the speed a gait is made for, the playback rate the wanted speed needs, and the slide.
 - **Play at** `speed / (the clip's speed x the copy's scale)`. Near 1x is best. Past about 1.8x, or under about 0.6x, make another gait.
 - **Ground speed = sweep / (duty x cycle).** To go faster, lengthen the sweep, shorten the time on the ground, then the cycle. A charge that worked for a
@@ -55,6 +60,7 @@ Playing it faster is no cure: planted feet would need 3.4x.
   | 1,000 | 4.1 ms | 8.7 ms |
 
   Skeletons are limited by the processor, which also runs the game. Keep them for the player and the few that matter.
+- **Judge every crowd clip in the crowd:** several hundred copies at the game's camera, in motion. **[decided]** One copy alone tells you nothing about the beat.
 - **What that asks of the model:** one mesh, one texture, few split vertices (every one is stored in every frame), and few clips. Half and quarter meshes for small copies share the
   full mesh's vertices, so that they read the same texture.
 - **Blend two clips** by mixing their positions over about 0.1 s: short enough that limbs don't visibly shrink.

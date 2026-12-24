@@ -15,6 +15,7 @@ the measurements are used. Every effect is an original design with its own name.
 | `references/families.md` | the families, a recipe for each, the layer kinds: measured counts, lives, sizes, timing, colour |
 | `references/formats.md` | sockets, clip events, material curves, the export folder, what a player must do |
 | `references/sprites.md` | the sprite ids, their classes and how each blend uses them |
+| `references/creatures.md` | effects on a creature's clips: which rank gets any, dust on a blow or a fall, a body of flame |
 | `examples/*.json` | `hearth-dart` (charge, flight, hit), `cinderwell` (an eruption), `rimeburst` (frost), `thornspark-relay` (chained bolts), `copper-crescent` (skill swing) |
 | `lp fx schema` | every key, its type, default and meaning |
 | the docstring of `lib/lowpoly/fx.py` | the simulation contract |

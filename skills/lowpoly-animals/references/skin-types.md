@@ -82,6 +82,7 @@ scales from fur.
 
 **Chitin** (the spiders, scorpion, wasp, crab, stinger):
 - **Plates and gaps:** hard plates with dark gaps between segments, along the abdomen and on every leg segment.
+- **Every insect takes this same gloss,** 6 to 15% of its surface, whatever its species or rank, so that a game's insects look like one family. The reviewer's decision, 2026-12-20.
 - **Gloss:** each plate has a sharp, bright highlight stripe along its ridge or rim, often tinted. The base is dark and
   saturated.
 - **Markings:** bold, mirrored about the midline, often with a coloured halo at their edges (the spider's yellow-orange-purple

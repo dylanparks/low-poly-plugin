@@ -116,9 +116,27 @@ person. Game and concept art supply shape language only, named as convention.
     chin; the mouth closed in the bind with tusks over the upper lip (`head-and-face.md`, "A snarling mouth"); bald,
     the scalp painted with form (broad lumps, temple hollows, the occipital shelf, warts), and a crown ring added: with
     the hair gone the skull read as a peaked roof;
-  - glowing eyes if the user wants them ("Temperament" below: ask), a crouched combat idle and a low scuttling run;
+  - glowing eyes and a scowl ("Temperament" below), a crouched stance; the first low scuttling run was replaced by a gait for each class;
   - the same base wears every outfit as layers (`outfits-and-layers.md`), and Height (`body.md`) separates a runt from a
     brute without a second model.
+- **What nine goblins settled after that** (five common classes, three elites, a boss). Start a new one from these:
+
+  | Class | Height | Eyes | Triangles, full and light | Reads by |
+  |---|---|---|---|---|
+  | Runt | 1.07 m | lime | 2,012 / 978 | size, ragged ears, a hunched scurry |
+  | Scout | 1.19 | yellow | 1,769 / 1,036 | a narrow outline, low and quiet |
+  | Grunt | 1.19 | amber | 2,577 / 1,388 | a shield and a stone-headed club, a drilled trot |
+  | Berserker | 1.29 | deep yellow | 2,575 / 1,464 | horns, one shoulder pad, two hatchets |
+  | Shaman | 1.17 | ghost white | 3,125 / 1,589 | robes and a staff; walks, never runs |
+  | Elites | 1.3 to 1.5 | red, teal, gold | 2,458 to 3,091 | the common class again, larger, with more gear and the heavier face |
+  | Boss | 3.2 | fiery orange | 3,684 | proportions of his own, not a goblin scaled up |
+
+  - **Stone Age, never metal:** hide, bone, shell, fur, feather, cord, sinew, slate, river stone. **[decided]**
+  - **Same class, two ranks:** the common one is toned down so the elite reads as the elite. **[decided]** (`head-and-face.md`, "Enemy faces")
+  - **Muscle on a boss:** a flat male chest plate, not a round bust; thighs no wider than the hips; traps falling at about 36 degrees into a neck as wide as the head, past the cap in `body.md` on purpose. **[decided, for that boss alone]**
+  - **Feet** with four clawed toes and a heel: `body.md`, "A bare foot with claws". **Pads:** `outfits-and-layers.md`, "Shoulder armour". **Gaits, idles, deaths:** `enemy-motion.md`.
+    **Light versions:** `crowd-models.md`.
+  - **Build in one order:** body, head, weapon through the hand, light version, feet and clothes and armour, clips last. Out of order, a step is lost: a new body or head takes the clothes' paint with it, and clips made before the feet put toes in the ground.
 
 ## Ogre (analog: gigantism and acromegaly, the heaviest strongmen)
 
@@ -167,7 +185,8 @@ The human base with the body type toward thin and long:
 - **Hostile or docile** (`lowpoly-core/references/temperament.md`) is settled first, as for any model. That file was
   written from animals, and its `temperament/hostile` profile sets a glowing, pupil-less eye and modelled teeth. On a
   humanoid, hostility reads first from the brow, the jaw, tusks or teeth and the posture; whether a hostile orc or ogre
-  also takes the glowing eye is the user's choice: ask. If so, `temperament/hostile-humanoid` sizes it to a human face; if
+  also takes the glowing eye is the user's choice: ask once for a game, then keep to it. (The goblins' reviewer chose it for all their enemies: "they should all since they're
+  enemies have furrowed brow and glowing eyes". **[decided]**) If so, `temperament/hostile-humanoid` sizes it to a human face; if
   not, leave the profile out and set `"eyes": "pupil"`.
 - **Part animal** (a centaur, a minotaur, a werewolf): the human parts from this skill, the animal parts from
   `lowpoly-animals` (`lowpoly-animals/references/parts.md` joins parts into composites), each checked against its own references.

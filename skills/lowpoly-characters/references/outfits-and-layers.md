@@ -41,8 +41,8 @@ review). The reference game's layered outfits were measured for the era's constr
    material, or it reads as body paint: `references/clothing-and-skin.md`. A scout outfit was five paint
    layers (jerkin and scarf, belt and loincloth panels, bracers, shin wraps, sandals) and four meshes (hood, hanging
    flap, bow with its strap, knife).
-2. **The base texture is mirrored, so anything asymmetric is a mesh** (a diagonal baldric, a single pauldron, one
-   hanging scarf fold, a patch on one side). A mesh piece may have its own unmirrored chart.
+2. **Where the base texture is mirrored, anything asymmetric is a mesh** (a single pauldron, one hanging scarf fold). A mesh piece may have its own unmirrored chart.
+   **A flat diagonal strap is worth an unmirrored trunk** (unwrap the trunk's left and right halves into separate places, for twice its texels; limbs stay mirrored): painted, it hugs the skin in every clip, where a mesh one crossed a working chest however it was weighted.
 3. **The silhouette class is separate from the material.** One cuirass mesh painted as leather, scrap or iron.
 4. **The body layer decides the extremities' reach:** a sleeveless jerkin allows long bracers; a robe forces low-collar
    footwear.
@@ -118,13 +118,31 @@ rows below the hips on cone weights and a floor under the crease so the skirt ca
 18-40); the stretch stays 2.9-3.4, still over the limit, so a robe for a crouching body is not solved yet. Add no
 cloth bones until the crossing check fails.
 
-**Plates** (scrap armour): rigid, one bone each, gapped, at least 1.5 cm off the skin, clearance measured against the
+**Loose plates** (scrap armour hung on the trunk or a limb; a shell that wraps the shoulder is "Shoulder armour", below): rigid, one bone each, gapped, at least 1.5 cm off the skin, clearance measured against the
 deformed base in every frame; where plates overlap at a joint they sit on different bones, the upper plate outside.
 
-**Straps over the trunk** (a baldric, a bow sling): `layers.trunk_strap_weights` - the chest above the lower chest, the
+**Straps over the trunk.** Paint first: a flat strap on a trunk whose left and right have texels of their own. A mesh only where the trunk is mirrored, or the strap leaves the body or carries something that hangs. For a mesh one
+(a baldric, a bow sling): `layers.trunk_strap_weights` - the chest above the lower chest, the
 pelvis at the hip end, LINEAR between, never the spine. Skinned as the skin under it, a strap took spine weight across
 the belly fold and cut into the belly and pelvis as the trunk pitched forward (stretch 1.7-2.1); with this rule 1.2-1.3.
 A smoothstep over a short band put a 0.3 -> 1.0 chest jump on a 4 cm edge (2.05x).
+
+## Shoulder armour
+
+What the reviewer asked for, after a small disc on top of the shoulder: armour "around all sides of the shoulder (all 3 delts)", held by a leather strap broad enough to see, with "some edging
+detail texture around the shoulder pad too". **[decided]** What did it, on four builds: **[ours]**
+
+- **One shell round front, side and back,** from the top of the shoulder to a third of the way down the arm. Lay it by rays from the upper arm's axis, so it closes round the muscle on
+  every build.
+- **It stands off like a stiff plate:** its hollow follows the highest skin near it, not every dent, and its border comes back down onto the skin, so no gap shows from any side.
+- **Each row turns with the arm by one share all the way round:** .62, .82, .95, 1 from shoulder to elbow, the rest on the collarbone. With the skin's own weights, which change from front to
+  back, a plate is wrung like a cloth.
+- **Tuck the skin it covers** about 9 mm in, moving with the plate, or it comes through when the arm rises. The plate keeps 4.5 mm over the skin. Spikes sink their feet about 1 mm.
+- **The rim is what makes it a thing:** folded over, laced, nicked, its thickness lit. A plate that ends in a line is paint.
+- **The strap is paint** across chest and back, wide, worn pale at both edges with a stitched line, running on over the plate (rule 2 of "Paint or mesh").
+- **The material by class:** hide, turtle shell, lashed slate. Same shell.
+- **Check it with the arm up,** forward, back, across the chest and overhead, as well as in every clip: count the skin points that stand over the plate, frame by frame. No `lp` command does it
+  yet; `lp check` motion.pieces counts the crossings.
 
 ## Anchors: attached at every base point
 
@@ -192,8 +210,9 @@ leaves the other.
   Shorten it where it would meet the body or the ground. Check it in every clip, attacks and the death first.
 - **No triangles are saved by the gap.** Caps and an extra ring cost as much as the stretch between them (measured: 6 to 12 more on
   a one-hander that gains a butt, 10 fewer where a pinned gap went).
-- **For a light, crowd version, fill the fist:** one closed block with a real thumb, the fingers painted, rigid on the hand bone (33
-  triangles against 74). The shaft runs straight through it.
+- **For a light, crowd version, fill the fist** (`hands.md`, "A filled hand"): the shaft runs straight through it.
+- **The striking end reads the right way round** at the game's camera. A jaw bone used as a club "almost looks backwards", since its weight sat by the hand; a boulder in a split branch, bound with sinew, read at once.
+  **[decided]** Heavy end far, narrow end in the hand.
 
 Weapon mounts scale uniformly with the Height option, so a planted staff still reaches the ground.
 
@@ -206,7 +225,11 @@ over a crest). Each hairstyle has a volume class (flat, full, tall, long) to pla
 **One object = one mesh and one texture.** A skull helm is one animal skull: braincase, face, orbits, snout, horns and
 teeth are one closed skin with one chart, grown out of the same surface with holes, bridges and lofted rings. A snout
 built as a block abutting the dome read as stuck on. Things that are physically separate objects (feathers in a band, a
-trinket tied on, beads, cords, a clasp) stay separate pieces, each anchored. Ask: would it come apart in your hands?
+trinket tied on, beads, cords, a clasp) stay separate pieces, each anchored. Ask: would it come apart in your hands? It holds for paint too: a wolf pelt
+hood painted ear, brow and cape apart read as a jumble, and was mended as one pelt, its fur combed from the nose back. **[decided]**
+
+**Two halves on one chart meet in the middle.** Blotches, wear and blood that touch the midline there make a mirror image, an ink blot. Keep them off it, put
+something real on it (a skull's own seam), and lay red paint in strokes.
 
 | Head-slot kind | Construction | Triangles |
 |---|---|---|
@@ -261,8 +284,8 @@ cranium from above; ratios only):
 For a primitive or tribal outfit (a goblin or orc band, a stone-age people):
 - **Materials:** raw-edged hide and fur scraps, rawhide; bone (animal-skull helmets, bone and tooth necklaces, bone
   toggles and spikes); knapped stone or flint blades and axe heads; branches and crooked hafts; sinew, cord and rag
-  lashing; plant fibre (grass skirts); at most scavenged scrap: dented, rusty plates, crudely riveted or lashed on.
-  Nothing forged, finished or symmetrical.
+  lashing; plant fibre (grass skirts), shell, slate, river stone. Nothing forged, finished or symmetrical. Settle one question first: do they have metal? The reviewer's
+  goblins are Stone Age and have **none at all** **[decided]**. A people who live beside smiths may have scavenged scrap, dented and lashed on, and then the scrap blades below.
 - **Finish:** frayed hems cut in uneven points; holes, crude patches and big stitches; dirt, stains and soot; mismatched
   pieces; cloth wraps on the forearms and shins.
 - **Weapons:** a bone, stone or chipped scrap blade on a wrapped grip; a stone or bone axe lashed to a crooked haft
