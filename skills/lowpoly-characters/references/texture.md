@@ -80,7 +80,7 @@ smooth, interpolated normal and through a soft ramp:
 ## Hair painted along its flow
 
 This is for a plain hair shell: the first build's, a small figure's, a crowd's. Hair modelled in locks, its hem, its light and shadow
-and its fades are in `references/hair.md` (types 1 to 2b).
+and its fades are in `references/hair.md` (types 1 to 4).
 
 - **Build the flow field.**
   - **Whorl.** At the back of the crown, about 2 cm off the midline on the part's side, clockwise in most people (about
