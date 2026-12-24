@@ -56,7 +56,12 @@
   its six masks, the `off_with` rule, its phone layout and the guide's section on designs and colours.
 - **The six men's hairstyles (2026-12-20 to 22, 38 rounds):** a layered spiky cut, a two-block cut, two shaggy cuts, long waves to the
   chest and a short side part, straight to loose waves (types 1 to 2b), each read off a photo or a ten-view sheet and judged by the
-  reviewer. They drove `skills/lowpoly-characters/references/hair.md`. Types 2c to 4c are still to be built.
+  reviewer. They drove `skills/lowpoly-characters/references/hair.md`.
+- **The four hair types (2026-12-23 to 24):** six cuts (a textured crop, a low fade, a quiff, a burst fade, a classic taper, a long top), each in
+  straight, wavy, curly and coily hair, read lock by lock off a sheet per type: 24 hairs of 1,086 to 1,978 triangles. Curls went from
+  "drawn on spaghetti" to shapes in the mesh, coily hair from many flat clumps to fewer, larger ones with dark gaps, and straight and wavy
+  locks stopped running together once only the seen patch of each was built. They drove the guide's type names, its constructions D to F,
+  "Curls", "Coils" and "Light and dark, for every type".
 - **Structures, ground, objects and the composer (2026-12, five sections in parallel):** two game kits measured for how their buildings, ground and
   furniture are put together, then generators of our own: `lp build`, `lp ruin`, `lp ter`, `lp furnish`, `lp scn kit` and `lp compose`, all on the scenery
   format, with a support judge that refuses what could not stand and a Unity importer. For ground the measurements turned an assumption round: old game

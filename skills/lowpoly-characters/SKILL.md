@@ -27,7 +27,7 @@ same construction. `references/races.md` says what to change and what to keep fo
 | `references/head-and-face.md` | the face's thirds and fifths, the profile, the head's planes, the jaw and chin, the throat, ears, eyes, brows and mouth, the era's painted shading, and faces of different populations from measured means |
 | `references/hands.md` | the mitten hand, the thumb's anatomy and joints, and the hand at rest, in a fist and on a grip |
 | `references/joints-and-motion.md` | single-hinge knees and elbows, helper bones where soft tissue meets, contact versus crossing, the idle, the run, blend spaces |
-| `references/hair.md` | hair of types 1 to 2b (straight to loose waves) from a reference: the type, reading a sheet or a photo, three ways to build it as one surface, waves, paint that holds on every hair colour, painted fades and hairlines, long ends resting on the body and moving, budgets and checks; what is still missing for types 2c to 4c |
+| `references/hair.md` | hair of types 1 to 4 (straight, wavy, curly, coily) from a reference: naming the type first ("low fade, 3a"), what changes with it, reading a sheet or a photo, six ways to build it as one surface, waves, curls and coils, light and dark that holds on every hair colour, painted fades and hairlines, long ends resting on the body and moving, budgets and checks; what no build has tried yet |
 | `references/texture.md` | a character's charts, seams between regions, paint placed by where the skin faces, recolour masks and tone ramps (shared texels, the eye, over-bright light), a plain hair shell painted along its flow, the ear as an attached piece, faces and hairstyles as parts, matching the skin of two builds |
 | `references/clothing-and-skin.md` | painted clothes that read as cloth and not body paint (`lib/lowpoly/cloth.py`): edges with a lip and a shadow, folds from where cloth is held, light that holds in motion, linen, wool, leather, hide, fur, cord and metal, bare skin and hands to match the face |
 | `references/outfits-and-layers.md` | clothing, armour, helmets, gear and weapons as layers over a bare base (`lib/lowpoly/layers.py`): paint or mesh, the conforming fit, hanging flaps and the legs, straps, anchored attachments (`lp anchors`), held weapons, the head slot's hair rules and budgets, animal-skull helms, the layer checks, a primitive gear style |
@@ -200,7 +200,7 @@ Run lowpoly-core's checklist first (§7 there); then:
       every clip played at each.
 - [ ] Joints folded in every clip with nothing open where tissue meets: knees, elbows, armpits, the fist.
 - [ ] The face against its proportions and profile, the jaw's angle, the ears from the front, side and back.
-- [ ] Hair: every rule under "What every cut must do" and every line of "Checks" in `references/hair.md`, for each hairstyle.
+- [ ] Hair: named by its cut and its type (`references/hair.md`, "The type comes first"); every rule under "What every cut must do" and every line of "Checks" in `references/hair.md`, for each hairstyle.
 - [ ] Clothes read as cloth, not body paint: every line of "Checks" in `references/clothing-and-skin.md`.
 - [ ] No seam, sawtooth or stray line where two charts meet (the throat, the hairline, an ear's root); every option's
       mask checked at its extremes (the darkest skin, the palest hair), at the eyes and every skin-to-cloth edge.
